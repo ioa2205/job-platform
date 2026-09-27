@@ -22,7 +22,9 @@
     "secrets:generate": "node -e \"console.log('DATA_ENCRYPTION_KEY=' + require('crypto').randomBytes(32).toString('base64'))\"",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "check": "pnpm typecheck && pnpm lint && pnpm test"
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "eval:build": "tsx --env-file-if-exists=.env src/scripts/eval-build.ts",
+    "eval:extraction": "tsx --env-file-if-exists=.env src/scripts/eval-extraction.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.128.0",

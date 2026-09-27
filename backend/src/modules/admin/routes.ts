@@ -6,6 +6,7 @@ import { and, desc, eq, gt, ilike, or, sql } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { aiStatus } from "../../ai/index.js";
+import { estimateCostUsd } from "../../ai/pricing.js";
 import { db } from "../../db/client.js";
 import { aiUsage, listings, matches, sources, users, vacancies } from "../../db/schema.js";
 import { badRequest, notFound } from "../../http/errors.js";
@@ -241,7 +242,14 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
         .from(aiUsage)
         .where(and(gt(aiUsage.createdAt, since)))
         .groupBy(aiUsage.task, aiUsage.provider, aiUsage.model);
-      return { items: rows };
+      // Estimated at today's price; null when the model's price is not in src/ai/pricing.ts.
+      const items = rows.map((r) => ({ ...r, estimatedCostUsd: estimateCostUsd(r.model, r.inputTokens, r.outputTokens) }));
+      const known = items.filter((i) => i.estimatedCostUsd !== null);
+      return {
+        items,
+        totalEstimatedCostUsd: known.reduce((sum, i) => sum + i.estimatedCostUsd!, 0),
+        unpricedModels: [...new Set(items.filter((i) => i.estimatedCostUsd === null).map((i) => i.model))],
+      };
     },
   );
 };

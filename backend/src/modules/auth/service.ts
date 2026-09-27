@@ -3,10 +3,10 @@
  * - Session tokens are random 256-bit values; only their SHA-256 hash is stored.
  * - One-time codes (Telegram linking, sign-in links) are single-use, short-lived and hashed.
  */
-import { and, eq, gt, isNull, lt } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, lt, ne } from "drizzle-orm";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
-import { authFailures, facts, oneTimeCodes, sessions, users, type Locale } from "../../db/schema.js";
+import { authFailures, facts, oneTimeCodes, sessions, users, type Locale, type SignInMethod } from "../../db/schema.js";
 import { hashPassword, randomToken, sha256, verifyPassword } from "../../lib/crypto.js";
 import { recordEvent } from "../events/service.js";
 import type { TelegramUser } from "./telegram.js";
@@ -70,11 +70,66 @@ export function publicUser(u: User) {
 
 // ── Sessions ────────────────────────────────────────────────────────────────
 
-export async function createSession(userId: string): Promise<{ token: string; expiresAt: Date }> {
+export async function createSession(
+  userId: string,
+  meta: { method: SignInMethod; userAgent?: string | null },
+): Promise<{ token: string; expiresAt: Date }> {
   const token = randomToken(32);
   const expiresAt = new Date(Date.now() + config.SESSION_TTL_DAYS * 86_400_000);
-  await db.insert(sessions).values({ userId, tokenHash: sha256(token), expiresAt });
+  await db.insert(sessions).values({
+    userId,
+    tokenHash: sha256(token),
+    expiresAt,
+    method: meta.method,
+    userAgent: meta.userAgent?.slice(0, 300) || null,
+  });
   return { token, expiresAt };
+}
+
+/** "Chrome on Android" from a User-Agent header; null when it is not recognized. Stored headers are never shown raw. */
+export function describeDevice(userAgent: string | null): string | null {
+  if (!userAgent) return null;
+  const os = [
+    [/Android/, "Android"],
+    [/iPhone|iPad|iOS/, "iOS"],
+    [/Windows/, "Windows"],
+    [/Mac OS X|Macintosh/, "macOS"],
+    [/Linux/, "Linux"],
+  ].find(([re]) => (re as RegExp).test(userAgent))?.[1] as string | undefined;
+  const browser = [
+    [/Telegram/i, "Telegram"],
+    [/YaBrowser/, "Yandex Browser"],
+    [/Edg\//, "Edge"],
+    [/OPR\/|Opera/, "Opera"],
+    [/Firefox\//, "Firefox"],
+    [/Chrome\//, "Chrome"],
+    [/Safari\//, "Safari"],
+  ].find(([re]) => (re as RegExp).test(userAgent))?.[1] as string | undefined;
+  if (!os && !browser) return null;
+  return browser && os ? `${browser} on ${os}` : (browser ?? os)!;
+}
+
+export async function listSessions(userId: string) {
+  return db
+    .select({
+      id: sessions.id,
+      method: sessions.method,
+      userAgent: sessions.userAgent,
+      createdAt: sessions.createdAt,
+      lastUsedAt: sessions.lastUsedAt,
+    })
+    .from(sessions)
+    .where(and(eq(sessions.userId, userId), gt(sessions.expiresAt, new Date())))
+    .orderBy(desc(sessions.lastUsedAt));
+}
+
+/** Revokes one of the user's own sessions; false when it is not theirs or no longer exists. */
+export async function revokeOwnSession(userId: string, sessionId: string): Promise<boolean> {
+  const rows = await db
+    .delete(sessions)
+    .where(and(eq(sessions.id, sessionId), eq(sessions.userId, userId)))
+    .returning({ id: sessions.id });
+  return rows.length > 0;
 }
 
 /** Resolves a session token to its user; extends the session when it is more than a day old (sliding expiry). */
@@ -101,9 +156,12 @@ export async function revokeSession(sessionId: string) {
   await db.delete(sessions).where(eq(sessions.id, sessionId));
 }
 
-export async function revokeAllSessions(userId: string, exceptSessionId?: string) {
-  const all = await db.select({ id: sessions.id }).from(sessions).where(eq(sessions.userId, userId));
-  for (const s of all) if (s.id !== exceptSessionId) await db.delete(sessions).where(eq(sessions.id, s.id));
+export async function revokeAllSessions(userId: string, exceptSessionId?: string): Promise<number> {
+  const rows = await db
+    .delete(sessions)
+    .where(and(eq(sessions.userId, userId), exceptSessionId ? ne(sessions.id, exceptSessionId) : undefined))
+    .returning({ id: sessions.id });
+  return rows.length;
 }
 
 export async function purgeExpired() {

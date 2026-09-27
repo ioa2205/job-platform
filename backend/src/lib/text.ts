@@ -183,6 +183,34 @@ export function redactPersonalData(text: string): string {
     .replace(/\b(?:\d[ -]?){16}\b/g, "[card-number]");
 }
 
+/**
+ * Replaces contacts with consistent fakes (the same phone always becomes the same fake), keeping their shape so
+ * contact extraction still works on the result. Used to build shareable test data from real posts.
+ * Handles in `keep` (public job channels) are left as they are.
+ */
+export function anonymizeContacts(text: string, keep: Set<string> = new Set()): string {
+  const fakes = new Map<string, string>();
+  const fake = (key: string, make: (n: number) => string) => {
+    if (!fakes.has(key)) fakes.set(key, make(fakes.size + 1));
+    return fakes.get(key)!;
+  };
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return (
+    text
+      .replace(EMAIL_RE, (m) => fake(`e:${m.toLowerCase()}`, (n) => `contact${n}@example.com`))
+      .replace(PHONE_RE, (m) => {
+        const phone = normalizePhone(m);
+        return phone ? fake(`p:${phone}`, (n) => `+998 90 000 00 ${pad(n)}`) : m;
+      })
+      // "@name" not inside an email address, or a t.me/name link.
+      .replace(/((?<![\w.])@|t\.me\/)([a-zA-Z][a-zA-Z0-9_]{3,31})\b/g, (m, prefix: string, handle: string) => {
+        const h = handle.toLowerCase();
+        if (keep.has(h) || ["joinchat", "addlist", "share", "proxy"].includes(h)) return m;
+        return prefix + fake(`t:${h}`, (n) => `contact_${pad(n)}`);
+      })
+  );
+}
+
 /** Similarity of two strings by shared character trigrams (0..1). Mirrors Postgres pg_trgm. */
 export function trigramSimilarity(a: string, b: string): number {
   const grams = (s: string) => {

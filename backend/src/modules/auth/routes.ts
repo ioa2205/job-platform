@@ -4,8 +4,8 @@ import { z } from "zod";
 import { aiStatus } from "../../ai/index.js";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
-import { answers, documents, events, facts, matches, preferences, users } from "../../db/schema.js";
-import { ApiError, badRequest } from "../../http/errors.js";
+import { answers, applications, documents, events, facts, matches, preferences, users } from "../../db/schema.js";
+import { ApiError, badRequest, notFound } from "../../http/errors.js";
 import { clearSessionCookie, currentUser, requireUser, setSessionCookie } from "../../http/security.js";
 import { deleteFile } from "../../lib/storage.js";
 import { logger } from "../../logger.js";
@@ -18,6 +18,10 @@ import {
   consumeOneTimeCode,
   createOneTimeCode,
   createSession,
+  describeDevice,
+  listSessions,
+  revokeAllSessions,
+  revokeOwnSession,
   login,
   publicUser,
   register,
@@ -93,7 +97,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (request, reply) => {
       const user = await register(request.body).catch(authFailure);
-      const session = await createSession(user.id);
+      const session = await createSession(user.id, { method: "registration", userAgent: request.headers["user-agent"] });
       setSessionCookie(reply, session.token, session.expiresAt);
       return reply.status(201).send({ user: publicUser(user) });
     },
@@ -111,7 +115,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (request, reply) => {
       const user = await login(request.body.email, request.body.password).catch(authFailure);
-      const session = await createSession(user.id);
+      const session = await createSession(user.id, { method: "password", userAgent: request.headers["user-agent"] });
       setSessionCookie(reply, session.token, session.expiresAt);
       return { user: publicUser(user) };
     },
@@ -146,7 +150,10 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
           : null;
       if (!tg) throw new ApiError(401, "invalid_telegram_data", "Telegram sign-in could not be verified");
       const user = await userForTelegram(tg);
-      const session = await createSession(user.id);
+      const session = await createSession(user.id, {
+        method: initData ? "telegram_mini_app" : "telegram_widget",
+        userAgent: request.headers["user-agent"],
+      });
       setSessionCookie(reply, session.token, session.expiresAt);
       await recordEvent({ userId: user.id, actor: "candidate", type: "auth.login", data: { method: initData ? "mini_app" : "widget" } });
       return { user: publicUser(user) };
@@ -162,7 +169,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request, reply) => {
       const userId = await consumeOneTimeCode(request.body.code, "login").catch(authFailure);
       const user = (await db.query.users.findFirst({ where: eq(users.id, userId) }))!;
-      const session = await createSession(user.id);
+      const session = await createSession(user.id, { method: "telegram_link", userAgent: request.headers["user-agent"] });
       setSessionCookie(reply, session.token, session.expiresAt);
       await recordEvent({ userId, actor: "candidate", type: "auth.login", data: { method: "telegram_link" } });
       return { user: publicUser(user) };
@@ -242,6 +249,80 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     },
   );
 
+  const SessionOut = z.object({
+    id: z.string(),
+    method: z.enum(["password", "registration", "telegram_mini_app", "telegram_widget", "telegram_link"]),
+    device: z.string().nullable(),
+    createdAt: z.string(),
+    lastUsedAt: z.string(),
+    current: z.boolean(),
+  });
+
+  app.get(
+    "/me/sessions",
+    {
+      preHandler: requireUser,
+      schema: {
+        tags: ["account"],
+        description: "Devices and apps where the candidate is signed in, most recently used first.",
+        response: { 200: z.object({ items: z.array(SessionOut) }) },
+      },
+    },
+    async (request) => {
+      const rows = await listSessions(currentUser(request).id);
+      return {
+        items: rows.map((s) => ({
+          id: s.id,
+          method: s.method,
+          device: describeDevice(s.userAgent),
+          createdAt: s.createdAt.toISOString(),
+          lastUsedAt: s.lastUsedAt.toISOString(),
+          current: s.id === request.auth!.sessionId,
+        })),
+      };
+    },
+  );
+
+  app.delete(
+    "/me/sessions/:id",
+    {
+      preHandler: requireUser,
+      schema: {
+        tags: ["account"],
+        description: "Signs out one device. Signing out the current one also clears its cookie.",
+        params: z.object({ id: z.uuid() }),
+      },
+    },
+    async (request, reply) => {
+      const user = currentUser(request);
+      if (!(await revokeOwnSession(user.id, request.params.id))) throw notFound("Session");
+      await recordEvent({
+        userId: user.id,
+        actor: "candidate",
+        type: "auth.session_revoked",
+        entityType: "session",
+        entityId: request.params.id,
+      });
+      if (request.params.id === request.auth!.sessionId) clearSessionCookie(reply);
+      return reply.status(204).send();
+    },
+  );
+
+  app.post(
+    "/me/sessions/revoke-others",
+    {
+      preHandler: requireUser,
+      config: strict,
+      schema: { tags: ["account"], description: "Signs out every other device.", response: { 200: z.object({ revoked: z.number() }) } },
+    },
+    async (request) => {
+      const user = currentUser(request);
+      const revoked = await revokeAllSessions(user.id, request.auth!.sessionId);
+      await recordEvent({ userId: user.id, actor: "candidate", type: "auth.sessions_revoked", data: { count: revoked } });
+      return { revoked };
+    },
+  );
+
   app.post(
     "/me/telegram-link",
     {
@@ -260,7 +341,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     { preHandler: requireUser, schema: { tags: ["account"], description: "Everything stored about the signed-in user, as JSON." } },
     async (request, reply) => {
       const user = currentUser(request);
-      const [prefs, factRows, answerRows, docRows, matchRows, eventRows] = await Promise.all([
+      const [prefs, factRows, answerRows, docRows, matchRows, applicationRows, sessionRows, eventRows] = await Promise.all([
         db.query.preferences.findFirst({ where: eq(preferences.userId, user.id) }),
         db.select().from(facts).where(eq(facts.userId, user.id)),
         db.select().from(answers).where(eq(answers.userId, user.id)),
@@ -269,10 +350,12 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
           .from(documents)
           .where(eq(documents.userId, user.id)),
         db.select().from(matches).where(eq(matches.userId, user.id)),
+        db.select().from(applications).where(eq(applications.userId, user.id)),
+        listSessions(user.id),
         db.select().from(events).where(eq(events.userId, user.id)),
       ]);
       await recordEvent({ userId: user.id, actor: "candidate", type: "account.exported" });
-      reply.header("content-disposition", `attachment; filename="job-assistant-export.json"`);
+      reply.header("content-disposition", `attachment; filename="${config.APP_NAME.toLowerCase()}-export.json"`);
       return {
         exportedAt: new Date().toISOString(),
         user: publicUser(user),
@@ -281,6 +364,8 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
         answers: answerRows,
         documents: docRows,
         matches: matchRows,
+        applications: applicationRows,
+        sessions: sessionRows.map((s) => ({ ...s, userAgent: undefined, device: describeDevice(s.userAgent) })),
         history: eventRows,
       };
     },

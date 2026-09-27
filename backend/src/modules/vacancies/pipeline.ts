@@ -199,7 +199,7 @@ export function withoutChannels(methods: ApplyMethod[], channels: Set<string>): 
   return methods.filter((m) => m.type !== "telegram" || !channels.has(m.value.toLowerCase()));
 }
 
-async function loadImages(urls: string[], extraParts: AiPart[]): Promise<AiPart[]> {
+export async function loadImages(urls: string[], extraParts: AiPart[] = []): Promise<AiPart[]> {
   const parts: AiPart[] = [...extraParts];
   for (const url of urls.slice(0, 3)) {
     if (!TRUSTED_IMAGE_HOST.test(url)) continue;

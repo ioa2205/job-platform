@@ -127,14 +127,18 @@ export async function buildServer() {
     }
   });
 
-  await app.register(authRoutes, { prefix: "/api/auth" });
-  await app.register(profileRoutes, { prefix: "/api" });
-  await app.register(answersRoutes, { prefix: "/api" });
-  await app.register(feedRoutes, { prefix: "/api" });
-  await app.register(applicationRoutes, { prefix: "/api" });
-  await app.register(adminRoutes, { prefix: "/api/admin" });
+  // Versioned from the start: installed mobile apps cannot be updated all at once, so a breaking change ships as
+  // /api/v2 next to v1 (see backend/README.md → Extending the platform).
+  await app.register(authRoutes, { prefix: `${API_V1}/auth` });
+  await app.register(profileRoutes, { prefix: API_V1 });
+  await app.register(answersRoutes, { prefix: API_V1 });
+  await app.register(feedRoutes, { prefix: API_V1 });
+  await app.register(applicationRoutes, { prefix: API_V1 });
+  await app.register(adminRoutes, { prefix: `${API_V1}/admin` });
 
   return app;
 }
+
+export const API_V1 = "/api/v1";
 
 export type App = Awaited<ReturnType<typeof buildServer>>;

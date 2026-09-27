@@ -1,6 +1,6 @@
 # Candidate Job Assistant — Build Plan
 
-Last updated: 27 September 2026
+Last updated: 28 September 2026
 
 ## What we are building
 
@@ -151,10 +151,10 @@ Rough sizes assume a small team of two or three builders. Replace them with date
 ### M0 — Decisions, research, and foundations
 
 Product
-- [ ] Choose the first candidate group and job categories (see [Open decisions](#open-decisions)).
-- [ ] Agree on the product name and language coverage: Uzbek (Latin and Cyrillic), Russian, and English.
-- [ ] Confirm the application levels, the always-ask list, and the guardrail defaults above.
-- [ ] Confirm the launch targets, budget, launch owner, team, and the free or paid launch offer.
+- [x] Choose the first candidate group and job categories (see [Decisions](#decisions)).
+- [x] Agree on the product name and language coverage: Uzbek (Latin and Cyrillic), Russian, and English. *(28 Sep 2026: working name "Kasbim"; trademark and domain pending)*
+- [x] Confirm the application levels, the always-ask list, and the guardrail defaults above. *(28 Sep 2026: confirmed as written)*
+- [ ] Confirm the launch targets, budget, launch owner, team, and the free or paid launch offer. *(28 Sep 2026: team, dates and launch offer decided; targets as proposed; budget still open)*
 
 Research
 - [ ] Interview at least 10 job seekers from the first group about how they search and apply, and where they lose time.
@@ -357,18 +357,19 @@ submitted → viewed* → responded → interview → offer or rejected
 | Candidates will not pay. | A free core service; test paid features (Autopilot volume, interview practice, extra CV versions) during the pilot. |
 | An application is shown as submitted without real confirmation. | Submitted requires evidence; otherwise the application shows as submission unconfirmed and is checked. |
 
-## Open decisions
+## Decisions
 
-The recommendations are defaults. When a decision is made, write it and the date beside it.
+The owner delegated these decisions on 28 September 2026; each can be changed later. Record any change here with its date.
 
-1. **First candidate group and roles.** Recommended: office, sales, finance, marketing, and IT roles in Tashkent, for candidates who already have a CV or can quickly build one. These roles have the most vacancies on Telegram and HH.uz and are applied for with a CV, so results are measurable. Service, blue-collar, and work-abroad candidates come later.
-2. **Automatic Telegram messages from the candidate's own account.** Recommended: not at launch. Sending in a few taps covers most of the benefit without the account and security risk. Revisit with pilot data.
-3. **Email from the candidate's connected mailbox.** Recommended: yes. It is the most valuable safe automatic channel.
-4. **Reading replies from the candidate's mailbox.** Recommended: after launch, once usage justifies Google's security assessment. Until then, use Telegram check-ins and manual updates.
-5. **Launch offer.** Recommended: free during the pilot. At launch, offer a free core (profile, job feed, prepared applications) and a paid plan for Autopilot volume, interview practice, and extra CV versions, priced in UZS.
-6. **Hosting location.** Depends on the legal review.
-7. **Team and dates.** Needed to turn rough sizes into a schedule.
-8. **Product name.**
+1. **First candidate group and roles** — *decided 28 Sep 2026.* Office, sales, finance and accounting, marketing, and IT roles in Tashkent, plus remote roles open to candidates in Uzbekistan, for candidates who have a CV or can build one quickly. Evidence: 673 of 776 hh.uz vacancies published on 27–28 Sep 2026 were in Tashkent, and these roles dominate the collected Telegram channels; they are applied for with a CV, so results are measurable. Vacancies in other cities are still collected and matched; pilot recruitment and quality checks focus on this group. Service, blue-collar, and work-abroad candidates come later.
+2. **Automatic Telegram messages from the candidate's own account** — *decided 28 Sep 2026: not at launch.* Sending in a few taps covers most of the benefit without the account-restriction and security risk. Revisit with M2 pilot data (share of applications sent by Telegram and time per send).
+3. **Email from the candidate's connected mailbox** — *decided 28 Sep 2026: yes, Gmail first, then Outlook.* Only the send permission is requested (Gmail `gmail.send`), which needs Google's app verification but not the security assessment that reading mail requires. Start Google verification now; it takes weeks.
+4. **Reading replies from the candidate's mailbox** — *decided 28 Sep 2026: after launch,* once usage justifies Google's security assessment. Until then, Telegram check-ins and manual status updates.
+5. **Launch offer** — *decided 28 Sep 2026.* Free during the pilot (through M5). At launch, a free core (profile, job feed, alerts, prepared applications) and a paid plan for Autopilot volume, interview practice, and extra CV versions. Starting price to test in the pilot: 49,000 UZS a month, adjusted between 29,000 and 59,000 UZS by willingness to pay. Click or Payme on the web, Telegram Stars inside Telegram.
+6. **Hosting location** — *decided 28 Sep 2026: a data centre in Uzbekistan.* Since the March 2026 amendments to the Law on Personal Data, most personal data may be stored abroad under conditions, but biometric data (which includes facial images) must stay in Uzbekistan, and many CVs contain a photo. Local hosting removes that question, keeps latency low, and lets us tell candidates their data stays in Uzbekistan. AI providers abroad receive only redacted text, or a scan when the candidate uploads one, with consent. The stack (Docker, PostgreSQL, S3-compatible storage) stays portable. The legal review still confirms database registration, consent wording, and transfers to AI providers.
+7. **Team and dates** — *decided 28 Sep 2026.* The owner leads product, design, legal, accounts, and pilot recruitment; engineering is done with Claude. Target dates, revised after each milestone: designs final by 5 Oct 2026; M1 screens (web and Telegram Mini App) by 19 Oct; M1 pilot 20 Oct–2 Nov; M2 pilot 3–23 Nov; M3 24 Nov–7 Dec; M4 8–28 Dec; M5 5–25 Jan 2027; public launch (M6) on 1 Feb 2027.
+8. **Product name** — *decided 28 Sep 2026: working name "Kasbim"* ("my profession"): short, the same in Latin and Cyrillic, and understood across Central Asia. On 28 Sep 2026 kasbim.uz had no DNS registration, while "IshTop" (an existing job app) and "Topdi" (domains taken) were ruled out. Before public use the owner runs a trademark search and buys the domain. The name is configuration (`APP_NAME`), so changing it needs no code change.
+9. **AI provider and models** — *decided 28 Sep 2026: Google Gemini, Flash models only (never Pro).* `gemini-3.8-flash` for CV reading and application materials; the cheapest Flash model that passes the evaluation set for high-volume vacancy extraction (see PROGRESS.md for the current measurement). The code stays provider-neutral, so switching providers is configuration.
 
 ## Later expansion
 

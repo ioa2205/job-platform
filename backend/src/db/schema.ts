@@ -29,6 +29,8 @@ export const users = pgTable("users", {
   updatedAt: updatedAt(),
 });
 
+export type SignInMethod = "password" | "registration" | "telegram_mini_app" | "telegram_widget" | "telegram_link";
+
 export const sessions = pgTable(
   "sessions",
   {
@@ -37,6 +39,9 @@ export const sessions = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     tokenHash: text("token_hash").notNull().unique(),
+    // How and from which device the candidate signed in, for the list of signed-in devices.
+    method: text("method").$type<SignInMethod>().notNull().default("password"),
+    userAgent: text("user_agent"),
     createdAt: createdAt(),
     lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),

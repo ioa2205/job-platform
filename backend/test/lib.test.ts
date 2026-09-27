@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  anonymizeContacts,
   detectLanguage,
   extractContacts,
   normalize,
@@ -40,6 +41,19 @@ describe("text", () => {
     expect(c.telegram).toEqual(["hr_manager"]);
     expect(c.phones).toEqual(["+998901234567", "+998935551122"]);
     expect(c.urls).toEqual(["https://forms.gle/abc123"]);
+  });
+
+  it("anonymizes contacts consistently and keeps channel handles", () => {
+    const out = anonymizeContacts(
+      "Rezyume: @real_hr, real.hr@corp.uz, +998 93 555 11 22. Yana: t.me/real_hr, (93) 555-11-22. Kanal: @toshkent_ish",
+      new Set(["toshkent_ish"]),
+    );
+    expect(out).not.toMatch(/real|corp\.uz|555/);
+    expect(out).toContain("@toshkent_ish");
+    const c = extractContacts(out);
+    expect(c.phones).toHaveLength(1);
+    expect(c.emails).toEqual(["contact1@example.com"]);
+    expect(c.telegram.sort()).toEqual(["contact_03", "toshkent_ish"]);
   });
 
   it("does not read IDs inside links or invalid codes as phone numbers", () => {

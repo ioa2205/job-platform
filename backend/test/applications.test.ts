@@ -40,7 +40,7 @@ const VACANCY_TEXT = [
 
 async function signedIn(email: string) {
   const c = new Client(app);
-  const r = await c.req("POST", "/api/auth/register", { email, password: PASSWORD, displayName: "Dilnoza", locale: "uz" });
+  const r = await c.req("POST", "/api/v1/auth/register", { email, password: PASSWORD, displayName: "Dilnoza", locale: "uz" });
   expect(r.status).toBe(201);
   return c;
 }
@@ -67,8 +67,8 @@ async function candidateWithMatch(email = "dilnoza@example.com") {
     ["skill", "Excel", { name: "Excel" }],
     ["contact", email, { type: "email", value: email }],
   ];
-  for (const [kind, text, data] of facts) expect((await c.req("POST", "/api/profile/facts", { kind, text, data })).status).toBe(201);
-  await c.req("PUT", "/api/profile/preferences", {
+  for (const [kind, text, data] of facts) expect((await c.req("POST", "/api/v1/profile/facts", { kind, text, data })).status).toBe(201);
+  await c.req("PUT", "/api/v1/profile/preferences", {
     targetRoles: ["Buxgalter"],
     salaryMin: null,
     salaryCurrency: "UZS",
@@ -85,7 +85,7 @@ async function candidateWithMatch(email = "dilnoza@example.com") {
   await addVacancy(VACANCY_TEXT, "1");
   const user = await db.query.users.findFirst({ where: eq(users.email, email) });
   await matchUser(user!.id);
-  const feed = await c.req("GET", "/api/feed?tab=new");
+  const feed = await c.req("GET", "/api/v1/feed?tab=new");
   return { c, userId: user!.id, matchId: feed.body.items[0].match.id as string };
 }
 
@@ -95,13 +95,13 @@ describe("applications", () => {
   it("prepares a tailored application from Apply, then tracks it", async () => {
     const { c, matchId } = await candidateWithMatch();
 
-    const decided = await c.req("POST", `/api/matches/${matchId}/decision`, { decision: "apply" });
+    const decided = await c.req("POST", `/api/v1/matches/${matchId}/decision`, { decision: "apply" });
     expect(decided.status).toBe(200);
     expect(decided.body.application.status).toBe("preparing");
     const appId = decided.body.application.id;
     await prepareApplication(appId); // the worker does this in production
 
-    const a = (await c.req("GET", `/api/applications/${appId}`)).body.application;
+    const a = (await c.req("GET", `/api/v1/applications/${appId}`)).body.application;
     expect(a.status).toBe("prepared");
     expect(a.instructions).toEqual({ channel: "telegram", target: "anor_hr", link: "https://t.me/anor_hr" });
     expect(a.language).toBe("uz");
@@ -112,30 +112,30 @@ describe("applications", () => {
     expect(a.allowedStatuses).toEqual(["withdrawn"]);
 
     // Idempotent: applying again returns the same application.
-    const again = await c.req("POST", `/api/matches/${matchId}/applications`, {});
+    const again = await c.req("POST", `/api/v1/matches/${matchId}/applications`, {});
     expect(again.status).toBe(200);
     expect(again.body.application.id).toBe(appId);
 
-    const pdf = await download(c, `/api/applications/${appId}/cv.pdf`);
+    const pdf = await download(c, `/api/v1/applications/${appId}/cv.pdf`);
     expect(pdf.statusCode).toBe(200);
     expect(pdf.headers["content-type"]).toBe("application/pdf");
     expect(pdf.headers["cache-control"]).toContain("no-store");
     expect(pdf.rawPayload.subarray(0, 5).toString()).toBe("%PDF-");
 
-    const edited = await c.req("PATCH", `/api/applications/${appId}`, { message: { subject: null, body: "Salom! Rezyumem ilovada." } });
+    const edited = await c.req("PATCH", `/api/v1/applications/${appId}`, { message: { subject: null, body: "Salom! Rezyumem ilovada." } });
     expect(edited.body.application.materials.editedByCandidate).toBe(true);
-    const sent = await c.req("POST", `/api/applications/${appId}/sent`);
+    const sent = await c.req("POST", `/api/v1/applications/${appId}/sent`);
     expect(sent.body.application.status).toBe("submitted");
     expect(sent.body.application.evidence.kind).toBe("candidate_confirmed");
-    expect((await c.req("PATCH", `/api/applications/${appId}`, { message: { subject: null, body: "late edit" } })).status).toBe(409);
+    expect((await c.req("PATCH", `/api/v1/applications/${appId}`, { message: { subject: null, body: "late edit" } })).status).toBe(409);
 
-    expect((await c.req("POST", `/api/applications/${appId}/status`, { status: "offer" })).status).toBe(409);
-    const interview = await c.req("POST", `/api/applications/${appId}/status`, { status: "interview", note: "Friday 10:00" });
+    expect((await c.req("POST", `/api/v1/applications/${appId}/status`, { status: "offer" })).status).toBe(409);
+    const interview = await c.req("POST", `/api/v1/applications/${appId}/status`, { status: "interview", note: "Friday 10:00" });
     expect(interview.body.application.status).toBe("interview");
-    const list = await c.req("GET", "/api/applications?group=progress");
+    const list = await c.req("GET", "/api/v1/applications?group=progress");
     expect(list.body.items).toHaveLength(1);
     expect(list.body.counts).toEqual({ interview: 1 });
-    const history = (await c.req("GET", "/api/history")).body.items.map((e: { type: string }) => e.type);
+    const history = (await c.req("GET", "/api/v1/history")).body.items.map((e: { type: string }) => e.type);
     expect(history).toEqual(
       expect.arrayContaining(["application.created", "application.prepared", "application.submitted", "application.status_changed"]),
     );
@@ -143,44 +143,44 @@ describe("applications", () => {
 
   it("keeps applications private", async () => {
     const { c, matchId } = await candidateWithMatch("a@example.com");
-    const appId = (await c.req("POST", `/api/matches/${matchId}/applications`, {})).body.application.id;
+    const appId = (await c.req("POST", `/api/v1/matches/${matchId}/applications`, {})).body.application.id;
     const other = await signedIn("b@example.com");
-    expect((await other.req("GET", `/api/applications/${appId}`)).status).toBe(404);
-    expect((await other.req("POST", `/api/applications/${appId}/sent`)).status).toBe(404);
-    expect((await download(other, `/api/applications/${appId}/cv.pdf`)).statusCode).toBe(404);
-    expect((await other.req("POST", `/api/matches/${matchId}/applications`, {})).status).toBe(404);
+    expect((await other.req("GET", `/api/v1/applications/${appId}`)).status).toBe(404);
+    expect((await other.req("POST", `/api/v1/applications/${appId}/sent`)).status).toBe(404);
+    expect((await download(other, `/api/v1/applications/${appId}/cv.pdf`)).statusCode).toBe(404);
+    expect((await other.req("POST", `/api/v1/matches/${matchId}/applications`, {})).status).toBe(404);
   });
 
   it("asks before applying to the same employer twice within 60 days", async () => {
     const { c, userId, matchId } = await candidateWithMatch();
-    const first = (await c.req("POST", `/api/matches/${matchId}/applications`, {})).body.application.id;
+    const first = (await c.req("POST", `/api/v1/matches/${matchId}/applications`, {})).body.application.id;
     await prepareApplication(first);
-    await c.req("POST", `/api/applications/${first}/sent`);
+    await c.req("POST", `/api/v1/applications/${first}/sent`);
 
     await addVacancy(VACANCY_TEXT.replace("Lavozim: Buxgalter", "Lavozim: Bosh buxgalter").replace("@anor_hr", "@anor_jobs"), "2");
     await matchUser(userId);
-    const feed = await c.req("GET", "/api/feed?tab=new");
+    const feed = await c.req("GET", "/api/v1/feed?tab=new");
     const secondMatch = feed.body.items[0].match.id;
-    const refused = await c.req("POST", `/api/matches/${secondMatch}/applications`, {});
+    const refused = await c.req("POST", `/api/v1/matches/${secondMatch}/applications`, {});
     expect(refused.status).toBe(409);
     expect(refused.body.error.code).toBe("recent_application_to_employer");
-    expect((await c.req("POST", `/api/matches/${secondMatch}/applications`, { confirmRepeat: true })).status).toBe(202);
+    expect((await c.req("POST", `/api/v1/matches/${secondMatch}/applications`, { confirmRepeat: true })).status).toBe(202);
   });
 
   it("saves reusable answers and suggests common questions", async () => {
     const c = await signedIn("dilnoza@example.com");
-    const initial = await c.req("GET", "/api/profile/answers");
+    const initial = await c.req("GET", "/api/v1/profile/answers");
     expect(initial.body.suggested.map((s: { key: string }) => s.key)).toContain("salary_expectation");
-    const saved = await c.req("PUT", "/api/profile/answers/salary_expectation", { answer: "8 000 000 so‘m" });
+    const saved = await c.req("PUT", "/api/v1/profile/answers/salary_expectation", { answer: "8 000 000 so‘m" });
     expect(saved.body.answer.question).toBe("Qancha maosh kutyapsiz?");
-    expect((await c.req("PUT", "/api/profile/answers/my_custom", { answer: "Ha" })).status).toBe(400);
+    expect((await c.req("PUT", "/api/v1/profile/answers/my_custom", { answer: "Ha" })).status).toBe(400);
     expect(
-      (await c.req("PUT", "/api/profile/answers/my_custom", { answer: "Ha", question: "Haydovchilik guvohnomangiz bormi?" })).status,
+      (await c.req("PUT", "/api/v1/profile/answers/my_custom", { answer: "Ha", question: "Haydovchilik guvohnomangiz bormi?" })).status,
     ).toBe(200);
-    const after = await c.req("GET", "/api/profile/answers");
+    const after = await c.req("GET", "/api/v1/profile/answers");
     expect(after.body.answers).toHaveLength(2);
     expect(after.body.suggested.map((s: { key: string }) => s.key)).not.toContain("salary_expectation");
-    expect((await c.req("PUT", "/api/profile/answers/BAD%20KEY", { answer: "x" })).status).toBe(400);
+    expect((await c.req("PUT", "/api/v1/profile/answers/BAD%20KEY", { answer: "x" })).status).toBe(400);
   });
 });
 
@@ -228,9 +228,9 @@ describe("applications with an AI provider", () => {
       },
     };
     setAiProvider(fake);
-    const appId = (await c.req("POST", `/api/matches/${matchId}/applications`, {})).body.application.id;
+    const appId = (await c.req("POST", `/api/v1/matches/${matchId}/applications`, {})).body.application.id;
     await prepareApplication(appId);
-    const a = (await c.req("GET", `/api/applications/${appId}`)).body.application;
+    const a = (await c.req("GET", `/api/v1/applications/${appId}`)).body.application;
 
     // Contacts never go to the AI provider; the vacancy and facts do.
     expect(prompt).not.toContain("dilnoza@example.com");

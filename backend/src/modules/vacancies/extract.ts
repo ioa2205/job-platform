@@ -154,11 +154,12 @@ function fromAi(v: AiVacancy, lang: PostLanguage, contacts: Contacts, text: stri
   const useLocal = local.min !== null && v.salary_min !== null && v.salary_currency === local.currency && v.salary_min * 100 < local.min;
   return {
     title: v.title.trim().slice(0, 200),
-    company: v.company?.trim() || null,
+    company: cleanCompany(v.company),
     salaryMin: useLocal ? local.min : v.salary_min,
     salaryMax: useLocal ? local.max : v.salary_max,
     salaryCurrency: v.salary_currency,
-    salaryPeriod: v.salary_period ?? (v.salary_min || v.salary_max ? "month" : null),
+    // A period means something only next to an amount.
+    salaryPeriod: useLocal || v.salary_min || v.salary_max ? (v.salary_period ?? "month") : null,
     salaryGross: v.salary_gross,
     salaryNegotiable: v.salary_negotiable,
     salaryText: v.salary_text,
@@ -345,6 +346,15 @@ function heuristicExtract(input: ListingInput): ExtractionResult {
 }
 
 // ── Shared helpers ──────────────────────────────────────────────────────────
+
+/** '"Ironex" kompaniyasi' → 'Ironex': outer quotes and Uzbek descriptors removed; legal forms (ООО, MChJ) kept. */
+export function cleanCompany(name: string | null | undefined): string | null {
+  let cleaned = (name ?? "").trim().replace(/\s+(kompaniyasi|korxonasi|tashkiloti|firmasi|guruhi|markazi)$/i, "");
+  // Only a name wrapped in quotes as a whole: 'ООО "Artel"' keeps its quotes.
+  const quoted = /^["«“'‘](.+)["»”'’]$/.exec(cleaned);
+  if (quoted && !/["«»“”]/.test(quoted[1]!)) cleaned = quoted[1]!;
+  return cleaned.trim() || null;
+}
 
 function unique<T>(items: T[]): T[] {
   return [...new Set(items)];
