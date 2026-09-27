@@ -55,8 +55,15 @@ const schema = z.object({
   USD_UZS_RATE: z.coerce.number().positive().default(12600),
   TIMEZONE: z.string().default("Asia/Tashkent"),
 
-  // Comma-separated emails that get the admin role on registration.
-  ADMIN_EMAILS: z.string().default(""),
+  // Security.
+  // 32-byte key (base64) that encrypts stored documents. Generate: `pnpm secrets:generate`.
+  DATA_ENCRYPTION_KEY: z.string().default(""),
+  // Send cookies only over HTTPS. Must be true in production.
+  COOKIE_SECURE: bool.default(false),
+  SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+  // Number of reverse proxies in front of the API (for correct client IPs in rate limits).
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
+  RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(10).default(300),
 });
 
 export type Config = z.infer<typeof schema>;
@@ -67,13 +74,25 @@ function load(): Config {
     const issues = parsed.error.issues.map((i) => `  ${i.path.join(".")}: ${i.message}`).join("\n");
     throw new Error(`Invalid environment configuration:\n${issues}`);
   }
-  return parsed.data;
+  const cfg = parsed.data;
+  if (cfg.NODE_ENV === "production") {
+    const problems: string[] = [];
+    if (Buffer.from(cfg.DATA_ENCRYPTION_KEY, "base64").length !== 32) {
+      problems.push("DATA_ENCRYPTION_KEY must be 32 bytes, base64-encoded");
+    }
+    if (!cfg.COOKIE_SECURE) problems.push("COOKIE_SECURE must be true");
+    if (!cfg.WEB_APP_URL.startsWith("https://")) problems.push("WEB_APP_URL must use https");
+    if (corsList(cfg.CORS_ORIGINS).some((o) => !o.startsWith("https://"))) problems.push("CORS_ORIGINS must use https");
+    if (problems.length) throw new Error(`Unsafe production configuration:\n  ${problems.join("\n  ")}`);
+  }
+  return cfg;
+}
+
+function corsList(value: string): string[] {
+  return value.split(",").map((o) => o.trim()).filter(Boolean);
 }
 
 export const config = load();
 
 export const roles = new Set(config.PROCESS_ROLES.split(",").map((r) => r.trim()).filter(Boolean));
-export const corsOrigins = config.CORS_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean);
-export const adminEmails = new Set(
-  config.ADMIN_EMAILS.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean),
-);
+export const corsOrigins = corsList(config.CORS_ORIGINS);

@@ -1,0 +1,71 @@
+import { ApiError, GoogleGenAI, type Part } from "@google/genai";
+import { z } from "zod";
+import { AiError, type AiPart, type AiProvider, type GenerateObjectRequest, type GenerateObjectResult, type ModelTier } from "../types.js";
+import { parseJson } from "./openai.js";
+
+export const GEMINI_DEFAULT_MODEL = "gemini-2.5-pro";
+export const GEMINI_DEFAULT_FAST_MODEL = "gemini-2.5-flash";
+
+function toParts(parts: AiPart[]): Part[] {
+  return parts.map((part): Part => {
+    if (part.type === "text") return { text: part.text };
+    if (part.type === "image") return { inlineData: { mimeType: part.mediaType, data: part.data } };
+    return { inlineData: { mimeType: "application/pdf", data: part.data } };
+  });
+}
+
+export class GeminiProvider implements AiProvider {
+  readonly name = "gemini" as const;
+  readonly supportsImages = true;
+  readonly supportsPdf = true;
+  private readonly client: GoogleGenAI;
+
+  constructor(
+    apiKey: string,
+    private readonly models: { main: string; fast: string },
+  ) {
+    this.client = new GoogleGenAI({ apiKey });
+  }
+
+  modelFor(tier: ModelTier): string {
+    return tier === "fast" ? this.models.fast : this.models.main;
+  }
+
+  async generateObject<T>(req: GenerateObjectRequest<T>): Promise<GenerateObjectResult<T>> {
+    const model = this.modelFor(req.tier);
+    try {
+      const response = await this.client.models.generateContent({
+        model,
+        contents: [{ role: "user", parts: toParts(req.parts) }],
+        config: {
+          systemInstruction: req.system,
+          responseMimeType: "application/json",
+          responseJsonSchema: z.toJSONSchema(req.schema, { target: "draft-7" }),
+          maxOutputTokens: req.maxOutputTokens ?? 16000,
+        },
+      });
+      const candidate = response.candidates?.[0];
+      if (response.promptFeedback?.blockReason || candidate?.finishReason === "SAFETY") {
+        throw new AiError("refused", `Gemini blocked the request (${response.promptFeedback?.blockReason ?? "SAFETY"})`);
+      }
+      if (candidate?.finishReason === "MAX_TOKENS") throw new AiError("truncated", "Output hit the token limit", true);
+      const data = parseJson(response.text ?? "", req.schema);
+      return {
+        data,
+        model,
+        usage: {
+          inputTokens: response.usageMetadata?.promptTokenCount ?? 0,
+          outputTokens: response.usageMetadata?.candidatesTokenCount ?? 0,
+        },
+      };
+    } catch (err) {
+      if (err instanceof AiError) throw err;
+      if (err instanceof ApiError) {
+        if (err.status === 401 || err.status === 403) throw new AiError("auth", "Gemini rejected the API key", false, { cause: err });
+        if (err.status === 429) throw new AiError("rate_limited", "Gemini rate limit reached", true, { cause: err });
+        throw new AiError("provider_error", err.message, err.status >= 500, { cause: err });
+      }
+      throw new AiError("provider_error", err instanceof Error ? err.message : String(err), true, { cause: err });
+    }
+  }
+}
