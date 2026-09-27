@@ -68,7 +68,7 @@ export async function buildServer() {
 
   await app.register(swagger, {
     openapi: {
-      info: { title: "Candidate Job Assistant API", version: "0.1.0", description: "API used by the web app and Telegram Mini App." },
+      info: { title: `${config.APP_NAME} API`, version: "0.1.0", description: "API used by the web app and Telegram Mini App." },
       components: { securitySchemes: { session: { type: "apiKey", in: "cookie", name: SESSION_COOKIE } } },
     },
     transform: jsonSchemaTransform,

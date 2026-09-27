@@ -8,6 +8,9 @@ const bool = z.enum(["true", "false", "1", "0", ""]).transform((v) => v === "tru
 
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  // Product name shown in the API reference and sent in outbound User-Agent headers. A working name until the
+  // trademark and domain are settled (PLAN.md → Decisions), so it is configuration, not code.
+  APP_NAME: z.string().min(1).default("Kasbim"),
   // Which parts of the backend this process runs: any of api, worker, bot.
   PROCESS_ROLES: z.string().default("api,worker,bot"),
   PORT: z.coerce.number().int().default(4000),
@@ -45,9 +48,13 @@ const schema = z.object({
   TELEGRAM_BOT_TOKEN: z.string().default(""),
   TELEGRAM_BOT_USERNAME: z.string().default(""),
 
-  // HeadHunter API (needs a registered app at dev.hh.ru).
+  // HeadHunter API: a registered app at dev.hh.ru. The application token is obtained from the client
+  // credentials once and stored encrypted; HH_APP_TOKEN overrides it when set.
+  HH_CLIENT_ID: z.string().default(""),
+  HH_CLIENT_SECRET: z.string().default(""),
   HH_APP_TOKEN: z.string().default(""),
-  HH_USER_AGENT: z.string().default("CandidateJobAssistant/0.1 (contact: set HH_USER_AGENT)"),
+  // HH asks for the app name and a contact email, e.g. "Kasbim/1.0 (support@example.com)". Empty = APP_NAME only.
+  HH_USER_AGENT: z.string().default(""),
   HH_HOST: z.string().default("hh.uz"),
 
   // Collection and matching.

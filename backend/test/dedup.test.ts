@@ -18,6 +18,14 @@ describe("duplicate detection", () => {
     expect(isSameJob(job("Sotuvchi", "Makro", "makro_hr"), job("Sotuvchi-konsultant", "Makro", "makro_hr"))).toBe(false);
   });
 
+  it("keeps the same role in different cities apart", () => {
+    const tashkent = { ...job("Менеджер смены", "Dodo Pizza"), city: "Tashkent" };
+    expect(isSameJob(tashkent, { ...job("Менеджер смены", "Dodo Pizza"), city: "Bukhara" })).toBe(false);
+    expect(isSameJob(tashkent, { ...job("Менеджер смены", "Dodo Pizza"), city: null })).toBe(true);
+    const base = { applyMethods: [], salaryMin: null, title: "Менеджер смены", company: "Dodo Pizza" };
+    expect(fingerprintOf({ ...base, city: "Tashkent" })).not.toBe(fingerprintOf({ ...base, city: "Bukhara" }));
+  });
+
   it("needs a shared employer or contact", () => {
     expect(isSameJob(job("Haydovchi", "Yandex"), job("Haydovchi", "Uzum"))).toBe(false);
     expect(isSameJob(job("Haydovchi", null), job("Haydovchi", null))).toBe(false);

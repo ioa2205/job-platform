@@ -8,6 +8,7 @@ import { listings, sources } from "../../db/schema.js";
 import { enqueue } from "../../jobs/queue.js";
 import { logger } from "../../logger.js";
 import { fetchHhVacancies } from "./hh.js";
+import { hhConfigured } from "./hh-auth.js";
 import { fetchChannelPosts } from "./telegram.js";
 
 type NewListing = { externalId: string; url: string | null; rawText: string; imageUrls: string[]; postedAt: Date | null };
@@ -46,7 +47,8 @@ export async function collectSource(sourceId: string): Promise<number> {
       const maxId = Math.max(Number(source.cursor ?? 0), ...page.posts.map((p) => p.id));
       if (maxId > 0) cursor = String(maxId);
     } else if (source.kind === "hh") {
-      const since = source.cursor ? new Date(source.cursor) : new Date(now.getTime() - 2 * 86_400_000);
+      // Overlap by 30 minutes: HH can index a vacancy a little after its publication time. Duplicates are ignored.
+      const since = source.cursor ? new Date(new Date(source.cursor).getTime() - 30 * 60_000) : new Date(now.getTime() - 86_400_000);
       const items = await fetchHhVacancies(since);
       added = await saveListings(
         source.id,
@@ -92,8 +94,10 @@ export async function collectDueSources(now = new Date()): Promise<number> {
     .where(and(eq(sources.enabled, true)));
   let queued = 0;
   for (const s of all) {
-    if (s.kind === "manual" || (s.kind === "hh" && !config.HH_APP_TOKEN)) continue;
-    const intervalMs = config.COLLECT_INTERVAL_MINUTES * 60_000 * Math.min(72, 2 ** Math.min(s.consecutiveFailures, 7));
+    if (s.kind === "manual" || (s.kind === "hh" && !hhConfigured())) continue;
+    // HH is one API for the whole country; every 15 minutes keeps it fresh without pressing on its limits.
+    const baseMinutes = s.kind === "hh" ? Math.max(15, config.COLLECT_INTERVAL_MINUTES) : config.COLLECT_INTERVAL_MINUTES;
+    const intervalMs = baseMinutes * 60_000 * Math.min(72, 2 ** Math.min(s.consecutiveFailures, 7));
     if (s.lastCheckedAt && now.getTime() - s.lastCheckedAt.getTime() < intervalMs) continue;
     await enqueue("collect-source", { sourceId: s.id }, { singletonKey: s.id, singletonSeconds: 60 });
     queued++;

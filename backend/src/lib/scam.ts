@@ -13,11 +13,15 @@ const RULES: Rule[] = [
   {
     code: "payment_request",
     severity: "danger",
+    // Only requests that the candidate pays. Accounting duties ("страховые взносы", "импортные предоплаты") and
+    // "бесплатное обучение" are normal and must not match (checked against live hh.uz vacancies, 28 Sep 2026).
     patterns: [
-      /predoplat/,
-      /\bvznos/,
+      /predoplat\w* (za|v razmere)/,
+      /(nujn|trebuetsya|neobxodim)\w* (vnesti )?predoplat/,
+      /(vstupitel|registratsion|garantiyn)\w* vznos/,
+      /vznos\w* za (obuchen|oformlen|dokument|registrats|formu|mesto)/,
       /oplat\w* za (obuchen|oformlen|dokument|registrats|formu)/,
-      /platn\w* obuchen/,
+      /\bplatn\w* obuchen/,
       /oldindan tolov/,
       /tolov qilish(ingiz)? kerak/,
       /(royxatdan otish|oqish|hujjat\w*) uchun tolov/,
@@ -34,9 +38,26 @@ const RULES: Rule[] = [
     patterns: [/nomer karti/, /karta raqam/, /card number/, /\bcvv\b/, /sms ?kod/, /sms code/, /karta malumot/],
   },
   {
-    code: "crypto_or_betting",
+    // "Ставка" alone is a pay rate ("полная ставка", "foiz stavkalari"), so only betting phrases count.
+    code: "betting",
     severity: "danger",
-    patterns: [/\bkripto/, /\bcrypto/, /bitcoin/, /\bstavk[ai]/, /kazino/, /casino/, /\bforex\b/, /binary option/, /bukmeker/, /\bp2p\b/],
+    patterns: [/kazino/, /casino/, /bukmeker/, /stavk\w* na sport/, /sport\w* stavk/, /\bbetting\b/, /sports? bets?/],
+  },
+  {
+    code: "crypto_scheme",
+    severity: "danger",
+    patterns: [
+      /(kripto|crypto|p2p)\w*[\s-]+(arbitra|savdo daromad)/,
+      /arbitra\w* (kripto|crypto|trafika)/,
+      /binary option/,
+      /binarn\w* opts/,
+    ],
+  },
+  {
+    // Legitimate exchanges and brokerages exist; worth a warning, not hiding.
+    code: "crypto_or_forex",
+    severity: "warning",
+    patterns: [/\bkripto/, /\bcrypto/, /bitcoin/, /\bforex\b/, /\bforeks\b/],
   },
   {
     code: "easy_money",

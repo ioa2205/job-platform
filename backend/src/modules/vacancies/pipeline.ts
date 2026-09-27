@@ -7,13 +7,14 @@ import { db } from "../../db/client.js";
 import { listings, sources, vacancies, vacancyListings, type ApplyMethod } from "../../db/schema.js";
 import type { AiPart } from "../../ai/index.js";
 import { sha256 } from "../../lib/crypto.js";
-import { fetchTrusted } from "../../lib/http.js";
+import { fetchTrusted, HttpError } from "../../lib/http.js";
 import { toMonthlyUzs } from "../../lib/salary.js";
 import { checkVacancyFlags } from "../../lib/scam.js";
 import { normalize, trigramSimilarity } from "../../lib/text.js";
 import { logger } from "../../logger.js";
 import { parsePostLink } from "../sources/telegram.js";
-import { extractVacancies, type ExtractedVacancy } from "./extract.js";
+import { fetchHhVacancy, hhToVacancy } from "../sources/hh.js";
+import { extractVacancies, type ExtractedVacancy, type ExtractionResult } from "./extract.js";
 
 type VacancyRow = typeof vacancies.$inferSelect;
 
@@ -30,8 +31,9 @@ export function primaryContact(methods: ApplyMethod[]): string {
 
 export function fingerprintOf(v: Pick<ExtractedVacancy, "title" | "company" | "applyMethods" | "city" | "salaryMin">): string {
   const contact = primaryContact(v.applyMethods);
-  const parts = [normalize(v.title), normalize(v.company ?? ""), contact];
-  if (!v.company && !contact) parts.push(v.city ?? "", String(v.salaryMin ?? ""));
+  // The city is part of the job: chains post the same role for several cities.
+  const parts = [normalize(v.title), normalize(v.company ?? ""), contact, normalize(v.city ?? "")];
+  if (!v.company && !contact) parts.push(String(v.salaryMin ?? ""));
   return sha256(parts.join("|"));
 }
 
@@ -39,10 +41,15 @@ export function searchTextOf(v: Pick<ExtractedVacancy, "title" | "company" | "ci
   return normalize([v.title, v.company ?? "", v.city ?? "", v.skills.join(" "), primaryContact(v.applyMethods)].join(" ")).slice(0, 600);
 }
 
-/** Two records describe the same job: nearly identical title and a shared employer or contact. */
-export function isSameJob(a: { title: string; company: string | null; applyMethods: ApplyMethod[] }, b: typeof a): boolean {
+/** Two records describe the same job: nearly identical title, no conflicting city, and a shared employer or contact. */
+export function isSameJob(
+  a: { title: string; company: string | null; city?: string | null; applyMethods: ApplyMethod[] },
+  b: typeof a,
+): boolean {
   // Employers post several roles with one HR contact, so titles must be nearly identical ("Buxgalter" ≠ "Bosh buxgalter").
   if (trigramSimilarity(a.title, b.title) < 0.8) return false;
+  // Chains post the same role in several cities; those are different jobs (hh.uz, 28 Sep 2026).
+  if (a.city && b.city && normalize(a.city) !== normalize(b.city)) return false;
   const sameCompany = !!a.company && !!b.company && trigramSimilarity(a.company, b.company) >= 0.7;
   const contactsA = new Set(a.applyMethods.map((m) => `${m.type}:${m.value.toLowerCase()}`));
   const sharedContact = b.applyMethods.some((m) => contactsA.has(`${m.type}:${m.value.toLowerCase()}`));
@@ -154,6 +161,25 @@ export async function upsertVacancy(
   return { id: row!.id, isNew: true };
 }
 
+/** HH vacancies come from the API's structured fields; removed or closed ones are no longer vacancies. */
+async function readHhListing(listingId: string, externalId: string, rawText: string): Promise<{ result: ExtractionResult; text: string }> {
+  const closed = { result: { kind: "other" as const, vacancies: [], extractedBy: "hh" }, text: rawText };
+  let detail;
+  try {
+    detail = await fetchHhVacancy(externalId);
+  } catch (err) {
+    if (err instanceof HttpError && err.status === 404) return closed;
+    throw err;
+  }
+  if (detail.archived || detail.closed_for_applicants) return closed;
+  const { vacancy, text } = hhToVacancy(detail);
+  await db
+    .update(listings)
+    .set({ rawText: text.slice(0, 20000) })
+    .where(eq(listings.id, listingId));
+  return { result: { kind: "vacancy", vacancies: [vacancy], extractedBy: "hh" }, text };
+}
+
 let knownChannels: { at: number; handles: Set<string> } | null = null;
 
 /**
@@ -207,10 +233,17 @@ export async function processListing(listingId: string, opts: { extraImages?: Ai
     .set({ attempts: sql`${listings.attempts} + 1` })
     .where(eq(listings.id, listingId));
 
-  const needsImages = listing.rawText.trim().length < 300 && (listing.imageUrls.length > 0 || (opts.extraImages?.length ?? 0) > 0);
-  const images = needsImages ? await loadImages(listing.imageUrls, opts.extraImages ?? []) : [];
   try {
-    const result = await extractVacancies({ text: listing.rawText, images, url: listing.url }, listing.addedByUserId);
+    const source = await db.query.sources.findFirst({ where: eq(sources.id, listing.sourceId), columns: { kind: true } });
+    let rawText = listing.rawText;
+    let result: ExtractionResult;
+    if (source?.kind === "hh") {
+      ({ result, text: rawText } = await readHhListing(listing.id, listing.externalId, rawText));
+    } else {
+      const needsImages = rawText.trim().length < 300 && (listing.imageUrls.length > 0 || (opts.extraImages?.length ?? 0) > 0);
+      const images = needsImages ? await loadImages(listing.imageUrls, opts.extraImages ?? []) : [];
+      result = await extractVacancies({ text: rawText, images, url: listing.url }, listing.addedByUserId);
+    }
     if (result.kind !== "vacancy" || result.vacancies.length === 0) {
       await db.update(listings).set({ status: "not_vacancy", error: null }).where(eq(listings.id, listingId));
       return { status: "not_vacancy", vacancyIds: [], newVacancyIds: [] };
@@ -223,7 +256,7 @@ export async function processListing(listingId: string, opts: { extraImages?: Ai
       const { id, isNew } = await upsertVacancy(v, {
         listingId,
         postedAt: listing.postedAt,
-        rawText: listing.rawText,
+        rawText,
         extractedBy: result.extractedBy,
       });
       vacancyIds.push(id);

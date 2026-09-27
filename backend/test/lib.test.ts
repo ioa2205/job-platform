@@ -129,6 +129,37 @@ describe("scam flags", () => {
     expect(r.flags).toEqual([]);
     expect(r.score).toBe(0);
   });
+
+  // Phrases from real hh.uz vacancies (28 Sep 2026) that an earlier version wrongly hid as scams.
+  it.each([
+    "Условия: фиксированная ставка + бонусная часть за KPI",
+    "Полная ставка, зарплата вовремя",
+    "Oylik 3 mln so'mdan stavka + sotuvdan bonus",
+    "Moliya bozori, foiz stavkalari va makroiqtisodiy ko'rsatkichlar",
+    "Расчёт и перечисление страховых взносов во внебюджетные фонды",
+    "Контроль таможенного оформления и закрытия импортных предоплат",
+    "Бесплатное обучение курьера, ежедневные выплаты",
+    "Проводит регулярные 1-on-1 и p2p сессии, даёт обратную связь",
+  ])("does not hide a normal vacancy: %s", (text) => {
+    expect(checkVacancyFlags({ ...base, text }).score).toBeLessThan(50);
+  });
+
+  it.each([
+    "Нужна предоплата 200 000 сум за форму",
+    "Вступительный взнос 100$, потом работа",
+    "Платное обучение, после него трудоустройство",
+    "Ставки на спорт, работа из дома",
+    "Kripto arbitraj orqali kuniga 100$",
+    "P2P арбитраж, доход от 500$ в неделю",
+  ])("hides a scam: %s", (text) => {
+    expect(checkVacancyFlags({ ...base, text }).score).toBeGreaterThanOrEqual(50);
+  });
+
+  it("warns about crypto and forex without hiding", () => {
+    const r = checkVacancyFlags({ ...base, text: "Менеджер по продажам: понимание рынка Forex и платформ MetaTrader" });
+    expect(r.flags).toContainEqual({ code: "crypto_or_forex", severity: "warning" });
+    expect(r.score).toBeLessThan(50);
+  });
 });
 
 describe("passwords", () => {

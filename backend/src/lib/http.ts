@@ -7,6 +7,7 @@
 import dns from "node:dns";
 import { isIP } from "node:net";
 import { Agent, fetch as undiciFetch } from "undici";
+import { config } from "../config.js";
 
 export class HttpError extends Error {
   constructor(
@@ -18,9 +19,9 @@ export class HttpError extends Error {
   }
 }
 
-const DEFAULT_UA = "Mozilla/5.0 (compatible; CandidateJobAssistant/0.1)";
+const DEFAULT_UA = `Mozilla/5.0 (compatible; ${config.APP_NAME}/0.1)`;
 
-type FetchOptions = { timeoutMs?: number; maxBytes?: number; headers?: Record<string, string> };
+type FetchOptions = { timeoutMs?: number; maxBytes?: number; headers?: Record<string, string>; method?: "GET" | "POST"; body?: string };
 
 type AnyResponse = { status: number; headers: { get(name: string): string | null }; body: ReadableStream<Uint8Array> | null };
 
@@ -46,6 +47,8 @@ async function readLimited(res: AnyResponse, maxBytes: number): Promise<Buffer> 
 
 export async function fetchTrusted(url: string, opts: FetchOptions = {}): Promise<{ status: number; body: Buffer; contentType: string }> {
   const res = await fetch(url, {
+    method: opts.method ?? "GET",
+    body: opts.body,
     headers: { "user-agent": DEFAULT_UA, ...opts.headers },
     signal: AbortSignal.timeout(opts.timeoutMs ?? 20_000),
     redirect: "follow",

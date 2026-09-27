@@ -408,6 +408,16 @@ export const authFailures = pgTable(
   (t) => [index("auth_failures_key_idx").on(t.keyHash, t.createdAt)],
 );
 
+/**
+ * Credentials the service obtains for itself, such as the HeadHunter application token. The value is
+ * encrypted with DATA_ENCRYPTION_KEY (AES-256-GCM) and stored base64-encoded.
+ */
+export const serviceCredentials = pgTable("service_credentials", {
+  name: text("name").primaryKey(),
+  secret: text("secret").notNull(),
+  obtainedAt: timestamp("obtained_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 // ── Applications (M2) ───────────────────────────────────────────────────────
 
 export type ApplicationStatus =

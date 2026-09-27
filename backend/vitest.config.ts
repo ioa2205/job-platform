@@ -11,6 +11,9 @@ export default defineConfig({
       CORS_ORIGINS: "http://localhost:5173",
       RATE_LIMIT_PER_MINUTE: "10000",
       AUTH_RATE_LIMIT_PER_MINUTE: "10000",
+      HH_CLIENT_ID: "test-client",
+      HH_CLIENT_SECRET: "test-secret",
+      HH_APP_TOKEN: "",
     },
     globalSetup: ["./test/global-setup.ts"],
     // Database tests share one schema; run files one after another.
