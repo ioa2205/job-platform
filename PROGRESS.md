@@ -13,9 +13,11 @@ This file is the engineering tracker. [PLAN.md](PLAN.md) is the product plan (mi
 | AI providers: Anthropic, OpenAI, Gemini, custom OpenAI-compatible | Built and typechecked; **not yet run against a live API** (no keys yet) |
 | HeadHunter (hh.uz) collection | Built; **not verified** — HH API needs an app token (anonymous access returns 403) |
 | Frontend (web app + Telegram Mini App) | **Not started on purpose** — the owner is finishing designs. Do not start it until they say so. |
-| M2–M6 | Not started |
+| M2 backend: applications, fact-checked tailored CV and message, CV PDF, saved answers, Apply in web and Telegram | Done, tested (AI wording verified with a fake provider only) |
+| Email sending from the candidate's mailbox (M2) | Not started — needs Google/Microsoft app registration |
+| M3–M6 | Not started |
 
-Verification on 27 Sep 2026: 68 automated tests pass; typecheck, lint, format and `pnpm audit` are clean; the production build was started and exercised over HTTP (secure `__Host-` cookie, HSTS/CSP headers, CSRF block, PDF CV upload read by the worker into correct facts); 123 real posts from 7 live Telegram channels became 74 vacancies with rule-based extraction (80% with salary, 85% with city, duplicates merged, 1 scam hidden).
+Verification on 27 Sep 2026: 91 automated tests pass; typecheck, lint, format and `pnpm audit` are clean; the production build was started and exercised over HTTP (secure `__Host-` cookie, HSTS/CSP headers, CSRF block, PDF CV upload read by the worker into correct facts); 123 real posts from 7 live Telegram channels became 74 vacancies with rule-based extraction (80% with salary, 85% with city, duplicates merged, 1 scam hidden).
 
 ## Needs the owner
 
@@ -66,12 +68,17 @@ Code map — see [backend/README.md](backend/README.md) for detail.
 | Background jobs with retries/backoff on PostgreSQL (pg-boss) | `src/jobs` | M1 service |
 | Provider-neutral AI with per-call usage records | `src/ai` | M1 / cost tracking |
 | CI (typecheck, lint, format, tests, build, audit), Dockerfile | `.github/workflows/backend.yml`, `backend/Dockerfile` | M0 foundation |
+| Applications: one per job, validated status flow, candidate-confirmed evidence, manual tracking statuses | `src/modules/applications/service.ts` | M2, M4 (early) |
+| Tailored CV + message from confirmed facts; AI cites fact IDs; claim checker removes unsupported statements, numbers, skills and tools | `src/modules/applications/materials.ts` | M2 materials |
+| CV PDF (uz, uz-Cyrillic, ru, en) | `src/modules/applications/pdf.ts` | M2 materials |
+| Saved answers with common questions | `src/modules/profile/answers.ts` | M2 materials |
+| Apply in Telegram: message, CV file, recruiter button, "I sent it" | `src/bot/bot.ts` | M2 applying |
 
 ## Known gaps and next steps (backend, in order)
 
 1. **Run with a real AI key** and review extraction quality on live posts; tune prompts. Build the evaluation set (PLAN.md M0: 30+ CVs, 200+ vacancies) and a script that scores extraction and matching against it.
-2. **M2 backend — application kit**: answer library API; tailored CV generation from confirmed facts only, with a claim checker that blocks unsupported statements; channel-appropriate messages (short Telegram / formal email); screening answers; `applications` table with the state machine from PLAN.md; idempotency key per candidate × vacancy.
-3. **Email sending** from the candidate's Gmail/Outlook (OAuth; needs Google/Microsoft app registration — owner).
+2. **Email sending** from the candidate's Gmail/Outlook (OAuth; needs Google/Microsoft app registration — owner). Then automatic submission for email with `email_sent` evidence.
+3. **M2 remaining backend**: CV quality review and suggestions; "what changed" diff between base and tailored CV; answering a form's own questions (with the browser assistant).
 4. **M3 backend**: application levels per channel, Autopilot rules, undo window, daily summary, channel health fallback, test mode.
 5. **M4 backend**: tracker states beyond decisions, follow-up drafts, interview prep, weekly report, skill-gap summary.
 6. Hardening still open: email verification (needs an email provider), S3-compatible storage adapter, Telegram webhook mode for production (polling today), metrics endpoint for monitoring, load test.
@@ -89,9 +96,12 @@ Rule-based extraction limitations worth knowing: titles can be long or odd for f
 | 27 Sep 2026 | Admin role only via `pnpm admin:grant` on the server | No self-service path to admin rights |
 | 27 Sep 2026 | TypeScript pinned to 6.0 | typescript-eslint does not support TS 7 yet |
 | 27 Sep 2026 | Telegram channels read through public web preview, not a user account | No account-ban risk; only public channels |
+| 27 Sep 2026 | Generated materials keep job titles, employers and dates verbatim from facts; AI only rewrites descriptions and must cite facts | Prevents title inflation and invented experience |
+| 27 Sep 2026 | Duplicate vacancies need ≥ 0.8 title similarity plus a shared employer or contact | Employers post several roles with one HR contact; a missed merge is cheaper than a hidden job |
 
 ## Log
 
 | Date | What happened |
 | --- | --- |
 | 27 Sep 2026 | Plan restructured; backend foundation, M1 backend, security hardening, CI and docs built. Frontend deferred until designs are ready. |
+| 27 Sep 2026 | Self-review fixes (rate-limit keying, replay window, duplicate rules). M2 backend: applications, fact-checked materials, CV PDF, saved answers, Apply in web and Telegram. |

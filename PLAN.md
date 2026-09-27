@@ -112,11 +112,11 @@ These are proposed launch targets. Confirm or change them in M0, and measure a b
 - [ ] M5 — Privacy, support, payments, and production readiness
 - [ ] M6 — Public launch and verification
 
-Current position: **M1 backend built and tested; frontend waits for final designs.** Engineering status, verification and next steps are in [PROGRESS.md](PROGRESS.md). The mockups are references; their names, vacancies, salaries, scores, and results are illustrative.
+Current position: **M1 and M2 backend built and tested; frontend waits for final designs.** Engineering status, verification and next steps are in [PROGRESS.md](PROGRESS.md). The mockups are references; their names, vacancies, salaries, scores, and results are illustrative.
 
 Design references: [Dashboard](dashboard-concepts/01-candidate-dashboard.png) · [Application review](dashboard-concepts/02-application-review.png) · [Mobile flow](dashboard-concepts/03-mobile-candidate-flow.png). These images are not in this workspace yet; add them to `dashboard-concepts/`.
 
-Current focus: **Backend: run with a real AI key and build the evaluation set, then M2 (application kit). Owner: finish designs and the M0 decisions.**
+Current focus: **Backend: run with a real AI key and build the evaluation set; then email sending (needs Google/Microsoft app) and M3–M4 backend. Owner: finish designs and the M0 decisions.**
 
 ## How to use this plan
 
@@ -207,21 +207,21 @@ Ready when: pilot candidates get a relevant shortlist every day and no longer ne
 ### M2 — Application kit and one-tap applications
 
 Materials
-- [ ] Tailor the CV for each approved job using only confirmed facts, in the vacancy's language by default.
-- [ ] Write the right message for the channel: a short Telegram message or a formal email.
-- [ ] Answer screening questions from saved answers. Ask the candidate when an answer is missing, and remember it once confirmed.
-- [ ] Check every generated claim against the fact bank before the candidate sees it, and block anything unsupported.
+- [ ] Tailor the CV for each approved job using only confirmed facts, in the vacancy's language by default. *(Backend done and tested with templates and a fake AI provider; needs a real AI key for tailored wording)*
+- [ ] Write the right message for the channel: a short Telegram message or a formal email. *(Backend done: templates in uz, uz-Cyrillic, ru, en; AI wording per channel)*
+- [ ] Answer screening questions from saved answers. Ask the candidate when an answer is missing, and remember it once confirmed. *(Saved-answers library and common questions done; reading a form's own questions comes with the browser assistant)*
+- [x] Check every generated claim against the fact bank before the candidate sees it, and block anything unsupported.
 - [ ] Review the CV's overall quality and suggest improvements for the candidate to confirm.
 - [ ] Preview: show what changed from the base CV, without asking the candidate to re-approve known facts.
 
 Applying
-- [ ] Telegram recruiter: the bot gives the ready message and CV file and opens the recruiter's chat, so sending takes a few taps.
+- [ ] Telegram recruiter: the bot gives the ready message and CV file and opens the recruiter's chat, so sending takes a few taps. *(Built; needs a bot token to verify live)*
 - [ ] Email: after the candidate taps Apply, send from their connected Gmail or Outlook. The email appears in their Sent folder.
 - [ ] Browser assistant: fill HH.uz, Google Forms, LinkedIn Easy Apply, and common company forms. The candidate presses the final submit.
-- [ ] Phone-only jobs: provide a call script, a one-tap call, and outcome logging.
+- [ ] Phone-only jobs: provide a call script, a one-tap call, and outcome logging. *(Call script and tel: link done; outcome logging via application status)*
 - [ ] Hand over verification, captchas, assessments, and other steps that need the candidate, with clear instructions.
-- [ ] Record every application: channel, exact content, attachments, time, and evidence of sending.
-- [ ] Never submit the same job twice, including merged duplicates.
+- [ ] Record every application: channel, exact content, attachments, time, and evidence of sending. *(Done for assisted sending (candidate-confirmed evidence); automatic channels will add their own evidence)*
+- [x] Never submit the same job twice, including merged duplicates.
 
 Screens
 - [ ] Build the application preview, CV versions, browser assistant panel, and handover screens. Watch five candidates apply without help.
@@ -389,3 +389,4 @@ After the first release proves its value for the first group, in rough priority 
 | 19 September 2026 | Product direction agreed; three initial design concepts created; build plan added. | Finalize Stage 1 decisions, then complete the candidate experience. |
 | 27 September 2026 | Plan restructured into pilot milestones M0–M6. Added the capability map, application levels and guardrails, channel table, proposed targets, quality bar, technical foundation, risks, open decisions, and later expansion. | M0: decisions, research, source and legal checks, and foundation. |
 | 27 September 2026 | Backend foundation and M1 backend built: accounts and Telegram sign-in, CV reading, preferences, Telegram collection (7 live channels), extraction, duplicate merging, scam flags, matching, feed, bot, admin API, security hardening, CI. 68 tests pass. Frontend deferred until designs are final. | Owner: AI key, bot token, HH app, designs. Backend: evaluation set, then M2 application kit. |
+| 27 September 2026 | M2 backend: applications with a validated status flow, fact-checked tailored CV and message (AI or templates), CV PDF, saved answers, Apply in web and Telegram, guardrails. 91 tests pass. | Real AI key run and evaluation set; email sending; M3–M4 backend. |
