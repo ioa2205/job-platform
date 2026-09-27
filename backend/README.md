@@ -75,13 +75,13 @@ One image serves every role; `PROCESS_ROLES` (`api`, `worker`, `bot`) chooses wh
 
 - JSON over HTTPS; every route declares Zod schemas (validation + OpenAPI). Browse `/docs` in development.
 - Errors: `{ "error": { "code": "...", "message": "...", "details"?: ... }, "requestId": "..." }`. `code` is stable; `message` is for people.
-- Authentication: session cookie set by `/api/auth/register`, `/login`, `/telegram` or `/magic`. Browser clients call with `credentials: "include"`.
+- Authentication: session cookie set by `/api/v1/auth/register`, `/login`, `/telegram` or `/magic`. Browser clients call with `credentials: "include"`.
 - **Every non-GET request must send `X-Requested-With: fetch`** (CSRF protection); requests from origins outside `CORS_ORIGINS` are refused.
 - Match notes (`reasons`, `gaps`, `unknowns`, `excludedBy`) are `{ code, params }`; clients translate codes (see `src/i18n.ts` for the list).
 
 ## AI providers
 
-Set `AI_PROVIDER` (`auto` picks the first configured): `anthropic`, `openai`, `gemini`, `custom` (any OpenAI-compatible endpoint such as OpenRouter, DeepSeek, Groq or a local Ollama), or `none`. `AI_MODEL` overrides the default model; `AI_MODEL_FAST` sets a separate model for high-volume extraction. All calls go through `generateObject` in `src/ai/index.ts`, which validates output against a Zod schema, retries once on invalid output, and records usage in `ai_usage` (see `/api/admin/ai-usage`).
+Set `AI_PROVIDER` (`auto` follows the `AI_MODEL` name, else the first configured): `anthropic`, `openai`, `gemini`, `custom` (any OpenAI-compatible endpoint such as OpenRouter, DeepSeek, Groq or a local Ollama), or `none`. `AI_MODEL` overrides the default model; `AI_MODEL_FAST` sets a separate model for high-volume extraction. All calls go through `generateObject` in `src/ai/index.ts`, which validates output against a Zod schema, retries once on invalid output, and records usage in `ai_usage` (see `/api/v1/admin/ai-usage`, with cost estimates from `src/ai/pricing.ts`).
 
 Posts and CVs are untrusted input: prompts tell the model to ignore instructions inside them, there are no tools the model can call, and output must match a schema. Emails, phone numbers and ID numbers are removed from CV text before it leaves the server.
 

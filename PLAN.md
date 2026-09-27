@@ -112,11 +112,11 @@ These are proposed launch targets. Confirm or change them in M0, and measure a b
 - [ ] M5 — Privacy, support, payments, and production readiness
 - [ ] M6 — Public launch and verification
 
-Current position: **M1 and M2 backend built and tested; frontend waits for final designs.** Engineering status, verification and next steps are in [PROGRESS.md](PROGRESS.md). The mockups are references; their names, vacancies, salaries, scores, and results are illustrative.
+Current position: **M1 and M2 backend built and tested, AI and HeadHunter verified live; frontend waits for final designs.** Engineering status, verification and next steps are in [PROGRESS.md](PROGRESS.md). The mockups are references; their names, vacancies, salaries, scores, and results are illustrative.
 
 Design references: [Dashboard](dashboard-concepts/01-candidate-dashboard.png) · [Application review](dashboard-concepts/02-application-review.png) · [Mobile flow](dashboard-concepts/03-mobile-candidate-flow.png). These images are not in this workspace yet; add them to `dashboard-concepts/`.
 
-Current focus: **Backend: run with a real AI key and build the evaluation set; then email sending (needs Google/Microsoft app) and M3–M4 backend. Owner: finish designs and the M0 decisions.**
+Current focus: **Backend: finish and review the evaluation set, choose the extraction model, live-check CV reading and materials, then expansion groundwork and M3–M4. Owner: try the bot, start Google app verification, legal review, finish designs.**
 
 ## How to use this plan
 
@@ -162,14 +162,14 @@ Research
 - [ ] Recruit 10–20 pilot candidates for M1.
 
 Sources and legal
-- [ ] Confirm access and allowed automation for every row in the channel table, and record the result in that row. *(27 Sep 2026: public Telegram channels are readable without an account; the HH API refuses anonymous access (403) and needs an app token)*
-- [ ] Apply for HeadHunter API access and start Google and Microsoft app verification for sending email. Both can take weeks.
+- [ ] Confirm access and allowed automation for every row in the channel table, and record the result in that row. *(27 Sep 2026: public Telegram channels are readable without an account. 28 Sep 2026: HH API works with an application token from a registered app)*
+- [ ] Apply for HeadHunter API access and start Google and Microsoft app verification for sending email. Both can take weeks. *(HH done 28 Sep 2026; Google and Microsoft not started)*
 - [ ] Build the initial list of 50 or more Telegram job channels, tagged by category and language. *(7 verified active channels seeded; admins can add more)*
 - [ ] Get a legal review of personal-data requirements: where data must be stored, database registration, consent wording, and sending CV data to AI providers outside Uzbekistan.
 
 Foundation
 - [ ] Choose the stack and hosting (see [Technical foundation](#technical-foundation)). Set up the code repository, the development, testing, and live environments, automated checks, and error tracking. *(Stack, repository, development and test environments, CI and Docker image done; hosting, live environment and error tracking remain)*
-- [ ] Build the evaluation set: 30 or more anonymized CVs and 200 or more real vacancies in Uzbek, Russian, and English, with the expected extraction results and matches.
+- [ ] Build the evaluation set: 30 or more anonymized CVs and 200 or more real vacancies in Uzbek, Russian, and English, with the expected extraction results and matches. *(Tooling done; ~210 anonymized posts labeled by Gemini Flash, not yet reviewed; CVs and matches not started)*
 - [ ] Turn the design concepts into one design system for the web dashboard and the Telegram Mini App.
 
 Ready when: scope, targets, channel limits, and legal constraints are written down; slow approvals have been requested; pilot candidates are recruited; and M1 can start without open blockers.
@@ -184,7 +184,7 @@ Account and profile
 
 Vacancies
 - [ ] Collect vacancies from the selected Telegram channels every few minutes, including vacancies posted as images. *(Text posts done and verified on live channels; image-only posts need an AI key)*
-- [ ] Connect HH.uz through the supported route. *(Connector built; blocked on an HH app token)*
+- [x] Connect HH.uz through the supported route. *(28 Sep 2026: official API with an application token; 799 live vacancies from one day)*
 - [ ] Let candidates add any vacancy by forwarding a post, sending a link, pasting text, or sending a screenshot to the bot. *(Built; text and links tested through the API; bot not yet run with a real token)*
 - [ ] Extract a standard vacancy record: title, company, salary (amount, currency, gross or net, period), location, work format, requirements, how to apply, deadline, and language. *(Rule-based extraction verified on live posts; AI extraction built but not yet run with a real key)*
 - [x] Merge duplicate vacancies, retain original links, track when listings were last checked, and hide expired ones.
@@ -391,3 +391,4 @@ After the first release proves its value for the first group, in rough priority 
 | 27 September 2026 | Plan restructured into pilot milestones M0–M6. Added the capability map, application levels and guardrails, channel table, proposed targets, quality bar, technical foundation, risks, open decisions, and later expansion. | M0: decisions, research, source and legal checks, and foundation. |
 | 27 September 2026 | Backend foundation and M1 backend built: accounts and Telegram sign-in, CV reading, preferences, Telegram collection (7 live channels), extraction, duplicate merging, scam flags, matching, feed, bot, admin API, security hardening, CI. 68 tests pass. Frontend deferred until designs are final. | Owner: AI key, bot token, HH app, designs. Backend: evaluation set, then M2 application kit. |
 | 27 September 2026 | M2 backend: applications with a validated status flow, fact-checked tailored CV and message (AI or templates), CV PDF, saved answers, Apply in web and Telegram, guardrails. 91 tests pass. | Real AI key run and evaluation set; email sending; M3–M4 backend. |
+| 28 September 2026 | Decisions made (see Decisions). Gemini verified live; HeadHunter connected (799 live vacancies); fixes from live data (contacts, cities, scams, duplicates); API v1 and signed-in devices; evaluation tooling. 123 tests pass. | Review the evaluation set and choose the extraction model; live checks of CV reading and materials; expansion groundwork; M3–M4. |

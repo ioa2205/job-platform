@@ -11,6 +11,8 @@ Candidate job-search assistant for Uzbekistan. Read these first, in order:
 - **Do not build the frontend** until the owner says the designs are finished. When it starts, use the `/superdesign` skill for design work.
 - Frontend and backend are **separate apps** (`frontend/`, `backend/`), each with its own dependencies, talking only over the HTTP API.
 - AI must stay **provider-neutral** (Anthropic, OpenAI, Gemini, custom OpenAI-compatible). Never call a provider SDK outside `backend/src/ai/providers/`.
+- AI models: **Gemini Flash models only, never Pro** (owner, 28 Sep 2026) — for production, evaluation labeling and experiments. Need more quality? Raise the Flash thinking level.
+- Web first; a mobile app may come later, and PLAN.md → Later expansion must stay possible: keep the API versioned (`/api/v1`) and client-neutral.
 - Quality bar: professional and secure, as if built by a large company. Tests, types, lint and docs are part of "done".
 - Ask the owner only for things only they can provide (keys, accounts, product decisions).
 
