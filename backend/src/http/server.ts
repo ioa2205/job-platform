@@ -27,7 +27,7 @@ import { authRoutes } from "../modules/auth/routes.js";
 import { feedRoutes } from "../modules/feed/routes.js";
 import { profileRoutes } from "../modules/profile/routes.js";
 import { ApiError } from "./errors.js";
-import { securityPlugin } from "./security.js";
+import { SESSION_COOKIE, securityPlugin } from "./security.js";
 
 export async function buildServer() {
   const app = Fastify({
@@ -57,14 +57,17 @@ export async function buildServer() {
   await app.register(rateLimit, {
     max: config.RATE_LIMIT_PER_MINUTE,
     timeWindow: "1 minute",
-    keyGenerator: (req) => req.auth?.user.id ?? req.ip,
+    // Runs after the session is resolved, so signed-in users are limited per account (many Uzbek mobile
+    // users share one IP behind carrier NAT) and anonymous requests per IP. Fake cookies do not help an attacker.
+    hook: "preHandler",
+    keyGenerator: (req) => (req.auth ? `user:${req.auth.user.id}` : `ip:${req.ip}`),
   });
   await app.register(multipart, { limits: { fileSize: config.MAX_UPLOAD_MB * 1024 * 1024, files: 1, fields: 5 } });
 
   await app.register(swagger, {
     openapi: {
       info: { title: "Candidate Job Assistant API", version: "0.1.0", description: "API used by the web app and Telegram Mini App." },
-      components: { securitySchemes: { session: { type: "apiKey", in: "cookie", name: "ja_session" } } },
+      components: { securitySchemes: { session: { type: "apiKey", in: "cookie", name: SESSION_COOKIE } } },
     },
     transform: jsonSchemaTransform,
   });

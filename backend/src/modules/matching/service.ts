@@ -60,6 +60,27 @@ export function experienceYears(experience: Array<Record<string, unknown>>): num
   return Math.round((total / 12) * 10) / 10;
 }
 
+/**
+ * Short-lived profile cache for scoring one new vacancy against every candidate. Entries are dropped when
+ * the candidate's profile changes (match-user runs after every profile edit), so staleness is bounded by
+ * PROFILE_CACHE_MS only for Apply/Skip feedback.
+ */
+const PROFILE_CACHE_MS = 5 * 60_000;
+const profileCache = new Map<string, { profile: CandidateProfile; at: number }>();
+
+export function invalidateProfile(userId: string) {
+  profileCache.delete(userId);
+}
+
+async function cachedProfile(userId: string): Promise<CandidateProfile> {
+  const hit = profileCache.get(userId);
+  if (hit && Date.now() - hit.at < PROFILE_CACHE_MS) return hit.profile;
+  const profile = await buildProfile(userId);
+  profileCache.set(userId, { profile, at: Date.now() });
+  if (profileCache.size > 50_000) profileCache.delete(profileCache.keys().next().value!);
+  return profile;
+}
+
 export async function buildProfile(userId: string): Promise<CandidateProfile> {
   const [factRows, prefs, decided] = await Promise.all([
     db
@@ -155,7 +176,7 @@ export async function matchVacancy(vacancyId: string): Promise<string[]> {
   if (!vacancy || vacancy.status !== "active") return [];
   const alerts: string[] = [];
   for (const { id: userId } of await activeCandidates()) {
-    const profile = await buildProfile(userId);
+    const profile = await cachedProfile(userId);
     const result = scoreMatch(profile, vacancy, config.USD_UZS_RATE);
     if (result.excludedBy === null && result.level === "low") continue; // not worth storing
     const saved = await saveMatch(userId, vacancyId, result);
@@ -166,7 +187,8 @@ export async function matchVacancy(vacancyId: string): Promise<string[]> {
 
 /** Re-scores recent vacancies for one candidate (after onboarding or a preference change). */
 export async function matchUser(userId: string, days = 30): Promise<number> {
-  const profile = await buildProfile(userId);
+  invalidateProfile(userId);
+  const profile = await cachedProfile(userId);
   const since = new Date(Date.now() - days * 86_400_000);
   const recent: VacancyRow[] = await db
     .select()

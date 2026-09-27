@@ -3,7 +3,7 @@
  * Producers call `enqueue`; handlers are registered in workers.ts (only in processes with the "worker" role).
  */
 import { PgBoss, type SendOptions } from "pg-boss";
-import { config } from "../config.js";
+import { config, roles } from "../config.js";
 import { logger } from "../logger.js";
 
 export type JobPayloads = {
@@ -39,7 +39,9 @@ let starting: Promise<PgBoss> | null = null;
 export async function getQueue(): Promise<PgBoss> {
   if (boss) return boss;
   starting ??= (async () => {
-    const instance = new PgBoss({ connectionString: config.DATABASE_URL, schema: "pgboss" });
+    // Only worker processes run queue maintenance and cron; API and bot processes just send jobs.
+    const isWorker = roles.has("worker");
+    const instance = new PgBoss({ connectionString: config.DATABASE_URL, schema: "pgboss", supervise: isWorker, schedule: isWorker });
     instance.on("error", (err) => logger.error({ err }, "Job queue error"));
     await instance.start();
     for (const [name, policy] of Object.entries(QUEUES)) {

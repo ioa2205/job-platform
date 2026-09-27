@@ -235,7 +235,7 @@ export function createBot(): Bot {
     try {
       const result = await addVacancyFromCandidate(user.id, {
         text,
-        url: forwardUrl && text ? undefined : forwardUrl,
+        url: forwardUrl,
         images: image ? [image] : [],
       });
       await ctx.api.deleteMessage(ctx.chat.id, status.message_id).catch(() => undefined);

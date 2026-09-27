@@ -13,7 +13,8 @@ export type TelegramUser = {
   language_code?: string;
 };
 
-const MAX_AGE_SECONDS = 24 * 60 * 60;
+// Sign-in data is exchanged for a session right away; a short window limits replay of leaked data.
+const MAX_AGE_SECONDS = 60 * 60;
 
 function safeEqualHex(a: string, b: string): boolean {
   const ba = Buffer.from(a, "hex");

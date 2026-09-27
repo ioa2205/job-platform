@@ -3,7 +3,7 @@
  * Used by the web app and the Telegram bot. The candidate gets an immediate match result.
  */
 import * as cheerio from "cheerio";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
 import { listings, matches, type MatchNote } from "../../db/schema.js";
@@ -75,7 +75,9 @@ export async function addVacancyFromCandidate(userId: string, input: ManualInput
     .values({ sourceId, externalId, url, rawText: text.slice(0, 20000), addedByUserId: userId, postedAt: new Date() })
     .onConflictDoNothing()
     .returning({ id: listings.id });
-  const listingId = inserted?.id ?? (await db.query.listings.findFirst({ where: eq(listings.externalId, externalId) }))!.id;
+  const listingId =
+    inserted?.id ??
+    (await db.query.listings.findFirst({ where: and(eq(listings.sourceId, sourceId), eq(listings.externalId, externalId)) }))!.id;
 
   const result = await processListing(listingId, { extraImages: input.images });
   const vacancyId = result.vacancyIds[0];
