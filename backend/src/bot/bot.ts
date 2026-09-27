@@ -1,0 +1,255 @@
+/**
+ * Telegram bot: sign-up, account linking, Apply/Save/Skip on alerts, and checking any vacancy the
+ * candidate forwards or pastes. Runs in processes with the "bot" role (long polling).
+ */
+import { and, desc, eq, isNull } from "drizzle-orm";
+import { Bot, InlineKeyboard, type Context } from "grammy";
+import type { Message } from "grammy/types";
+import { aiStatus } from "../ai/index.js";
+import { config } from "../config.js";
+import { db } from "../db/client.js";
+import { matches, users, vacancies, type Locale } from "../db/schema.js";
+import { noteText, t } from "../i18n.js";
+import { fetchTrusted } from "../lib/http.js";
+import { logger } from "../logger.js";
+import { AuthError, consumeOneTimeCode, createOneTimeCode, linkTelegram, userForTelegram, type User } from "../modules/auth/service.js";
+import { recordEvent } from "../modules/events/service.js";
+import { escapeHtml, matchKeyboard, sendLoginLink, sourceUrl, vacancyCard } from "../modules/notifications/telegram.js";
+import { addVacancyFromCandidate } from "../modules/vacancies/manual.js";
+
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const DECISION_RE = new RegExp(`^m:(${UUID}):(apply|save|skip)$`);
+const REASON_RE = new RegExp(`^r:(${UUID}):(role|salary|location|company|other)$`);
+
+// Per-user limit for vacancy checks (each may call the AI provider).
+const recentChecks = new Map<number, number[]>();
+function allowCheck(telegramId: number): boolean {
+  const now = Date.now();
+  const list = (recentChecks.get(telegramId) ?? []).filter((ts) => now - ts < 10 * 60_000);
+  if (list.length >= 15) return false;
+  list.push(now);
+  recentChecks.set(telegramId, list);
+  return true;
+}
+
+async function account(ctx: Context): Promise<User | null> {
+  if (!ctx.from || ctx.from.is_bot) return null;
+  return userForTelegram({ id: ctx.from.id, first_name: ctx.from.first_name, last_name: ctx.from.last_name, username: ctx.from.username, language_code: ctx.from.language_code });
+}
+
+function appButton(locale: Locale): InlineKeyboard | undefined {
+  if (!config.WEB_APP_URL.startsWith("https://")) return undefined;
+  return new InlineKeyboard().webApp(t(locale, "open_app"), config.WEB_APP_URL);
+}
+
+function applyInstructions(locale: Locale, methods: Array<{ type: string; value: string }>): string {
+  if (!methods.length) return t(locale, "apply_unknown");
+  return methods.map((m) => `• ${escapeHtml(t(locale, `apply_${m.type}`, { value: m.value }))}`).join("\n");
+}
+
+async function ownedMatch(userId: string, matchId: string) {
+  const [row] = await db
+    .select({ match: matches, vacancy: vacancies })
+    .from(matches)
+    .innerJoin(vacancies, eq(vacancies.id, matches.vacancyId))
+    .where(and(eq(matches.id, matchId), eq(matches.userId, userId)))
+    .limit(1);
+  return row ?? null;
+}
+
+async function imageFromMessage(ctx: Context, msg: Message): Promise<{ type: "image"; mediaType: "image/jpeg"; data: string } | null> {
+  const photo = msg.photo?.at(-1);
+  if (!photo || !aiStatus().enabled) return null;
+  const file = await ctx.api.getFile(photo.file_id);
+  if (!file.file_path) return null;
+  const res = await fetchTrusted(`https://api.telegram.org/file/bot${config.TELEGRAM_BOT_TOKEN}/${file.file_path}`, { maxBytes: 10 * 1024 * 1024 });
+  return res.status === 200 ? { type: "image", mediaType: "image/jpeg", data: res.body.toString("base64") } : null;
+}
+
+export function createBot(): Bot {
+  const bot = new Bot(config.TELEGRAM_BOT_TOKEN);
+
+  bot.command("start", async (ctx) => {
+    const user = await account(ctx);
+    if (!user) return;
+    const payload = ctx.match?.trim() ?? "";
+    if (payload.startsWith("link_")) {
+      try {
+        const webUserId = await consumeOneTimeCode(payload.slice(5), "telegram_link");
+        await linkTelegram(webUserId, { id: ctx.from!.id, username: ctx.from!.username });
+        const linked = await db.query.users.findFirst({ where: eq(users.id, webUserId) });
+        return ctx.reply(t(linked?.locale ?? user.locale, "link_success"));
+      } catch (err) {
+        return ctx.reply(t(user.locale, err instanceof AuthError && err.code === "telegram_in_use" ? "telegram_in_use" : "link_failed"));
+      }
+    }
+    const isNew = Date.now() - user.createdAt.getTime() < 60_000;
+    const text = isNew || user.onboardingStep !== "done" ? t(user.locale, "welcome") : t(user.locale, "welcome_back");
+    const tail = config.WEB_APP_URL.startsWith("https://") ? "" : `\n\n${config.WEB_APP_URL}`;
+    await ctx.reply(`${text}${tail}\n\n${t(user.locale, "send_vacancy_hint")}`, { reply_markup: appButton(user.locale) });
+  });
+
+  bot.command("help", async (ctx) => {
+    const user = await account(ctx);
+    if (user) await ctx.reply(t(user.locale, "help"));
+  });
+
+  bot.command("pause", async (ctx) => {
+    const user = await account(ctx);
+    if (!user) return;
+    await db.update(users).set({ paused: true }).where(eq(users.id, user.id));
+    await recordEvent({ userId: user.id, actor: "candidate", type: "assistant.paused", data: { via: "telegram" } });
+    await ctx.reply(t(user.locale, "paused"));
+  });
+
+  bot.command("resume", async (ctx) => {
+    const user = await account(ctx);
+    if (!user) return;
+    await db.update(users).set({ paused: false }).where(eq(users.id, user.id));
+    await recordEvent({ userId: user.id, actor: "candidate", type: "assistant.resumed", data: { via: "telegram" } });
+    await ctx.reply(t(user.locale, "resumed"));
+  });
+
+  bot.command("login", async (ctx) => {
+    const user = await account(ctx);
+    if (!user) return;
+    await sendLoginLink(user, await createOneTimeCode(user.id, "login", 15));
+  });
+
+  bot.command("language", async (ctx) => {
+    const user = await account(ctx);
+    if (!user) return;
+    await ctx.reply(t(user.locale, "choose_language"), {
+      reply_markup: new InlineKeyboard().text("O‘zbekcha", "l:uz").text("Русский", "l:ru").text("English", "l:en"),
+    });
+  });
+
+  bot.command("feed", async (ctx) => {
+    const user = await account(ctx);
+    if (!user) return;
+    if (user.onboardingStep !== "done") return ctx.reply(t(user.locale, "onboarding_needed"), { reply_markup: appButton(user.locale) });
+    const top = await db
+      .select({ match: matches, vacancy: vacancies })
+      .from(matches)
+      .innerJoin(vacancies, eq(vacancies.id, matches.vacancyId))
+      .where(and(eq(matches.userId, user.id), eq(matches.decision, "none"), isNull(matches.excludedBy), eq(vacancies.status, "active")))
+      .orderBy(desc(matches.score))
+      .limit(5);
+    if (!top.length) return ctx.reply(t(user.locale, "feed_empty"));
+    for (const { match, vacancy } of top) {
+      await ctx.reply(vacancyCard(user.locale, vacancy, match), {
+        parse_mode: "HTML",
+        reply_markup: matchKeyboard(user.locale, match.id, vacancy.id, await sourceUrl(vacancy.id)),
+        link_preview_options: { is_disabled: true },
+      });
+    }
+  });
+
+  bot.callbackQuery(/^l:(uz|ru|en)$/, async (ctx) => {
+    const user = await account(ctx);
+    if (!user) return;
+    const locale = ctx.match[1] as Locale;
+    await db.update(users).set({ locale }).where(eq(users.id, user.id));
+    await ctx.answerCallbackQuery({ text: t(locale, "language_set") });
+    await ctx.editMessageText(t(locale, "language_set"));
+  });
+
+  bot.callbackQuery(DECISION_RE, async (ctx) => {
+    const user = await account(ctx);
+    if (!user) return;
+    const [, matchId, decision] = ctx.match as RegExpMatchArray as [string, string, "apply" | "save" | "skip"];
+    const row = await ownedMatch(user.id, matchId);
+    if (!row) return ctx.answerCallbackQuery();
+    await db.update(matches).set({ decision, decidedAt: new Date(), updatedAt: new Date() }).where(eq(matches.id, matchId));
+    await recordEvent({ userId: user.id, actor: "candidate", type: `match.${decision}`, entityType: "match", entityId: matchId, data: { via: "telegram" } });
+    if (decision === "save") return ctx.answerCallbackQuery({ text: t(user.locale, "saved") });
+    await ctx.answerCallbackQuery();
+    if (decision === "skip") {
+      await ctx.editMessageReplyMarkup({
+        reply_markup: new InlineKeyboard()
+          .text(t(user.locale, "reason_role"), `r:${matchId}:role`)
+          .text(t(user.locale, "reason_salary"), `r:${matchId}:salary`)
+          .row()
+          .text(t(user.locale, "reason_location"), `r:${matchId}:location`)
+          .text(t(user.locale, "reason_company"), `r:${matchId}:company`)
+          .text(t(user.locale, "reason_other"), `r:${matchId}:other`),
+      });
+      return ctx.reply(t(user.locale, "skipped"));
+    }
+    await ctx.editMessageReplyMarkup({ reply_markup: undefined });
+    await ctx.reply(`<b>${escapeHtml(t(user.locale, "applied"))}</b>\n${applyInstructions(user.locale, row.vacancy.applyMethods)}`, {
+      parse_mode: "HTML",
+      link_preview_options: { is_disabled: true },
+    });
+  });
+
+  bot.callbackQuery(REASON_RE, async (ctx) => {
+    const user = await account(ctx);
+    if (!user) return;
+    const [, matchId, reason] = ctx.match as RegExpMatchArray as [string, string, string];
+    const row = await ownedMatch(user.id, matchId);
+    if (row) {
+      await db.update(matches).set({ skipReason: reason, updatedAt: new Date() }).where(eq(matches.id, matchId));
+      await recordEvent({ userId: user.id, actor: "candidate", type: "match.skip_reason", entityType: "match", entityId: matchId, data: { reason } });
+    }
+    await ctx.answerCallbackQuery({ text: t(user.locale, "thanks_feedback") });
+    await ctx.editMessageReplyMarkup({ reply_markup: undefined });
+  });
+
+  // Any other message: treat it as a vacancy to check (forwarded post, pasted text, link, or screenshot).
+  bot.on(["message:text", "message:photo", "message:caption"], async (ctx) => {
+    const user = await account(ctx);
+    if (!user || !ctx.message) return;
+    if (ctx.message.text?.startsWith("/")) return;
+    if (!allowCheck(ctx.from!.id)) return;
+    const text = ctx.message.text ?? ctx.message.caption ?? "";
+    const image = await imageFromMessage(ctx, ctx.message).catch(() => null);
+    if (!text.trim() && !image) return ctx.reply(t(user.locale, "not_a_vacancy"));
+
+    const status = await ctx.reply(t(user.locale, "processing_vacancy"));
+    const forward = ctx.message.forward_origin;
+    const forwardUrl =
+      forward?.type === "channel" && forward.chat.username ? `https://t.me/${forward.chat.username}/${forward.message_id}` : undefined;
+    try {
+      const result = await addVacancyFromCandidate(user.id, { text, url: forwardUrl && text ? undefined : forwardUrl, images: image ? [image] : [] });
+      await ctx.api.deleteMessage(ctx.chat.id, status.message_id).catch(() => undefined);
+      if (result.status === "not_vacancy") return ctx.reply(t(user.locale, "not_a_vacancy"));
+      if (result.status === "unreadable") return ctx.reply(t(user.locale, "link_unreadable"));
+      const row = await ownedMatch(user.id, result.matchId);
+      if (!row) return;
+      if (row.match.excludedBy) {
+        await ctx.reply(t(user.locale, "vacancy_hidden", { reason: noteText(user.locale, row.match.excludedBy) }));
+      }
+      await ctx.reply(vacancyCard(user.locale, row.vacancy, row.match), {
+        parse_mode: "HTML",
+        reply_markup: matchKeyboard(user.locale, row.match.id, row.vacancy.id, forwardUrl ?? (await sourceUrl(row.vacancy.id))),
+        link_preview_options: { is_disabled: true },
+      });
+      if (user.onboardingStep !== "done") await ctx.reply(t(user.locale, "onboarding_needed"), { reply_markup: appButton(user.locale) });
+    } catch (err) {
+      logger.error({ err }, "Vacancy check from Telegram failed");
+      await ctx.api.editMessageText(ctx.chat.id, status.message_id, t(user.locale, "error")).catch(() => undefined);
+    }
+  });
+
+  bot.catch((err) => logger.error({ err: err.error, update: err.ctx.update.update_id }, "Bot error"));
+  return bot;
+}
+
+export async function startBot(): Promise<Bot | null> {
+  if (!config.TELEGRAM_BOT_TOKEN) {
+    logger.warn("TELEGRAM_BOT_TOKEN is not set; the Telegram bot is off");
+    return null;
+  }
+  const bot = createBot();
+  await bot.api.setMyCommands([
+    { command: "feed", description: "Best matching jobs / Лучшие вакансии / Mos vakansiyalar" },
+    { command: "pause", description: "Pause the assistant" },
+    { command: "resume", description: "Resume the assistant" },
+    { command: "login", description: "Sign-in link for the web app" },
+    { command: "language", description: "Change language" },
+    { command: "help", description: "Help" },
+  ]);
+  void bot.start({ drop_pending_updates: false, onStart: (me) => logger.info(`Telegram bot @${me.username} started`) });
+  return bot;
+}

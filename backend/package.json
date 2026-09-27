@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Candidate Job Assistant — API, background workers, and Telegram bot",
+  "description": "Candidate Job Assistant \u2014 API, background workers, and Telegram bot",
   "engines": {
     "node": ">=22"
   },
@@ -17,7 +17,12 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env src/db/seed.ts",
-    "collect:once": "tsx --env-file-if-exists=.env src/scripts/collect-once.ts"
+    "collect:once": "tsx --env-file-if-exists=.env src/scripts/collect-once.ts",
+    "admin:grant": "tsx --env-file-if-exists=.env src/scripts/admin-grant.ts",
+    "secrets:generate": "node -e \"console.log('DATA_ENCRYPTION_KEY=' + require('crypto').randomBytes(32).toString('base64'))\"",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "check": "pnpm typecheck && pnpm lint && pnpm test"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.128.0",

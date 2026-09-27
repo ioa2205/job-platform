@@ -1,0 +1,228 @@
+/**
+ * Listing → vacancy pipeline: extract, check warning signs, merge duplicates, store.
+ */
+import { and, eq, gt, sql } from "drizzle-orm";
+import { config } from "../../config.js";
+import { db } from "../../db/client.js";
+import { listings, sources, vacancies, vacancyListings, type ApplyMethod } from "../../db/schema.js";
+import type { AiPart } from "../../ai/index.js";
+import { sha256 } from "../../lib/crypto.js";
+import { fetchTrusted } from "../../lib/http.js";
+import { toMonthlyUzs } from "../../lib/salary.js";
+import { checkVacancyFlags } from "../../lib/scam.js";
+import { normalize, trigramSimilarity } from "../../lib/text.js";
+import { logger } from "../../logger.js";
+import { extractVacancies, type ExtractedVacancy } from "./extract.js";
+
+type VacancyRow = typeof vacancies.$inferSelect;
+
+const VACANCY_TTL_DAYS = 30;
+const DEDUP_WINDOW_DAYS = 45;
+// Only images from Telegram's own CDN are downloaded for posts collected from channels.
+const TRUSTED_IMAGE_HOST = /^https:\/\/([a-z0-9-]+\.)*(telesco\.pe|telegram-cdn\.org|telegram\.org)\//i;
+
+export function primaryContact(methods: ApplyMethod[]): string {
+  const m = methods.find((x) => x.type === "telegram") ?? methods.find((x) => x.type === "email") ?? methods.find((x) => x.type === "phone");
+  return m ? `${m.type}:${m.value.toLowerCase()}` : "";
+}
+
+export function fingerprintOf(v: Pick<ExtractedVacancy, "title" | "company" | "applyMethods" | "city" | "salaryMin">): string {
+  const contact = primaryContact(v.applyMethods);
+  const parts = [normalize(v.title), normalize(v.company ?? ""), contact];
+  if (!v.company && !contact) parts.push(v.city ?? "", String(v.salaryMin ?? ""));
+  return sha256(parts.join("|"));
+}
+
+export function searchTextOf(v: Pick<ExtractedVacancy, "title" | "company" | "city" | "skills" | "applyMethods">): string {
+  return normalize([v.title, v.company ?? "", v.city ?? "", v.skills.join(" "), primaryContact(v.applyMethods)].join(" ")).slice(0, 600);
+}
+
+/** Two records describe the same job: similar title and a shared employer or contact. */
+export function isSameJob(a: { title: string; company: string | null; applyMethods: ApplyMethod[] }, b: typeof a): boolean {
+  if (trigramSimilarity(a.title, b.title) < 0.6) return false;
+  const sameCompany = !!a.company && !!b.company && trigramSimilarity(a.company, b.company) >= 0.7;
+  const contactsA = new Set(a.applyMethods.map((m) => `${m.type}:${m.value.toLowerCase()}`));
+  const sharedContact = b.applyMethods.some((m) => contactsA.has(`${m.type}:${m.value.toLowerCase()}`));
+  return sameCompany || sharedContact;
+}
+
+async function findDuplicate(v: ExtractedVacancy, fingerprint: string, searchText: string): Promise<VacancyRow | null> {
+  const since = new Date(Date.now() - DEDUP_WINDOW_DAYS * 86_400_000);
+  const exact = await db.query.vacancies.findFirst({
+    where: and(eq(vacancies.fingerprint, fingerprint), eq(vacancies.status, "active"), gt(vacancies.lastSeenAt, since)),
+  });
+  if (exact) return exact;
+  const similar = await db
+    .select()
+    .from(vacancies)
+    .where(and(eq(vacancies.status, "active"), gt(vacancies.lastSeenAt, since), sql`${vacancies.searchText} % ${searchText}`))
+    .orderBy(sql`similarity(${vacancies.searchText}, ${searchText}) desc`)
+    .limit(5);
+  return similar.find((row) => isSameJob(v, row)) ?? null;
+}
+
+function mergeMethods(a: ApplyMethod[], b: ApplyMethod[]): ApplyMethod[] {
+  const seen = new Set(a.map((m) => `${m.type}:${m.value.toLowerCase()}`));
+  return [...a, ...b.filter((m) => !seen.has(`${m.type}:${m.value.toLowerCase()}`))].slice(0, 10);
+}
+
+export async function upsertVacancy(
+  v: ExtractedVacancy,
+  ctx: { listingId: string; postedAt: Date | null; rawText: string; extractedBy: string },
+): Promise<{ id: string; isNew: boolean }> {
+  const fingerprint = fingerprintOf(v);
+  const searchText = searchTextOf(v);
+  const now = new Date();
+  const existing = await findDuplicate(v, fingerprint, searchText);
+
+  if (existing) {
+    await db
+      .update(vacancies)
+      .set({
+        lastSeenAt: now,
+        lastCheckedAt: now,
+        applyMethods: mergeMethods(existing.applyMethods, v.applyMethods),
+        // Fill gaps the earlier listing left open.
+        company: existing.company ?? v.company,
+        salaryMin: existing.salaryMin ?? v.salaryMin,
+        salaryMax: existing.salaryMax ?? v.salaryMax,
+        salaryCurrency: existing.salaryCurrency ?? v.salaryCurrency,
+        salaryPeriod: existing.salaryPeriod ?? v.salaryPeriod,
+        city: existing.city ?? v.city,
+        expiresAt: new Date(Math.max(existing.expiresAt?.getTime() ?? 0, now.getTime() + VACANCY_TTL_DAYS * 86_400_000)),
+      })
+      .where(eq(vacancies.id, existing.id));
+    await db.insert(vacancyListings).values({ vacancyId: existing.id, listingId: ctx.listingId }).onConflictDoNothing();
+    return { id: existing.id, isNew: false };
+  }
+
+  const monthlyMax = toMonthlyUzs(v.salaryMax ?? v.salaryMin, v.salaryCurrency, v.salaryPeriod, config.USD_UZS_RATE);
+  const { flags, score } = checkVacancyFlags({
+    text: ctx.rawText,
+    company: v.company,
+    monthlyUzsMax: monthlyMax,
+    experienceYearsMin: v.experienceYearsMin,
+    usdUzsRate: config.USD_UZS_RATE,
+    aiRedFlags: v.redFlags,
+  });
+  if (v.salaryMin === null && v.salaryMax === null && !v.salaryNegotiable) flags.push({ code: "salary_not_stated", severity: "info" });
+
+  const base = ctx.postedAt ?? now;
+  const expiresAt = v.deadline ?? new Date(base.getTime() + VACANCY_TTL_DAYS * 86_400_000);
+  const [row] = await db
+    .insert(vacancies)
+    .values({
+      title: v.title,
+      company: v.company,
+      salaryMin: v.salaryMin,
+      salaryMax: v.salaryMax,
+      salaryCurrency: v.salaryCurrency,
+      salaryPeriod: v.salaryPeriod,
+      salaryGross: v.salaryGross,
+      salaryNegotiable: v.salaryNegotiable,
+      salaryText: v.salaryText,
+      city: v.city,
+      locationText: v.locationText,
+      workFormat: v.workFormat,
+      schedule: v.schedule,
+      experienceYearsMin: v.experienceYearsMin,
+      requirements: v.requirements,
+      responsibilities: v.responsibilities,
+      benefits: v.benefits,
+      skills: v.skills,
+      languagesRequired: v.languagesRequired,
+      applyMethods: v.applyMethods,
+      deadline: v.deadline,
+      postLanguage: v.postLanguage,
+      description: ctx.rawText.slice(0, 8000),
+      flags,
+      scamScore: score,
+      fingerprint,
+      searchText,
+      extractedBy: ctx.extractedBy,
+      firstSeenAt: base,
+      lastSeenAt: now,
+      lastCheckedAt: now,
+      expiresAt,
+      status: expiresAt.getTime() < now.getTime() ? "expired" : "active",
+    })
+    .returning({ id: vacancies.id });
+  await db.insert(vacancyListings).values({ vacancyId: row!.id, listingId: ctx.listingId }).onConflictDoNothing();
+  return { id: row!.id, isNew: true };
+}
+
+async function loadImages(urls: string[], extraParts: AiPart[]): Promise<AiPart[]> {
+  const parts: AiPart[] = [...extraParts];
+  for (const url of urls.slice(0, 3)) {
+    if (!TRUSTED_IMAGE_HOST.test(url)) continue;
+    try {
+      const res = await fetchTrusted(url, { maxBytes: 5 * 1024 * 1024, timeoutMs: 15_000 });
+      const type = res.contentType.split(";")[0]!.trim();
+      if (res.status === 200 && (type === "image/jpeg" || type === "image/png" || type === "image/webp")) {
+        parts.push({ type: "image", mediaType: type, data: res.body.toString("base64") });
+      }
+    } catch (err) {
+      logger.debug({ url, err: (err as Error).message }, "Could not download post image");
+    }
+  }
+  return parts;
+}
+
+export type ProcessResult = { status: "extracted" | "not_vacancy" | "skipped"; vacancyIds: string[]; newVacancyIds: string[] };
+
+/**
+ * Processes one listing. `extraImages` carries images that arrived directly (e.g. a screenshot sent to the bot).
+ */
+export async function processListing(listingId: string, opts: { extraImages?: AiPart[]; force?: boolean } = {}): Promise<ProcessResult> {
+  const listing = await db.query.listings.findFirst({ where: eq(listings.id, listingId) });
+  if (!listing) return { status: "skipped", vacancyIds: [], newVacancyIds: [] };
+  if (listing.status !== "new" && !opts.force) {
+    const linked = await db.select({ id: vacancyListings.vacancyId }).from(vacancyListings).where(eq(vacancyListings.listingId, listingId));
+    return { status: "skipped", vacancyIds: linked.map((l) => l.id), newVacancyIds: [] };
+  }
+  await db.update(listings).set({ attempts: sql`${listings.attempts} + 1` }).where(eq(listings.id, listingId));
+
+  const needsImages = listing.rawText.trim().length < 300 && (listing.imageUrls.length > 0 || (opts.extraImages?.length ?? 0) > 0);
+  const images = needsImages ? await loadImages(listing.imageUrls, opts.extraImages ?? []) : [];
+  try {
+    const result = await extractVacancies({ text: listing.rawText, images, url: listing.url }, listing.addedByUserId);
+    if (result.kind !== "vacancy" || result.vacancies.length === 0) {
+      await db.update(listings).set({ status: "not_vacancy", error: null }).where(eq(listings.id, listingId));
+      return { status: "not_vacancy", vacancyIds: [], newVacancyIds: [] };
+    }
+    const vacancyIds: string[] = [];
+    const newVacancyIds: string[] = [];
+    for (const v of result.vacancies.slice(0, 10)) {
+      const { id, isNew } = await upsertVacancy(v, {
+        listingId,
+        postedAt: listing.postedAt,
+        rawText: listing.rawText,
+        extractedBy: result.extractedBy,
+      });
+      vacancyIds.push(id);
+      if (isNew) newVacancyIds.push(id);
+    }
+    await db.update(listings).set({ status: "extracted", error: null }).where(eq(listings.id, listingId));
+    return { status: "extracted", vacancyIds, newVacancyIds };
+  } catch (err) {
+    await db
+      .update(listings)
+      .set({ error: (err instanceof Error ? err.message : String(err)).slice(0, 500) })
+      .where(eq(listings.id, listingId));
+    throw err;
+  }
+}
+
+/** Marks listings that exhausted retries as failed so they show up in the internal view. */
+export async function markListingFailed(listingId: string, error: string) {
+  await db.update(listings).set({ status: "failed", error: error.slice(0, 500) }).where(eq(listings.id, listingId));
+}
+
+export async function manualSourceId(): Promise<string> {
+  const [row] = await db
+    .insert(sources)
+    .values({ kind: "manual", handle: "manual", title: "Added by candidates" })
+    .onConflictDoUpdate({ target: [sources.kind, sources.handle], set: { kind: "manual" } })
+    .returning({ id: sources.id });
+  return row!.id;
+}

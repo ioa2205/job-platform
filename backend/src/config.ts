@@ -17,6 +17,8 @@ const schema = z.object({
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 
   DATABASE_URL: z.string().default("postgres://jobassistant:jobassistant@localhost:5433/jobassistant"),
+  // Apply database migrations and seed sources on startup (convenient in development).
+  AUTO_MIGRATE: bool.default(false),
 
   // Browser origins allowed to call the API (comma-separated). The frontend is a separate app.
   CORS_ORIGINS: z.string().default("http://localhost:5173"),
@@ -64,6 +66,8 @@ const schema = z.object({
   // Number of reverse proxies in front of the API (for correct client IPs in rate limits).
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(10).default(300),
+  // Sign-in, registration and password endpoints, per IP.
+  AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(10),
 });
 
 export type Config = z.infer<typeof schema>;

@@ -7,9 +7,15 @@ export default defineConfig({
       DATABASE_URL: "postgres://jobassistant:jobassistant@localhost:5433/jobassistant_test",
       AI_PROVIDER: "none",
       TELEGRAM_BOT_TOKEN: "",
+      UPLOAD_DIR: "./.test-uploads",
+      CORS_ORIGINS: "http://localhost:5173",
+      RATE_LIMIT_PER_MINUTE: "10000",
+      AUTH_RATE_LIMIT_PER_MINUTE: "10000",
     },
+    globalSetup: ["./test/global-setup.ts"],
     // Database tests share one schema; run files one after another.
     fileParallelism: false,
-    testTimeout: 20000,
+    testTimeout: 30000,
+    hookTimeout: 60000,
   },
 });

@@ -1,0 +1,130 @@
+/**
+ * HTTP API. Builds the Fastify app without listening, so tests can use `app.inject`.
+ * Every route declares Zod schemas; they validate input, shape output, and generate the OpenAPI spec at /docs.
+ */
+import cookie from "@fastify/cookie";
+import cors from "@fastify/cors";
+import helmet from "@fastify/helmet";
+import multipart from "@fastify/multipart";
+import rateLimit from "@fastify/rate-limit";
+import swagger from "@fastify/swagger";
+import swaggerUi from "@fastify/swagger-ui";
+import Fastify, { type FastifyError } from "fastify";
+import {
+  hasZodFastifySchemaValidationErrors,
+  isResponseSerializationError,
+  jsonSchemaTransform,
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from "fastify-type-provider-zod";
+import { randomUUID } from "node:crypto";
+import { config, corsOrigins } from "../config.js";
+import { sqlClient } from "../db/client.js";
+import { logger } from "../logger.js";
+import { adminRoutes } from "../modules/admin/routes.js";
+import { authRoutes } from "../modules/auth/routes.js";
+import { feedRoutes } from "../modules/feed/routes.js";
+import { profileRoutes } from "../modules/profile/routes.js";
+import { ApiError } from "./errors.js";
+import { securityPlugin } from "./security.js";
+
+export async function buildServer() {
+  const app = Fastify({
+    loggerInstance: logger,
+    trustProxy: config.TRUST_PROXY_HOPS > 0 ? (_addr: string, hop: number) => hop < config.TRUST_PROXY_HOPS : false,
+    bodyLimit: 1024 * 1024,
+    genReqId: () => randomUUID(),
+  }).withTypeProvider<ZodTypeProvider>();
+
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+
+  await app.register(helmet, {
+    // The API returns JSON only; the docs page needs its own inline assets.
+    contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
+    crossOriginResourcePolicy: { policy: "same-site" },
+    hsts: config.COOKIE_SECURE ? { maxAge: 31536000, includeSubDomains: true } : false,
+  });
+  await app.register(cors, {
+    origin: corsOrigins,
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allowedHeaders: ["content-type", "x-requested-with"],
+    maxAge: 600,
+  });
+  await app.register(cookie);
+  await app.register(rateLimit, {
+    max: config.RATE_LIMIT_PER_MINUTE,
+    timeWindow: "1 minute",
+    keyGenerator: (req) => req.auth?.user.id ?? req.ip,
+  });
+  await app.register(multipart, { limits: { fileSize: config.MAX_UPLOAD_MB * 1024 * 1024, files: 1, fields: 5 } });
+
+  await app.register(swagger, {
+    openapi: {
+      info: { title: "Candidate Job Assistant API", version: "0.1.0", description: "API used by the web app and Telegram Mini App." },
+      components: { securitySchemes: { session: { type: "apiKey", in: "cookie", name: "ja_session" } } },
+    },
+    transform: jsonSchemaTransform,
+  });
+  if (config.NODE_ENV !== "production") {
+    await app.register(async (docs) => {
+      // The docs UI needs scripts and styles, so it gets a looser policy than the JSON API.
+      docs.addHook("onSend", async (_req, reply) => {
+        reply.header("content-security-policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'");
+      });
+      await docs.register(swaggerUi, { routePrefix: "/docs" });
+    });
+  }
+
+  await app.register(securityPlugin);
+
+  app.setErrorHandler((error: FastifyError, request, reply) => {
+    const requestId = request.id;
+    if (hasZodFastifySchemaValidationErrors(error)) {
+      return reply.status(400).send({
+        error: {
+          code: "invalid_request",
+          message: "Some fields are missing or invalid",
+          details: error.validation.map((v) => ({ path: v.instancePath.replace(/^\//, "").replace(/\//g, "."), message: v.message })),
+        },
+        requestId,
+      });
+    }
+    if (error instanceof ApiError) {
+      return reply.status(error.status).send({ error: { code: error.code, message: error.message, details: error.details }, requestId });
+    }
+    if (error.statusCode === 429) {
+      return reply.status(429).send({ error: { code: "rate_limited", message: "Too many requests. Please wait a moment." }, requestId });
+    }
+    if (error.statusCode && error.statusCode >= 400 && error.statusCode < 500 && !isResponseSerializationError(error)) {
+      return reply.status(error.statusCode).send({ error: { code: error.code ?? "bad_request", message: error.message }, requestId });
+    }
+    request.log.error({ err: error }, "Unhandled error");
+    return reply.status(500).send({ error: { code: "internal", message: "Something went wrong. Please try again." }, requestId });
+  });
+
+  app.setNotFoundHandler((request, reply) => {
+    reply.status(404).send({ error: { code: "not_found", message: "Route not found" }, requestId: request.id });
+  });
+
+  app.get("/health/live", { schema: { hide: true } }, async () => ({ status: "ok" }));
+  app.get("/health/ready", { schema: { hide: true } }, async (_req, reply) => {
+    try {
+      await sqlClient`select 1`;
+      return { status: "ok" };
+    } catch {
+      return reply.status(503).send({ status: "unavailable" });
+    }
+  });
+
+  await app.register(authRoutes, { prefix: "/api/auth" });
+  await app.register(profileRoutes, { prefix: "/api" });
+  await app.register(feedRoutes, { prefix: "/api" });
+  await app.register(adminRoutes, { prefix: "/api/admin" });
+
+  return app;
+}
+
+export type App = Awaited<ReturnType<typeof buildServer>>;

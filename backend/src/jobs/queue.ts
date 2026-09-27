@@ -1,0 +1,63 @@
+/**
+ * Background job queue on PostgreSQL (pg-boss). No extra infrastructure: jobs live in the "pgboss" schema.
+ * Producers call `enqueue`; handlers are registered in workers.ts (only in processes with the "worker" role).
+ */
+import { PgBoss, type SendOptions } from "pg-boss";
+import { config } from "../config.js";
+import { logger } from "../logger.js";
+
+export type JobPayloads = {
+  "collect-due-sources": Record<string, never>;
+  "collect-source": { sourceId: string };
+  "process-listing": { listingId: string };
+  "match-vacancy": { vacancyId: string };
+  "match-user": { userId: string };
+  "notify-match": { matchId: string };
+  "send-digests": Record<string, never>;
+  "expire-vacancies": Record<string, never>;
+  "process-document": { documentId: string };
+};
+
+export type JobName = keyof JobPayloads;
+
+/** Retry policy per queue. Temporary failures (network, AI rate limits) back off exponentially. */
+export const QUEUES: Record<JobName, { retryLimit: number; retryDelay: number; expireInSeconds: number }> = {
+  "collect-due-sources": { retryLimit: 0, retryDelay: 0, expireInSeconds: 120 },
+  "collect-source": { retryLimit: 2, retryDelay: 30, expireInSeconds: 180 },
+  "process-listing": { retryLimit: 4, retryDelay: 30, expireInSeconds: 300 },
+  "match-vacancy": { retryLimit: 3, retryDelay: 10, expireInSeconds: 300 },
+  "match-user": { retryLimit: 3, retryDelay: 10, expireInSeconds: 600 },
+  "notify-match": { retryLimit: 3, retryDelay: 20, expireInSeconds: 60 },
+  "send-digests": { retryLimit: 1, retryDelay: 60, expireInSeconds: 600 },
+  "expire-vacancies": { retryLimit: 1, retryDelay: 60, expireInSeconds: 300 },
+  "process-document": { retryLimit: 3, retryDelay: 20, expireInSeconds: 600 },
+};
+
+let boss: PgBoss | null = null;
+let starting: Promise<PgBoss> | null = null;
+
+export async function getQueue(): Promise<PgBoss> {
+  if (boss) return boss;
+  starting ??= (async () => {
+    const instance = new PgBoss({ connectionString: config.DATABASE_URL, schema: "pgboss" });
+    instance.on("error", (err) => logger.error({ err }, "Job queue error"));
+    await instance.start();
+    for (const [name, policy] of Object.entries(QUEUES)) {
+      await instance.createQueue(name, { ...policy, retryBackoff: true });
+    }
+    boss = instance;
+    return instance;
+  })();
+  return starting;
+}
+
+export async function enqueue<N extends JobName>(name: N, data: JobPayloads[N], options: SendOptions = {}): Promise<string | null> {
+  const q = await getQueue();
+  return q.send(name, data, options);
+}
+
+export async function stopQueue(): Promise<void> {
+  if (boss) await boss.stop({ graceful: true, timeout: 20_000 });
+  boss = null;
+  starting = null;
+}

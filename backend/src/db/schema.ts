@@ -80,6 +80,8 @@ export const documents = pgTable(
     textContent: text("text_content"),
     status: text("status").$type<"uploaded" | "processing" | "processed" | "failed">().notNull().default("uploaded"),
     error: text("error"),
+    // Result of reading the CV: questions to ask the candidate, how it was read.
+    analysis: jsonb("analysis").$type<{ questions: string[]; extractedBy: string; factCount: number } | null>(),
     createdAt: createdAt(),
   },
   (t) => [index("documents_user_idx").on(t.userId)],
