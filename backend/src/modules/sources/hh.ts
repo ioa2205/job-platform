@@ -29,9 +29,10 @@ const strip = (s: string | null | undefined) => (s ?? "").replace(/<[^>]+>/g, ""
 /** Formats an HH vacancy as plain text so it goes through the same extraction as any other post. */
 export function hhToText(v: HhVacancy): string {
   const cur = v.salary?.currency === "RUR" ? "RUB" : (v.salary?.currency ?? "");
-  const salary = v.salary && (v.salary.from || v.salary.to)
-    ? `Зарплата: ${v.salary.from ? `от ${v.salary.from} ` : ""}${v.salary.to ? `до ${v.salary.to} ` : ""}${cur}${v.salary.gross === false ? " на руки" : ""}`
-    : "";
+  const salary =
+    v.salary && (v.salary.from || v.salary.to)
+      ? `Зарплата: ${v.salary.from ? `от ${v.salary.from} ` : ""}${v.salary.to ? `до ${v.salary.to} ` : ""}${cur}${v.salary.gross === false ? " на руки" : ""}`
+      : "";
   return [
     `Вакансия: ${v.name}`,
     v.employer?.name ? `Компания: ${v.employer.name}` : "",
@@ -53,10 +54,20 @@ export async function fetchHhVacancies(since: Date | null, pages = 3): Promise<H
   if (!config.HH_APP_TOKEN) throw new HttpError("HH_APP_TOKEN is not set; register an app at https://dev.hh.ru");
   const items: HhItem[] = [];
   for (let page = 0; page < pages; page++) {
-    const params = new URLSearchParams({ host: config.HH_HOST, area: "97", per_page: "100", page: String(page), order_by: "publication_time" });
+    const params = new URLSearchParams({
+      host: config.HH_HOST,
+      area: "97",
+      per_page: "100",
+      page: String(page),
+      order_by: "publication_time",
+    });
     if (since) params.set("date_from", since.toISOString().replace(/\.\d{3}Z$/, "+0000"));
     const res = await fetchTrusted(`https://api.hh.ru/vacancies?${params}`, {
-      headers: { authorization: `Bearer ${config.HH_APP_TOKEN}`, "user-agent": config.HH_USER_AGENT, "hh-user-agent": config.HH_USER_AGENT },
+      headers: {
+        authorization: `Bearer ${config.HH_APP_TOKEN}`,
+        "user-agent": config.HH_USER_AGENT,
+        "hh-user-agent": config.HH_USER_AGENT,
+      },
       timeoutMs: 20_000,
     });
     if (res.status !== 200) throw new HttpError(`HH API returned ${res.status}`, res.status);

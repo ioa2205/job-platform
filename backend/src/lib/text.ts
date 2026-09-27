@@ -5,10 +5,46 @@
  */
 
 const CYR_TO_LAT: Record<string, string> = {
-  а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "yo", ж: "j", з: "z", и: "i", й: "y",
-  к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f",
-  х: "x", ц: "ts", ч: "ch", ш: "sh", щ: "sh", ъ: "", ы: "i", ь: "", э: "e", ю: "yu", я: "ya",
-  ў: "o", қ: "q", ғ: "g", ҳ: "h", і: "i", ї: "i", є: "e",
+  а: "a",
+  б: "b",
+  в: "v",
+  г: "g",
+  д: "d",
+  е: "e",
+  ё: "yo",
+  ж: "j",
+  з: "z",
+  и: "i",
+  й: "y",
+  к: "k",
+  л: "l",
+  м: "m",
+  н: "n",
+  о: "o",
+  п: "p",
+  р: "r",
+  с: "s",
+  т: "t",
+  у: "u",
+  ф: "f",
+  х: "x",
+  ц: "ts",
+  ч: "ch",
+  ш: "sh",
+  щ: "sh",
+  ъ: "",
+  ы: "i",
+  ь: "",
+  э: "e",
+  ю: "yu",
+  я: "ya",
+  ў: "o",
+  қ: "q",
+  ғ: "g",
+  ҳ: "h",
+  і: "i",
+  ї: "i",
+  є: "e",
 };
 
 /** All apostrophe look-alikes used in Uzbek Latin (oʻ, g‘, o', o`). */
@@ -31,8 +67,31 @@ export function normalize(input: string): string {
 }
 
 const STOP_WORDS = new Set([
-  "va", "yoki", "uchun", "bilan", "the", "and", "or", "for", "of", "in", "a", "an", "to",
-  "i", "v", "na", "s", "po", "dlya", "ili", "ot", "do", "kerak", "trebuetsya", "vakansiya",
+  "va",
+  "yoki",
+  "uchun",
+  "bilan",
+  "the",
+  "and",
+  "or",
+  "for",
+  "of",
+  "in",
+  "a",
+  "an",
+  "to",
+  "i",
+  "v",
+  "na",
+  "s",
+  "po",
+  "dlya",
+  "ili",
+  "ot",
+  "do",
+  "kerak",
+  "trebuetsya",
+  "vakansiya",
 ]);
 
 export function tokens(input: string): string[] {
@@ -46,7 +105,8 @@ export type PostLanguage = "uz_latn" | "uz_cyrl" | "ru" | "en" | "mixed";
 const UZ_CYRL_LETTERS = /[ўқғҳЎҚҒҲ]/g;
 const CYRILLIC = /[Ѐ-ӿ]/g;
 const LATIN = /[a-zA-Z]/g;
-const UZ_LATIN_MARKERS = /\b(va|uchun|bilan|kerak|ish|maosh|oylik|talablar|tajriba|yoki|bo'?lishi|ishga|xodim|so'?m|haqida|manzil|kompaniya)\b|[og][‘’ʻ']/gi;
+const UZ_LATIN_MARKERS =
+  /\b(va|uchun|bilan|kerak|ish|maosh|oylik|talablar|tajriba|yoki|bo'?lishi|ishga|xodim|so'?m|haqida|manzil|kompaniya)\b|[og][‘’ʻ']/gi;
 const EN_MARKERS = /\b(the|and|with|we|you|are|requirements|experience|salary|job|company|apply)\b/gi;
 
 /** Rough language of a post. Good enough to pick a reply language and to show a label. */
@@ -71,7 +131,7 @@ export function detectLanguage(text: string): PostLanguage {
 
 const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
 // Uzbek numbers: +998 90 123 45 67, 998901234567, (90) 123-45-67, 90 123 45 67
-const PHONE_RE = /(?:\+?998[\s\-()]*)?\(?\d{2}\)?[\s\-]*\d{3}[\s\-]*\d{2}[\s\-]*\d{2}\b/g;
+const PHONE_RE = /(?:\+?998[\s()-]*)?\(?\d{2}\)?[\s-]*\d{3}[\s-]*\d{2}[\s-]*\d{2}\b/g;
 const TG_USER_RE = /(?:^|[^\w@/.])@([a-zA-Z][a-zA-Z0-9_]{3,31})\b/g;
 const TG_LINK_RE = /\bt\.me\/([a-zA-Z][a-zA-Z0-9_]{3,31})\b(?!\/\d)/g;
 const URL_RE = /\bhttps?:\/\/[^\s<>"')]+/g;

@@ -157,21 +157,25 @@ function fromAi(v: AiVacancy, lang: PostLanguage, contacts: ReturnType<typeof ex
 
 // ── Rule-based extraction ───────────────────────────────────────────────────
 
-const SEEKER = /(ish joyi kerak|ish qidir|ishga kirmoqchi|ishu rabotu|ishchu rabotu|rezyume\s*:|looking for a job|open to work|#rezyume|#ishjoyikerak|#ishchi)/;
-const VACANCY = /(\w{3,} kerak\b|ishem|nujen|nujna|v komandu|ishga taklif|xodim kerak|xodimlar kerak|vakansiya|vakansii|trebuetsya|trebuyutsya|ishga qabul|hiring|we are looking|join our team|ishga olamiz|kerak bolgan xodim|ish orni|position|lavozim|#vakansiya|#xodim)/;
+const SEEKER =
+  /(ish joyi kerak|ish qidir|ishga kirmoqchi|ishu rabotu|ishchu rabotu|rezyume\s*:|looking for a job|open to work|#rezyume|#ishjoyikerak|#ishchi)/;
+const VACANCY =
+  /(\w{3,} kerak\b|ishem|nujen|nujna|v komandu|ishga taklif|xodim kerak|xodimlar kerak|vakansiya|vakansii|trebuetsya|trebuyutsya|ishga qabul|hiring|we are looking|join our team|ishga olamiz|kerak bolgan xodim|ish orni|position|lavozim|#vakansiya|#xodim)/;
 const AD = /(kursga yozil|kurs boshlanadi|chegirma|aksiya|skidka|nabor na kurs|kurslari|reklama)/;
 
 const TITLE_LABELS = /^(lavozim|vakansiya|kasb|dolzhnost|position|role|mutaxassislik|yonalish|texnologiya|trebuetsya)\s*[:\-–]\s*(.+)$/;
-const COMPANY_LABELS = /^(kompaniya|tashkilot|idora|firma|korxona|kompaniya nomi|kompaniya|company|employer|rabotodatel|organizatsiya|ish beruvchi)\s*[:\-–]\s*(.+)$/;
+const COMPANY_LABELS =
+  /^(kompaniya|tashkilot|idora|firma|korxona|kompaniya nomi|kompaniya|company|employer|rabotodatel|organizatsiya|ish beruvchi)\s*[:\-–]\s*(.+)$/;
 const SECTION_REQ = /^(talablar|trebovaniya|requirements|nomzodga talablar|talab qilinadi|biz kutamiz|mi ojidaem)\b/;
 const SECTION_RESP = /^(vazifalar|majburiyatlar|obyazannosti|responsibilities|ish vazifalari|zadachi)\b/;
 const SECTION_BEN = /^(sharoitlar|biz taklif|usloviya|mi predlagaem|benefits|we offer|imkoniyatlar|qulayliklar)\b/;
-const SECTION_OTHER = /^(rezyume|rezume|resume|cv|anketa|telegram|tel|telefon|email|pochta|maosh|oylik|ish haqi|zarplata|manzil|adres|aloqa|kontakt|murojaat|grafik|ish vaqti|ish tartibi|mo.?ljal)\b/;
+const SECTION_OTHER =
+  /^(rezyume|rezume|resume|cv|anketa|telegram|tel|telefon|email|pochta|maosh|oylik|ish haqi|zarplata|manzil|adres|aloqa|kontakt|murojaat|grafik|ish vaqti|ish tartibi|mo.?ljal)\b/;
 
 function cleanLine(line: string): string {
   return line
     .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, "")
-    .replace(/^[\s•·\-–—*▪►✅☑️✔️➖🔹🔸]+/u, "")
+    .replace(/^(?:[\s•·*▪►✅☑✔➖🔹🔸–—-]|\uFE0F)+/u, "")
     .trim();
 }
 
@@ -186,14 +190,15 @@ function detectSchedule(n: string): Schedule | null {
   if (/(smena|smenali|shift|sutkali|smennik)/.test(n)) return "shift";
   if (/(yarim stavka|chastichn|part.?time|polstavki|yarim kun)/.test(n)) return "part_time";
   if (/(erkin grafik|svobodn\w* grafik|gibkiy grafik|flexible)/.test(n)) return "flexible";
-  if (/(toliq stavka|toliq kun|polniy den|polnaya zanyatost|full.?time|5\/2|6\/1|09 00|9 00 18 00|9 00 dan 18 00)/.test(n)) return "full_time";
+  if (/(toliq stavka|toliq kun|polniy den|polnaya zanyatost|full.?time|5\/2|6\/1|09 00|9 00 18 00|9 00 dan 18 00)/.test(n))
+    return "full_time";
   return null;
 }
 
 function detectExperience(n: string): number | null {
   const patterns = [
     /(\d+(?:[.,]\d)?)\s*(?:yil|yildan|yillik)\s*(?:ortiq\s*)?(?:ish\s*)?tajriba/,
-    /tajriba\w*\s*[:\-]?\s*(?:kamida\s*)?(\d+(?:[.,]\d)?)\s*(?:yil|oy)/,
+    /tajriba\w*\s*[:-]?\s*(?:kamida\s*)?(\d+(?:[.,]\d)?)\s*(?:yil|oy)/,
     /opit\w*\s*(?:raboti\s*)?(?:ot\s*)?(\d+(?:[.,]\d)?)\s*(?:let|goda|god)/,
     /(\d+)\+?\s*years?\s*(?:of\s*)?experience/,
   ];
@@ -212,7 +217,8 @@ function heuristicExtract(input: ListingInput): ExtractionResult {
   const text = input.text;
   const n = normalize(text);
   const lang = detectLanguage(text);
-  if (SEEKER.test(n) && !/(xodim kerak|vakansiya|trebuetsya)/.test(n)) return { kind: "job_seeker", vacancies: [], extractedBy: "heuristic" };
+  if (SEEKER.test(n) && !/(xodim kerak|vakansiya|trebuetsya)/.test(n))
+    return { kind: "job_seeker", vacancies: [], extractedBy: "heuristic" };
   if (!VACANCY.test(n)) return { kind: AD.test(n) ? "advertisement" : "other", vacancies: [], extractedBy: "heuristic" };
 
   const lines = text.split(/\n+/).map(cleanLine).filter(Boolean);
@@ -232,10 +238,22 @@ function heuristicExtract(input: ListingInput): ExtractionResult {
     const c = labelForm.match(COMPANY_LABELS);
     if (c && !company) company = line.slice(line.search(/[:\-–]/) + 1).trim();
 
-    if (SECTION_REQ.test(ln)) { section = "req"; continue; }
-    if (SECTION_RESP.test(ln)) { section = "resp"; continue; }
-    if (SECTION_BEN.test(ln)) { section = "ben"; continue; }
-    if (SECTION_OTHER.test(ln) || t || c) { section = null; continue; }
+    if (SECTION_REQ.test(ln)) {
+      section = "req";
+      continue;
+    }
+    if (SECTION_RESP.test(ln)) {
+      section = "resp";
+      continue;
+    }
+    if (SECTION_BEN.test(ln)) {
+      section = "ben";
+      continue;
+    }
+    if (SECTION_OTHER.test(ln) || t || c) {
+      section = null;
+      continue;
+    }
     if (section && line.length > 2 && line.length < 300 && !line.startsWith("#")) {
       (section === "req" ? requirements : section === "resp" ? responsibilities : benefits).push(line);
     }
@@ -243,8 +261,9 @@ function heuristicExtract(input: ListingInput): ExtractionResult {
   // "Ironex" kompaniyasiga ... / «Anor» MChJ / ООО "Sifat"
   if (!company) {
     const quoted =
-      text.match(/["«“„']([^"»”'\n]{2,60})["»”']\s*(?:kompaniya|mchj|mas'?uliyati|korxona|tashkiloti|o[‘'ʻ]?quv markaz|klinika|bank|ооо|компани)/i) ??
-      text.match(/(?:ООО|MChJ|МЧЖ|АО|AJ|XK|ЧП)\s*["«“]([^"»”\n]{2,60})["»”]/i);
+      text.match(
+        /["«“„']([^"»”'\n]{2,60})["»”']\s*(?:kompaniya|mchj|mas'?uliyati|korxona|tashkiloti|o[‘'ʻ]?quv markaz|klinika|bank|ооо|компани)/i,
+      ) ?? text.match(/(?:ООО|MChJ|МЧЖ|АО|AJ|XK|ЧП)\s*["«“]([^"»”\n]{2,60})["»”]/i);
     if (quoted) company = quoted[1]!.trim();
   }
   if (!title) {

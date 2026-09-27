@@ -3,19 +3,7 @@
  * After changing this file run `pnpm db:generate` to create a migration, then `pnpm db:migrate`.
  */
 import { sql } from "drizzle-orm";
-import {
-  bigint,
-  boolean,
-  index,
-  integer,
-  jsonb,
-  pgTable,
-  real,
-  text,
-  timestamp,
-  uniqueIndex,
-  uuid,
-} from "drizzle-orm/pg-core";
+import { bigint, boolean, index, integer, jsonb, pgTable, real, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -45,7 +33,9 @@ export const sessions = pgTable(
   "sessions",
   {
     id: id(),
-    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
     tokenHash: text("token_hash").notNull().unique(),
     createdAt: createdAt(),
     lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
@@ -57,7 +47,9 @@ export const sessions = pgTable(
 /** One-time codes: linking Telegram to a web account, and sign-in links sent through Telegram. */
 export const oneTimeCodes = pgTable("one_time_codes", {
   id: id(),
-  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
   purpose: text("purpose").$type<"telegram_link" | "login">().notNull(),
   codeHash: text("code_hash").notNull().unique(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
@@ -71,7 +63,9 @@ export const documents = pgTable(
   "documents",
   {
     id: id(),
-    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
     kind: text("kind").$type<"cv_original" | "cv_generated">().notNull(),
     filename: text("filename").notNull(),
     mimeType: text("mime_type").notNull(),
@@ -105,7 +99,9 @@ export const facts = pgTable(
   "facts",
   {
     id: id(),
-    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
     kind: text("kind").$type<FactKind>().notNull(),
     // Human-readable statement shown to the candidate.
     text: text("text").notNull(),
@@ -126,7 +122,9 @@ export const answers = pgTable(
   "answers",
   {
     id: id(),
-    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
     questionKey: text("question_key").notNull(),
     question: text("question").notNull(),
     answer: text("answer").notNull(),
@@ -142,18 +140,40 @@ export type SalaryPeriod = "month" | "hour" | "day" | "week" | "year" | "project
 export type Currency = "UZS" | "USD" | "EUR" | "RUB";
 
 export const preferences = pgTable("preferences", {
-  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
-  targetRoles: text("target_roles").array().notNull().default(sql`'{}'::text[]`),
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  targetRoles: text("target_roles")
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
   salaryMin: bigint("salary_min", { mode: "number" }),
   salaryCurrency: text("salary_currency").$type<Currency>().notNull().default("UZS"),
   salaryPeriod: text("salary_period").$type<SalaryPeriod>().notNull().default("month"),
   // Cities or regions; empty = anywhere.
-  locations: text("locations").array().notNull().default(sql`'{}'::text[]`),
-  workFormats: text("work_formats").array().$type<WorkFormat[]>().notNull().default(sql`'{}'::text[]`),
-  schedules: text("schedules").array().$type<Schedule[]>().notNull().default(sql`'{}'::text[]`),
+  locations: text("locations")
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+  workFormats: text("work_formats")
+    .array()
+    .$type<WorkFormat[]>()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+  schedules: text("schedules")
+    .array()
+    .$type<Schedule[]>()
+    .notNull()
+    .default(sql`'{}'::text[]`),
   // Words that must not appear in a job (e.g. "night shift", "sales plan").
-  dealBreakers: text("deal_breakers").array().notNull().default(sql`'{}'::text[]`),
-  blockedCompanies: text("blocked_companies").array().notNull().default(sql`'{}'::text[]`),
+  dealBreakers: text("deal_breakers")
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+  blockedCompanies: text("blocked_companies")
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
   // Minimum match score (0–100) for instant Telegram alerts.
   alertMinScore: integer("alert_min_score").notNull().default(75),
   instantAlerts: boolean("instant_alerts").notNull().default(true),
@@ -172,7 +192,10 @@ export const sources = pgTable(
     // Channel username for Telegram, search key for HH, "manual" for candidate-added vacancies.
     handle: text("handle").notNull(),
     title: text("title"),
-    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    tags: text("tags")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     enabled: boolean("enabled").notNull().default(true),
     // Last collected item id (Telegram message id, HH published date).
     cursor: text("cursor"),
@@ -191,11 +214,16 @@ export const listings = pgTable(
   "listings",
   {
     id: id(),
-    sourceId: uuid("source_id").notNull().references(() => sources.id, { onDelete: "cascade" }),
+    sourceId: uuid("source_id")
+      .notNull()
+      .references(() => sources.id, { onDelete: "cascade" }),
     externalId: text("external_id").notNull(),
     url: text("url"),
     rawText: text("raw_text").notNull().default(""),
-    imageUrls: text("image_urls").array().notNull().default(sql`'{}'::text[]`),
+    imageUrls: text("image_urls")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     postedAt: timestamp("posted_at", { withTimezone: true }),
     collectedAt: timestamp("collected_at", { withTimezone: true }).notNull().defaultNow(),
     // Who added it, for candidate-added listings.
@@ -204,10 +232,7 @@ export const listings = pgTable(
     error: text("error"),
     attempts: integer("attempts").notNull().default(0),
   },
-  (t) => [
-    uniqueIndex("listings_source_external_idx").on(t.sourceId, t.externalId),
-    index("listings_status_idx").on(t.status),
-  ],
+  (t) => [uniqueIndex("listings_source_external_idx").on(t.sourceId, t.externalId), index("listings_status_idx").on(t.status)],
 );
 
 export type ApplyMethod = {
@@ -239,11 +264,26 @@ export const vacancies = pgTable(
     workFormat: text("work_format").$type<WorkFormat>(),
     schedule: text("schedule").$type<Schedule>(),
     experienceYearsMin: real("experience_years_min"),
-    requirements: text("requirements").array().notNull().default(sql`'{}'::text[]`),
-    responsibilities: text("responsibilities").array().notNull().default(sql`'{}'::text[]`),
-    benefits: text("benefits").array().notNull().default(sql`'{}'::text[]`),
-    skills: text("skills").array().notNull().default(sql`'{}'::text[]`),
-    languagesRequired: text("languages_required").array().notNull().default(sql`'{}'::text[]`),
+    requirements: text("requirements")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    responsibilities: text("responsibilities")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    benefits: text("benefits")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    skills: text("skills")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    languagesRequired: text("languages_required")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     applyMethods: jsonb("apply_methods").$type<ApplyMethod[]>().notNull().default([]),
     deadline: timestamp("deadline", { withTimezone: true }),
     postLanguage: text("post_language").$type<"uz_latn" | "uz_cyrl" | "ru" | "en" | "mixed">(),
@@ -272,8 +312,12 @@ export const vacancies = pgTable(
 export const vacancyListings = pgTable(
   "vacancy_listings",
   {
-    vacancyId: uuid("vacancy_id").notNull().references(() => vacancies.id, { onDelete: "cascade" }),
-    listingId: uuid("listing_id").notNull().references(() => listings.id, { onDelete: "cascade" }),
+    vacancyId: uuid("vacancy_id")
+      .notNull()
+      .references(() => vacancies.id, { onDelete: "cascade" }),
+    listingId: uuid("listing_id")
+      .notNull()
+      .references(() => listings.id, { onDelete: "cascade" }),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("vacancy_listings_pk").on(t.vacancyId, t.listingId), index("vacancy_listings_listing_idx").on(t.listingId)],
@@ -288,8 +332,12 @@ export const matches = pgTable(
   "matches",
   {
     id: id(),
-    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-    vacancyId: uuid("vacancy_id").notNull().references(() => vacancies.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    vacancyId: uuid("vacancy_id")
+      .notNull()
+      .references(() => vacancies.id, { onDelete: "cascade" }),
     score: integer("score").notNull(),
     level: text("level").$type<"strong" | "good" | "possible" | "low">().notNull(),
     reasons: jsonb("reasons").$type<MatchNote[]>().notNull().default([]),
@@ -344,4 +392,18 @@ export const aiUsage = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("ai_usage_created_idx").on(t.createdAt)],
+);
+
+/**
+ * Failed sign-in attempts, keyed by a hash of the email (also for emails with no account, so throttling
+ * does not reveal which accounts exist). Old rows are purged daily.
+ */
+export const authFailures = pgTable(
+  "auth_failures",
+  {
+    id: id(),
+    keyHash: text("key_hash").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("auth_failures_key_idx").on(t.keyHash, t.createdAt)],
 );

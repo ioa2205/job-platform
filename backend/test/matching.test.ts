@@ -51,7 +51,9 @@ describe("match scoring", () => {
     const r = scoreMatch(candidate(), vacancy(), RATE);
     expect(r.excludedBy).toBeNull();
     expect(r.level).toBe("strong");
-    expect(r.reasons.map((x) => x.code)).toEqual(expect.arrayContaining(["role_match", "skills_match", "experience_ok", "salary_ok", "city_match"]));
+    expect(r.reasons.map((x) => x.code)).toEqual(
+      expect.arrayContaining(["role_match", "skills_match", "experience_ok", "salary_ok", "city_match"]),
+    );
     expect(r.gaps).toEqual([]);
   });
 
@@ -65,11 +67,16 @@ describe("match scoring", () => {
     expect(
       scoreMatch(candidate({ preferences: { ...candidate().preferences, blockedCompanies: ["anor"] } }), vacancy(), RATE).excludedBy?.code,
     ).toBe("blocked_company");
-    expect(scoreMatch(candidate(), vacancy({ salaryMin: 2_000_000, salaryMax: 3_000_000 }), RATE).excludedBy?.code).toBe("salary_below_floor");
+    expect(scoreMatch(candidate(), vacancy({ salaryMin: 2_000_000, salaryMax: 3_000_000 }), RATE).excludedBy?.code).toBe(
+      "salary_below_floor",
+    );
     expect(scoreMatch(candidate(), vacancy({ city: "Samarkand" }), RATE).excludedBy?.code).toBe("city_mismatch");
     expect(
-      scoreMatch(candidate({ preferences: { ...candidate().preferences, dealBreakers: ["tungi smena"] } }), vacancy({ requirements: ["Tungi smena ishlash"] }), RATE)
-        .excludedBy,
+      scoreMatch(
+        candidate({ preferences: { ...candidate().preferences, dealBreakers: ["tungi smena"] } }),
+        vacancy({ requirements: ["Tungi smena ishlash"] }),
+        RATE,
+      ).excludedBy,
     ).toEqual({ code: "deal_breaker", params: { word: "tungi smena" } });
   });
 
@@ -92,7 +99,9 @@ describe("match scoring", () => {
 
   it("reports unknowns instead of guessing", () => {
     const r = scoreMatch(candidate(), vacancy({ salaryMin: null, salaryMax: null, experienceYearsMin: null, skills: [] }), RATE);
-    expect(r.unknowns.map((u) => u.code)).toEqual(expect.arrayContaining(["salary_not_stated", "experience_not_stated", "skills_not_listed"]));
+    expect(r.unknowns.map((u) => u.code)).toEqual(
+      expect.arrayContaining(["salary_not_stated", "experience_not_stated", "skills_not_listed"]),
+    );
   });
 
   it("lists missing skills and languages as gaps", () => {

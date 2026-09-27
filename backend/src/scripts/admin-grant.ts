@@ -13,7 +13,11 @@ if (!email) {
   console.error("Usage: pnpm admin:grant <email> [--revoke]");
   process.exit(1);
 }
-const [user] = await db.update(users).set({ role: revoke ? "candidate" : "admin" }).where(eq(users.email, email)).returning({ id: users.id });
+const [user] = await db
+  .update(users)
+  .set({ role: revoke ? "candidate" : "admin" })
+  .where(eq(users.email, email))
+  .returning({ id: users.id });
 if (!user) {
   console.error(`No account with email ${email}`);
   process.exitCode = 1;

@@ -19,7 +19,8 @@ const uz: Dict = {
   paused: "Yordamchi to‘xtatildi. Hech qanday xabar yuborilmaydi. Davom ettirish: /resume",
   resumed: "Yordamchi yana ishlayapti.",
   onboarding_needed: "Avval profilingizni to‘ldiring: rezyume yuklang va istaklaringizni belgilang.",
-  send_vacancy_hint: "Istalgan vakansiyani shu yerga yuboring: postni forward qiling, havola yoki matnni yuboring, yoki skrinshot tashlang. Men uni tahlil qilib, sizga qanchalik mosligini aytaman.",
+  send_vacancy_hint:
+    "Istalgan vakansiyani shu yerga yuboring: postni forward qiling, havola yoki matnni yuboring, yoki skrinshot tashlang. Men uni tahlil qilib, sizga qanchalik mosligini aytaman.",
   processing_vacancy: "Vakansiyani tahlil qilyapman…",
   not_a_vacancy: "Bu xabarda vakansiya topmadim. Vakansiya matnini yoki havolasini yuboring.",
   link_unreadable: "Bu havolani ocha olmadim. Vakansiya matnini nusxalab yuboring.",
@@ -99,7 +100,8 @@ const ru: Dict = {
   paused: "Помощник приостановлен. Сообщения не отправляются. Продолжить: /resume",
   resumed: "Помощник снова работает.",
   onboarding_needed: "Сначала заполните профиль: загрузите резюме и укажите пожелания.",
-  send_vacancy_hint: "Пришлите сюда любую вакансию: перешлите пост, отправьте ссылку, текст или скриншот. Я разберу её и скажу, насколько она вам подходит.",
+  send_vacancy_hint:
+    "Пришлите сюда любую вакансию: перешлите пост, отправьте ссылку, текст или скриншот. Я разберу её и скажу, насколько она вам подходит.",
   processing_vacancy: "Разбираю вакансию…",
   not_a_vacancy: "Не нашёл вакансию в этом сообщении. Пришлите текст или ссылку на вакансию.",
   link_unreadable: "Не удалось открыть ссылку. Скопируйте и пришлите текст вакансии.",

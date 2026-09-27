@@ -10,7 +10,19 @@ import { enqueue } from "../../jobs/queue.js";
 import { putFile, sniffFileType } from "../../lib/storage.js";
 import { recordEvent } from "../events/service.js";
 
-const FactKind = z.enum(["experience", "education", "skill", "language", "certificate", "achievement", "summary", "headline", "location", "contact", "other"]);
+const FactKind = z.enum([
+  "experience",
+  "education",
+  "skill",
+  "language",
+  "certificate",
+  "achievement",
+  "summary",
+  "headline",
+  "location",
+  "contact",
+  "other",
+]);
 
 const FactOut = z.object({
   id: z.uuid(),
@@ -52,7 +64,15 @@ const PreferencesBody = z.object({
 type FactRow = typeof facts.$inferSelect;
 type DocRow = typeof documents.$inferSelect;
 
-const factOut = (f: FactRow) => ({ id: f.id, kind: f.kind, text: f.text, data: f.data, source: f.source, status: f.status, createdAt: f.createdAt.toISOString() });
+const factOut = (f: FactRow) => ({
+  id: f.id,
+  kind: f.kind,
+  text: f.text,
+  data: f.data,
+  source: f.source,
+  status: f.status,
+  createdAt: f.createdAt.toISOString(),
+});
 const docOut = (d: DocRow) => ({
   id: d.id,
   filename: d.filename,
@@ -126,7 +146,12 @@ export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
     "/profile/cv",
     {
       config: { rateLimit: { max: 10, timeWindow: "1 hour" } },
-      schema: { tags: ["profile"], consumes: ["multipart/form-data"], description: "Upload a CV (PDF, DOCX, JPG, PNG, WEBP).", response: { 202: z.object({ document: DocumentOut }) } },
+      schema: {
+        tags: ["profile"],
+        consumes: ["multipart/form-data"],
+        description: "Upload a CV (PDF, DOCX, JPG, PNG, WEBP).",
+        response: { 202: z.object({ document: DocumentOut }) },
+      },
     },
     async (request, reply) => {
       const user = currentUser(request);
@@ -150,7 +175,11 @@ export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
     "/profile/cv-text",
     {
       config: { rateLimit: { max: 10, timeWindow: "1 hour" } },
-      schema: { tags: ["profile"], body: z.object({ text: z.string().trim().min(50).max(50_000) }), response: { 202: z.object({ document: DocumentOut }) } },
+      schema: {
+        tags: ["profile"],
+        body: z.object({ text: z.string().trim().min(50).max(50_000) }),
+        response: { 202: z.object({ document: DocumentOut }) },
+      },
     },
     async (request, reply) => {
       const doc = await storeDocument(currentUser(request).id, "cv.txt", "text/plain", Buffer.from(request.body.text, "utf8"));
@@ -162,7 +191,9 @@ export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
     "/profile/documents/:id",
     { schema: { tags: ["profile"], params: z.object({ id: z.uuid() }), response: { 200: z.object({ document: DocumentOut }) } } },
     async (request) => {
-      const doc = await db.query.documents.findFirst({ where: and(eq(documents.id, request.params.id), eq(documents.userId, currentUser(request).id)) });
+      const doc = await db.query.documents.findFirst({
+        where: and(eq(documents.id, request.params.id), eq(documents.userId, currentUser(request).id)),
+      });
       if (!doc) throw notFound("Document");
       return { document: docOut(doc) };
     },
@@ -183,7 +214,15 @@ export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
       if (count >= 300) throw badRequest("Too many profile entries");
       const [fact] = await db
         .insert(facts)
-        .values({ userId: user.id, kind: request.body.kind, text: request.body.text, data: request.body.data ?? {}, source: "candidate", status: "confirmed", sortOrder: count })
+        .values({
+          userId: user.id,
+          kind: request.body.kind,
+          text: request.body.text,
+          data: request.body.data ?? {},
+          source: "candidate",
+          status: "confirmed",
+          sortOrder: count,
+        })
         .returning();
       await rematch(user.id);
       return reply.status(201).send({ fact: factOut(fact!) });
@@ -254,7 +293,13 @@ export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.put(
     "/profile/preferences",
-    { schema: { tags: ["profile"], body: PreferencesBody, response: { 200: z.object({ preferences: PreferencesBody, onboardingStep: z.string() }) } } },
+    {
+      schema: {
+        tags: ["profile"],
+        body: PreferencesBody,
+        response: { 200: z.object({ preferences: PreferencesBody, onboardingStep: z.string() }) },
+      },
+    },
     async (request) => {
       const user = currentUser(request);
       const body = request.body;

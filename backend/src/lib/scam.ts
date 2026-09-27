@@ -14,10 +14,18 @@ const RULES: Rule[] = [
     code: "payment_request",
     severity: "danger",
     patterns: [
-      /predoplat/, /\bvznos/, /oplat\w* za (obuchen|oformlen|dokument|registrats|formu)/, /platn\w* obuchen/,
-      /oldindan tolov/, /tolov qilish(ingiz)? kerak/, /(royxatdan otish|oqish|hujjat\w*) uchun tolov/,
-      /registration fee/, /pay (for|the) (training|registration|uniform|documents)/, /\bzalog\b/,
-      /kafolat puli/, /deposit (is )?required/,
+      /predoplat/,
+      /\bvznos/,
+      /oplat\w* za (obuchen|oformlen|dokument|registrats|formu)/,
+      /platn\w* obuchen/,
+      /oldindan tolov/,
+      /tolov qilish(ingiz)? kerak/,
+      /(royxatdan otish|oqish|hujjat\w*) uchun tolov/,
+      /registration fee/,
+      /pay (for|the) (training|registration|uniform|documents)/,
+      /\bzalog\b/,
+      /kafolat puli/,
+      /deposit (is )?required/,
     ],
   },
   {
@@ -34,9 +42,19 @@ const RULES: Rule[] = [
     code: "easy_money",
     severity: "warning",
     patterns: [
-      /l[eyo]*gk\w* zarabot/, /bistr\w* zarabot/, /oson pul/, /tez pul/, /easy money/, /earn from home/,
-      /passiv\w* (doxod|daromad|income)/, /setev\w* marketing/, /\bmlm\b/, /uydan turib .*\$\d{3,}/,
-      /kuniga \d{2,}\s?\$/, /bez vlojeni/, /sarmoyasiz/,
+      /l[eyo]*gk\w* zarabot/,
+      /bistr\w* zarabot/,
+      /oson pul/,
+      /tez pul/,
+      /easy money/,
+      /earn from home/,
+      /passiv\w* (doxod|daromad|income)/,
+      /setev\w* marketing/,
+      /\bmlm\b/,
+      /uydan turib .*\$\d{3,}/,
+      /kuniga \d{2,}\s?\$/,
+      /bez vlojeni/,
+      /sarmoyasiz/,
     ],
   },
   {
@@ -48,8 +66,18 @@ const RULES: Rule[] = [
     code: "work_abroad",
     severity: "info",
     patterns: [
-      /za granits/, /zarubej/, /chet ?el/, /chet davlat/, /\babroad\b/, /koreya|korea/, /turkiya|turtsiya/,
-      /\bdubai|dubay|baa\b/, /polsha|poland/, /germaniya|germany/, /yevropa|evropa|europe/, /velikobritan|buyuk britaniya/,
+      /za granits/,
+      /zarubej/,
+      /chet ?el/,
+      /chet davlat/,
+      /\babroad\b/,
+      /koreya|korea/,
+      /turkiya|turtsiya/,
+      /\bdubai|dubay|baa\b/,
+      /polsha|poland/,
+      /germaniya|germany/,
+      /yevropa|evropa|europe/,
+      /velikobritan|buyuk britaniya/,
     ],
   },
 ];
@@ -86,7 +114,10 @@ export function checkVacancyFlags(input: ScamCheckInput): { flags: VacancyFlag[]
   }
 
   const weights = { danger: 50, warning: 20, info: 5 } as const;
-  const score = Math.min(100, flags.reduce((sum, f) => sum + weights[f.severity], 0));
+  const score = Math.min(
+    100,
+    flags.reduce((sum, f) => sum + weights[f.severity], 0),
+  );
   return { flags, score };
 }
 

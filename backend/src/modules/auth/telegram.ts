@@ -40,7 +40,9 @@ export function verifyMiniAppInitData(initData: string, botToken: string, now = 
   const hash = params.get("hash");
   if (!hash) return null;
   const secret = createHmac("sha256", "WebAppData").update(botToken).digest();
-  const expected = createHmac("sha256", secret).update(dataCheckString([...params.entries()])).digest("hex");
+  const expected = createHmac("sha256", secret)
+    .update(dataCheckString([...params.entries()]))
+    .digest("hex");
   if (!safeEqualHex(hash, expected) || !fresh(params.get("auth_date") ?? undefined, now)) return null;
   try {
     const user = JSON.parse(params.get("user") ?? "null") as TelegramUser | null;

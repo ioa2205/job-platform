@@ -72,7 +72,10 @@ export async function buildServer() {
     await app.register(async (docs) => {
       // The docs UI needs scripts and styles, so it gets a looser policy than the JSON API.
       docs.addHook("onSend", async (_req, reply) => {
-        reply.header("content-security-policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'");
+        reply.header(
+          "content-security-policy",
+          "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'",
+        );
       });
       await docs.register(swaggerUi, { routePrefix: "/docs" });
     });

@@ -93,6 +93,20 @@ describe("authentication", () => {
     expect(wrong.body.error).toEqual(unknown.body.error);
   });
 
+  it("locks an account after repeated wrong passwords, and locks unknown emails the same way", async () => {
+    await signedIn();
+    const c = new Client(app);
+    for (const email of ["dilnoza@example.com", "ghost@example.com"]) {
+      const statuses: number[] = [];
+      for (let i = 0; i < 11; i++)
+        statuses.push((await c.req("POST", "/api/auth/login", { email, password: "wrong-password-123" })).status);
+      expect(statuses.slice(0, 10).every((s) => s === 401)).toBe(true);
+      expect(statuses[10]).toBe(429);
+    }
+    // The correct password is also refused while locked.
+    expect((await c.req("POST", "/api/auth/login", { email: "dilnoza@example.com", password: PASSWORD })).status).toBe(429);
+  });
+
   it("refuses duplicate emails", async () => {
     await signedIn();
     const r = await new Client(app).req("POST", "/api/auth/register", { email: "DILNOZA@example.com", password: PASSWORD });
@@ -101,7 +115,12 @@ describe("authentication", () => {
 
   it("blocks state-changing requests without the CSRF header or from other origins", async () => {
     const c = await signedIn();
-    const noHeader = await app.inject({ method: "PATCH", url: "/api/auth/me", headers: { cookie: c.cookie, origin: ORIGIN, "content-type": "application/json" }, payload: "{}" });
+    const noHeader = await app.inject({
+      method: "PATCH",
+      url: "/api/auth/me",
+      headers: { cookie: c.cookie, origin: ORIGIN, "content-type": "application/json" },
+      payload: "{}",
+    });
     expect(noHeader.statusCode).toBe(403);
     const evil = await c.req("PATCH", "/api/auth/me", { paused: true }, { origin: "https://evil.example" });
     expect(evil.status).toBe(403);
@@ -144,7 +163,10 @@ describe("authentication", () => {
 describe("telegram sign-in verification", () => {
   const token = "123456:TEST-TOKEN";
   const sign = (fields: Record<string, string>) => {
-    const dcs = Object.keys(fields).sort().map((k) => `${k}=${fields[k]}`).join("\n");
+    const dcs = Object.keys(fields)
+      .sort()
+      .map((k) => `${k}=${fields[k]}`)
+      .join("\n");
     const secret = createHmac("sha256", "WebAppData").update(token).digest();
     return new URLSearchParams({ ...fields, hash: createHmac("sha256", secret).update(dcs).digest("hex") }).toString();
   };
@@ -171,7 +193,7 @@ describe("candidate journey", () => {
     const upload = await c.req("POST", "/api/profile/cv-text", { text: CV_TEXT });
     expect(upload.status).toBe(202);
     await processDocument(upload.body.document.id);
-    let profile = await c.req("GET", "/api/profile");
+    const profile = await c.req("GET", "/api/profile");
     expect(profile.body.documents[0].status).toBe("processed");
     const kinds = profile.body.facts.map((f: any) => f.kind);
     expect(kinds).toEqual(expect.arrayContaining(["experience", "skill", "language", "education", "contact"]));
@@ -210,7 +232,10 @@ describe("candidate journey", () => {
 
     // 4. A vacancy arrives from a channel and is matched
     const [src] = await db.insert(sources).values({ kind: "telegram_channel", handle: "testjobs" }).returning();
-    const [listing] = await db.insert(listings).values({ sourceId: src!.id, externalId: "1", url: "https://t.me/testjobs/1", rawText: VACANCY_TEXT }).returning();
+    const [listing] = await db
+      .insert(listings)
+      .values({ sourceId: src!.id, externalId: "1", url: "https://t.me/testjobs/1", rawText: VACANCY_TEXT })
+      .returning();
     const processed = await processListing(listing!.id);
     expect(processed.newVacancyIds).toHaveLength(1);
     const user = await db.query.users.findFirst({ where: eq(users.email, "dilnoza@example.com") });
@@ -272,7 +297,12 @@ describe("candidate journey", () => {
     const r = await app.inject({
       method: "POST",
       url: "/api/profile/cv",
-      headers: { cookie: c.cookie, origin: ORIGIN, "x-requested-with": "fetch", "content-type": `multipart/form-data; boundary=${boundary}` },
+      headers: {
+        cookie: c.cookie,
+        origin: ORIGIN,
+        "x-requested-with": "fetch",
+        "content-type": `multipart/form-data; boundary=${boundary}`,
+      },
       payload,
     });
     expect(r.statusCode).toBe(415);
@@ -288,7 +318,8 @@ describe("account control", () => {
     expect(exported.body.facts).toHaveLength(1);
     expect(exported.headers["content-disposition"]).toContain("attachment");
 
-    expect((await c.req("DELETE", "/api/auth/me", { confirm: "DELETE" })).status).toBe(204);
+    expect((await c.req("DELETE", "/api/auth/me", { confirm: "DELETE", password: "wrong-password-1" })).status).toBe(401);
+    expect((await c.req("DELETE", "/api/auth/me", { confirm: "DELETE", password: PASSWORD })).status).toBe(204);
     expect(await db.query.users.findFirst({ where: eq(users.email, "dilnoza@example.com") })).toBeUndefined();
     expect(await db.select().from(facts)).toHaveLength(0);
   });

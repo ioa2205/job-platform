@@ -22,6 +22,13 @@
       "when": 1790495056019,
       "tag": "0002_document_analysis",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1790495757587,
+      "tag": "0003_auth_failures",
+      "breakpoints": true
     }
   ]
 }

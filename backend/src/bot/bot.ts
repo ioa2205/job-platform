@@ -34,7 +34,13 @@ function allowCheck(telegramId: number): boolean {
 
 async function account(ctx: Context): Promise<User | null> {
   if (!ctx.from || ctx.from.is_bot) return null;
-  return userForTelegram({ id: ctx.from.id, first_name: ctx.from.first_name, last_name: ctx.from.last_name, username: ctx.from.username, language_code: ctx.from.language_code });
+  return userForTelegram({
+    id: ctx.from.id,
+    first_name: ctx.from.first_name,
+    last_name: ctx.from.last_name,
+    username: ctx.from.username,
+    language_code: ctx.from.language_code,
+  });
 }
 
 function appButton(locale: Locale): InlineKeyboard | undefined {
@@ -62,7 +68,9 @@ async function imageFromMessage(ctx: Context, msg: Message): Promise<{ type: "im
   if (!photo || !aiStatus().enabled) return null;
   const file = await ctx.api.getFile(photo.file_id);
   if (!file.file_path) return null;
-  const res = await fetchTrusted(`https://api.telegram.org/file/bot${config.TELEGRAM_BOT_TOKEN}/${file.file_path}`, { maxBytes: 10 * 1024 * 1024 });
+  const res = await fetchTrusted(`https://api.telegram.org/file/bot${config.TELEGRAM_BOT_TOKEN}/${file.file_path}`, {
+    maxBytes: 10 * 1024 * 1024,
+  });
   return res.status === 200 ? { type: "image", mediaType: "image/jpeg", data: res.body.toString("base64") } : null;
 }
 
@@ -161,7 +169,14 @@ export function createBot(): Bot {
     const row = await ownedMatch(user.id, matchId);
     if (!row) return ctx.answerCallbackQuery();
     await db.update(matches).set({ decision, decidedAt: new Date(), updatedAt: new Date() }).where(eq(matches.id, matchId));
-    await recordEvent({ userId: user.id, actor: "candidate", type: `match.${decision}`, entityType: "match", entityId: matchId, data: { via: "telegram" } });
+    await recordEvent({
+      userId: user.id,
+      actor: "candidate",
+      type: `match.${decision}`,
+      entityType: "match",
+      entityId: matchId,
+      data: { via: "telegram" },
+    });
     if (decision === "save") return ctx.answerCallbackQuery({ text: t(user.locale, "saved") });
     await ctx.answerCallbackQuery();
     if (decision === "skip") {
@@ -190,7 +205,14 @@ export function createBot(): Bot {
     const row = await ownedMatch(user.id, matchId);
     if (row) {
       await db.update(matches).set({ skipReason: reason, updatedAt: new Date() }).where(eq(matches.id, matchId));
-      await recordEvent({ userId: user.id, actor: "candidate", type: "match.skip_reason", entityType: "match", entityId: matchId, data: { reason } });
+      await recordEvent({
+        userId: user.id,
+        actor: "candidate",
+        type: "match.skip_reason",
+        entityType: "match",
+        entityId: matchId,
+        data: { reason },
+      });
     }
     await ctx.answerCallbackQuery({ text: t(user.locale, "thanks_feedback") });
     await ctx.editMessageReplyMarkup({ reply_markup: undefined });
@@ -211,7 +233,11 @@ export function createBot(): Bot {
     const forwardUrl =
       forward?.type === "channel" && forward.chat.username ? `https://t.me/${forward.chat.username}/${forward.message_id}` : undefined;
     try {
-      const result = await addVacancyFromCandidate(user.id, { text, url: forwardUrl && text ? undefined : forwardUrl, images: image ? [image] : [] });
+      const result = await addVacancyFromCandidate(user.id, {
+        text,
+        url: forwardUrl && text ? undefined : forwardUrl,
+        images: image ? [image] : [],
+      });
       await ctx.api.deleteMessage(ctx.chat.id, status.message_id).catch(() => undefined);
       if (result.status === "not_vacancy") return ctx.reply(t(user.locale, "not_a_vacancy"));
       if (result.status === "unreadable") return ctx.reply(t(user.locale, "link_unreadable"));

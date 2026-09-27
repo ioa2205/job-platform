@@ -65,7 +65,9 @@ const VacancyDetail = VacancySummary.extend({
   postLanguage: z.string().nullable(),
   description: z.string(),
   extractedBy: z.string().nullable(),
-  sources: z.array(z.object({ url: z.string().nullable(), sourceTitle: z.string().nullable(), kind: z.string(), postedAt: z.string().nullable() })),
+  sources: z.array(
+    z.object({ url: z.string().nullable(), sourceTitle: z.string().nullable(), kind: z.string(), postedAt: z.string().nullable() }),
+  ),
 });
 
 type VacancyRow = typeof vacancies.$inferSelect;
@@ -144,7 +146,13 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
         .select({ decision: matches.decision, n: sql<number>`count(*)::int` })
         .from(matches)
         .innerJoin(vacancies, eq(vacancies.id, matches.vacancyId))
-        .where(and(eq(matches.userId, user.id), isNull(matches.excludedBy), sql`(${matches.decision} <> 'none' or ${vacancies.status} = 'active')`))
+        .where(
+          and(
+            eq(matches.userId, user.id),
+            isNull(matches.excludedBy),
+            sql`(${matches.decision} <> 'none' or ${vacancies.status} = 'active')`,
+          ),
+        )
         .groupBy(matches.decision);
       const n = (d: string) => countRows.find((c) => c.decision === d)?.n ?? 0;
       return {
@@ -173,7 +181,17 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
         const r = scoreMatch(await buildProfile(user.id), v, config.USD_UZS_RATE);
         [m] = await db
           .insert(matches)
-          .values({ userId: user.id, vacancyId: v.id, score: r.score, level: r.level, reasons: r.reasons, gaps: r.gaps, unknowns: r.unknowns, excludedBy: r.excludedBy, notifiedAt: new Date() })
+          .values({
+            userId: user.id,
+            vacancyId: v.id,
+            score: r.score,
+            level: r.level,
+            reasons: r.reasons,
+            gaps: r.gaps,
+            unknowns: r.unknowns,
+            excludedBy: r.excludedBy,
+            notifiedAt: new Date(),
+          })
           .onConflictDoNothing()
           .returning();
         m ??= await db.query.matches.findFirst({ where: and(eq(matches.userId, user.id), eq(matches.vacancyId, v.id)) });
@@ -228,11 +246,23 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
       const { decision, reason } = request.body;
       const [m] = await db
         .update(matches)
-        .set({ decision, skipReason: decision === "skip" ? (reason ?? null) : null, decidedAt: decision === "none" ? null : new Date(), updatedAt: new Date() })
+        .set({
+          decision,
+          skipReason: decision === "skip" ? (reason ?? null) : null,
+          decidedAt: decision === "none" ? null : new Date(),
+          updatedAt: new Date(),
+        })
         .where(and(eq(matches.id, request.params.id), eq(matches.userId, user.id)))
         .returning();
       if (!m) throw notFound("Match");
-      await recordEvent({ userId: user.id, actor: "candidate", type: `match.${decision}`, entityType: "match", entityId: m.id, data: reason ? { reason } : {} });
+      await recordEvent({
+        userId: user.id,
+        actor: "candidate",
+        type: `match.${decision}`,
+        entityType: "match",
+        entityId: m.id,
+        data: reason ? { reason } : {},
+      });
       return { match: matchOut(m) };
     },
   );
@@ -244,14 +274,17 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags: ["feed"],
         description: "Add a vacancy the assistant has not seen: paste its text or a link.",
-        body: z.object({ text: z.string().trim().max(20000).optional(), url: z.string().trim().max(2000).optional() }).refine((b) => b.text || b.url, "Send text or a link"),
+        body: z
+          .object({ text: z.string().trim().max(20000).optional(), url: z.string().trim().max(2000).optional() })
+          .refine((b) => b.text || b.url, "Send text or a link"),
         response: { 200: z.object({ vacancyId: z.uuid(), matchId: z.uuid() }) },
       },
     },
     async (request) => {
       const result = await addVacancyFromCandidate(currentUser(request).id, request.body);
       if (result.status === "not_vacancy") throw new ApiError(422, "not_a_vacancy", "No vacancy was found in this text");
-      if (result.status === "unreadable") throw new ApiError(422, "unreadable_link", "The link could not be read. Paste the vacancy text instead.");
+      if (result.status === "unreadable")
+        throw new ApiError(422, "unreadable_link", "The link could not be read. Paste the vacancy text instead.");
       return { vacancyId: result.vacancyId, matchId: result.matchId };
     },
   );
@@ -262,7 +295,19 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags: ["account"],
         querystring: z.object({ limit: z.coerce.number().int().min(1).max(100).default(50) }),
-        response: { 200: z.object({ items: z.array(z.object({ id: z.uuid(), actor: z.string(), type: z.string(), data: z.record(z.string(), z.unknown()), createdAt: z.string() })) }) },
+        response: {
+          200: z.object({
+            items: z.array(
+              z.object({
+                id: z.uuid(),
+                actor: z.string(),
+                type: z.string(),
+                data: z.record(z.string(), z.unknown()),
+                createdAt: z.string(),
+              }),
+            ),
+          }),
+        },
       },
     },
     async (request) => {

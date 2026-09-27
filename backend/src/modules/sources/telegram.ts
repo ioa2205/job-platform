@@ -60,7 +60,10 @@ export function parseChannelPage(html: string, channel: string): ChannelPage {
       const emoji = $(e);
       emoji.replaceWith(emoji.text());
     });
-    const text = textNode.text().replace(/\n{3,}/g, "\n\n").trim();
+    const text = textNode
+      .text()
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
 
     const imageUrls: string[] = [];
     node.find(".tgme_widget_message_photo_wrap").each((__, p) => {
@@ -72,7 +75,13 @@ export function parseChannelPage(html: string, channel: string): ChannelPage {
     const datetime = node.find(".tgme_widget_message_date time").attr("datetime");
     const postedAt = datetime ? new Date(datetime) : null;
     if (!text && imageUrls.length === 0) return;
-    posts.push({ id, url: `https://t.me/${postChannel}/${id}`, text, imageUrls, postedAt: postedAt && !Number.isNaN(postedAt.getTime()) ? postedAt : null });
+    posts.push({
+      id,
+      url: `https://t.me/${postChannel}/${id}`,
+      text,
+      imageUrls,
+      postedAt: postedAt && !Number.isNaN(postedAt.getTime()) ? postedAt : null,
+    });
   });
   return { title, posts };
 }

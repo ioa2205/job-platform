@@ -30,7 +30,13 @@ const SourceOut = z.object({
 
 type SourceRow = typeof sources.$inferSelect;
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
-const sourceOut = (s: SourceRow) => ({ ...s, lastCheckedAt: iso(s.lastCheckedAt), lastSuccessAt: iso(s.lastSuccessAt), createdAt: undefined, cursor: undefined });
+const sourceOut = (s: SourceRow) => ({
+  ...s,
+  lastCheckedAt: iso(s.lastCheckedAt),
+  lastSuccessAt: iso(s.lastSuccessAt),
+  createdAt: undefined,
+  cursor: undefined,
+});
 
 export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
   app.addHook("preHandler", requireAdmin);
@@ -38,12 +44,34 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get("/overview", { schema: { tags: ["admin"] } }, async () => {
     const day = new Date(Date.now() - 86_400_000);
     const [[u], [v], listingStats, [m], ai] = await Promise.all([
-      db.select({ total: sql<number>`count(*)::int`, onboarded: sql<number>`count(*) filter (where ${users.onboardingStep} = 'done')::int` }).from(users),
-      db.select({ active: sql<number>`count(*) filter (where ${vacancies.status} = 'active')::int`, today: sql<number>`count(*) filter (where ${vacancies.createdAt} > ${day.toISOString()}::timestamptz)::int` }).from(vacancies),
-      db.select({ status: listings.status, n: sql<number>`count(*)::int` }).from(listings).where(gt(listings.collectedAt, day)).groupBy(listings.status),
-      db.select({ today: sql<number>`count(*)::int`, decided: sql<number>`count(*) filter (where ${matches.decision} <> 'none')::int` }).from(matches).where(gt(matches.createdAt, day)),
       db
-        .select({ calls: sql<number>`count(*)::int`, failures: sql<number>`count(*) filter (where not ${aiUsage.ok})::int`, input: sql<number>`coalesce(sum(${aiUsage.inputTokens}),0)::int`, output: sql<number>`coalesce(sum(${aiUsage.outputTokens}),0)::int` })
+        .select({
+          total: sql<number>`count(*)::int`,
+          onboarded: sql<number>`count(*) filter (where ${users.onboardingStep} = 'done')::int`,
+        })
+        .from(users),
+      db
+        .select({
+          active: sql<number>`count(*) filter (where ${vacancies.status} = 'active')::int`,
+          today: sql<number>`count(*) filter (where ${vacancies.createdAt} > ${day.toISOString()}::timestamptz)::int`,
+        })
+        .from(vacancies),
+      db
+        .select({ status: listings.status, n: sql<number>`count(*)::int` })
+        .from(listings)
+        .where(gt(listings.collectedAt, day))
+        .groupBy(listings.status),
+      db
+        .select({ today: sql<number>`count(*)::int`, decided: sql<number>`count(*) filter (where ${matches.decision} <> 'none')::int` })
+        .from(matches)
+        .where(gt(matches.createdAt, day)),
+      db
+        .select({
+          calls: sql<number>`count(*)::int`,
+          failures: sql<number>`count(*) filter (where not ${aiUsage.ok})::int`,
+          input: sql<number>`coalesce(sum(${aiUsage.inputTokens}),0)::int`,
+          output: sql<number>`coalesce(sum(${aiUsage.outputTokens}),0)::int`,
+        })
         .from(aiUsage)
         .where(gt(aiUsage.createdAt, day)),
     ]);
@@ -63,13 +91,30 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.post(
     "/sources",
-    { schema: { tags: ["admin"], body: z.object({ handle: z.string().max(200), tags: z.array(z.string().max(30)).max(10).default([]) }), response: { 201: z.object({ source: SourceOut }) } } },
+    {
+      schema: {
+        tags: ["admin"],
+        body: z.object({ handle: z.string().max(200), tags: z.array(z.string().max(30)).max(10).default([]) }),
+        response: { 201: z.object({ source: SourceOut }) },
+      },
+    },
     async (request, reply) => {
       const handle = parseChannelHandle(request.body.handle);
       if (!handle) throw badRequest("Enter a public Telegram channel, e.g. @channel or https://t.me/channel");
-      const [row] = await db.insert(sources).values({ kind: "telegram_channel", handle, tags: request.body.tags }).onConflictDoNothing().returning();
+      const [row] = await db
+        .insert(sources)
+        .values({ kind: "telegram_channel", handle, tags: request.body.tags })
+        .onConflictDoNothing()
+        .returning();
       if (!row) throw badRequest("This channel is already added");
-      await recordEvent({ userId: currentUser(request).id, actor: "admin", type: "admin.source_added", entityType: "source", entityId: row.id, data: { handle } });
+      await recordEvent({
+        userId: currentUser(request).id,
+        actor: "admin",
+        type: "admin.source_added",
+        entityType: "source",
+        entityId: row.id,
+        data: { handle },
+      });
       await enqueue("collect-source", { sourceId: row.id });
       return reply.status(201).send({ source: sourceOut(row) });
     },
@@ -88,7 +133,14 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request) => {
       const [row] = await db.update(sources).set(request.body).where(eq(sources.id, request.params.id)).returning();
       if (!row) throw notFound("Source");
-      await recordEvent({ userId: currentUser(request).id, actor: "admin", type: "admin.source_updated", entityType: "source", entityId: row.id, data: request.body });
+      await recordEvent({
+        userId: currentUser(request).id,
+        actor: "admin",
+        type: "admin.source_updated",
+        entityType: "source",
+        entityId: row.id,
+        data: request.body,
+      });
       return { source: sourceOut(row) };
     },
   );
@@ -103,12 +155,24 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: ["admin"],
-        querystring: z.object({ status: z.enum(["new", "failed", "not_vacancy", "extracted"]).default("failed"), limit: z.coerce.number().int().min(1).max(100).default(50) }),
+        querystring: z.object({
+          status: z.enum(["new", "failed", "not_vacancy", "extracted"]).default("failed"),
+          limit: z.coerce.number().int().min(1).max(100).default(50),
+        }),
       },
     },
     async (request) => {
       const rows = await db
-        .select({ id: listings.id, url: listings.url, status: listings.status, error: listings.error, attempts: listings.attempts, collectedAt: listings.collectedAt, source: sources.handle, preview: sql<string>`left(${listings.rawText}, 300)` })
+        .select({
+          id: listings.id,
+          url: listings.url,
+          status: listings.status,
+          error: listings.error,
+          attempts: listings.attempts,
+          collectedAt: listings.collectedAt,
+          source: sources.handle,
+          preview: sql<string>`left(${listings.rawText}, 300)`,
+        })
         .from(listings)
         .innerJoin(sources, eq(sources.id, listings.sourceId))
         .where(eq(listings.status, request.query.status))
@@ -119,7 +183,11 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
   );
 
   app.post("/listings/:id/retry", { schema: { tags: ["admin"], params: z.object({ id: z.uuid() }) } }, async (request, reply) => {
-    const [row] = await db.update(listings).set({ status: "new", error: null }).where(eq(listings.id, request.params.id)).returning({ id: listings.id });
+    const [row] = await db
+      .update(listings)
+      .set({ status: "new", error: null })
+      .where(eq(listings.id, request.params.id))
+      .returning({ id: listings.id });
     if (!row) throw notFound("Listing");
     await enqueue("process-listing", { listingId: row.id });
     return reply.status(202).send();
@@ -127,11 +195,25 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.get(
     "/users",
-    { schema: { tags: ["admin"], description: "Support lookup by email or Telegram username.", querystring: z.object({ q: z.string().trim().min(2).max(100) }) } },
+    {
+      schema: {
+        tags: ["admin"],
+        description: "Support lookup by email or Telegram username.",
+        querystring: z.object({ q: z.string().trim().min(2).max(100) }),
+      },
+    },
     async (request) => {
       const q = `%${request.query.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
       const rows = await db
-        .select({ id: users.id, email: users.email, telegramUsername: users.telegramUsername, displayName: users.displayName, onboardingStep: users.onboardingStep, paused: users.paused, createdAt: users.createdAt })
+        .select({
+          id: users.id,
+          email: users.email,
+          telegramUsername: users.telegramUsername,
+          displayName: users.displayName,
+          onboardingStep: users.onboardingStep,
+          paused: users.paused,
+          createdAt: users.createdAt,
+        })
         .from(users)
         .where(or(ilike(users.email, q), ilike(users.telegramUsername, q), ilike(users.displayName, q)))
         .limit(20);

@@ -4,9 +4,7 @@ import { z } from "zod";
  * All runtime settings come from environment variables (see .env.example).
  * Parsing happens once at startup so a bad value fails fast with a clear message.
  */
-const bool = z
-  .enum(["true", "false", "1", "0", ""])
-  .transform((v) => v === "true" || v === "1");
+const bool = z.enum(["true", "false", "1", "0", ""]).transform((v) => v === "true" || v === "1");
 
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -93,10 +91,17 @@ function load(): Config {
 }
 
 function corsList(value: string): string[] {
-  return value.split(",").map((o) => o.trim()).filter(Boolean);
+  return value
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
 }
 
 export const config = load();
 
-export const roles = new Set(config.PROCESS_ROLES.split(",").map((r) => r.trim()).filter(Boolean));
+export const roles = new Set(
+  config.PROCESS_ROLES.split(",")
+    .map((r) => r.trim())
+    .filter(Boolean),
+);
 export const corsOrigins = corsList(config.CORS_ORIGINS);

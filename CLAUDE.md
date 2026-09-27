@@ -1,0 +1,22 @@
+# Job_platform — notes for AI agents and new developers
+
+Candidate job-search assistant for Uzbekistan. Read these first, in order:
+
+1. [PROGRESS.md](PROGRESS.md) — what is built, what is next, what needs the owner.
+2. [PLAN.md](PLAN.md) — product plan, principles and milestones (M0–M6).
+3. [backend/README.md](backend/README.md) — how the backend is organized.
+
+## Standing rules from the owner
+
+- **Do not build the frontend** until the owner says the designs are finished. When it starts, use the `/superdesign` skill for design work.
+- Frontend and backend are **separate apps** (`frontend/`, `backend/`), each with its own dependencies, talking only over the HTTP API.
+- AI must stay **provider-neutral** (Anthropic, OpenAI, Gemini, custom OpenAI-compatible). Never call a provider SDK outside `backend/src/ai/providers/`.
+- Quality bar: professional and secure, as if built by a large company. Tests, types, lint and docs are part of "done".
+- Ask the owner only for things only they can provide (keys, accounts, product decisions).
+
+## Working agreement
+
+- Before committing: `cd backend && pnpm check` (typecheck + lint + tests) must pass; run `pnpm format`.
+- After meaningful work: update PROGRESS.md (status, next steps, log) and tick PLAN.md checkboxes only when the result exists and was verified.
+- Commit in small, described steps. Git identity is the owner's; add the co-author trailer.
+- Schema changes: edit `backend/src/db/schema.ts`, then `pnpm db:generate --name=<change>` and commit the migration.

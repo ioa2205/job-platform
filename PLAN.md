@@ -112,11 +112,11 @@ These are proposed launch targets. Confirm or change them in M0, and measure a b
 - [ ] M5 — Privacy, support, payments, and production readiness
 - [ ] M6 — Public launch and verification
 
-Current position: **concept and initial mockups**. No application code is present in this workspace. The mockups are references; their names, vacancies, salaries, scores, and results are illustrative.
+Current position: **M1 backend built and tested; frontend waits for final designs.** Engineering status, verification and next steps are in [PROGRESS.md](PROGRESS.md). The mockups are references; their names, vacancies, salaries, scores, and results are illustrative.
 
 Design references: [Dashboard](dashboard-concepts/01-candidate-dashboard.png) · [Application review](dashboard-concepts/02-application-review.png) · [Mobile flow](dashboard-concepts/03-mobile-candidate-flow.png). These images are not in this workspace yet; add them to `dashboard-concepts/`.
 
-Current focus: **M0 — settle decisions, check sources and legal requirements, and set up the foundation.**
+Current focus: **Backend: run with a real AI key and build the evaluation set, then M2 (application kit). Owner: finish designs and the M0 decisions.**
 
 ## How to use this plan
 
@@ -162,13 +162,13 @@ Research
 - [ ] Recruit 10–20 pilot candidates for M1.
 
 Sources and legal
-- [ ] Confirm access and allowed automation for every row in the channel table, and record the result in that row.
+- [ ] Confirm access and allowed automation for every row in the channel table, and record the result in that row. *(27 Sep 2026: public Telegram channels are readable without an account; the HH API refuses anonymous access (403) and needs an app token)*
 - [ ] Apply for HeadHunter API access and start Google and Microsoft app verification for sending email. Both can take weeks.
-- [ ] Build the initial list of 50 or more Telegram job channels, tagged by category and language.
+- [ ] Build the initial list of 50 or more Telegram job channels, tagged by category and language. *(7 verified active channels seeded; admins can add more)*
 - [ ] Get a legal review of personal-data requirements: where data must be stored, database registration, consent wording, and sending CV data to AI providers outside Uzbekistan.
 
 Foundation
-- [ ] Choose the stack and hosting (see [Technical foundation](#technical-foundation-proposed)). Set up the code repository, the development, testing, and live environments, automated checks, and error tracking.
+- [ ] Choose the stack and hosting (see [Technical foundation](#technical-foundation)). Set up the code repository, the development, testing, and live environments, automated checks, and error tracking. *(Stack, repository, development and test environments, CI and Docker image done; hosting, live environment and error tracking remain)*
 - [ ] Build the evaluation set: 30 or more anonymized CVs and 200 or more real vacancies in Uzbek, Russian, and English, with the expected extraction results and matches.
 - [ ] Turn the design concepts into one design system for the web dashboard and the Telegram Mini App.
 
@@ -177,28 +177,28 @@ Ready when: scope, targets, channel limits, and legal constraints are written do
 ### M1 — Profile and daily job feed
 
 Account and profile
-- [ ] Sign up through Telegram in one tap or on the web; support sign-in, recovery, and private access to each candidate's own information.
-- [ ] Onboarding: upload a CV (PDF, Word, or photo) or build one by answering questions; confirm the extracted information; answer only missing questions.
-- [ ] Store confirmed information as a fact bank the candidate can edit.
-- [ ] Preferences: roles, salary floor and period, location, work format, schedule, languages, deal-breakers, blocked companies, and notification settings.
+- [ ] Sign up through Telegram in one tap or on the web; support sign-in, recovery, and private access to each candidate's own information. *(Backend done and tested; screens pending)*
+- [ ] Onboarding: upload a CV (PDF, Word, or photo) or build one by answering questions; confirm the extracted information; answer only missing questions. *(Backend: upload, reading and confirmation done; photos and follow-up questions need an AI key; building a CV by questions not started)*
+- [ ] Store confirmed information as a fact bank the candidate can edit. *(Backend done and tested; screens pending)*
+- [ ] Preferences: roles, salary floor and period, location, work format, schedule, languages, deal-breakers, blocked companies, and notification settings. *(Backend done; screens pending)*
 
 Vacancies
-- [ ] Collect vacancies from the selected Telegram channels every few minutes, including vacancies posted as images.
-- [ ] Connect HH.uz through the supported route.
-- [ ] Let candidates add any vacancy by forwarding a post, sending a link, pasting text, or sending a screenshot to the bot.
-- [ ] Extract a standard vacancy record: title, company, salary (amount, currency, gross or net, period), location, work format, requirements, how to apply, deadline, and language.
-- [ ] Merge duplicate vacancies, retain original links, track when listings were last checked, and hide expired ones.
-- [ ] Clearly show missing salaries and uncertain availability. Flag scam signs such as payment requests, passport or card requests, unrealistic pay, or work abroad through an unlicensed agency.
+- [ ] Collect vacancies from the selected Telegram channels every few minutes, including vacancies posted as images. *(Text posts done and verified on live channels; image-only posts need an AI key)*
+- [ ] Connect HH.uz through the supported route. *(Connector built; blocked on an HH app token)*
+- [ ] Let candidates add any vacancy by forwarding a post, sending a link, pasting text, or sending a screenshot to the bot. *(Built; text and links tested through the API; bot not yet run with a real token)*
+- [ ] Extract a standard vacancy record: title, company, salary (amount, currency, gross or net, period), location, work format, requirements, how to apply, deadline, and language. *(Rule-based extraction verified on live posts; AI extraction built but not yet run with a real key)*
+- [x] Merge duplicate vacancies, retain original links, track when listings were last checked, and hide expired ones.
+- [ ] Clearly show missing salaries and uncertain availability. Flag scam signs such as payment requests, passport or card requests, unrealistic pay, or work abroad through an unlicensed agency. *(Flags and hiding of likely scams done and tested; showing them is a screen task)*
 
 Matching
-- [ ] Remove jobs that break deal-breakers, then rank the rest against skills and preferences.
-- [ ] Explain matches and gaps in plain language, and treat unknown information as unknown. A match level must not imply a guaranteed interview.
-- [ ] Send strong matches instantly in Telegram and the rest as a daily shortlist. Show salary period, location, job source, and match reasons.
-- [ ] Offer Apply, Save, and Skip (with an optional reason) in Telegram and on the web, and use this feedback to improve ranking.
+- [x] Remove jobs that break deal-breakers, then rank the rest against skills and preferences.
+- [ ] Explain matches and gaps in plain language, and treat unknown information as unknown. A match level must not imply a guaranteed interview. *(Reasons, gaps and unknowns produced as codes with Uzbek, Russian and English texts; screens pending)*
+- [ ] Send strong matches instantly in Telegram and the rest as a daily shortlist. Show salary period, location, job source, and match reasons. *(Built; needs a bot token to verify live)*
+- [ ] Offer Apply, Save, and Skip (with an optional reason) in Telegram and on the web, and use this feedback to improve ranking. *(API and bot built; ranking learns from skips for the wrong role; web screens pending)*
 
 Service and screens
-- [ ] Keep an action history for every candidate, and run collection and matching in the background.
-- [ ] Provide a restricted internal view for source health, collection volume, failed tasks, and support lookup.
+- [x] Keep an action history for every candidate, and run collection and matching in the background.
+- [ ] Provide a restricted internal view for source health, collection volume, failed tasks, and support lookup. *(Admin API done and tested; screens pending)*
 - [ ] Build the onboarding, job feed, job details, profile, and settings screens on the web and in the Telegram Mini App.
 - [ ] Watch five candidates complete onboarding without help, and fix what confuses them.
 
@@ -293,9 +293,9 @@ Ready when: candidates control their information, the service is monitored and r
 
 Production complete when: the candidate journey works in the live service, launch targets are met, and monitoring, recovery, and support are operating. Publishing the website alone does not complete this plan.
 
-## Technical foundation (proposed)
+## Technical foundation
 
-This is a recommendation to confirm in M0. The aim is one small, consistent system that a small team can run.
+Chosen and built for the backend on 27 Sep 2026. The aim is one small, consistent system that a small team can run.
 
 Surfaces
 - **Telegram bot and Mini App:** the main mobile experience for alerts, Apply and Skip, approvals, forwarding vacancies, and quick status updates.
@@ -304,19 +304,20 @@ Surfaces
 
 ```
 Telegram bot / Mini App ─┐
-Web dashboard ───────────┼──► API ──► PostgreSQL + vector search, encrypted file storage
+Web dashboard ───────────┼──► API ──► PostgreSQL (+ trigram search, job queue), encrypted file storage
 Browser assistant ───────┘      │
                                 └──► Task queue ──► Workers: collect vacancies · AI (extract, match, write)
                                                             · send applications · notifications
 ```
 
 Stack
-- TypeScript across all parts, so the web app, Mini App, bot, browser assistant, and backend share one language and one set of data definitions.
-- Web and Mini App: Next.js (React). Bot: grammY. API and workers: Node.js with a Redis-backed task queue (BullMQ).
-- PostgreSQL with pgvector for storage, duplicate detection, and matching; S3-compatible encrypted storage for documents.
+- TypeScript across all parts. The frontend and backend are separate apps with their own dependencies; they talk only through the HTTP API (OpenAPI spec generated from the code).
+- Backend: Node.js 24, Fastify, Zod, Drizzle ORM. Bot: grammY. Background jobs: pg-boss on PostgreSQL, so there is no Redis to run.
+- Frontend: chosen when the designs are final — one responsive app that also serves as the Telegram Mini App.
+- PostgreSQL with trigram search (pg_trgm) for duplicate detection; pgvector is available if embeddings are added. Documents are encrypted at rest (AES-256-GCM); S3-compatible storage is planned.
 - Telegram channels are read through their public web pages or a dedicated reading account, never through candidates' accounts.
-- AI: the Claude API. Claude Sonnet 5 handles writing and interview practice; Claude Haiku 4.5 handles high-volume extraction, classification, and scam flags. Use structured outputs and prompt caching for the candidate profile. Test a multilingual embedding model on Uzbek before choosing one.
-- Remove names, phone numbers, emails, and ID numbers before sending text to AI providers, and insert them back afterwards.
+- AI: provider-neutral — Anthropic (Claude), OpenAI, Google Gemini, or any OpenAI-compatible endpoint, chosen by configuration. Each provider's flagship model is the default; a separate, cheaper model for high-volume extraction is an owner decision (`AI_MODEL_FAST`). All output is schema-validated and each call's usage is recorded for cost tracking. Rule-based fallbacks keep collection and matching working without AI.
+- Remove phone numbers, emails, and ID numbers from CVs before sending text to AI providers (done); contacts are extracted locally.
 - Hosting: in Uzbekistan if the legal review confirms a local-storage requirement; otherwise the nearest reliable region.
 
 Core records
@@ -387,3 +388,4 @@ After the first release proves its value for the first group, in rough priority 
 | --- | --- | --- |
 | 19 September 2026 | Product direction agreed; three initial design concepts created; build plan added. | Finalize Stage 1 decisions, then complete the candidate experience. |
 | 27 September 2026 | Plan restructured into pilot milestones M0–M6. Added the capability map, application levels and guardrails, channel table, proposed targets, quality bar, technical foundation, risks, open decisions, and later expansion. | M0: decisions, research, source and legal checks, and foundation. |
+| 27 September 2026 | Backend foundation and M1 backend built: accounts and Telegram sign-in, CV reading, preferences, Telegram collection (7 live channels), extraction, duplicate merging, scam flags, matching, feed, bot, admin API, security hardening, CI. 68 tests pass. Frontend deferred until designs are final. | Owner: AI key, bot token, HH app, designs. Backend: evaluation set, then M2 application kit. |

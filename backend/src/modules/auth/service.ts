@@ -6,7 +6,7 @@
 import { and, eq, gt, isNull, lt } from "drizzle-orm";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
-import { facts, oneTimeCodes, sessions, users, type Locale } from "../../db/schema.js";
+import { authFailures, facts, oneTimeCodes, sessions, users, type Locale } from "../../db/schema.js";
 import { hashPassword, randomToken, sha256, verifyPassword } from "../../lib/crypto.js";
 import { recordEvent } from "../events/service.js";
 import type { TelegramUser } from "./telegram.js";
@@ -15,7 +15,8 @@ export type User = typeof users.$inferSelect;
 
 export class AuthError extends Error {
   constructor(
-    readonly code: "invalid_credentials" | "email_taken" | "weak_password" | "invalid_code" | "telegram_in_use" | "not_found",
+    readonly code:
+      "invalid_credentials" | "email_taken" | "weak_password" | "invalid_code" | "telegram_in_use" | "not_found" | "too_many_attempts",
     message: string,
   ) {
     super(message);
@@ -24,8 +25,21 @@ export class AuthError extends Error {
 
 // The most common passwords (short list; the length rule removes most others).
 const COMMON = new Set([
-  "password123", "1234567890", "qwertyuiop", "123456789a", "password1!", "iloveyou123", "qwerty12345", "parol12345",
-  "1q2w3e4r5t", "0987654321", "1111111111", "abc1234567", "password12", "tashkent123", "uzbekistan",
+  "password123",
+  "1234567890",
+  "qwertyuiop",
+  "123456789a",
+  "password1!",
+  "iloveyou123",
+  "qwerty12345",
+  "parol12345",
+  "1q2w3e4r5t",
+  "0987654321",
+  "1111111111",
+  "abc1234567",
+  "password12",
+  "tashkent123",
+  "uzbekistan",
 ]);
 
 export function validatePassword(password: string, email?: string): string | null {
@@ -95,6 +109,7 @@ export async function revokeAllSessions(userId: string, exceptSessionId?: string
 export async function purgeExpired() {
   await db.delete(sessions).where(lt(sessions.expiresAt, new Date()));
   await db.delete(oneTimeCodes).where(lt(oneTimeCodes.expiresAt, new Date(Date.now() - 86_400_000)));
+  await db.delete(authFailures).where(lt(authFailures.createdAt, new Date(Date.now() - 86_400_000)));
 }
 
 // ── Email and password ──────────────────────────────────────────────────────
@@ -107,7 +122,12 @@ export async function register(input: { email: string; password: string; display
   if (existing) throw new AuthError("email_taken", "An account with this email already exists");
   const [user] = await db
     .insert(users)
-    .values({ email, passwordHash: await hashPassword(input.password), displayName: input.displayName?.trim() || null, locale: input.locale })
+    .values({
+      email,
+      passwordHash: await hashPassword(input.password),
+      displayName: input.displayName?.trim() || null,
+      locale: input.locale,
+    })
     .returning();
   await recordEvent({ userId: user!.id, actor: "candidate", type: "account.created", data: { method: "email" } });
   return user!;
@@ -116,13 +136,38 @@ export async function register(input: { email: string; password: string; display
 // Spend the same time whether or not the account exists (no user enumeration by timing).
 const DUMMY_HASH = hashPassword("timing-equalizer-not-a-real-password");
 
+export const MAX_FAILED_LOGINS = 10;
+const FAILED_LOGIN_WINDOW_MS = 15 * 60_000;
+
 export async function login(emailRaw: string, password: string): Promise<User> {
   const email = emailRaw.trim().toLowerCase();
+  // Per-account throttle on top of the per-IP limit; stops slow, distributed guessing.
+  const keyHash = sha256(`login:${email}`);
+  const since = new Date(Date.now() - FAILED_LOGIN_WINDOW_MS);
+  const failures = await db.$count(authFailures, and(eq(authFailures.keyHash, keyHash), gt(authFailures.createdAt, since)));
+  if (failures >= MAX_FAILED_LOGINS) {
+    throw new AuthError("too_many_attempts", "Too many sign-in attempts. Try again in 15 minutes or sign in with Telegram.");
+  }
   const user = await db.query.users.findFirst({ where: eq(users.email, email) });
-  const ok = user?.passwordHash ? await verifyPassword(password, user.passwordHash) : (await verifyPassword(password, await DUMMY_HASH), false);
-  if (!user || !ok) throw new AuthError("invalid_credentials", "Email or password is incorrect");
+  const ok = user?.passwordHash
+    ? await verifyPassword(password, user.passwordHash)
+    : (await verifyPassword(password, await DUMMY_HASH), false);
+  if (!user || !ok) {
+    await db.insert(authFailures).values({ keyHash });
+    if (user) await recordEvent({ userId: user.id, actor: "system", type: "auth.login_failed" });
+    throw new AuthError("invalid_credentials", "Email or password is incorrect");
+  }
+  await db.delete(authFailures).where(eq(authFailures.keyHash, keyHash));
   await recordEvent({ userId: user.id, actor: "candidate", type: "auth.login", data: { method: "password" } });
   return user;
+}
+
+/** Re-checks the password before destructive actions (account deletion). */
+export async function confirmPassword(user: User, password: string | undefined): Promise<void> {
+  if (!user.passwordHash) return; // Telegram-only accounts have no password to re-enter
+  if (!password || !(await verifyPassword(password, user.passwordHash))) {
+    throw new AuthError("invalid_credentials", "Password is incorrect");
+  }
 }
 
 export async function changePassword(user: User, current: string | null, next: string, keepSessionId: string) {
@@ -131,7 +176,10 @@ export async function changePassword(user: User, current: string | null, next: s
   }
   const problem = validatePassword(next, user.email ?? undefined);
   if (problem) throw new AuthError("weak_password", problem);
-  await db.update(users).set({ passwordHash: await hashPassword(next), updatedAt: new Date() }).where(eq(users.id, user.id));
+  await db
+    .update(users)
+    .set({ passwordHash: await hashPassword(next), updatedAt: new Date() })
+    .where(eq(users.id, user.id));
   await revokeAllSessions(user.id, keepSessionId);
   await recordEvent({ userId: user.id, actor: "candidate", type: "auth.password_changed" });
 }
@@ -149,7 +197,10 @@ export async function userForTelegram(tg: TelegramUser): Promise<User> {
   const existing = await db.query.users.findFirst({ where: eq(users.telegramId, tg.id) });
   if (existing) {
     if (tg.username !== undefined && existing.telegramUsername !== (tg.username ?? null)) {
-      await db.update(users).set({ telegramUsername: tg.username ?? null }).where(eq(users.id, existing.id));
+      await db
+        .update(users)
+        .set({ telegramUsername: tg.username ?? null })
+        .where(eq(users.id, existing.id));
     }
     return existing;
   }
@@ -177,7 +228,14 @@ export async function consumeOneTimeCode(code: string, purpose: "telegram_link" 
   const [row] = await db
     .update(oneTimeCodes)
     .set({ usedAt: new Date() })
-    .where(and(eq(oneTimeCodes.codeHash, sha256(code)), eq(oneTimeCodes.purpose, purpose), isNull(oneTimeCodes.usedAt), gt(oneTimeCodes.expiresAt, new Date())))
+    .where(
+      and(
+        eq(oneTimeCodes.codeHash, sha256(code)),
+        eq(oneTimeCodes.purpose, purpose),
+        isNull(oneTimeCodes.usedAt),
+        gt(oneTimeCodes.expiresAt, new Date()),
+      ),
+    )
     .returning({ userId: oneTimeCodes.userId });
   if (!row) throw new AuthError("invalid_code", "This link is invalid or has expired");
   return row.userId;
@@ -195,6 +253,9 @@ export async function linkTelegram(userId: string, tg: TelegramUser): Promise<vo
     if (hasData) throw new AuthError("telegram_in_use", "This Telegram account is already linked to another profile");
     await db.delete(users).where(eq(users.id, other.id));
   }
-  await db.update(users).set({ telegramId: tg.id, telegramUsername: tg.username ?? null, updatedAt: new Date() }).where(eq(users.id, userId));
+  await db
+    .update(users)
+    .set({ telegramId: tg.id, telegramUsername: tg.username ?? null, updatedAt: new Date() })
+    .where(eq(users.id, userId));
   await recordEvent({ userId, actor: "candidate", type: "account.telegram_linked" });
 }

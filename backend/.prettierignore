@@ -1,0 +1,6 @@
+dist
+coverage
+src/db/migrations
+pnpm-lock.yaml
+.test-uploads
+uploads

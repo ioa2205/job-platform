@@ -35,14 +35,7 @@ export interface AiProvider {
 }
 
 export type AiErrorKind =
-  | "not_configured"
-  | "unsupported_input"
-  | "refused"
-  | "truncated"
-  | "invalid_output"
-  | "rate_limited"
-  | "auth"
-  | "provider_error";
+  "not_configured" | "unsupported_input" | "refused" | "truncated" | "invalid_output" | "rate_limited" | "auth" | "provider_error";
 
 export class AiError extends Error {
   constructor(

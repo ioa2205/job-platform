@@ -35,7 +35,13 @@ const CvSchema = z.object({
     }),
   ),
   education: z.array(
-    z.object({ institution: z.string(), degree: z.string().nullable(), field: z.string().nullable(), start: z.string().nullable(), end: z.string().nullable() }),
+    z.object({
+      institution: z.string(),
+      degree: z.string().nullable(),
+      field: z.string().nullable(),
+      start: z.string().nullable(),
+      end: z.string().nullable(),
+    }),
   ),
   skills: z.array(z.string()),
   languages: z.array(z.object({ language: z.string().describe("Language name in English"), level: z.string().nullable() })),
@@ -60,7 +66,9 @@ export async function readDocument(data: Buffer, mimeType: string): Promise<Read
   if (mimeType === "application/pdf") {
     const pdf = await getDocumentProxy(new Uint8Array(data));
     const { text } = await extractText(pdf, { mergePages: true });
-    const clean = String(text).replace(/[ \t]+\n/g, "\n").trim();
+    const clean = String(text)
+      .replace(/[ \t]+\n/g, "\n")
+      .trim();
     // A PDF with almost no text is a scan: the model has to read the pages.
     return { text: clean, parts: clean.length < 200 ? [{ type: "pdf", data: data.toString("base64") }] : [] };
   }
@@ -93,9 +101,18 @@ export function factsFromCv(cv: Cv): NewFact[] {
     out.push({
       kind: "experience",
       text: `${e.title}${e.company ? ` — ${e.company}` : ""}${range(e.start, e.end, e.current)}${e.description ? `\n${e.description}` : ""}`,
-      data: { title: e.title, company: e.company, location: e.location, start: e.start, end: e.current ? null : e.end, current: e.current, description: e.description },
+      data: {
+        title: e.title,
+        company: e.company,
+        location: e.location,
+        start: e.start,
+        end: e.current ? null : e.end,
+        current: e.current,
+        description: e.description,
+      },
     });
-    for (const a of e.achievements) out.push({ kind: "achievement", text: a, data: { experienceIndex: i, title: e.title, company: e.company } });
+    for (const a of e.achievements)
+      out.push({ kind: "achievement", text: a, data: { experienceIndex: i, title: e.title, company: e.company } });
   });
   for (const ed of cv.education) {
     out.push({
@@ -121,8 +138,10 @@ export function factsFromCv(cv: Cv): NewFact[] {
   return out;
 }
 
-const DATE_RANGE = /((?:\d{1,2}[./])?\d{4})\s*[-–—]\s*((?:\d{1,2}[./])?\d{4}|hozirgacha|hozir|present|current|now|по настоящее время|н\.?\s?в\.?|настоящее время)/i;
-const EDUCATION = /(universitet|university|институт|university|instituti|kolledj|college|litsey|lyceum|академия|akademiya|университет|bakalavr|magistr|bachelor|master)/i;
+const DATE_RANGE =
+  /((?:\d{1,2}[./])?\d{4})\s*[-–—]\s*((?:\d{1,2}[./])?\d{4}|hozirgacha|hozir|present|current|now|по настоящее время|н\.?\s?в\.?|настоящее время)/i;
+const EDUCATION =
+  /(universitet|university|институт|university|instituti|kolledj|college|litsey|lyceum|академия|akademiya|университет|bakalavr|magistr|bachelor|master)/i;
 
 function toIsoMonth(value: string): string | null {
   const m = value.match(/(?:(\d{1,2})[./])?(\d{4})/);
@@ -132,7 +151,10 @@ function toIsoMonth(value: string): string | null {
 
 /** Without AI: skills, languages, and jobs/education found next to date ranges. The candidate reviews everything. */
 export function heuristicCv(text: string): Cv {
-  const lines = text.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  const lines = text
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter(Boolean);
   const skills = findSkills(text);
   const experience: Cv["experience"] = [];
   const education: Cv["education"] = [];
@@ -143,7 +165,13 @@ export function heuristicCv(text: string): Cv {
     const neighbour = rest || lines[i + 1] || "";
     const current = !/\d{4}/.test(m[2]!);
     if (EDUCATION.test(line) || EDUCATION.test(neighbour)) {
-      education.push({ institution: neighbour.slice(0, 200), degree: null, field: null, start: toIsoMonth(m[1]!), end: current ? null : toIsoMonth(m[2]!) });
+      education.push({
+        institution: neighbour.slice(0, 200),
+        degree: null,
+        field: null,
+        start: toIsoMonth(m[1]!),
+        end: current ? null : toIsoMonth(m[2]!),
+      });
     } else if (neighbour) {
       const [title, company] = neighbour.split(/\s+[—–-]\s+|,\s+|\s+\|\s+|\s+at\s+|\s+в\s+/);
       experience.push({
@@ -174,7 +202,10 @@ export function heuristicCv(text: string): Cv {
 }
 
 export class CvReadError extends Error {
-  constructor(readonly code: "needs_ai" | "empty" | "unreadable", message: string) {
+  constructor(
+    readonly code: "needs_ai" | "empty" | "unreadable",
+    message: string,
+  ) {
     super(message);
   }
 }
@@ -216,7 +247,8 @@ export async function processDocument(documentId: string): Promise<void> {
     const newFacts = factsFromCv(cv);
     for (const e of contacts.emails.slice(0, 2)) newFacts.push({ kind: "contact", text: e, data: { type: "email", value: e } });
     for (const p of contacts.phones.slice(0, 2)) newFacts.push({ kind: "contact", text: p, data: { type: "phone", value: p } });
-    for (const tg of contacts.telegram.slice(0, 1)) newFacts.push({ kind: "contact", text: `@${tg}`, data: { type: "telegram", value: tg } });
+    for (const tg of contacts.telegram.slice(0, 1))
+      newFacts.push({ kind: "contact", text: `@${tg}`, data: { type: "telegram", value: tg } });
     for (const u of contacts.urls.filter((x) => /linkedin|github|behance|portfolio/i.test(x)).slice(0, 3)) {
       newFacts.push({ kind: "contact", text: u, data: { type: "link", value: u } });
     }
@@ -224,11 +256,26 @@ export async function processDocument(documentId: string): Promise<void> {
     await db.transaction(async (tx) => {
       await tx.delete(facts).where(and(eq(facts.userId, doc.userId), eq(facts.source, "cv"), eq(facts.status, "suggested")));
       if (newFacts.length) {
-        await tx.insert(facts).values(newFacts.map((f, i) => ({ userId: doc.userId, kind: f.kind, text: f.text.slice(0, 4000), data: f.data, source: "cv" as const, status: "suggested" as const, documentId, sortOrder: i })));
+        await tx.insert(facts).values(
+          newFacts.map((f, i) => ({
+            userId: doc.userId,
+            kind: f.kind,
+            text: f.text.slice(0, 4000),
+            data: f.data,
+            source: "cv" as const,
+            status: "suggested" as const,
+            documentId,
+            sortOrder: i,
+          })),
+        );
       }
       await tx
         .update(documents)
-        .set({ status: "processed", textContent: read.text.slice(0, 50000), analysis: { questions: cv.missing_questions.slice(0, 5), extractedBy, factCount: newFacts.length } })
+        .set({
+          status: "processed",
+          textContent: read.text.slice(0, 50000),
+          analysis: { questions: cv.missing_questions.slice(0, 5), extractedBy, factCount: newFacts.length },
+        })
         .where(eq(documents.id, documentId));
       const user = await tx.query.users.findFirst({ where: eq(users.id, doc.userId) });
       if (user) {
@@ -242,7 +289,14 @@ export async function processDocument(documentId: string): Promise<void> {
           .where(eq(users.id, user.id));
       }
     });
-    await recordEvent({ userId: doc.userId, actor: "assistant", type: "cv.read", entityType: "document", entityId: documentId, data: { facts: newFacts.length, extractedBy } });
+    await recordEvent({
+      userId: doc.userId,
+      actor: "assistant",
+      type: "cv.read",
+      entityType: "document",
+      entityId: documentId,
+      data: { facts: newFacts.length, extractedBy },
+    });
   } catch (err) {
     if (err instanceof AiError && err.retryable) {
       await db.update(documents).set({ status: "uploaded" }).where(eq(documents.id, documentId));

@@ -112,7 +112,10 @@ describe("rule-based vacancy extraction", () => {
   });
 
   it("merges apply methods without duplicates", () => {
-    const merged = mergeApplyMethods([{ type: "telegram", value: "@HR_Team" }], extractContacts("Yozing: @hr_team yoki https://hh.uz/vacancy/123"));
+    const merged = mergeApplyMethods(
+      [{ type: "telegram", value: "@HR_Team" }],
+      extractContacts("Yozing: @hr_team yoki https://hh.uz/vacancy/123"),
+    );
     expect(merged).toEqual([
       { type: "telegram", value: "hr_team" },
       { type: "hh", value: "https://hh.uz/vacancy/123" },
@@ -122,7 +125,17 @@ describe("rule-based vacancy extraction", () => {
 
 describe("outbound link safety", () => {
   it("classifies private and public addresses", () => {
-    for (const ip of ["127.0.0.1", "10.1.2.3", "192.168.0.10", "172.20.0.1", "169.254.169.254", "::1", "fd00::1", "::ffff:127.0.0.1", "0.0.0.0"]) {
+    for (const ip of [
+      "127.0.0.1",
+      "10.1.2.3",
+      "192.168.0.10",
+      "172.20.0.1",
+      "169.254.169.254",
+      "::1",
+      "fd00::1",
+      "::ffff:127.0.0.1",
+      "0.0.0.0",
+    ]) {
       expect(isPublicAddress(ip), ip).toBe(false);
     }
     for (const ip of ["8.8.8.8", "185.199.108.153", "2a00:1450:4001:80b::200e"]) expect(isPublicAddress(ip), ip).toBe(true);

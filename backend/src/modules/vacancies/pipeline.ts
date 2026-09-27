@@ -22,7 +22,8 @@ const DEDUP_WINDOW_DAYS = 45;
 const TRUSTED_IMAGE_HOST = /^https:\/\/([a-z0-9-]+\.)*(telesco\.pe|telegram-cdn\.org|telegram\.org)\//i;
 
 export function primaryContact(methods: ApplyMethod[]): string {
-  const m = methods.find((x) => x.type === "telegram") ?? methods.find((x) => x.type === "email") ?? methods.find((x) => x.type === "phone");
+  const m =
+    methods.find((x) => x.type === "telegram") ?? methods.find((x) => x.type === "email") ?? methods.find((x) => x.type === "phone");
   return m ? `${m.type}:${m.value.toLowerCase()}` : "";
 }
 
@@ -180,7 +181,10 @@ export async function processListing(listingId: string, opts: { extraImages?: Ai
     const linked = await db.select({ id: vacancyListings.vacancyId }).from(vacancyListings).where(eq(vacancyListings.listingId, listingId));
     return { status: "skipped", vacancyIds: linked.map((l) => l.id), newVacancyIds: [] };
   }
-  await db.update(listings).set({ attempts: sql`${listings.attempts} + 1` }).where(eq(listings.id, listingId));
+  await db
+    .update(listings)
+    .set({ attempts: sql`${listings.attempts} + 1` })
+    .where(eq(listings.id, listingId));
 
   const needsImages = listing.rawText.trim().length < 300 && (listing.imageUrls.length > 0 || (opts.extraImages?.length ?? 0) > 0);
   const images = needsImages ? await loadImages(listing.imageUrls, opts.extraImages ?? []) : [];
@@ -215,7 +219,10 @@ export async function processListing(listingId: string, opts: { extraImages?: Ai
 
 /** Marks listings that exhausted retries as failed so they show up in the internal view. */
 export async function markListingFailed(listingId: string, error: string) {
-  await db.update(listings).set({ status: "failed", error: error.slice(0, 500) }).where(eq(listings.id, listingId));
+  await db
+    .update(listings)
+    .set({ status: "failed", error: error.slice(0, 500) })
+    .where(eq(listings.id, listingId));
 }
 
 export async function manualSourceId(): Promise<string> {

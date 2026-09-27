@@ -117,7 +117,9 @@ async function recordUsage(
   error: string | null,
 ) {
   try {
-    await db.insert(aiUsage).values({ task: ctx.task, userId: ctx.userId ?? null, provider: providerName, model, inputTokens, outputTokens, ok, error });
+    await db
+      .insert(aiUsage)
+      .values({ task: ctx.task, userId: ctx.userId ?? null, provider: providerName, model, inputTokens, outputTokens, ok, error });
   } catch (err) {
     logger.error({ err }, "Failed to record AI usage");
   }

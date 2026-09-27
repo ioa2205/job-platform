@@ -26,12 +26,26 @@ export const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, 
 const webAppIsPublic = () => config.WEB_APP_URL.startsWith("https://");
 
 function formatAmount(n: number): string {
-  return Math.round(n).toLocaleString("ru-RU").replace(/ /g, " ");
+  return Math.round(n)
+    .toLocaleString("ru-RU")
+    .replace(/\u00A0|\u202F/g, " ");
 }
 
-export function formatSalary(v: Pick<VacancyRow, "salaryMin" | "salaryMax" | "salaryCurrency" | "salaryNegotiable">, locale: Locale): string {
+export function formatSalary(
+  v: Pick<VacancyRow, "salaryMin" | "salaryMax" | "salaryCurrency" | "salaryNegotiable">,
+  locale: Locale,
+): string {
   if (v.salaryMin === null && v.salaryMax === null) return t(locale, v.salaryNegotiable ? "salary_negotiable_short" : "salary_unknown");
-  const unit = v.salaryCurrency === "USD" ? "$" : v.salaryCurrency === "EUR" ? "€" : v.salaryCurrency === "RUB" ? "₽" : locale === "ru" ? "сум" : "so‘m";
+  const unit =
+    v.salaryCurrency === "USD"
+      ? "$"
+      : v.salaryCurrency === "EUR"
+        ? "€"
+        : v.salaryCurrency === "RUB"
+          ? "₽"
+          : locale === "ru"
+            ? "сум"
+            : "so‘m";
   const prefix = unit.length === 1 ? unit : "";
   const suffix = unit.length === 1 ? "" : ` ${unit}`;
   if (v.salaryMin !== null && v.salaryMax !== null && v.salaryMin !== v.salaryMax) {
@@ -43,18 +57,34 @@ export function formatSalary(v: Pick<VacancyRow, "salaryMin" | "salaryMax" | "sa
   return `${from}${prefix}${formatAmount(amount)}${suffix}${uzFrom}`;
 }
 
-export function vacancyCard(locale: Locale, v: VacancyRow, m: Pick<MatchRow, "level" | "score" | "reasons" | "gaps" | "unknowns">, header?: string): string {
+export function vacancyCard(
+  locale: Locale,
+  v: VacancyRow,
+  m: Pick<MatchRow, "level" | "score" | "reasons" | "gaps" | "unknowns">,
+  header?: string,
+): string {
   const lines: string[] = [];
   if (header) lines.push(`<b>${escapeHtml(header)}</b>`, "");
   lines.push(`<b>${escapeHtml(v.title)}</b>`);
-  const meta = [v.company, v.city].filter(Boolean).map((x) => escapeHtml(x!)).join(" · ");
+  const meta = [v.company, v.city]
+    .filter(Boolean)
+    .map((x) => escapeHtml(x!))
+    .join(" · ");
   if (meta) lines.push(meta);
   lines.push(`💰 ${escapeHtml(formatSalary(v, locale))}`);
   lines.push(`🎯 ${t(locale, `level_${m.level}`)} (${m.score}/100)`);
   for (const r of m.reasons.slice(0, 2)) lines.push(`✅ ${escapeHtml(noteText(locale, r))}`);
   for (const g of m.gaps.slice(0, 1)) lines.push(`⚠️ ${escapeHtml(noteText(locale, g))}`);
   for (const u of m.unknowns.slice(0, 1)) lines.push(`❔ ${escapeHtml(noteText(locale, u))}`);
-  if (v.flags.some((f) => f.severity === "warning")) lines.push("🚩 " + (locale === "ru" ? "Проверьте работодателя внимательно" : locale === "en" ? "Check this employer carefully" : "Ish beruvchini diqqat bilan tekshiring"));
+  if (v.flags.some((f) => f.severity === "warning"))
+    lines.push(
+      "🚩 " +
+        (locale === "ru"
+          ? "Проверьте работодателя внимательно"
+          : locale === "en"
+            ? "Check this employer carefully"
+            : "Ish beruvchini diqqat bilan tekshiring"),
+    );
   return lines.join("\n");
 }
 
@@ -159,7 +189,9 @@ export async function sendDigests(now = new Date()): Promise<number> {
       .limit(5);
     if (!top.length) continue;
     try {
-      await bot.sendMessage(user.telegramId!, `<b>${escapeHtml(t(user.locale, "digest_title", { count: top.length }))}</b>`, { parse_mode: "HTML" });
+      await bot.sendMessage(user.telegramId!, `<b>${escapeHtml(t(user.locale, "digest_title", { count: top.length }))}</b>`, {
+        parse_mode: "HTML",
+      });
       for (const { match, vacancy } of top) {
         const source = await sourceUrl(vacancy.id);
         await bot.sendMessage(user.telegramId!, vacancyCard(user.locale, vacancy, match), {

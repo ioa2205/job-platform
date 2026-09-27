@@ -62,7 +62,10 @@ function detectCurrency(line: string, amounts: number[]): Currency | null {
 }
 
 export function parseSalary(text: string): ParsedSalary {
-  const lines = text.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  const lines = text
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter(Boolean);
   const candidates = lines.filter((l) => SALARY_LINE.test(transliterate(l)));
   for (const line of candidates) {
     const parsed = parseSalaryLine(line);
@@ -80,7 +83,10 @@ export function parseSalaryLine(line: string): ParsedSalary {
     if (n === null || n === 0) continue;
     found.push({ n, yearLike: /^(19|20)\d{2}$/.test(m[1]!) && !m[2] });
   }
-  let currency = detectCurrency(lat, found.map((f) => f.n));
+  let currency = detectCurrency(
+    lat,
+    found.map((f) => f.n),
+  );
   // "5-7 mln" without a currency is so'm.
   if (!currency && /(mln|million|milyon)/i.test(lat)) currency = "UZS";
   // "2024" is a year unless the line is clearly in dollars or euros.

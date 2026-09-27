@@ -56,14 +56,26 @@ export async function collectSource(sourceId: string): Promise<number> {
     }
     await db
       .update(sources)
-      .set({ cursor, title, lastCheckedAt: now, lastSuccessAt: now, lastError: null, consecutiveFailures: 0, itemsCollected: sql`${sources.itemsCollected} + ${added}` })
+      .set({
+        cursor,
+        title,
+        lastCheckedAt: now,
+        lastSuccessAt: now,
+        lastError: null,
+        consecutiveFailures: 0,
+        itemsCollected: sql`${sources.itemsCollected} + ${added}`,
+      })
       .where(eq(sources.id, source.id));
     if (added) logger.info({ source: source.handle, added }, "Collected new listings");
     return added;
   } catch (err) {
     await db
       .update(sources)
-      .set({ lastCheckedAt: now, lastError: (err instanceof Error ? err.message : String(err)).slice(0, 500), consecutiveFailures: sql`${sources.consecutiveFailures} + 1` })
+      .set({
+        lastCheckedAt: now,
+        lastError: (err instanceof Error ? err.message : String(err)).slice(0, 500),
+        consecutiveFailures: sql`${sources.consecutiveFailures} + 1`,
+      })
       .where(eq(sources.id, source.id));
     throw err;
   }
@@ -74,7 +86,10 @@ export async function collectSource(sourceId: string): Promise<number> {
  * the wait doubles, up to 6 hours, so a broken channel does not hammer anyone.
  */
 export async function collectDueSources(now = new Date()): Promise<number> {
-  const all = await db.select().from(sources).where(and(eq(sources.enabled, true)));
+  const all = await db
+    .select()
+    .from(sources)
+    .where(and(eq(sources.enabled, true)));
   let queued = 0;
   for (const s of all) {
     if (s.kind === "manual" || (s.kind === "hh" && !config.HH_APP_TOKEN)) continue;

@@ -44,7 +44,10 @@ async function textFromUrl(url: string): Promise<{ text: string; url: string }> 
   $("script, style, noscript, svg, nav, footer, header, iframe, form").remove();
   const title = $("meta[property='og:title']").attr("content") ?? $("title").text();
   const main = $("main").text() || $("article").text() || $("body").text();
-  const text = `${title}\n\n${main}`.replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n\n").trim();
+  const text = `${title}\n\n${main}`
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n\s*\n+/g, "\n\n")
+    .trim();
   if (text.length < 80) throw new HttpError("Page has too little text");
   return { text: text.slice(0, 15000), url: res.finalUrl };
 }
@@ -82,12 +85,37 @@ export async function addVacancyFromCandidate(userId: string, input: ManualInput
   const score = scoreMatch(await buildProfile(userId), vacancy, config.USD_UZS_RATE);
   const [match] = await db
     .insert(matches)
-    .values({ userId, vacancyId, score: score.score, level: score.level, reasons: score.reasons, gaps: score.gaps, unknowns: score.unknowns, excludedBy: score.excludedBy, notifiedAt: new Date() })
+    .values({
+      userId,
+      vacancyId,
+      score: score.score,
+      level: score.level,
+      reasons: score.reasons,
+      gaps: score.gaps,
+      unknowns: score.unknowns,
+      excludedBy: score.excludedBy,
+      notifiedAt: new Date(),
+    })
     .onConflictDoUpdate({
       target: [matches.userId, matches.vacancyId],
-      set: { score: score.score, level: score.level, reasons: score.reasons, gaps: score.gaps, unknowns: score.unknowns, excludedBy: score.excludedBy, updatedAt: new Date() },
+      set: {
+        score: score.score,
+        level: score.level,
+        reasons: score.reasons,
+        gaps: score.gaps,
+        unknowns: score.unknowns,
+        excludedBy: score.excludedBy,
+        updatedAt: new Date(),
+      },
     })
     .returning({ id: matches.id });
-  await recordEvent({ userId, actor: "candidate", type: "vacancy.added", entityType: "vacancy", entityId: vacancyId, data: { via: url ? "link" : input.images?.length ? "image" : "text" } });
+  await recordEvent({
+    userId,
+    actor: "candidate",
+    type: "vacancy.added",
+    entityType: "vacancy",
+    entityId: vacancyId,
+    data: { via: url ? "link" : input.images?.length ? "image" : "text" },
+  });
   return { status: "ok", vacancyId, matchId: match!.id, excludedBy: score.excludedBy };
 }

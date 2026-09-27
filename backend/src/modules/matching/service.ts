@@ -62,7 +62,10 @@ export function experienceYears(experience: Array<Record<string, unknown>>): num
 
 export async function buildProfile(userId: string): Promise<CandidateProfile> {
   const [factRows, prefs, decided] = await Promise.all([
-    db.select().from(facts).where(and(eq(facts.userId, userId), ne(facts.status, "rejected"))),
+    db
+      .select()
+      .from(facts)
+      .where(and(eq(facts.userId, userId), ne(facts.status, "rejected"))),
     db.query.preferences.findFirst({ where: eq(preferences.userId, userId) }),
     db
       .select({ title: vacancies.title, decision: matches.decision, skipReason: matches.skipReason })
@@ -83,7 +86,8 @@ export async function buildProfile(userId: string): Promise<CandidateProfile> {
   }
   for (const s of skills) if (SPOKEN_LANGUAGES.has(s)) languages.add(s);
 
-  const summaryYears = factRows.find((f) => f.kind === "summary" && typeof f.data.totalYears === "number")?.data.totalYears as number | undefined;
+  const summaryYears = factRows.find((f) => f.kind === "summary" && typeof f.data.totalYears === "number")?.data.totalYears as
+    number | undefined;
   return {
     targetRoles: prefs?.targetRoles ?? [],
     pastTitles: experience.map((f) => String(f.data.title ?? "")).filter(Boolean),
@@ -114,10 +118,27 @@ function toPrefs(p: Prefs): CandidateProfile["preferences"] {
 async function saveMatch(userId: string, vacancyId: string, r: MatchResult): Promise<{ id: string; isNew: boolean }> {
   const [row] = await db
     .insert(matches)
-    .values({ userId, vacancyId, score: r.score, level: r.level, reasons: r.reasons, gaps: r.gaps, unknowns: r.unknowns, excludedBy: r.excludedBy })
+    .values({
+      userId,
+      vacancyId,
+      score: r.score,
+      level: r.level,
+      reasons: r.reasons,
+      gaps: r.gaps,
+      unknowns: r.unknowns,
+      excludedBy: r.excludedBy,
+    })
     .onConflictDoUpdate({
       target: [matches.userId, matches.vacancyId],
-      set: { score: r.score, level: r.level, reasons: r.reasons, gaps: r.gaps, unknowns: r.unknowns, excludedBy: r.excludedBy, updatedAt: new Date() },
+      set: {
+        score: r.score,
+        level: r.level,
+        reasons: r.reasons,
+        gaps: r.gaps,
+        unknowns: r.unknowns,
+        excludedBy: r.excludedBy,
+        updatedAt: new Date(),
+      },
     })
     .returning({ id: matches.id, createdAt: matches.createdAt, updatedAt: matches.updatedAt });
   return { id: row!.id, isNew: row!.createdAt.getTime() === row!.updatedAt.getTime() };

@@ -24,7 +24,10 @@ export async function seed() {
     await db.insert(sources).values({ kind: "telegram_channel", handle: c.handle, tags: c.tags }).onConflictDoNothing();
   }
   // HeadHunter stays disabled until HH_APP_TOKEN is configured.
-  await db.insert(sources).values({ kind: "hh", handle: "hh.uz", title: "HeadHunter Uzbekistan", tags: ["general"], enabled: false }).onConflictDoNothing();
+  await db
+    .insert(sources)
+    .values({ kind: "hh", handle: "hh.uz", title: "HeadHunter Uzbekistan", tags: ["general"], enabled: false })
+    .onConflictDoNothing();
   await db.insert(sources).values({ kind: "manual", handle: "manual", title: "Added by candidates" }).onConflictDoNothing();
 }
 
