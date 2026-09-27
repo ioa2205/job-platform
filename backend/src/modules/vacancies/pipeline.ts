@@ -12,6 +12,7 @@ import { toMonthlyUzs } from "../../lib/salary.js";
 import { checkVacancyFlags } from "../../lib/scam.js";
 import { normalize, trigramSimilarity } from "../../lib/text.js";
 import { logger } from "../../logger.js";
+import { parsePostLink } from "../sources/telegram.js";
 import { extractVacancies, type ExtractedVacancy } from "./extract.js";
 
 type VacancyRow = typeof vacancies.$inferSelect;
@@ -153,6 +154,25 @@ export async function upsertVacancy(
   return { id: row!.id, isNew: true };
 }
 
+let knownChannels: { at: number; handles: Set<string> } | null = null;
+
+/**
+ * Handles of job channels: the one this post came from and every channel we collect. In a post they are the
+ * channel's signature ("@it_jobs_uz"), never the recruiter, so they must not become a way to apply.
+ */
+async function channelHandles(listingUrl: string | null): Promise<Set<string>> {
+  if (!knownChannels || Date.now() - knownChannels.at > 5 * 60_000) {
+    const rows = await db.select({ handle: sources.handle }).from(sources).where(eq(sources.kind, "telegram_channel"));
+    knownChannels = { at: Date.now(), handles: new Set(rows.map((r) => r.handle.toLowerCase())) };
+  }
+  const own = listingUrl ? parsePostLink(listingUrl)?.channel.toLowerCase() : undefined;
+  return own ? new Set([...knownChannels.handles, own]) : knownChannels.handles;
+}
+
+export function withoutChannels(methods: ApplyMethod[], channels: Set<string>): ApplyMethod[] {
+  return methods.filter((m) => m.type !== "telegram" || !channels.has(m.value.toLowerCase()));
+}
+
 async function loadImages(urls: string[], extraParts: AiPart[]): Promise<AiPart[]> {
   const parts: AiPart[] = [...extraParts];
   for (const url of urls.slice(0, 3)) {
@@ -197,7 +217,9 @@ export async function processListing(listingId: string, opts: { extraImages?: Ai
     }
     const vacancyIds: string[] = [];
     const newVacancyIds: string[] = [];
-    for (const v of result.vacancies.slice(0, 10)) {
+    const channels = await channelHandles(listing.url);
+    for (const extracted of result.vacancies.slice(0, 10)) {
+      const v = { ...extracted, applyMethods: withoutChannels(extracted.applyMethods, channels) };
       const { id, isNew } = await upsertVacancy(v, {
         listingId,
         postedAt: listing.postedAt,

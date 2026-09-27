@@ -138,11 +138,11 @@ const URL_RE = /\bhttps?:\/\/[^\s<>"')]+/g;
 
 export type Contacts = { emails: string[]; phones: string[]; telegram: string[]; urls: string[] };
 
+/** +998XXXXXXXXX, or null. Uzbek operator and area codes never start with 0, 1 or 4, which rules out most IDs and dates. */
 export function normalizePhone(raw: string): string | null {
   const digits = raw.replace(/\D/g, "");
-  if (digits.length === 12 && digits.startsWith("998")) return `+${digits}`;
-  if (digits.length === 9) return `+998${digits}`;
-  return null;
+  const local = digits.length === 12 && digits.startsWith("998") ? digits.slice(3) : digits.length === 9 ? digits : null;
+  return local && /^[235-9]/.test(local) ? `+998${local}` : null;
 }
 
 export function extractContacts(text: string): Contacts {
@@ -151,12 +151,13 @@ export function extractContacts(text: string): Contacts {
   const telegram = new Set<string>();
   const urls = new Set<string>();
   for (const m of text.matchAll(EMAIL_RE)) emails.add(m[0].toLowerCase());
-  const withoutEmails = text.replace(EMAIL_RE, " ");
-  for (const m of withoutEmails.matchAll(PHONE_RE)) {
+  // Numbers inside links are IDs (hh.uz/vacancy/133257515), not phones.
+  const plain = text.replace(EMAIL_RE, " ").replace(URL_RE, " ");
+  for (const m of plain.matchAll(PHONE_RE)) {
     const p = normalizePhone(m[0]);
     if (p) phones.add(p);
   }
-  for (const m of withoutEmails.matchAll(TG_USER_RE)) telegram.add(m[1]!.toLowerCase());
+  for (const m of plain.matchAll(TG_USER_RE)) telegram.add(m[1]!.toLowerCase());
   for (const m of text.matchAll(TG_LINK_RE)) {
     const name = m[1]!.toLowerCase();
     if (!["joinchat", "addlist", "share", "s", "c", "proxy", "iv"].includes(name)) telegram.add(name);

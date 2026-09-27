@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseChannelHandle, parseChannelPage, parsePostLink } from "../src/modules/sources/telegram.js";
-import { __test, mergeApplyMethods } from "../src/modules/vacancies/extract.js";
+import { __test, contactInPost, mergeApplyMethods } from "../src/modules/vacancies/extract.js";
+import { withoutChannels } from "../src/modules/vacancies/pipeline.js";
 import { fetchUntrusted, isPublicAddress } from "../src/lib/http.js";
 import { extractContacts } from "../src/lib/text.js";
 
@@ -111,15 +112,45 @@ describe("rule-based vacancy extraction", () => {
     expect(extract("Bugun ob-havo yaxshi. Hammaga omad!").kind).toBe("other");
   });
 
-  it("merges apply methods without duplicates", () => {
+  it("prefers the model's contacts and normalizes them", () => {
     const merged = mergeApplyMethods(
-      [{ type: "telegram", value: "@HR_Team" }],
-      extractContacts("Yozing: @hr_team yoki https://hh.uz/vacancy/123"),
+      [
+        { type: "telegram", value: "@HR_Team" },
+        { type: "telegram", value: "hr_team" },
+        { type: "phone", value: "90 123 45 67" },
+      ],
+      extractContacts("Yozing: @hr_team yoki https://hh.uz/vacancy/123, tel 90 123 45 67. Kanal: @jobs_channel"),
     );
     expect(merged).toEqual([
       { type: "telegram", value: "hr_team" },
-      { type: "hh", value: "https://hh.uz/vacancy/123" },
+      { type: "phone", value: "+998901234567" },
     ]);
+  });
+
+  it("falls back to contacts in the text, and to plain links only when nothing else exists", () => {
+    expect(mergeApplyMethods([], extractContacts("Sayt: https://company.example. Rezyume: @hr_team, https://hh.uz/vacancy/1"))).toEqual([
+      { type: "hh", value: "https://hh.uz/vacancy/1" },
+      { type: "telegram", value: "hr_team" },
+    ]);
+    expect(mergeApplyMethods([], extractContacts("Batafsil: https://company.example/jobs/5"))).toEqual([
+      { type: "url", value: "https://company.example/jobs/5" },
+    ]);
+  });
+
+  it("rejects contacts the model invented", () => {
+    const text = "Rezyume: @real_hr, +998 90 123 45 67, https://forms.gle/Real1";
+    const contacts = extractContacts(text);
+    expect(contactInPost({ type: "telegram", value: "@Real_HR" }, text, contacts)).toBe(true);
+    expect(contactInPost({ type: "phone", value: "+998901234567" }, text, contacts)).toBe(true);
+    expect(contactInPost({ type: "form", value: "https://forms.gle/Real1" }, text, contacts)).toBe(true);
+    expect(contactInPost({ type: "telegram", value: "fake_hr" }, text, contacts)).toBe(false);
+    expect(contactInPost({ type: "phone", value: "+998931112233" }, text, contacts)).toBe(false);
+    expect(contactInPost({ type: "email", value: "hr@invented.example" }, text, contacts)).toBe(false);
+  });
+
+  it("never offers a job channel's own handle as the recruiter", () => {
+    const methods = mergeApplyMethods([], extractContacts("Murojaat: @hr_anor\n\n@toshkent_ish — obuna bo'ling"));
+    expect(withoutChannels(methods, new Set(["toshkent_ish"]))).toEqual([{ type: "telegram", value: "hr_anor" }]);
   });
 });
 

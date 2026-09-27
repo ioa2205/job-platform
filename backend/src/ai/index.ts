@@ -18,9 +18,26 @@ import { AiError, type AiProvider, type GenerateObjectRequest, type GenerateObje
 export { AiError } from "./types.js";
 export type { AiPart, AiProvider } from "./types.js";
 
-function pickProvider(cfg: Config): ProviderName | null {
+/** The provider a well-known model name belongs to, so a stray key in the environment cannot take over. */
+function providerForModel(model: string): ProviderName | null {
+  if (/^claude-/.test(model)) return "anthropic";
+  if (/^gemini-/.test(model)) return "gemini";
+  if (/^(gpt-|chatgpt-|o\d)/.test(model)) return "openai";
+  return null;
+}
+
+const keyFor: Record<ProviderName, (cfg: Config) => string> = {
+  anthropic: (cfg) => cfg.ANTHROPIC_API_KEY,
+  openai: (cfg) => cfg.OPENAI_API_KEY,
+  gemini: (cfg) => cfg.GEMINI_API_KEY,
+  custom: (cfg) => cfg.CUSTOM_AI_BASE_URL,
+};
+
+export function pickProvider(cfg: Config): ProviderName | null {
   if (cfg.AI_PROVIDER === "none") return null;
   if (cfg.AI_PROVIDER !== "auto") return cfg.AI_PROVIDER;
+  const byModel = providerForModel(cfg.AI_MODEL);
+  if (byModel && keyFor[byModel](cfg)) return byModel;
   if (cfg.ANTHROPIC_API_KEY) return "anthropic";
   if (cfg.OPENAI_API_KEY) return "openai";
   if (cfg.GEMINI_API_KEY) return "gemini";

@@ -9,7 +9,15 @@ import type { ApplyMethod, Currency, SalaryPeriod, Schedule, WorkFormat } from "
 import { canonicalCity, detectCity } from "../../lib/geo.js";
 import { parseSalary } from "../../lib/salary.js";
 import { canonicalSkill, findSkills } from "../../lib/skills.js";
-import { detectLanguage, extractContacts, normalize, transliterate, type PostLanguage } from "../../lib/text.js";
+import {
+  detectLanguage,
+  extractContacts,
+  normalize,
+  normalizePhone,
+  transliterate,
+  type Contacts,
+  type PostLanguage,
+} from "../../lib/text.js";
 import { logger } from "../../logger.js";
 
 // ── Output shape ────────────────────────────────────────────────────────────
@@ -100,7 +108,7 @@ Rules:
 - Copy facts from the post. Never guess: anything not stated is null or an empty list.
 - Keep the title and text lists in the post's original language. Keep list items short.
 - Salary: amounts as plain numbers (5 mln → 5000000). "kelishilgan", "договорная", "по итогам собеседования" mean negotiable with no amount. Monthly unless stated otherwise.
-- apply_methods: Telegram usernames without "@", emails, phone numbers in +998 format, Google Forms as "form", hh.uz links as "hh", other links as "url".
+- apply_methods: only the contacts the post gives for applying, copied exactly: Telegram usernames without "@", emails, phone numbers in +998 format, Google Forms as "form", hh.uz links as "hh", other application links as "url". When a post lists several vacancies, give each one only its own contacts plus contacts shared by all. Never include the channel's own username or link (usually a signature or "subscribe" line at the end), and never a company website unless the post says to apply there.
 - red_flags: requests for payment, card or passport details before hiring, unrealistic pay, work abroad without a licensed agency, crypto or betting schemes.`;
 
 async function extractWithAi(input: ListingInput, userId: string | null): Promise<ExtractionResult | null> {
@@ -117,14 +125,30 @@ async function extractWithAi(input: ListingInput, userId: string | null): Promis
   );
   const lang = detectLanguage(input.text);
   const localContacts = extractContacts(input.text);
+  // Contacts read from images cannot be checked against the text.
+  const readImages = parts.some((p) => p.type === "image");
   return {
     kind: data.kind,
-    vacancies: data.kind === "vacancy" ? data.vacancies.map((v) => fromAi(v, lang, localContacts, input.text)) : [],
+    vacancies: data.kind === "vacancy" ? data.vacancies.map((v) => fromAi(v, lang, localContacts, input.text, readImages)) : [],
     extractedBy: `${provider.name}:${model}`,
   };
 }
 
-function fromAi(v: AiVacancy, lang: PostLanguage, contacts: ReturnType<typeof extractContacts>, text: string): ExtractedVacancy {
+/** A contact from the model must appear in the post; an invented one would send the candidate to a stranger. */
+export function contactInPost(m: ApplyMethod, text: string, contacts: Contacts): boolean {
+  const value = m.value.trim().toLowerCase();
+  if (!value) return false;
+  if (m.type === "phone") {
+    const phone = normalizePhone(value);
+    return phone
+      ? contacts.phones.includes(phone)
+      : value.replace(/\D/g, "").length >= 7 && text.replace(/\D/g, "").includes(value.replace(/\D/g, ""));
+  }
+  if (m.type === "telegram") return text.toLowerCase().includes(value.replace(/^@/, ""));
+  return text.toLowerCase().includes(value.replace(/\/$/, ""));
+}
+
+function fromAi(v: AiVacancy, lang: PostLanguage, contacts: Contacts, text: string, readImages: boolean): ExtractedVacancy {
   // Cross-check the salary with the rule parser; the model sometimes drops the multiplier.
   const local = parseSalary(text);
   const useLocal = local.min !== null && v.salary_min !== null && v.salary_currency === local.currency && v.salary_min * 100 < local.min;
@@ -148,7 +172,10 @@ function fromAi(v: AiVacancy, lang: PostLanguage, contacts: ReturnType<typeof ex
     benefits: v.benefits.slice(0, 20),
     skills: unique(v.skills.map(canonicalSkill)).slice(0, 30),
     languagesRequired: unique(v.languages_required.map(canonicalSkill)),
-    applyMethods: mergeApplyMethods(v.apply_methods as ApplyMethod[], contacts),
+    applyMethods: mergeApplyMethods(
+      (v.apply_methods as ApplyMethod[]).filter((m) => readImages || contactInPost(m, text, contacts)),
+      contacts,
+    ),
     deadline: parseDate(v.deadline),
     postLanguage: lang,
     redFlags: v.red_flags,
@@ -329,25 +356,34 @@ function parseDate(value: string | null): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-export function mergeApplyMethods(fromModel: ApplyMethod[], contacts: ReturnType<typeof extractContacts>): ApplyMethod[] {
+/**
+ * How to apply. The model's contacts win when it found any: it knows which contact belongs to which vacancy and
+ * which handle is only the channel's signature. Otherwise the contacts found in the text are used, and plain
+ * links (often a company website) only when nothing else exists.
+ */
+export function mergeApplyMethods(fromModel: ApplyMethod[], contacts: Contacts): ApplyMethod[] {
   const out: ApplyMethod[] = [];
   const seen = new Set<string>();
   const add = (m: ApplyMethod) => {
-    const value = m.type === "telegram" ? m.value.replace(/^@/, "").toLowerCase() : m.value.trim();
+    const raw = m.value.trim();
+    const value = m.type === "telegram" ? raw.replace(/^@/, "").toLowerCase() : m.type === "phone" ? (normalizePhone(raw) ?? raw) : raw;
     const key = `${m.type}:${value.toLowerCase()}`;
     if (!value || seen.has(key)) return;
     seen.add(key);
     out.push({ type: m.type, value });
   };
   for (const m of fromModel) add(m);
-  for (const t of contacts.telegram) add({ type: "telegram", value: t });
-  for (const e of contacts.emails) add({ type: "email", value: e });
-  for (const p of contacts.phones) add({ type: "phone", value: p });
+  if (out.length) return out.slice(0, 10);
+  const links: ApplyMethod[] = [];
   for (const u of contacts.urls) {
     if (/forms\.gle|docs\.google\.com\/forms/.test(u)) add({ type: "form", value: u });
     else if (/^https?:\/\/([\w-]+\.)*hh\.(uz|ru|kz)(\/|$)/i.test(u)) add({ type: "hh", value: u });
-    else add({ type: "url", value: u });
+    else links.push({ type: "url", value: u });
   }
+  for (const t of contacts.telegram) add({ type: "telegram", value: t });
+  for (const e of contacts.emails) add({ type: "email", value: e });
+  for (const p of contacts.phones) add({ type: "phone", value: p });
+  if (!out.length) links.forEach(add);
   return out.slice(0, 10);
 }
 
@@ -363,4 +399,4 @@ export async function extractVacancies(input: ListingInput, userId: string | nul
   return heuristicExtract(input);
 }
 
-export const __test = { heuristicExtract };
+export const __test = { heuristicExtract, SYSTEM_PROMPT, ExtractionSchema };

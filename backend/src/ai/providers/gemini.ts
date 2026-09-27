@@ -1,10 +1,17 @@
-import { ApiError, GoogleGenAI, type Part } from "@google/genai";
+import { ApiError, GoogleGenAI, ThinkingLevel, type Part, type ThinkingConfig } from "@google/genai";
 import { z } from "zod";
 import { AiError, type AiPart, type AiProvider, type GenerateObjectRequest, type GenerateObjectResult, type ModelTier } from "../types.js";
 import { parseJson } from "./openai.js";
 
-export const GEMINI_DEFAULT_MODEL = "gemini-2.5-pro";
-export const GEMINI_DEFAULT_FAST_MODEL = "gemini-2.5-flash";
+export const GEMINI_DEFAULT_MODEL = "gemini-3.8-flash";
+export const GEMINI_DEFAULT_FAST_MODEL = "gemini-3.1-flash-lite";
+
+/** Gemini 3 and later take a thinking level; extraction needs little reasoning, writing a bit more. */
+export function thinkingFor(model: string, tier: ModelTier): ThinkingConfig | undefined {
+  const m = /^gemini-(\d+)(?:\.\d+)?-/.exec(model);
+  if (!m || Number(m[1]) < 3) return undefined;
+  return { thinkingLevel: tier === "fast" ? ThinkingLevel.LOW : ThinkingLevel.MEDIUM };
+}
 
 function toParts(parts: AiPart[]): Part[] {
   return parts.map((part): Part => {
@@ -42,6 +49,7 @@ export class GeminiProvider implements AiProvider {
           responseMimeType: "application/json",
           responseJsonSchema: z.toJSONSchema(req.schema, { target: "draft-7" }),
           maxOutputTokens: req.maxOutputTokens ?? 16000,
+          thinkingConfig: thinkingFor(model, req.tier),
         },
       });
       const candidate = response.candidates?.[0];
@@ -55,7 +63,8 @@ export class GeminiProvider implements AiProvider {
         model,
         usage: {
           inputTokens: response.usageMetadata?.promptTokenCount ?? 0,
-          outputTokens: response.usageMetadata?.candidatesTokenCount ?? 0,
+          // Thinking tokens are billed as output.
+          outputTokens: (response.usageMetadata?.candidatesTokenCount ?? 0) + (response.usageMetadata?.thoughtsTokenCount ?? 0),
         },
       };
     } catch (err) {

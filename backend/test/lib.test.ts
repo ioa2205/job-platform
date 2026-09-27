@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { detectLanguage, extractContacts, normalize, redactPersonalData, tokens, trigramSimilarity } from "../src/lib/text.js";
+import {
+  detectLanguage,
+  extractContacts,
+  normalize,
+  normalizePhone,
+  redactPersonalData,
+  tokens,
+  trigramSimilarity,
+} from "../src/lib/text.js";
 import { parseSalary, parseSalaryLine, toMonthlyUzs } from "../src/lib/salary.js";
 import { checkVacancyFlags } from "../src/lib/scam.js";
 import { hashPassword, verifyPassword } from "../src/lib/crypto.js";
@@ -32,6 +40,13 @@ describe("text", () => {
     expect(c.telegram).toEqual(["hr_manager"]);
     expect(c.phones).toEqual(["+998901234567", "+998935551122"]);
     expect(c.urls).toEqual(["https://forms.gle/abc123"]);
+  });
+
+  it("does not read IDs inside links or invalid codes as phone numbers", () => {
+    const c = extractContacts("Повар (https://hh.uz/api/click?vacancyId=133257515&x=1) hh.uz/vacancy/132388034 tel: 13 325 75 15");
+    expect(c.phones).toEqual([]);
+    expect(normalizePhone("+998 33 325 75 15")).toBe("+998333257515");
+    expect(normalizePhone("998131234567")).toBeNull();
   });
 
   it("redacts personal data", () => {
