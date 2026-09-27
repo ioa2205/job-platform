@@ -1,0 +1,345 @@
+/**
+ * Database schema. Mirrors "Core records" in PLAN.md → Technical foundation.
+ * After changing this file run `pnpm db:generate` to create a migration, then `pnpm db:migrate`.
+ */
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  real,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+const id = () => uuid("id").primaryKey().defaultRandom();
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+const updatedAt = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
+
+export type Locale = "uz" | "ru" | "en";
+
+// ── Accounts ────────────────────────────────────────────────────────────────
+
+export const users = pgTable("users", {
+  id: id(),
+  email: text("email").unique(),
+  passwordHash: text("password_hash"),
+  telegramId: bigint("telegram_id", { mode: "number" }).unique(),
+  telegramUsername: text("telegram_username"),
+  displayName: text("display_name"),
+  locale: text("locale").$type<Locale>().notNull().default("uz"),
+  role: text("role").$type<"candidate" | "admin">().notNull().default("candidate"),
+  // Candidate paused the assistant: no alerts, no background actions.
+  paused: boolean("paused").notNull().default(false),
+  onboardingStep: text("onboarding_step").$type<"cv" | "facts" | "preferences" | "done">().notNull().default("cv"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: id(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    createdAt: createdAt(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("sessions_user_idx").on(t.userId)],
+);
+
+/** One-time codes: linking Telegram to a web account, and sign-in links sent through Telegram. */
+export const oneTimeCodes = pgTable("one_time_codes", {
+  id: id(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  purpose: text("purpose").$type<"telegram_link" | "login">().notNull(),
+  codeHash: text("code_hash").notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  createdAt: createdAt(),
+});
+
+// ── Profile ─────────────────────────────────────────────────────────────────
+
+export const documents = pgTable(
+  "documents",
+  {
+    id: id(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<"cv_original" | "cv_generated">().notNull(),
+    filename: text("filename").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    storageKey: text("storage_key").notNull(),
+    textContent: text("text_content"),
+    status: text("status").$type<"uploaded" | "processing" | "processed" | "failed">().notNull().default("uploaded"),
+    error: text("error"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("documents_user_idx").on(t.userId)],
+);
+
+export type FactKind =
+  | "experience"
+  | "education"
+  | "skill"
+  | "language"
+  | "certificate"
+  | "achievement"
+  | "summary"
+  | "headline"
+  | "location"
+  | "contact"
+  | "other";
+
+/** One statement about the candidate. Materials may only use confirmed facts. */
+export const facts = pgTable(
+  "facts",
+  {
+    id: id(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<FactKind>().notNull(),
+    // Human-readable statement shown to the candidate.
+    text: text("text").notNull(),
+    // Structured fields for the kind (e.g. title/company/start/end for experience).
+    data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
+    source: text("source").$type<"cv" | "candidate" | "answer">().notNull(),
+    status: text("status").$type<"suggested" | "confirmed" | "rejected">().notNull().default("suggested"),
+    documentId: uuid("document_id").references(() => documents.id, { onDelete: "set null" }),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("facts_user_idx").on(t.userId, t.kind)],
+);
+
+/** Confirmed reusable answers (salary expectation, notice period, ...). Used from M2. */
+export const answers = pgTable(
+  "answers",
+  {
+    id: id(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    questionKey: text("question_key").notNull(),
+    question: text("question").notNull(),
+    answer: text("answer").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("answers_user_key_idx").on(t.userId, t.questionKey)],
+);
+
+export type WorkFormat = "office" | "remote" | "hybrid";
+export type Schedule = "full_time" | "part_time" | "shift" | "flexible";
+export type SalaryPeriod = "month" | "hour" | "day" | "week" | "year" | "project";
+export type Currency = "UZS" | "USD" | "EUR" | "RUB";
+
+export const preferences = pgTable("preferences", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  targetRoles: text("target_roles").array().notNull().default(sql`'{}'::text[]`),
+  salaryMin: bigint("salary_min", { mode: "number" }),
+  salaryCurrency: text("salary_currency").$type<Currency>().notNull().default("UZS"),
+  salaryPeriod: text("salary_period").$type<SalaryPeriod>().notNull().default("month"),
+  // Cities or regions; empty = anywhere.
+  locations: text("locations").array().notNull().default(sql`'{}'::text[]`),
+  workFormats: text("work_formats").array().$type<WorkFormat[]>().notNull().default(sql`'{}'::text[]`),
+  schedules: text("schedules").array().$type<Schedule[]>().notNull().default(sql`'{}'::text[]`),
+  // Words that must not appear in a job (e.g. "night shift", "sales plan").
+  dealBreakers: text("deal_breakers").array().notNull().default(sql`'{}'::text[]`),
+  blockedCompanies: text("blocked_companies").array().notNull().default(sql`'{}'::text[]`),
+  // Minimum match score (0–100) for instant Telegram alerts.
+  alertMinScore: integer("alert_min_score").notNull().default(75),
+  instantAlerts: boolean("instant_alerts").notNull().default(true),
+  // Local hour (0–23, candidate timezone) for the daily shortlist; null = off.
+  digestHour: integer("digest_hour").default(9),
+  updatedAt: updatedAt(),
+});
+
+// ── Vacancies ───────────────────────────────────────────────────────────────
+
+export const sources = pgTable(
+  "sources",
+  {
+    id: id(),
+    kind: text("kind").$type<"telegram_channel" | "hh" | "manual">().notNull(),
+    // Channel username for Telegram, search key for HH, "manual" for candidate-added vacancies.
+    handle: text("handle").notNull(),
+    title: text("title"),
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    enabled: boolean("enabled").notNull().default(true),
+    // Last collected item id (Telegram message id, HH published date).
+    cursor: text("cursor"),
+    lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }),
+    lastSuccessAt: timestamp("last_success_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    consecutiveFailures: integer("consecutive_failures").notNull().default(0),
+    itemsCollected: integer("items_collected").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("sources_kind_handle_idx").on(t.kind, t.handle)],
+);
+
+/** A vacancy exactly as collected from one source. */
+export const listings = pgTable(
+  "listings",
+  {
+    id: id(),
+    sourceId: uuid("source_id").notNull().references(() => sources.id, { onDelete: "cascade" }),
+    externalId: text("external_id").notNull(),
+    url: text("url"),
+    rawText: text("raw_text").notNull().default(""),
+    imageUrls: text("image_urls").array().notNull().default(sql`'{}'::text[]`),
+    postedAt: timestamp("posted_at", { withTimezone: true }),
+    collectedAt: timestamp("collected_at", { withTimezone: true }).notNull().defaultNow(),
+    // Who added it, for candidate-added listings.
+    addedByUserId: uuid("added_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    status: text("status").$type<"new" | "extracted" | "not_vacancy" | "failed">().notNull().default("new"),
+    error: text("error"),
+    attempts: integer("attempts").notNull().default(0),
+  },
+  (t) => [
+    uniqueIndex("listings_source_external_idx").on(t.sourceId, t.externalId),
+    index("listings_status_idx").on(t.status),
+  ],
+);
+
+export type ApplyMethod = {
+  type: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+  value: string;
+};
+
+export type VacancyFlag = {
+  code: string;
+  severity: "info" | "warning" | "danger";
+};
+
+/** The merged, standard job record. One vacancy can have many listings. */
+export const vacancies = pgTable(
+  "vacancies",
+  {
+    id: id(),
+    title: text("title").notNull(),
+    company: text("company"),
+    salaryMin: bigint("salary_min", { mode: "number" }),
+    salaryMax: bigint("salary_max", { mode: "number" }),
+    salaryCurrency: text("salary_currency").$type<Currency>(),
+    salaryPeriod: text("salary_period").$type<SalaryPeriod>(),
+    salaryGross: boolean("salary_gross"),
+    salaryNegotiable: boolean("salary_negotiable").notNull().default(false),
+    salaryText: text("salary_text"),
+    city: text("city"),
+    locationText: text("location_text"),
+    workFormat: text("work_format").$type<WorkFormat>(),
+    schedule: text("schedule").$type<Schedule>(),
+    experienceYearsMin: real("experience_years_min"),
+    requirements: text("requirements").array().notNull().default(sql`'{}'::text[]`),
+    responsibilities: text("responsibilities").array().notNull().default(sql`'{}'::text[]`),
+    benefits: text("benefits").array().notNull().default(sql`'{}'::text[]`),
+    skills: text("skills").array().notNull().default(sql`'{}'::text[]`),
+    languagesRequired: text("languages_required").array().notNull().default(sql`'{}'::text[]`),
+    applyMethods: jsonb("apply_methods").$type<ApplyMethod[]>().notNull().default([]),
+    deadline: timestamp("deadline", { withTimezone: true }),
+    postLanguage: text("post_language").$type<"uz_latn" | "uz_cyrl" | "ru" | "en" | "mixed">(),
+    description: text("description").notNull().default(""),
+    flags: jsonb("flags").$type<VacancyFlag[]>().notNull().default([]),
+    scamScore: integer("scam_score").notNull().default(0),
+    // Duplicate detection: exact key plus fuzzy text (pg_trgm).
+    fingerprint: text("fingerprint").notNull(),
+    searchText: text("search_text").notNull(),
+    status: text("status").$type<"active" | "expired" | "removed">().notNull().default("active"),
+    // How the record was produced: which AI provider/model, or "heuristic".
+    extractedBy: text("extracted_by"),
+    firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("vacancies_fingerprint_idx").on(t.fingerprint),
+    index("vacancies_status_seen_idx").on(t.status, t.lastSeenAt),
+    index("vacancies_search_trgm_idx").using("gin", sql`${t.searchText} gin_trgm_ops`),
+  ],
+);
+
+export const vacancyListings = pgTable(
+  "vacancy_listings",
+  {
+    vacancyId: uuid("vacancy_id").notNull().references(() => vacancies.id, { onDelete: "cascade" }),
+    listingId: uuid("listing_id").notNull().references(() => listings.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("vacancy_listings_pk").on(t.vacancyId, t.listingId), index("vacancy_listings_listing_idx").on(t.listingId)],
+);
+
+// ── Matching ────────────────────────────────────────────────────────────────
+
+/** A reason, gap or unknown, stored as a code + params so each screen can show it in its own language. */
+export type MatchNote = { code: string; params?: Record<string, string | number> };
+
+export const matches = pgTable(
+  "matches",
+  {
+    id: id(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    vacancyId: uuid("vacancy_id").notNull().references(() => vacancies.id, { onDelete: "cascade" }),
+    score: integer("score").notNull(),
+    level: text("level").$type<"strong" | "good" | "possible" | "low">().notNull(),
+    reasons: jsonb("reasons").$type<MatchNote[]>().notNull().default([]),
+    gaps: jsonb("gaps").$type<MatchNote[]>().notNull().default([]),
+    unknowns: jsonb("unknowns").$type<MatchNote[]>().notNull().default([]),
+    // Set when a deal-breaker removed the job; such matches are never shown.
+    excludedBy: jsonb("excluded_by").$type<MatchNote | null>(),
+    decision: text("decision").$type<"none" | "apply" | "save" | "skip">().notNull().default("none"),
+    skipReason: text("skip_reason"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    notifiedAt: timestamp("notified_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("matches_user_vacancy_idx").on(t.userId, t.vacancyId),
+    index("matches_user_feed_idx").on(t.userId, t.decision, t.score),
+  ],
+);
+
+// ── History ─────────────────────────────────────────────────────────────────
+
+/** Append-only history of every action by the candidate, the assistant, or the system. */
+export const events = pgTable(
+  "events",
+  {
+    id: id(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+    actor: text("actor").$type<"candidate" | "assistant" | "system" | "admin">().notNull(),
+    type: text("type").notNull(),
+    entityType: text("entity_type"),
+    entityId: uuid("entity_id"),
+    data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: createdAt(),
+  },
+  (t) => [index("events_user_idx").on(t.userId, t.createdAt)],
+);
+
+/** AI usage per call, for cost tracking per candidate and per task. */
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    id: id(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    task: text("task").notNull(),
+    provider: text("provider").notNull(),
+    model: text("model").notNull(),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    ok: boolean("ok").notNull(),
+    error: text("error"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("ai_usage_created_idx").on(t.createdAt)],
+);

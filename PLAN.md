@@ -1,0 +1,389 @@
+# Candidate Job Assistant — Build Plan
+
+Last updated: 27 September 2026
+
+## What we are building
+
+A personal job-search assistant for candidates in Uzbekistan. The candidate creates a profile once. The assistant then finds suitable jobs, prepares and sends applications, follows up, and helps with interviews. It does as much of the repeated work as the candidate allows.
+
+The first public release includes job discovery, assisted applications, and automatic applications on supported channels. The milestones below give these parts to pilot candidates one at a time, so real candidates use and shape each part before the public launch.
+
+Source priority: **Telegram → HH.uz → LinkedIn → other sources.**
+
+Success means relevant interviews with less candidate effort. More applications alone does not mean success.
+
+Outside the first release: employer dashboards, recruitment fees, and countries beyond Uzbekistan. See [Later expansion](#later-expansion).
+
+## Principles
+
+1. **Interviews, not volume.** Apply to fewer, better-matched jobs with better materials. Limits and match thresholds protect quality.
+2. **The candidate stays in control.** Every automatic action follows rules the candidate set, can be paused at any time, and appears in their history.
+3. **Never invent.** Materials use only facts the candidate confirmed. Unknown information stays unknown and becomes a question.
+4. **Honest status.** An application counts as submitted only with evidence. Anything uncertain is shown as uncertain.
+5. **Protect the candidate's reputation and accounts.** No spam-like volume, and no automation that puts their LinkedIn, Telegram, or email accounts at risk.
+6. **Meet candidates where they are.** Telegram first, mobile first, and usable on ordinary phones and connections.
+7. **Speed matters.** Good Telegram vacancies fill within hours, so strong matches are sent within minutes.
+
+## What the assistant does
+
+| Step | What the assistant does | Milestone |
+| --- | --- | --- |
+| Build a profile | Reads a CV (PDF, Word, or photo) or builds one by asking questions; keeps a bank of confirmed facts and answers. | M1 |
+| Find jobs | Collects vacancies from Telegram channels, HH.uz, and other sources; accepts forwarded posts, links, and screenshots; merges duplicates; flags scams. | M1 |
+| Choose jobs | Removes deal-breakers, ranks by fit, explains reasons and gaps, and alerts instantly for strong matches. | M1 |
+| Prepare | Tailors the CV and message to each job in the vacancy's language; answers screening questions from saved answers. | M2 |
+| Apply | Sends, fills, or hands over each application according to the channel and the candidate's chosen level. | M2–M3 |
+| Follow up | Tracks responses where possible, reminds the candidate, and drafts follow-ups. | M4 |
+| Interview | Adds interviews to the calendar, briefs on the company, and practices likely questions. | M4 |
+| Decide and improve | Compares offers with market salaries; reports weekly progress, skill gaps, and what to change. | M4 |
+
+## How much the assistant does on its own
+
+Candidates choose a level for each channel. Automatic levels are available only on channels that support them.
+
+| Level | The assistant | The candidate |
+| --- | --- | --- |
+| 0 — Suggest | Finds and explains matches. | Does the rest. |
+| 1 — Prepare | Prepares the CV, message, and answers; fills forms through the browser assistant. | Reviews and presses the final submit. |
+| 2 — Send on approval (default) | Sends the application after the candidate taps Apply. | Taps Apply for each job. |
+| 3 — Autopilot (opt-in) | Sends to jobs that pass the candidate's rules, within a daily limit, with a short undo window. | Sets the rules and reads the daily summary. |
+
+Autopilot becomes available after the candidate has reviewed at least five prepared applications, so the profile and saved answers are proven first.
+
+**Always ask the candidate.** The assistant never answers or does these automatically:
+
+- Any question not covered by confirmed facts or saved answers.
+- Salary expectations outside the saved range; relocation, travel, or schedule beyond saved preferences.
+- Sensitive or legal questions: criminal record, health, family status, religion, passport or ID numbers, and bank details.
+- Declarations, consents, tests, assessments, video interviews, captchas, and identity checks.
+- Any request for payment. This is also flagged as a likely scam.
+
+**Guardrails.** These are defaults; candidates can adjust them within limits.
+
+- One application per job, even when the job appears in several sources.
+- No repeat application to the same employer within 60 days unless the candidate chooses otherwise. Blocked companies, for example the current employer, are never contacted.
+- Daily limits per candidate and per channel.
+- A minimum match level for Autopilot.
+- One-tap pause for everything, from Telegram or the web.
+- When a channel starts failing, it drops back to Prepare and affected candidates are told.
+
+## Application channels
+
+Most Uzbek vacancies ask candidates to write to a recruiter on Telegram, send an email, fill a Google Form, or apply on HH.uz. Each channel gets the highest automation it safely supports. Confirm every row in M0.
+
+| Channel | Finding jobs | Assisted | Automatic in first release | Notes |
+| --- | --- | --- | --- | --- |
+| Telegram job channels | Read public channels; candidates forward posts | — | — | Main discovery source. Many posts are images. The way to apply is inside the post. |
+| Telegram message to recruiter | — | The bot gives a ready message and CV file and opens the recruiter's chat | No — decision pending | Automating this needs access to the candidate's own Telegram account, which brings account-restriction and security risks. |
+| Email to recruiter | — | Draft ready to send | Yes, from the candidate's connected Gmail or Outlook | Sending needs Google and Microsoft app verification. Reading replies needs a stricter Google security assessment. |
+| Google Forms | — | Browser assistant fills the form | Later, if reliable | Very common in Telegram vacancies. |
+| HH.uz | Yes, through the HeadHunter API or another supported route | Browser assistant fills the application | Only if HeadHunter approves API access | The API can also report application statuses. |
+| LinkedIn | Candidates paste or forward links | Browser assistant fills Easy Apply | No | LinkedIn prohibits automated use, and candidates' accounts could be restricted. |
+| Company sites and hiring systems | Career pages of selected companies | Browser assistant fills forms | Later | More relevant for IT and international roles. |
+| OLX.uz jobs | Confirm access | Message or call through OLX | No | |
+| Phone-only vacancies | From posts | Call script, one-tap call, and outcome logging | No | Common in service and blue-collar jobs. |
+
+## Success measures
+
+These are proposed launch targets. Confirm or change them in M0, and measure a baseline during the pilot.
+
+| Measure | Proposed target |
+| --- | --- |
+| Pilot candidates with at least one interview within 30 days | ≥ 40% |
+| Median candidate time per submitted application | ≤ 2 minutes (Prepare), ≤ 30 seconds (Send on approval) |
+| Time from sign-up to first job shortlist | ≤ 10 minutes, completed by ≥ 70% of sign-ups |
+| Shortlisted jobs the candidate applies to or saves | ≥ 50% |
+| Invented facts in audited application materials | 0 |
+| Duplicate submissions | 0 |
+| Automatic sends that end as submitted with evidence, or in a clear needs-action state | ≥ 98% |
+| Employer complaints about spam | 0 |
+| Running cost per active candidate per month | Set in M0 against the price |
+
+## Current progress
+
+- [x] Define the candidate-only product and Uzbekistan-first direction.
+- [x] Agree on discovery, assisted applications, and automatic applications for the first public release.
+- [x] Create initial desktop dashboard, application review, and mobile design concepts.
+- [ ] M0 — Decisions, research, and foundations
+- [ ] M1 — Profile and daily job feed
+- [ ] M2 — Application kit and one-tap applications
+- [ ] M3 — Automatic applications and Autopilot
+- [ ] M4 — Tracking, follow-up, and interview help
+- [ ] M5 — Privacy, support, payments, and production readiness
+- [ ] M6 — Public launch and verification
+
+Current position: **concept and initial mockups**. No application code is present in this workspace. The mockups are references; their names, vacancies, salaries, scores, and results are illustrative.
+
+Design references: [Dashboard](dashboard-concepts/01-candidate-dashboard.png) · [Application review](dashboard-concepts/02-application-review.png) · [Mobile flow](dashboard-concepts/03-mobile-candidate-flow.png). These images are not in this workspace yet; add them to `dashboard-concepts/`.
+
+Current focus: **M0 — settle decisions, check sources and legal requirements, and set up the foundation.**
+
+## How to use this plan
+
+Use `[ ]` for unfinished work and `[x]` only when the result exists and has been checked. After each meaningful milestone, update the relevant checkboxes, current focus, and progress log. Add a short blocker beside an item when needed. The milestone checklists are the detailed source of progress; update the overview above to match them. When an open decision is made, write the decision and its date beside it.
+
+## Quality bar for every milestone
+
+Work in a milestone is done only when it also meets these conditions:
+
+- It works in Uzbek (Latin and Cyrillic), Russian, and English. Materials default to the vacancy's language.
+- It is usable on a low-cost Android phone over an ordinary mobile connection.
+- Screens cover new-user, empty, loading, error, and interrupted states. There are no placeholder actions.
+- It is readable and accessible: enough contrast, scalable text, and keyboard and screen-reader basics on the web.
+- Every action by the assistant is recorded in the candidate's history.
+- Actions stay consistent between Telegram and the web.
+- AI changes pass the evaluation set from M0 before release.
+
+## Milestones
+
+Rough sizes assume a small team of two or three builders. Replace them with dates once the team is known.
+
+| Milestone | What candidates get | Who uses it | Rough size |
+| --- | --- | --- | --- |
+| M0 — Decisions, research, and foundations | — | Team | 1–2 weeks |
+| M1 — Profile and daily job feed | Relevant jobs every day without scrolling channels | 10–20 pilot candidates | 3–4 weeks |
+| M2 — Application kit and one-tap applications | Tailored materials and fast applications on every channel | 20–40 pilot candidates | 3–4 weeks |
+| M3 — Automatic applications and Autopilot | Applications sent within their own rules | Pilot candidates who opt in | 2–3 weeks |
+| M4 — Tracking, follow-up, and interview help | One place for progress, follow-ups, and interview preparation | All pilot candidates | 3 weeks |
+| M5 — Privacy, support, payments, and production readiness | A safe, supported, stable service | Pilot, then public | 2–3 weeks |
+| M6 — Public launch and verification | The full service for the first candidate group | Public | 2–4 weeks of observation |
+
+### M0 — Decisions, research, and foundations
+
+Product
+- [ ] Choose the first candidate group and job categories (see [Open decisions](#open-decisions)).
+- [ ] Agree on the product name and language coverage: Uzbek (Latin and Cyrillic), Russian, and English.
+- [ ] Confirm the application levels, the always-ask list, and the guardrail defaults above.
+- [ ] Confirm the launch targets, budget, launch owner, team, and the free or paid launch offer.
+
+Research
+- [ ] Interview at least 10 job seekers from the first group about how they search and apply, and where they lose time.
+- [ ] Interview at least 5 recruiters or HR staff about how applications reach them and how they react to AI-prepared or high-volume applications.
+- [ ] Recruit 10–20 pilot candidates for M1.
+
+Sources and legal
+- [ ] Confirm access and allowed automation for every row in the channel table, and record the result in that row.
+- [ ] Apply for HeadHunter API access and start Google and Microsoft app verification for sending email. Both can take weeks.
+- [ ] Build the initial list of 50 or more Telegram job channels, tagged by category and language.
+- [ ] Get a legal review of personal-data requirements: where data must be stored, database registration, consent wording, and sending CV data to AI providers outside Uzbekistan.
+
+Foundation
+- [ ] Choose the stack and hosting (see [Technical foundation](#technical-foundation-proposed)). Set up the code repository, the development, testing, and live environments, automated checks, and error tracking.
+- [ ] Build the evaluation set: 30 or more anonymized CVs and 200 or more real vacancies in Uzbek, Russian, and English, with the expected extraction results and matches.
+- [ ] Turn the design concepts into one design system for the web dashboard and the Telegram Mini App.
+
+Ready when: scope, targets, channel limits, and legal constraints are written down; slow approvals have been requested; pilot candidates are recruited; and M1 can start without open blockers.
+
+### M1 — Profile and daily job feed
+
+Account and profile
+- [ ] Sign up through Telegram in one tap or on the web; support sign-in, recovery, and private access to each candidate's own information.
+- [ ] Onboarding: upload a CV (PDF, Word, or photo) or build one by answering questions; confirm the extracted information; answer only missing questions.
+- [ ] Store confirmed information as a fact bank the candidate can edit.
+- [ ] Preferences: roles, salary floor and period, location, work format, schedule, languages, deal-breakers, blocked companies, and notification settings.
+
+Vacancies
+- [ ] Collect vacancies from the selected Telegram channels every few minutes, including vacancies posted as images.
+- [ ] Connect HH.uz through the supported route.
+- [ ] Let candidates add any vacancy by forwarding a post, sending a link, pasting text, or sending a screenshot to the bot.
+- [ ] Extract a standard vacancy record: title, company, salary (amount, currency, gross or net, period), location, work format, requirements, how to apply, deadline, and language.
+- [ ] Merge duplicate vacancies, retain original links, track when listings were last checked, and hide expired ones.
+- [ ] Clearly show missing salaries and uncertain availability. Flag scam signs such as payment requests, passport or card requests, unrealistic pay, or work abroad through an unlicensed agency.
+
+Matching
+- [ ] Remove jobs that break deal-breakers, then rank the rest against skills and preferences.
+- [ ] Explain matches and gaps in plain language, and treat unknown information as unknown. A match level must not imply a guaranteed interview.
+- [ ] Send strong matches instantly in Telegram and the rest as a daily shortlist. Show salary period, location, job source, and match reasons.
+- [ ] Offer Apply, Save, and Skip (with an optional reason) in Telegram and on the web, and use this feedback to improve ranking.
+
+Service and screens
+- [ ] Keep an action history for every candidate, and run collection and matching in the background.
+- [ ] Provide a restricted internal view for source health, collection volume, failed tasks, and support lookup.
+- [ ] Build the onboarding, job feed, job details, profile, and settings screens on the web and in the Telegram Mini App.
+- [ ] Watch five candidates complete onboarding without help, and fix what confuses them.
+
+Ready when: pilot candidates get a relevant shortlist every day and no longer need to scroll job channels, and the match-relevance target is met in the pilot and on the evaluation set.
+
+### M2 — Application kit and one-tap applications
+
+Materials
+- [ ] Tailor the CV for each approved job using only confirmed facts, in the vacancy's language by default.
+- [ ] Write the right message for the channel: a short Telegram message or a formal email.
+- [ ] Answer screening questions from saved answers. Ask the candidate when an answer is missing, and remember it once confirmed.
+- [ ] Check every generated claim against the fact bank before the candidate sees it, and block anything unsupported.
+- [ ] Review the CV's overall quality and suggest improvements for the candidate to confirm.
+- [ ] Preview: show what changed from the base CV, without asking the candidate to re-approve known facts.
+
+Applying
+- [ ] Telegram recruiter: the bot gives the ready message and CV file and opens the recruiter's chat, so sending takes a few taps.
+- [ ] Email: after the candidate taps Apply, send from their connected Gmail or Outlook. The email appears in their Sent folder.
+- [ ] Browser assistant: fill HH.uz, Google Forms, LinkedIn Easy Apply, and common company forms. The candidate presses the final submit.
+- [ ] Phone-only jobs: provide a call script, a one-tap call, and outcome logging.
+- [ ] Hand over verification, captchas, assessments, and other steps that need the candidate, with clear instructions.
+- [ ] Record every application: channel, exact content, attachments, time, and evidence of sending.
+- [ ] Never submit the same job twice, including merged duplicates.
+
+Screens
+- [ ] Build the application preview, CV versions, browser assistant panel, and handover screens. Watch five candidates apply without help.
+
+Ready when: pilot candidates complete real applications on every supported channel, the candidate-time target is met, and audited materials contain no invented facts.
+
+### M3 — Automatic applications and Autopilot
+
+- [ ] Let candidates choose a default level for each channel and change it at any time.
+- [ ] Build automatic submission on the channels confirmed in M0 (email, and HH.uz if API access is approved), with a clear record of what was sent.
+- [ ] Autopilot rules: minimum match, salary floor, allowed channels, blocked companies, and a daily limit. Autopilot unlocks after five reviewed applications.
+- [ ] Add an undo window before sending (for example, 10 minutes) and a daily summary of everything sent.
+- [ ] Support pause, resume, and recovery after interruptions without duplicate submissions, plus a one-tap pause for everything in Telegram.
+- [ ] Distinguish prepared, awaiting candidate, sending, submitted, submission unconfirmed, and failed states, each with its next step.
+- [ ] Automatically drop a failing channel back to Prepare and tell affected candidates.
+- [ ] Provide a test mode that prepares and records applications without sending them.
+
+Ready when: automatic submissions complete real journeys, the reliability and duplicate targets are met, and the candidate always knows whether an application was submitted or still needs action.
+
+### M4 — Tracking, follow-up, and interview help
+
+- [ ] Show application history, next actions, interviews, rejections, and offers in one place.
+- [ ] Read employer responses where available: HH.uz statuses and, if approved, replies in the connected mailbox.
+- [ ] Ask about silent applications in Telegram ("Any reply from …?"), and allow quick manual status updates.
+- [ ] Suggest and draft a follow-up after a set number of days without a reply.
+- [ ] Interviews: add them to the calendar, send reminders, brief the candidate on the company and role, and practice likely questions with feedback.
+- [ ] Offers: compare offers with the candidate's preferences and with salaries seen in collected vacancies, and suggest negotiation points.
+- [ ] Weekly report: matched → applied → responses → interviews, with specific suggestions, for example roles with low response or a weak CV section.
+- [ ] Skill gaps: show the skills target jobs most often require that the candidate lacks, with learning suggestions.
+- [ ] Keep notifications focused: send instantly only strong matches, personal actions, deadlines, and confirmed employer responses.
+
+Ready when: candidates can follow progress without checking every job source, and unavailable employer activity never appears as confirmed.
+
+### M5 — Privacy, support, payments, and production readiness
+
+Privacy and control
+- [ ] Clearly explain what information is stored, where it is sent (including AI providers), and what the assistant may do.
+- [ ] Let candidates disconnect accounts, pause the assistant, and export or delete their information.
+- [ ] Encrypt documents and connected-account access, request only the permissions each feature needs, and review the security of the browser assistant and integrations.
+- [ ] Complete the personal-data obligations from the M0 legal review.
+
+Support and business
+- [ ] Prepare help content in all three languages, a support contact in Telegram, and an owner for incidents.
+- [ ] Set service limits, track cost per active candidate, and add cost alerts.
+- [ ] If launching paid plans, complete pricing, payments, cancellation, and refunds. Use Click or Payme on the web, and Telegram Stars inside Telegram, which Telegram requires for digital services (confirm the current rules).
+
+Testing
+- [ ] Test the full journey: profile → discovery → approval → application → tracking → personal action.
+- [ ] Check every application level, supported channel, language, mobile use, and common failure case.
+- [ ] Verify the handling of missing facts, duplicate vacancies, interruptions, and uncertain submissions.
+- [ ] Compare pilot results with the targets, fix launch-blocking problems, and prioritize the rest.
+
+Production
+- [ ] Set up separate testing and live environments, the production domain, and secure access.
+- [ ] Configure live sources, AI services, notifications, email sending, and payments if included.
+- [ ] Enable monitoring, failure alerts, and cost alerts, with someone responsible for responding.
+- [ ] Verify backups by restoring them, and verify that the team can return to a previous working release.
+- [ ] Check expected launch traffic and repeat the main candidate journey in production.
+
+Ready when: candidates control their information, the service is monitored and recoverable, the team can support it within budget, and pilot results meet the targets.
+
+### M6 — Public launch and verification
+
+- [ ] Open the service to the first candidate group, stating clearly which sources, channels, and application levels are supported.
+- [ ] Confirm that live onboarding, matching, every application level, Telegram, and tracking work as expected.
+- [ ] Watch errors, candidate effort, application completion, interview outcomes, employer complaints, support requests, and cost.
+- [ ] Resolve launch issues and confirm the service remains stable during the agreed observation period.
+- [ ] Record the production release and prioritize improvements using candidate feedback.
+
+Production complete when: the candidate journey works in the live service, launch targets are met, and monitoring, recovery, and support are operating. Publishing the website alone does not complete this plan.
+
+## Technical foundation (proposed)
+
+This is a recommendation to confirm in M0. The aim is one small, consistent system that a small team can run.
+
+Surfaces
+- **Telegram bot and Mini App:** the main mobile experience for alerts, Apply and Skip, approvals, forwarding vacancies, and quick status updates.
+- **Web dashboard:** the same web app at full size, for profile editing, CV versions, and the tracker.
+- **Browser assistant:** a Chrome and Edge extension that fills application forms on the candidate's own screen.
+
+```
+Telegram bot / Mini App ─┐
+Web dashboard ───────────┼──► API ──► PostgreSQL + vector search, encrypted file storage
+Browser assistant ───────┘      │
+                                └──► Task queue ──► Workers: collect vacancies · AI (extract, match, write)
+                                                            · send applications · notifications
+```
+
+Stack
+- TypeScript across all parts, so the web app, Mini App, bot, browser assistant, and backend share one language and one set of data definitions.
+- Web and Mini App: Next.js (React). Bot: grammY. API and workers: Node.js with a Redis-backed task queue (BullMQ).
+- PostgreSQL with pgvector for storage, duplicate detection, and matching; S3-compatible encrypted storage for documents.
+- Telegram channels are read through their public web pages or a dedicated reading account, never through candidates' accounts.
+- AI: the Claude API. Claude Sonnet 5 handles writing and interview practice; Claude Haiku 4.5 handles high-volume extraction, classification, and scam flags. Use structured outputs and prompt caching for the candidate profile. Test a multilingual embedding model on Uzbek before choosing one.
+- Remove names, phone numbers, emails, and ID numbers before sending text to AI providers, and insert them back afterwards.
+- Hosting: in Uzbekistan if the legal review confirms a local-storage requirement; otherwise the nearest reliable region.
+
+Core records
+- **Candidate:** account, languages, and notification and application-level settings.
+- **Fact:** one confirmed statement about the candidate (job, skill, achievement, education, or language), with its source.
+- **Answer:** a confirmed reusable answer to a common question.
+- **Rules:** preferences, deal-breakers, blocked companies, Autopilot rules, and limits.
+- **Document:** the base CV and generated versions, each linked to the facts it uses.
+- **Listing:** a vacancy exactly as collected from one source.
+- **Vacancy:** the merged, standard job record, linked to all its listings, with its last-checked time and flags.
+- **Match:** candidate × vacancy, with the match level, reasons, gaps, and the candidate's decision.
+- **Application:** candidate × vacancy, with the channel, state, content sent, evidence, and a unique key that prevents duplicates.
+- **Event:** an unchangeable history of every action by the candidate, the assistant, or the system.
+
+Application states
+```
+prepared → awaiting candidate → approved → sending ─┬─► submitted (with evidence)
+                                                    ├─► submission unconfirmed ─► submitted or failed after checking
+                                                    └─► failed ─► retry, or hand over to the candidate
+submitted → viewed* → responded → interview → offer or rejected
+          → no response (after the follow-up period) · withdrawn by the candidate
+* only when the source reports it
+```
+
+## Risks
+
+| Risk | What we do about it |
+| --- | --- |
+| Employers treat assisted applications as spam, which hurts candidates. | Quality thresholds, daily and per-employer limits, and specific messages; interview recruiters in M0; track complaints. |
+| A source blocks access or refuses API approval. | Confirm each source in M0. Forwarding and pasting always work, and channels fall back to assisted mode. |
+| Automation gets candidates' accounts restricted. | No automation on LinkedIn or from the candidate's Telegram account at launch. |
+| AI invents or distorts facts, or writes poor Uzbek. | Fact bank, claim checks, an evaluation set in all languages, and candidate review before Autopilot. |
+| Personal-data law requires local storage or limits sending data abroad. | Legal review in M0, local hosting if required, identifiers removed before AI processing, and clear consent. |
+| Scam vacancies harm candidates. | Scam flags, never sharing ID or card details, a report button, and dropping sources that repeatedly post scams. |
+| Connected accounts or documents leak. | Encryption, minimal permissions, easy disconnection, and a security review before launch. |
+| AI and running costs exceed revenue. | Small models for high-volume work, caching, per-plan limits, and cost per candidate tracked from M1. |
+| Candidates will not pay. | A free core service; test paid features (Autopilot volume, interview practice, extra CV versions) during the pilot. |
+| An application is shown as submitted without real confirmation. | Submitted requires evidence; otherwise the application shows as submission unconfirmed and is checked. |
+
+## Open decisions
+
+The recommendations are defaults. When a decision is made, write it and the date beside it.
+
+1. **First candidate group and roles.** Recommended: office, sales, finance, marketing, and IT roles in Tashkent, for candidates who already have a CV or can quickly build one. These roles have the most vacancies on Telegram and HH.uz and are applied for with a CV, so results are measurable. Service, blue-collar, and work-abroad candidates come later.
+2. **Automatic Telegram messages from the candidate's own account.** Recommended: not at launch. Sending in a few taps covers most of the benefit without the account and security risk. Revisit with pilot data.
+3. **Email from the candidate's connected mailbox.** Recommended: yes. It is the most valuable safe automatic channel.
+4. **Reading replies from the candidate's mailbox.** Recommended: after launch, once usage justifies Google's security assessment. Until then, use Telegram check-ins and manual updates.
+5. **Launch offer.** Recommended: free during the pilot. At launch, offer a free core (profile, job feed, prepared applications) and a paid plan for Autopilot volume, interview practice, and extra CV versions, priced in UZS.
+6. **Hosting location.** Depends on the legal review.
+7. **Team and dates.** Needed to turn rough sizes into a schedule.
+8. **Product name.**
+
+## Later expansion
+
+After the first release proves its value for the first group, in rough priority order:
+
+- **More candidate groups:** students and graduates (with universities), service and blue-collar work (voice answers in Telegram and phone-first applying), and work abroad (licensed agencies only, with strong scam protection).
+- **Neighbouring countries** with similar Telegram, HH, and Russian-language job markets: Kazakhstan, Kyrgyzstan, and Tajikistan.
+- **Remote international jobs** for Uzbek IT and digital candidates, with English materials and international job boards.
+- **Passive mode** for employed candidates: quiet alerts for better jobs and salary checks.
+- **Learning partners** for the skill gaps the assistant finds.
+- **Partners and employers:** university career centres, public employment services, and outplacement programmes. Verified employers join only after the candidate side works well.
+- **A native mobile app** if the Telegram Mini App reaches its limits.
+
+## Progress log
+
+| Date | Completed | Next focus |
+| --- | --- | --- |
+| 19 September 2026 | Product direction agreed; three initial design concepts created; build plan added. | Finalize Stage 1 decisions, then complete the candidate experience. |
+| 27 September 2026 | Plan restructured into pilot milestones M0–M6. Added the capability map, application levels and guardrails, channel table, proposed targets, quality bar, technical foundation, risks, open decisions, and later expansion. | M0: decisions, research, source and legal checks, and foundation. |

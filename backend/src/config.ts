@@ -1,0 +1,79 @@
+import { z } from "zod";
+
+/**
+ * All runtime settings come from environment variables (see .env.example).
+ * Parsing happens once at startup so a bad value fails fast with a clear message.
+ */
+const bool = z
+  .enum(["true", "false", "1", "0", ""])
+  .transform((v) => v === "true" || v === "1");
+
+const schema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  // Which parts of the backend this process runs: any of api, worker, bot.
+  PROCESS_ROLES: z.string().default("api,worker,bot"),
+  PORT: z.coerce.number().int().default(4000),
+  HOST: z.string().default("0.0.0.0"),
+  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
+
+  DATABASE_URL: z.string().default("postgres://jobassistant:jobassistant@localhost:5433/jobassistant"),
+
+  // Browser origins allowed to call the API (comma-separated). The frontend is a separate app.
+  CORS_ORIGINS: z.string().default("http://localhost:5173"),
+  // Public URL of the frontend; used in bot buttons and links.
+  WEB_APP_URL: z.string().default("http://localhost:5173"),
+
+  // Where uploaded documents are stored (local disk for now; see src/lib/storage.ts).
+  UPLOAD_DIR: z.string().default("./uploads"),
+  MAX_UPLOAD_MB: z.coerce.number().default(10),
+
+  // AI provider: anthropic | openai | gemini | custom | none. "auto" picks the first provider with a key.
+  AI_PROVIDER: z.enum(["auto", "anthropic", "openai", "gemini", "custom", "none"]).default("auto"),
+  // Main model (writing, explanations). Empty = provider default.
+  AI_MODEL: z.string().default(""),
+  // Model for high-volume extraction and classification. Empty = AI_MODEL.
+  AI_MODEL_FAST: z.string().default(""),
+  ANTHROPIC_API_KEY: z.string().default(""),
+  OPENAI_API_KEY: z.string().default(""),
+  OPENAI_BASE_URL: z.string().default(""),
+  GEMINI_API_KEY: z.string().default(""),
+  // Any OpenAI-compatible endpoint (OpenRouter, DeepSeek, Groq, local Ollama, ...).
+  CUSTOM_AI_BASE_URL: z.string().default(""),
+  CUSTOM_AI_API_KEY: z.string().default(""),
+  CUSTOM_AI_SUPPORTS_JSON_SCHEMA: bool.default(true),
+
+  TELEGRAM_BOT_TOKEN: z.string().default(""),
+  TELEGRAM_BOT_USERNAME: z.string().default(""),
+
+  // HeadHunter API (needs a registered app at dev.hh.ru).
+  HH_APP_TOKEN: z.string().default(""),
+  HH_USER_AGENT: z.string().default("CandidateJobAssistant/0.1 (contact: set HH_USER_AGENT)"),
+  HH_HOST: z.string().default("hh.uz"),
+
+  // Collection and matching.
+  COLLECT_INTERVAL_MINUTES: z.coerce.number().int().min(1).default(5),
+  USD_UZS_RATE: z.coerce.number().positive().default(12600),
+  TIMEZONE: z.string().default("Asia/Tashkent"),
+
+  // Comma-separated emails that get the admin role on registration.
+  ADMIN_EMAILS: z.string().default(""),
+});
+
+export type Config = z.infer<typeof schema>;
+
+function load(): Config {
+  const parsed = schema.safeParse(process.env);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `  ${i.path.join(".")}: ${i.message}`).join("\n");
+    throw new Error(`Invalid environment configuration:\n${issues}`);
+  }
+  return parsed.data;
+}
+
+export const config = load();
+
+export const roles = new Set(config.PROCESS_ROLES.split(",").map((r) => r.trim()).filter(Boolean));
+export const corsOrigins = config.CORS_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean);
+export const adminEmails = new Set(
+  config.ADMIN_EMAILS.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean),
+);
