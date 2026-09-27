@@ -407,3 +407,79 @@ export const authFailures = pgTable(
   },
   (t) => [index("auth_failures_key_idx").on(t.keyHash, t.createdAt)],
 );
+
+// ── Applications (M2) ───────────────────────────────────────────────────────
+
+export type ApplicationStatus =
+  | "preparing"
+  | "prepared"
+  | "failed"
+  | "submitted"
+  | "submission_unconfirmed"
+  | "responded"
+  | "interview"
+  | "offer"
+  | "rejected"
+  | "no_response"
+  | "withdrawn";
+
+export type ApplicationChannel = "telegram" | "email" | "phone" | "url" | "form" | "hh";
+export type MaterialLanguage = "uz" | "uz_cyrl" | "ru" | "en";
+
+/** A statement in generated materials and the facts that support it. */
+export type SourcedText = { text: string; factIds: string[] };
+
+export type ApplicationMaterials = {
+  cv: {
+    fullName: string | null;
+    headline: string | null;
+    contacts: Array<{ type: string; value: string }>;
+    summary: SourcedText | null;
+    experience: Array<{ factId: string; title: string; company: string | null; period: string | null; bullets: SourcedText[] }>;
+    education: SourcedText[];
+    skills: SourcedText[];
+    languages: SourcedText[];
+    certificates: SourcedText[];
+  };
+  message: { subject: string | null; body: string };
+  answers: Array<{ question: string; answer: string; answerId: string | null }>;
+  editedByCandidate: boolean;
+};
+
+export type MaterialsCheck = {
+  removed: Array<{ section: string; text: string; reason: "unknown_source" | "number_not_in_facts" | "skill_not_in_facts" }>;
+  checkedAt: string;
+};
+
+export const applications = pgTable(
+  "applications",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    vacancyId: uuid("vacancy_id")
+      .notNull()
+      .references(() => vacancies.id, { onDelete: "cascade" }),
+    matchId: uuid("match_id").references(() => matches.id, { onDelete: "set null" }),
+    channel: text("channel").$type<ApplicationChannel>().notNull(),
+    target: text("target").notNull(),
+    status: text("status").$type<ApplicationStatus>().notNull().default("preparing"),
+    language: text("language").$type<MaterialLanguage>().notNull(),
+    materials: jsonb("materials").$type<ApplicationMaterials | null>(),
+    check: jsonb("check").$type<MaterialsCheck | null>(),
+    generatedBy: text("generated_by"),
+    // How we know it was sent: the candidate confirmed it, or a channel returned proof.
+    evidence: jsonb("evidence").$type<{ kind: "candidate_confirmed" | "email_sent" | "api"; at: string; details?: string } | null>(),
+    error: text("error"),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    statusChangedAt: timestamp("status_changed_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    // One application per job per candidate (duplicates of a job are merged into one vacancy).
+    uniqueIndex("applications_user_vacancy_idx").on(t.userId, t.vacancyId),
+    index("applications_user_status_idx").on(t.userId, t.status, t.statusChangedAt),
+  ],
+);

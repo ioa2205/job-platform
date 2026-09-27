@@ -38,9 +38,10 @@ export function searchTextOf(v: Pick<ExtractedVacancy, "title" | "company" | "ci
   return normalize([v.title, v.company ?? "", v.city ?? "", v.skills.join(" "), primaryContact(v.applyMethods)].join(" ")).slice(0, 600);
 }
 
-/** Two records describe the same job: similar title and a shared employer or contact. */
+/** Two records describe the same job: nearly identical title and a shared employer or contact. */
 export function isSameJob(a: { title: string; company: string | null; applyMethods: ApplyMethod[] }, b: typeof a): boolean {
-  if (trigramSimilarity(a.title, b.title) < 0.6) return false;
+  // Employers post several roles with one HR contact, so titles must be nearly identical ("Buxgalter" ≠ "Bosh buxgalter").
+  if (trigramSimilarity(a.title, b.title) < 0.8) return false;
   const sameCompany = !!a.company && !!b.company && trigramSimilarity(a.company, b.company) >= 0.7;
   const contactsA = new Set(a.applyMethods.map((m) => `${m.type}:${m.value.toLowerCase()}`));
   const sharedContact = b.applyMethods.some((m) => contactsA.has(`${m.type}:${m.value.toLowerCase()}`));

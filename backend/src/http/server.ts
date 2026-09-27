@@ -23,8 +23,10 @@ import { config, corsOrigins } from "../config.js";
 import { sqlClient } from "../db/client.js";
 import { logger } from "../logger.js";
 import { adminRoutes } from "../modules/admin/routes.js";
+import { applicationRoutes } from "../modules/applications/routes.js";
 import { authRoutes } from "../modules/auth/routes.js";
 import { feedRoutes } from "../modules/feed/routes.js";
+import { answersRoutes } from "../modules/profile/answers.js";
 import { profileRoutes } from "../modules/profile/routes.js";
 import { ApiError } from "./errors.js";
 import { SESSION_COOKIE, securityPlugin } from "./security.js";
@@ -127,7 +129,9 @@ export async function buildServer() {
 
   await app.register(authRoutes, { prefix: "/api/auth" });
   await app.register(profileRoutes, { prefix: "/api" });
+  await app.register(answersRoutes, { prefix: "/api" });
   await app.register(feedRoutes, { prefix: "/api" });
+  await app.register(applicationRoutes, { prefix: "/api" });
   await app.register(adminRoutes, { prefix: "/api/admin" });
 
   return app;

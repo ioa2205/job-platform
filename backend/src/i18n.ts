@@ -7,6 +7,23 @@ import type { Locale, MatchNote } from "./db/schema.js";
 type Dict = Record<string, string>;
 
 const uz: Dict = {
+  preparing_application: "Arizangizni tayyorlayapman: rezyume va xabar…",
+  application_ready: "Arizangiz tayyor. Tekshirib, o‘zingiz yuboring.",
+  application_later: "Arizani tayyorlash biroz vaqt oladi. Tayyor bo‘lgach, ilovada ko‘rasiz.",
+  send_how_telegram:
+    "{target} bilan chatni oching, rezyume faylini yuboring (forward qilsangiz, “Yuboruvchi nomini yashirish”ni tanlang) va quyidagi xabarni joylashtiring.",
+  send_how_email: "{target} manziliga xat yuboring. Mavzu: “{subject}”. Rezyumeni ilova qiling va quyidagi xabarni joylashtiring.",
+  send_how_form: "Havolani oching, quyidagi xabarni joylashtiring va so‘ralsa rezyumeni yuklang.",
+  send_how_phone: "{target} raqamiga qo‘ng‘iroq qiling. Qisqa matn quyida.",
+  removed_claims: "Profilingizda tasdiqlanmagan {count} ta da’voni olib tashladim.",
+  open_chat: "Chatni ochish",
+  open_link: "Havolani ochish",
+  i_sent_it: "Yubordim",
+  marked_sent: "Belgilandi: ariza yuborildi.",
+  apply_blocked_scam: "Bu vakansiyada firibgarlik belgilari bor, shuning uchun arizani avtomatik tayyorlamadim. Ehtiyot bo‘ling.",
+  apply_blocked_repeat: "Siz bu kompaniyaga yaqinda ariza yuborgansiz. Takroran yuborish uchun ilovadan tasdiqlang.",
+  apply_blocked_company: "Bu kompaniya siz bloklagan ro‘yxatda.",
+  apply_no_method: "Qanday topshirish kerakligi aniq emas.",
   welcome:
     "Assalomu alaykum! Men sizning shaxsiy ish qidirish yordamchingizman.\n\nMen Telegram kanallari va saytlardagi vakansiyalarni kuzatib, sizga mos kelganlarini yuboraman.\n\nBoshlash uchun ilovani oching va rezyumeingizni yuklang.",
   welcome_back: "Qaytganingizdan xursandman! Yangi mos vakansiyalar chiqishi bilan xabar beraman.",
@@ -88,6 +105,23 @@ const uz: Dict = {
 };
 
 const ru: Dict = {
+  preparing_application: "Готовлю отклик: резюме и сообщение…",
+  application_ready: "Отклик готов. Проверьте и отправьте сами.",
+  application_later: "Подготовка займёт немного времени. Когда будет готово, отклик появится в приложении.",
+  send_how_telegram:
+    "Откройте чат с {target}, отправьте файл резюме (при пересылке выберите «Скрыть имя отправителя») и вставьте сообщение ниже.",
+  send_how_email: "Отправьте письмо на {target}. Тема: «{subject}». Приложите резюме и вставьте текст ниже.",
+  send_how_form: "Откройте ссылку, вставьте сообщение ниже и загрузите резюме, если попросят.",
+  send_how_phone: "Позвоните по номеру {target}. Короткий текст для звонка ниже.",
+  removed_claims: "Я убрал {count} утверждений, которые не подтверждаются вашим профилем.",
+  open_chat: "Открыть чат",
+  open_link: "Открыть ссылку",
+  i_sent_it: "Я отправил(а)",
+  marked_sent: "Отмечено: отклик отправлен.",
+  apply_blocked_scam: "У этой вакансии есть признаки мошенничества, поэтому я не стал готовить отклик автоматически. Будьте осторожны.",
+  apply_blocked_repeat: "Вы недавно откликались в эту компанию. Чтобы откликнуться снова, подтвердите в приложении.",
+  apply_blocked_company: "Эта компания в вашем чёрном списке.",
+  apply_no_method: "Неясно, как откликнуться.",
   welcome:
     "Здравствуйте! Я ваш личный помощник в поиске работы.\n\nЯ слежу за вакансиями в Telegram-каналах и на сайтах и присылаю те, что вам подходят.\n\nЧтобы начать, откройте приложение и загрузите резюме.",
   welcome_back: "Рад, что вы вернулись! Сообщу, как только появятся подходящие вакансии.",
@@ -168,6 +202,23 @@ const ru: Dict = {
 };
 
 const en: Dict = {
+  preparing_application: "Preparing your application: CV and message…",
+  application_ready: "Your application is ready. Check it and send it yourself.",
+  application_later: "Preparing will take a little longer. You'll find it in the app when it's ready.",
+  send_how_telegram:
+    "Open the chat with {target}, send the CV file (when forwarding, choose “Hide sender name”) and paste the message below.",
+  send_how_email: "Email {target}. Subject: “{subject}”. Attach the CV and paste the message below.",
+  send_how_form: "Open the link, paste the message below and upload the CV if asked.",
+  send_how_phone: "Call {target}. A short script is below.",
+  removed_claims: "I left out {count} statements your profile doesn't support.",
+  open_chat: "Open chat",
+  open_link: "Open link",
+  i_sent_it: "I sent it",
+  marked_sent: "Recorded: application sent.",
+  apply_blocked_scam: "This vacancy shows signs of a scam, so I didn't prepare an application automatically. Be careful.",
+  apply_blocked_repeat: "You applied to this company recently. To apply again, confirm in the app.",
+  apply_blocked_company: "This company is on your blocked list.",
+  apply_no_method: "It's not clear how to apply.",
   welcome:
     "Hello! I'm your personal job-search assistant.\n\nI watch vacancies in Telegram channels and job sites and send you the ones that fit.\n\nTo start, open the app and upload your CV.",
   welcome_back: "Welcome back! I'll message you as soon as matching jobs appear.",

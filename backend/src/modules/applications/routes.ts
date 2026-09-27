@@ -1,0 +1,304 @@
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
+import { z } from "zod";
+import { db } from "../../db/client.js";
+import { applications, vacancies, type ApplicationStatus } from "../../db/schema.js";
+import { ApiError, badRequest } from "../../http/errors.js";
+import { currentUser, requireUser } from "../../http/security.js";
+import { enqueue } from "../../jobs/queue.js";
+import { renderCvPdf } from "./pdf.js";
+import {
+  ApplicationError,
+  createApplication,
+  getApplication,
+  instructionsFor,
+  MANUAL_STATUSES,
+  markSent,
+  regenerate,
+  setStatus,
+  updateMaterials,
+  type ApplicationRow,
+} from "./service.js";
+
+const Channel = z.enum(["telegram", "email", "phone", "url", "form", "hh"]);
+const Status = z.enum([
+  "preparing",
+  "prepared",
+  "failed",
+  "submitted",
+  "submission_unconfirmed",
+  "responded",
+  "interview",
+  "offer",
+  "rejected",
+  "no_response",
+  "withdrawn",
+]);
+const Sourced = z.object({ text: z.string().max(2000), factIds: z.array(z.string()).max(20) });
+const Cv = z.object({
+  fullName: z.string().max(200).nullable(),
+  headline: z.string().max(300).nullable(),
+  contacts: z.array(z.object({ type: z.string().max(30), value: z.string().max(300) })).max(10),
+  summary: Sourced.nullable(),
+  experience: z
+    .array(
+      z.object({
+        factId: z.string(),
+        title: z.string().max(200),
+        company: z.string().max(200).nullable(),
+        period: z.string().max(100).nullable(),
+        bullets: z.array(Sourced).max(12),
+      }),
+    )
+    .max(15),
+  education: z.array(Sourced).max(10),
+  skills: z.array(Sourced).max(40),
+  languages: z.array(Sourced).max(10),
+  certificates: z.array(Sourced).max(20),
+});
+const Message = z.object({ subject: z.string().max(300).nullable(), body: z.string().max(5000) });
+const Materials = z.object({
+  cv: Cv,
+  message: Message,
+  answers: z.array(z.object({ question: z.string(), answer: z.string(), answerId: z.string().nullable() })),
+  editedByCandidate: z.boolean(),
+});
+
+const ApplicationOut = z.object({
+  id: z.uuid(),
+  vacancyId: z.uuid(),
+  matchId: z.uuid().nullable(),
+  channel: Channel,
+  target: z.string(),
+  status: Status,
+  language: z.enum(["uz", "uz_cyrl", "ru", "en"]),
+  materials: Materials.nullable(),
+  check: z
+    .object({ removed: z.array(z.object({ section: z.string(), text: z.string(), reason: z.string() })), checkedAt: z.string() })
+    .nullable(),
+  generatedBy: z.string().nullable(),
+  evidence: z.object({ kind: z.string(), at: z.string(), details: z.string().optional() }).nullable(),
+  error: z.string().nullable(),
+  submittedAt: z.string().nullable(),
+  statusChangedAt: z.string(),
+  createdAt: z.string(),
+  instructions: z.object({ channel: Channel, target: z.string(), link: z.string().nullable() }),
+  allowedStatuses: z.array(Status),
+});
+
+const iso = (d: Date | null) => (d ? d.toISOString() : null);
+
+// Statuses the candidate can move to by hand from each state (subset of TRANSITIONS).
+function allowedManual(status: ApplicationStatus): ApplicationStatus[] {
+  const map: Partial<Record<ApplicationStatus, ApplicationStatus[]>> = {
+    prepared: ["withdrawn"],
+    failed: ["withdrawn"],
+    submitted: ["responded", "interview", "rejected", "no_response", "withdrawn"],
+    responded: ["interview", "offer", "rejected", "no_response", "withdrawn"],
+    interview: ["interview", "offer", "rejected", "withdrawn"],
+    offer: ["withdrawn"],
+    no_response: ["responded", "interview", "rejected"],
+  };
+  return map[status] ?? [];
+}
+
+const out = (a: ApplicationRow) => ({
+  id: a.id,
+  vacancyId: a.vacancyId,
+  matchId: a.matchId,
+  channel: a.channel,
+  target: a.target,
+  status: a.status,
+  language: a.language,
+  materials: a.materials,
+  check: a.check,
+  generatedBy: a.generatedBy,
+  evidence: a.evidence,
+  error: a.error,
+  submittedAt: iso(a.submittedAt),
+  statusChangedAt: a.statusChangedAt.toISOString(),
+  createdAt: a.createdAt.toISOString(),
+  instructions: instructionsFor(a),
+  allowedStatuses: allowedManual(a.status),
+});
+
+function fail(err: unknown): never {
+  if (err instanceof ApplicationError) throw new ApiError(err.status, err.code, err.message);
+  throw err;
+}
+
+const GROUPS: Record<string, ApplicationStatus[]> = {
+  active: ["preparing", "prepared", "failed", "submission_unconfirmed"],
+  sent: ["submitted", "no_response"],
+  progress: ["responded", "interview", "offer"],
+  closed: ["rejected", "withdrawn"],
+};
+
+export const applicationRoutes: FastifyPluginAsyncZod = async (app) => {
+  app.addHook("preHandler", requireUser);
+
+  app.post(
+    "/matches/:id/applications",
+    {
+      config: { rateLimit: { max: 60, timeWindow: "1 hour" } },
+      schema: {
+        tags: ["applications"],
+        description:
+          "Start an application for a match: records Apply and prepares a tailored CV and message. Idempotent: returns the existing application for this job.",
+        params: z.object({ id: z.uuid() }),
+        body: z
+          .object({ channel: Channel.optional(), confirmRepeat: z.boolean().optional(), confirmRisk: z.boolean().optional() })
+          .default({}),
+        response: {
+          200: z.object({ application: ApplicationOut, created: z.boolean() }),
+          202: z.object({ application: ApplicationOut, created: z.boolean() }),
+        },
+      },
+    },
+    async (request, reply) => {
+      const user = currentUser(request);
+      const { application, created } = await createApplication(user.id, request.params.id, request.body).catch(fail);
+      if (created) await enqueue("prepare-application", { applicationId: application.id });
+      return reply.status(created ? 202 : 200).send({ application: out(application), created });
+    },
+  );
+
+  app.get(
+    "/applications",
+    {
+      schema: {
+        tags: ["applications"],
+        querystring: z.object({
+          group: z.enum(["active", "sent", "progress", "closed", "all"]).default("all"),
+          limit: z.coerce.number().int().min(1).max(100).default(50),
+          offset: z.coerce.number().int().min(0).max(10000).default(0),
+        }),
+      },
+    },
+    async (request) => {
+      const user = currentUser(request);
+      const { group, limit, offset } = request.query;
+      const where =
+        group === "all"
+          ? eq(applications.userId, user.id)
+          : and(eq(applications.userId, user.id), inArray(applications.status, GROUPS[group]!));
+      const rows = await db
+        .select({
+          app: applications,
+          title: vacancies.title,
+          company: vacancies.company,
+          city: vacancies.city,
+          vacancyStatus: vacancies.status,
+        })
+        .from(applications)
+        .innerJoin(vacancies, eq(vacancies.id, applications.vacancyId))
+        .where(where)
+        .orderBy(desc(applications.statusChangedAt))
+        .limit(limit)
+        .offset(offset);
+      const counts = await db
+        .select({ status: applications.status, n: sql<number>`count(*)::int` })
+        .from(applications)
+        .where(eq(applications.userId, user.id))
+        .groupBy(applications.status);
+      return {
+        items: rows.map((r) => ({
+          id: r.app.id,
+          status: r.app.status,
+          channel: r.app.channel,
+          statusChangedAt: r.app.statusChangedAt.toISOString(),
+          submittedAt: iso(r.app.submittedAt),
+          vacancy: { id: r.app.vacancyId, title: r.title, company: r.company, city: r.city, status: r.vacancyStatus },
+        })),
+        counts: Object.fromEntries(counts.map((c) => [c.status, c.n])),
+      };
+    },
+  );
+
+  app.get(
+    "/applications/:id",
+    {
+      schema: { tags: ["applications"], params: z.object({ id: z.uuid() }), response: { 200: z.object({ application: ApplicationOut }) } },
+    },
+    async (request) => ({ application: out(await getApplication(currentUser(request).id, request.params.id).catch(fail)) }),
+  );
+
+  app.patch(
+    "/applications/:id",
+    {
+      schema: {
+        tags: ["applications"],
+        description: "Edit the prepared message or CV. The candidate's own wording is kept as written.",
+        params: z.object({ id: z.uuid() }),
+        body: z.object({ message: Message.optional(), cv: Cv.optional() }).refine((b) => b.message || b.cv, "Send message or cv"),
+        response: { 200: z.object({ application: ApplicationOut }) },
+      },
+    },
+    async (request) => ({ application: out(await updateMaterials(currentUser(request).id, request.params.id, request.body).catch(fail)) }),
+  );
+
+  app.post(
+    "/applications/:id/regenerate",
+    {
+      config: { rateLimit: { max: 20, timeWindow: "1 hour" } },
+      schema: { tags: ["applications"], params: z.object({ id: z.uuid() }), response: { 202: z.object({ application: ApplicationOut }) } },
+    },
+    async (request, reply) => {
+      const updated = await regenerate(currentUser(request).id, request.params.id).catch(fail);
+      await enqueue("prepare-application", { applicationId: updated.id });
+      return reply.status(202).send({ application: out(updated) });
+    },
+  );
+
+  app.post(
+    "/applications/:id/sent",
+    {
+      schema: {
+        tags: ["applications"],
+        description: "The candidate confirms they sent the application themselves. Recorded as candidate-confirmed evidence.",
+        params: z.object({ id: z.uuid() }),
+        response: { 200: z.object({ application: ApplicationOut }) },
+      },
+    },
+    async (request) => ({ application: out(await markSent(currentUser(request).id, request.params.id, "web").catch(fail)) }),
+  );
+
+  app.post(
+    "/applications/:id/status",
+    {
+      schema: {
+        tags: ["applications"],
+        description: "Record what happened next (employer replied, interview, offer, rejection, no response) or withdraw.",
+        params: z.object({ id: z.uuid() }),
+        body: z.object({ status: z.enum(MANUAL_STATUSES), note: z.string().max(500).optional() }),
+        response: { 200: z.object({ application: ApplicationOut }) },
+      },
+    },
+    async (request) => ({
+      application: out(await setStatus(currentUser(request).id, request.params.id, request.body.status, request.body.note).catch(fail)),
+    }),
+  );
+
+  app.get(
+    "/applications/:id/cv.pdf",
+    { config: { rateLimit: { max: 60, timeWindow: "1 hour" } }, schema: { tags: ["applications"], params: z.object({ id: z.uuid() }) } },
+    async (request, reply) => {
+      const a = await getApplication(currentUser(request).id, request.params.id).catch(fail);
+      if (!a.materials) throw badRequest("The CV is not ready yet", "not_ready");
+      const pdf = await renderCvPdf(a.materials.cv, a.language);
+      const name =
+        (a.materials.cv.fullName ?? "CV")
+          .replace(/[^\p{L}\p{N} _-]/gu, "")
+          .trim()
+          .replace(/\s+/g, "_") || "CV";
+      reply
+        .header("content-type", "application/pdf")
+        .header(
+          "content-disposition",
+          `attachment; filename="CV_${encodeURIComponent(name)}.pdf"; filename*=UTF-8''CV_${encodeURIComponent(name)}.pdf`,
+        )
+        .header("cache-control", "private, no-store");
+      return reply.send(pdf);
+    },
+  );
+};

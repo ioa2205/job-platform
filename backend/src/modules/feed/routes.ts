@@ -6,6 +6,8 @@ import { db } from "../../db/client.js";
 import { events, listings, matches, sources, vacancies, vacancyListings } from "../../db/schema.js";
 import { ApiError, notFound } from "../../http/errors.js";
 import { currentUser, requireUser } from "../../http/security.js";
+import { enqueue } from "../../jobs/queue.js";
+import { ApplicationError, createApplication } from "../applications/service.js";
 import { recordEvent } from "../events/service.js";
 import { buildProfile } from "../matching/service.js";
 import { scoreMatch } from "../matching/score.js";
@@ -237,8 +239,16 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags: ["feed"],
         params: z.object({ id: z.uuid() }),
+        description:
+          "Apply also starts an application (tailored CV and message); see /applications. Guardrails may refuse it with a reason.",
         body: z.object({ decision: Decision, reason: SkipReason.optional() }),
-        response: { 200: z.object({ match: MatchOut }) },
+        response: {
+          200: z.object({
+            match: MatchOut,
+            application: z.object({ id: z.uuid(), status: z.string() }).nullable(),
+            applicationError: z.object({ code: z.string(), message: z.string() }).nullable(),
+          }),
+        },
       },
     },
     async (request) => {
@@ -263,7 +273,15 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
         entityId: m.id,
         data: reason ? { reason } : {},
       });
-      return { match: matchOut(m) };
+      if (decision !== "apply") return { match: matchOut(m), application: null, applicationError: null };
+      try {
+        const { application, created } = await createApplication(user.id, m.id);
+        if (created) await enqueue("prepare-application", { applicationId: application.id });
+        return { match: matchOut(m), application: { id: application.id, status: application.status }, applicationError: null };
+      } catch (err) {
+        if (!(err instanceof ApplicationError)) throw err;
+        return { match: matchOut(m), application: null, applicationError: { code: err.code, message: err.message } };
+      }
     },
   );
 

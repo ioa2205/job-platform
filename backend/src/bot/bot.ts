@@ -3,7 +3,7 @@
  * candidate forwards or pastes. Runs in processes with the "bot" role (long polling).
  */
 import { and, desc, eq, isNull } from "drizzle-orm";
-import { Bot, InlineKeyboard, type Context } from "grammy";
+import { Bot, InlineKeyboard, InputFile, type Context } from "grammy";
 import type { Message } from "grammy/types";
 import { aiStatus } from "../ai/index.js";
 import { config } from "../config.js";
@@ -13,13 +13,24 @@ import { noteText, t } from "../i18n.js";
 import { fetchTrusted } from "../lib/http.js";
 import { logger } from "../logger.js";
 import { AuthError, consumeOneTimeCode, createOneTimeCode, linkTelegram, userForTelegram, type User } from "../modules/auth/service.js";
+import { renderCvPdf } from "../modules/applications/pdf.js";
+import {
+  ApplicationError,
+  createApplication,
+  instructionsFor,
+  markSent,
+  prepareApplication,
+  type ApplicationRow,
+} from "../modules/applications/service.js";
 import { recordEvent } from "../modules/events/service.js";
+import { enqueue } from "../jobs/queue.js";
 import { escapeHtml, matchKeyboard, sendLoginLink, sourceUrl, vacancyCard } from "../modules/notifications/telegram.js";
 import { addVacancyFromCandidate } from "../modules/vacancies/manual.js";
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const DECISION_RE = new RegExp(`^m:(${UUID}):(apply|save|skip)$`);
 const REASON_RE = new RegExp(`^r:(${UUID}):(role|salary|location|company|other)$`);
+const SENT_RE = new RegExp(`^a:(${UUID}):sent$`);
 
 // Per-user limit for vacancy checks (each may call the AI provider).
 const recentChecks = new Map<number, number[]>();
@@ -51,6 +62,77 @@ function appButton(locale: Locale): InlineKeyboard | undefined {
 function applyInstructions(locale: Locale, methods: Array<{ type: string; value: string }>): string {
   if (!methods.length) return t(locale, "apply_unknown");
   return methods.map((m) => `• ${escapeHtml(t(locale, `apply_${m.type}`, { value: m.value }))}`).join("\n");
+}
+
+/**
+ * Apply from Telegram: create the application, prepare the materials right away, and hand the candidate
+ * everything needed to send it (message, CV file, a button to the recruiter) plus an "I sent it" button.
+ */
+async function startApplication(ctx: Context, user: User, matchId: string, methods: Array<{ type: string; value: string }>) {
+  const locale = user.locale;
+  let application: ApplicationRow | null;
+  try {
+    ({ application } = await createApplication(user.id, matchId));
+  } catch (err) {
+    if (!(err instanceof ApplicationError)) throw err;
+    const key = {
+      likely_scam: "apply_blocked_scam",
+      recent_application_to_employer: "apply_blocked_repeat",
+      blocked_company: "apply_blocked_company",
+    }[err.code as string];
+    await ctx.reply(`${t(locale, key ?? "apply_no_method")}\n\n${applyInstructions(locale, methods)}`, {
+      parse_mode: "HTML",
+      link_preview_options: { is_disabled: true },
+    });
+    return;
+  }
+  if (application.status === "preparing") {
+    const status = await ctx.reply(t(locale, "preparing_application"));
+    application = await prepareApplication(application.id).catch(async () => {
+      await enqueue("prepare-application", { applicationId: application!.id });
+      return null;
+    });
+    await ctx.api.deleteMessage(status.chat.id, status.message_id).catch(() => undefined);
+  }
+  if (!application?.materials) {
+    await ctx.reply(t(locale, "application_later"));
+    return;
+  }
+  await sendApplicationKit(ctx, user, application);
+}
+
+async function sendApplicationKit(ctx: Context, user: User, app: ApplicationRow) {
+  const locale = user.locale;
+  const m = app.materials!;
+  const how = instructionsFor(app);
+  const steps = t(locale, `send_how_${app.channel === "hh" || app.channel === "url" ? "form" : app.channel}`, {
+    target: app.channel === "telegram" ? `@${app.target}` : app.target,
+    subject: m.message.subject ?? "",
+  });
+  const removed = app.check?.removed.length ?? 0;
+  await ctx.reply(
+    [
+      `<b>${escapeHtml(t(locale, "application_ready"))}</b>`,
+      escapeHtml(steps),
+      removed ? `\n${escapeHtml(t(locale, "removed_claims", { count: removed }))}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n"),
+    { parse_mode: "HTML", link_preview_options: { is_disabled: true } },
+  );
+  // The message on its own, so it can be copied or forwarded as is.
+  await ctx.reply(m.message.body, { link_preview_options: { is_disabled: true } });
+  const pdf = await renderCvPdf(m.cv, app.language);
+  const fileName = `CV_${
+    (m.cv.fullName ?? "CV")
+      .replace(/[^\p{L}\p{N} _-]/gu, "")
+      .trim()
+      .replace(/\s+/g, "_") || "CV"
+  }.pdf`;
+  const keyboard = new InlineKeyboard();
+  if (how.link?.startsWith("https://")) keyboard.url(t(locale, app.channel === "telegram" ? "open_chat" : "open_link"), how.link).row();
+  keyboard.text(`✅ ${t(locale, "i_sent_it")}`, `a:${app.id}:sent`);
+  await ctx.replyWithDocument(new InputFile(pdf, fileName), { reply_markup: keyboard });
 }
 
 async function ownedMatch(userId: string, matchId: string) {
@@ -192,10 +274,21 @@ export function createBot(): Bot {
       return ctx.reply(t(user.locale, "skipped"));
     }
     await ctx.editMessageReplyMarkup({ reply_markup: undefined });
-    await ctx.reply(`<b>${escapeHtml(t(user.locale, "applied"))}</b>\n${applyInstructions(user.locale, row.vacancy.applyMethods)}`, {
-      parse_mode: "HTML",
-      link_preview_options: { is_disabled: true },
-    });
+    await startApplication(ctx, user, matchId, row.vacancy.applyMethods);
+  });
+
+  bot.callbackQuery(SENT_RE, async (ctx) => {
+    const user = await account(ctx);
+    if (!user) return;
+    const applicationId = ctx.match[1]!;
+    try {
+      await markSent(user.id, applicationId, "telegram");
+      await ctx.answerCallbackQuery({ text: t(user.locale, "marked_sent") });
+      await ctx.editMessageReplyMarkup({ reply_markup: undefined });
+      await ctx.reply(t(user.locale, "marked_sent"));
+    } catch (err) {
+      await ctx.answerCallbackQuery({ text: err instanceof ApplicationError ? err.message : t(user.locale, "error") });
+    }
   });
 
   bot.callbackQuery(REASON_RE, async (ctx) => {

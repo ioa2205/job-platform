@@ -16,6 +16,7 @@ export type JobPayloads = {
   "send-digests": Record<string, never>;
   "expire-vacancies": Record<string, never>;
   "process-document": { documentId: string };
+  "prepare-application": { applicationId: string };
 };
 
 export type JobName = keyof JobPayloads;
@@ -31,6 +32,7 @@ export const QUEUES: Record<JobName, { retryLimit: number; retryDelay: number; e
   "send-digests": { retryLimit: 1, retryDelay: 60, expireInSeconds: 600 },
   "expire-vacancies": { retryLimit: 1, retryDelay: 60, expireInSeconds: 300 },
   "process-document": { retryLimit: 3, retryDelay: 20, expireInSeconds: 600 },
+  "prepare-application": { retryLimit: 3, retryDelay: 20, expireInSeconds: 600 },
 };
 
 let boss: PgBoss | null = null;

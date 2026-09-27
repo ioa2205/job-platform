@@ -29,6 +29,13 @@
       "when": 1790495757587,
       "tag": "0003_auth_failures",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790496632346,
+      "tag": "0004_applications",
+      "breakpoints": true
     }
   ]
 }

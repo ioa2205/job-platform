@@ -3,6 +3,7 @@
  */
 import { config } from "../config.js";
 import { logger } from "../logger.js";
+import { markPreparationFailed, prepareApplication } from "../modules/applications/service.js";
 import { purgeExpired } from "../modules/auth/service.js";
 import { matchUser, matchVacancy } from "../modules/matching/service.js";
 import { sendDigests, sendMatchAlert } from "../modules/notifications/telegram.js";
@@ -50,6 +51,14 @@ const handlers: { [N in JobName]: Handler<N> } = {
   "process-document": async ({ documentId }) => {
     await processDocument(documentId);
   },
+  "prepare-application": async ({ applicationId }, meta) => {
+    try {
+      await prepareApplication(applicationId);
+    } catch (err) {
+      if (meta.lastAttempt) await markPreparationFailed(applicationId, err instanceof Error ? err.message : String(err));
+      throw err;
+    }
+  },
 };
 
 const CONCURRENCY: Partial<Record<JobName, number>> = {
@@ -58,6 +67,7 @@ const CONCURRENCY: Partial<Record<JobName, number>> = {
   "match-vacancy": 2,
   "notify-match": 4,
   "process-document": 2,
+  "prepare-application": 2,
 };
 
 export async function startWorkers(): Promise<void> {
