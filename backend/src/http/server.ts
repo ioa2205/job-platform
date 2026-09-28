@@ -26,6 +26,7 @@ import { adminRoutes } from "../modules/admin/routes.js";
 import { applicationRoutes } from "../modules/applications/routes.js";
 import { assistantRoutes } from "../modules/assistant/routes.js";
 import { authRoutes } from "../modules/auth/routes.js";
+import { connectionRoutes } from "../modules/connections/routes.js";
 import { feedRoutes } from "../modules/feed/routes.js";
 import { notificationRoutes } from "../modules/notifications/routes.js";
 import { answersRoutes } from "../modules/profile/answers.js";
@@ -138,6 +139,7 @@ export async function buildServer() {
   await app.register(applicationRoutes, { prefix: API_V1 });
   await app.register(assistantRoutes, { prefix: API_V1 });
   await app.register(notificationRoutes, { prefix: API_V1 });
+  await app.register(connectionRoutes, { prefix: API_V1 });
   await app.register(adminRoutes, { prefix: `${API_V1}/admin` });
 
   return app;

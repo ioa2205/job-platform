@@ -3,7 +3,7 @@
  * Files are written under UPLOAD_DIR with random names; the database stores only the key.
  * Swap this module for S3-compatible storage later without changing callers.
  */
-import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -46,6 +46,11 @@ export function decrypt(blob: Buffer): Buffer {
   const decipher = createDecipheriv("aes-256-gcm", getKey(), iv);
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(blob.subarray(32)), decipher.final()]);
+}
+
+/** HMAC-SHA256 of a value under the data key, for secrets derived on the server (base64url). */
+export function keyedHash(label: string, value: string): string {
+  return createHmac("sha256", getKey()).update(`${label}:${value}`).digest("base64url");
 }
 
 function resolveKey(storageKey: string): string {

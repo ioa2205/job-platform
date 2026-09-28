@@ -49,13 +49,15 @@ export const sessions = pgTable(
   (t) => [index("sessions_user_idx").on(t.userId)],
 );
 
-/** One-time codes: linking Telegram to a web account, and sign-in links sent through Telegram. */
+export type OneTimeCodePurpose = "telegram_link" | "login" | "oauth_google";
+
+/** One-time codes: linking Telegram to a web account, sign-in links sent through Telegram, OAuth state. */
 export const oneTimeCodes = pgTable("one_time_codes", {
   id: id(),
   userId: uuid("user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
-  purpose: text("purpose").$type<"telegram_link" | "login">().notNull(),
+  purpose: text("purpose").$type<OneTimeCodePurpose>().notNull(),
   codeHash: text("code_hash").notNull().unique(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   usedAt: timestamp("used_at", { withTimezone: true }),
@@ -585,4 +587,34 @@ export const notifications = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("notifications_user_idx").on(t.userId, t.createdAt)],
+);
+
+// ── Connected accounts ──────────────────────────────────────────────────────
+
+/**
+ * The candidate's own accounts the assistant may act through, such as Gmail for sending applications.
+ * Tokens are encrypted with DATA_ENCRYPTION_KEY; only the permissions a feature needs are requested.
+ */
+export const connectedAccounts = pgTable(
+  "connected_accounts",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: text("provider").$type<"google" | "microsoft">().notNull(),
+    accountEmail: text("account_email").notNull(),
+    scopes: text("scopes")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    refreshToken: text("refresh_token").notNull(),
+    accessToken: text("access_token"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
+    // needs_reconnect: the provider refused the token (revoked, password changed); the candidate must reconnect.
+    status: text("status").$type<"active" | "needs_reconnect">().notNull().default("active"),
+    connectedAt: timestamp("connected_at", { withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("connected_accounts_user_provider_idx").on(t.userId, t.provider)],
 );

@@ -57,6 +57,13 @@ const schema = z.object({
   HH_USER_AGENT: z.string().default(""),
   HH_HOST: z.string().default("hh.uz"),
 
+  // Google OAuth app for sending email from the candidate's own Gmail (the gmail.send permission only).
+  // Empty = email applications stay at Prepare. See .env.example → Gmail.
+  GOOGLE_CLIENT_ID: z.string().default(""),
+  GOOGLE_CLIENT_SECRET: z.string().default(""),
+  // Must equal an authorized redirect URI of the Google app. Served by this API.
+  GOOGLE_REDIRECT_URL: z.string().default("http://localhost:4000/api/v1/connections/google/callback"),
+
   // Collection and matching.
   COLLECT_INTERVAL_MINUTES: z.coerce.number().int().min(1).default(5),
   USD_UZS_RATE: z.coerce.number().positive().default(12600),
@@ -92,6 +99,7 @@ function load(): Config {
     if (!cfg.COOKIE_SECURE) problems.push("COOKIE_SECURE must be true");
     if (!cfg.WEB_APP_URL.startsWith("https://")) problems.push("WEB_APP_URL must use https");
     if (corsList(cfg.CORS_ORIGINS).some((o) => !o.startsWith("https://"))) problems.push("CORS_ORIGINS must use https");
+    if (cfg.GOOGLE_CLIENT_ID && !cfg.GOOGLE_REDIRECT_URL.startsWith("https://")) problems.push("GOOGLE_REDIRECT_URL must use https");
     if (problems.length) throw new Error(`Unsafe production configuration:\n  ${problems.join("\n  ")}`);
   }
   return cfg;

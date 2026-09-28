@@ -5,6 +5,8 @@
  */
 import type { ApplicationChannel, ApplicationEvidence, users, vacancies } from "../../db/schema.js";
 import type { LockReason } from "../assistant/channels.js";
+import { googleConfigured } from "../connections/google.js";
+import { gmailSender } from "./email-sender.js";
 import type { ApplicationRow } from "./service.js";
 
 export type SendContext = {
@@ -34,6 +36,8 @@ export interface ChannelSender {
 }
 
 const senders = new Map<ApplicationChannel, ChannelSender>();
+// Email goes out from the candidate's Gmail once the owner has registered the Google app.
+if (googleConfigured()) senders.set("email", gmailSender);
 
 export function registerSender(sender: ChannelSender): void {
   senders.set(sender.channel, sender);

@@ -22,6 +22,15 @@ export async function saveCredential(name: string, value: string, tx: Executor =
     .onConflictDoUpdate({ target: serviceCredentials.name, set: { secret, obtainedAt: new Date() } });
 }
 
+/** Encrypts a short secret (such as an OAuth token) for storage in a text column. */
+export function seal(value: string): string {
+  return encrypt(Buffer.from(value, "utf8")).toString("base64");
+}
+
+export function unseal(sealed: string): string {
+  return decrypt(Buffer.from(sealed, "base64")).toString("utf8");
+}
+
 export async function deleteCredential(name: string, tx: Executor = db): Promise<void> {
   await tx.delete(serviceCredentials).where(eq(serviceCredentials.name, name));
 }

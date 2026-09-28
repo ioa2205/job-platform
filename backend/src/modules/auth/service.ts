@@ -6,7 +6,16 @@
 import { and, desc, eq, gt, isNull, lt, ne } from "drizzle-orm";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
-import { authFailures, facts, oneTimeCodes, sessions, users, type Locale, type SignInMethod } from "../../db/schema.js";
+import {
+  authFailures,
+  facts,
+  oneTimeCodes,
+  sessions,
+  users,
+  type Locale,
+  type OneTimeCodePurpose,
+  type SignInMethod,
+} from "../../db/schema.js";
 import { hashPassword, randomToken, sha256, verifyPassword } from "../../lib/crypto.js";
 import { recordEvent } from "../events/service.js";
 import type { TelegramUser } from "./telegram.js";
@@ -275,13 +284,13 @@ export async function userForTelegram(tg: TelegramUser): Promise<User> {
 
 // ── One-time codes ──────────────────────────────────────────────────────────
 
-export async function createOneTimeCode(userId: string, purpose: "telegram_link" | "login", ttlMinutes: number): Promise<string> {
+export async function createOneTimeCode(userId: string, purpose: OneTimeCodePurpose, ttlMinutes: number): Promise<string> {
   const code = randomToken(24);
   await db.insert(oneTimeCodes).values({ userId, purpose, codeHash: sha256(code), expiresAt: new Date(Date.now() + ttlMinutes * 60_000) });
   return code;
 }
 
-export async function consumeOneTimeCode(code: string, purpose: "telegram_link" | "login"): Promise<string> {
+export async function consumeOneTimeCode(code: string, purpose: OneTimeCodePurpose): Promise<string> {
   if (!code || code.length > 100) throw new AuthError("invalid_code", "This link is invalid or has expired");
   const [row] = await db
     .update(oneTimeCodes)

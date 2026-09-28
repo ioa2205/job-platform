@@ -232,6 +232,7 @@ export async function sendApplication(applicationId: string, now = new Date()): 
 
   if (result.unconfirmed) {
     await transition(app, "submission_unconfirmed", { error: `${result.code}: ${result.message}`.slice(0, 500) });
+    if (result.channelFault && (await recordChannelFailure(app.channel, result.message, now))) await announceDegraded(app.channel);
     await notify(app.userId, { kind: "application_failed", code: "unconfirmed", ...ref });
     return "unconfirmed";
   }

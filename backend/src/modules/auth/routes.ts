@@ -10,6 +10,7 @@ import { clearSessionCookie, currentUser, requireUser, setSessionCookie } from "
 import { deleteFile } from "../../lib/storage.js";
 import { logger } from "../../logger.js";
 import { recordEvent } from "../events/service.js";
+import { disconnect, listConnections } from "../connections/service.js";
 import { sendLoginLink } from "../notifications/telegram.js";
 import {
   AuthError,
@@ -341,7 +342,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     { preHandler: requireUser, schema: { tags: ["account"], description: "Everything stored about the signed-in user, as JSON." } },
     async (request, reply) => {
       const user = currentUser(request);
-      const [prefs, factRows, answerRows, docRows, matchRows, applicationRows, sessionRows, eventRows] = await Promise.all([
+      const [prefs, factRows, answerRows, docRows, matchRows, applicationRows, sessionRows, eventRows, connectionRows] = await Promise.all([
         db.query.preferences.findFirst({ where: eq(preferences.userId, user.id) }),
         db.select().from(facts).where(eq(facts.userId, user.id)),
         db.select().from(answers).where(eq(answers.userId, user.id)),
@@ -353,6 +354,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
         db.select().from(applications).where(eq(applications.userId, user.id)),
         listSessions(user.id),
         db.select().from(events).where(eq(events.userId, user.id)),
+        listConnections(user.id),
       ]);
       await recordEvent({ userId: user.id, actor: "candidate", type: "account.exported" });
       reply.header("content-disposition", `attachment; filename="${config.APP_NAME.toLowerCase()}-export.json"`);
@@ -367,6 +369,13 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
         applications: applicationRows,
         sessions: sessionRows.map((s) => ({ ...s, userAgent: undefined, device: describeDevice(s.userAgent) })),
         history: eventRows,
+        connectedAccounts: connectionRows.map((c) => ({
+          provider: c.provider,
+          email: c.accountEmail,
+          scopes: c.scopes,
+          status: c.status,
+          connectedAt: c.connectedAt,
+        })),
       };
     },
   );
@@ -386,6 +395,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       const user = currentUser(request);
       if (request.body.confirm !== "DELETE") throw badRequest("Confirmation missing");
       await confirmPassword(user, request.body.password).catch(authFailure);
+      for (const c of await listConnections(user.id)) await disconnect(user.id, c.provider).catch(() => undefined);
       const docs = await db.select({ storageKey: documents.storageKey }).from(documents).where(eq(documents.userId, user.id));
       for (const d of docs) await deleteFile(d.storageKey).catch(() => undefined);
       await db.delete(users).where(inArray(users.id, [user.id]));
