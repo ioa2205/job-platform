@@ -24,8 +24,10 @@ import { sqlClient } from "../db/client.js";
 import { logger } from "../logger.js";
 import { adminRoutes } from "../modules/admin/routes.js";
 import { applicationRoutes } from "../modules/applications/routes.js";
+import { assistantRoutes } from "../modules/assistant/routes.js";
 import { authRoutes } from "../modules/auth/routes.js";
 import { feedRoutes } from "../modules/feed/routes.js";
+import { notificationRoutes } from "../modules/notifications/routes.js";
 import { answersRoutes } from "../modules/profile/answers.js";
 import { profileRoutes } from "../modules/profile/routes.js";
 import { ApiError } from "./errors.js";
@@ -134,6 +136,8 @@ export async function buildServer() {
   await app.register(answersRoutes, { prefix: API_V1 });
   await app.register(feedRoutes, { prefix: API_V1 });
   await app.register(applicationRoutes, { prefix: API_V1 });
+  await app.register(assistantRoutes, { prefix: API_V1 });
+  await app.register(notificationRoutes, { prefix: API_V1 });
   await app.register(adminRoutes, { prefix: `${API_V1}/admin` });
 
   return app;

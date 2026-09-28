@@ -19,6 +19,7 @@ import {
 } from "../../db/schema.js";
 import { normalize } from "../../lib/text.js";
 import { recordEvent } from "../events/service.js";
+import { getSettings } from "../assistant/service.js";
 import { buildMaterials, materialLanguage } from "./materials.js";
 
 export type ApplicationRow = typeof applications.$inferSelect;
@@ -43,10 +44,15 @@ export class ApplicationError extends Error {
 /** Allowed status changes. Anything else is refused. */
 export const TRANSITIONS: Record<ApplicationStatus, ApplicationStatus[]> = {
   preparing: ["prepared", "failed"],
-  prepared: ["preparing", "submitted", "withdrawn"],
-  failed: ["preparing", "withdrawn"],
-  submitted: ["responded", "interview", "rejected", "no_response", "withdrawn"],
+  prepared: ["preparing", "approved", "submitted", "withdrawn"],
+  approved: ["prepared", "sending"],
+  sending: ["submitted", "submission_unconfirmed", "failed", "test_recorded"],
+  // From failed the candidate can retry, prepare again, or send it themselves.
+  failed: ["preparing", "prepared", "submitted", "withdrawn"],
+  submitted: ["viewed", "responded", "interview", "rejected", "no_response", "withdrawn"],
   submission_unconfirmed: ["submitted", "failed", "withdrawn"],
+  test_recorded: ["prepared", "withdrawn"],
+  viewed: ["responded", "interview", "rejected", "no_response", "withdrawn"],
   responded: ["interview", "offer", "rejected", "no_response", "withdrawn"],
   interview: ["interview", "offer", "rejected", "withdrawn"],
   offer: ["withdrawn"],
@@ -58,8 +64,7 @@ export const TRANSITIONS: Record<ApplicationStatus, ApplicationStatus[]> = {
 /** Statuses a candidate may set by hand (tracking what the employer did). */
 export const MANUAL_STATUSES = ["responded", "interview", "offer", "rejected", "no_response", "withdrawn"] as const;
 
-const SENT_STATUSES: ApplicationStatus[] = ["submitted", "responded", "interview", "offer", "rejected", "no_response"];
-const REPEAT_WINDOW_DAYS = 60;
+const SENT_STATUSES: ApplicationStatus[] = ["submitted", "viewed", "responded", "interview", "offer", "rejected", "no_response"];
 const CHANNEL_PRIORITY: ApplicationChannel[] = ["telegram", "email", "form", "hh", "url", "phone"];
 
 export function isSafeHttpUrl(value: string): boolean {
@@ -132,12 +137,17 @@ export async function getApplication(userId: string, id: string): Promise<Applic
   return app;
 }
 
-export type CreateOptions = { channel?: ApplicationChannel; confirmRepeat?: boolean; confirmRisk?: boolean };
+export type CreateOptions = {
+  channel?: ApplicationChannel;
+  confirmRepeat?: boolean;
+  confirmRisk?: boolean;
+  origin?: "candidate" | "autopilot";
+};
 
 /**
  * Creates the application for a match (or returns the existing one) and marks the match as Apply.
  * Guardrails: likely scams and blocked employers need explicit confirmation or are refused;
- * a second application to the same employer within 60 days needs confirmation.
+ * a second application to the same employer within the candidate's repeat window (60 days by default) needs confirmation.
  */
 export async function createApplication(
   userId: string,
@@ -162,8 +172,9 @@ export async function createApplication(
   if ((match.excludedBy?.code === "likely_scam" || vacancy.scamScore >= 50) && !opts.confirmRisk) {
     throw new ApplicationError("likely_scam", "This vacancy shows signs of a scam. Confirm to continue anyway.");
   }
-  if (vacancy.company && !opts.confirmRepeat) {
-    const since = new Date(Date.now() - REPEAT_WINDOW_DAYS * 86_400_000);
+  const repeatDays = (await getSettings(userId)).repeatEmployerDays;
+  if (vacancy.company && !opts.confirmRepeat && repeatDays > 0) {
+    const since = new Date(Date.now() - repeatDays * 86_400_000);
     const recent = await db
       .select({ company: vacancies.company })
       .from(applications)
@@ -180,7 +191,7 @@ export async function createApplication(
     if (recent.some((r) => r.company && normalize(r.company) === company)) {
       throw new ApplicationError(
         "recent_application_to_employer",
-        `You applied to ${vacancy.company} in the last ${REPEAT_WINDOW_DAYS} days. Confirm to apply again.`,
+        `You applied to ${vacancy.company} in the last ${repeatDays} days. Confirm to apply again.`,
       );
     }
   }
@@ -202,6 +213,7 @@ export async function createApplication(
       target: target.target,
       language: materialLanguage(vacancy.postLanguage, user.locale),
       status: "preparing",
+      origin: opts.origin ?? "candidate",
     })
     .onConflictDoNothing()
     .returning();
@@ -212,12 +224,12 @@ export async function createApplication(
     });
     return { application: again!, created: false };
   }
-  if (match.decision !== "apply") {
+  if (match.decision !== "apply" && (opts.origin ?? "candidate") === "candidate") {
     await db.update(matches).set({ decision: "apply", decidedAt: new Date(), updatedAt: new Date() }).where(eq(matches.id, matchId));
   }
   await recordEvent({
     userId,
-    actor: "candidate",
+    actor: opts.origin === "autopilot" ? "assistant" : "candidate",
     type: "application.created",
     entityType: "application",
     entityId: created.id,
@@ -274,7 +286,11 @@ export async function markPreparationFailed(applicationId: string, error: string
     .where(and(eq(applications.id, applicationId), eq(applications.status, "preparing")));
 }
 
-async function transition(app: ApplicationRow, next: ApplicationStatus, extra: Partial<ApplicationRow> = {}): Promise<ApplicationRow> {
+export async function transition(
+  app: ApplicationRow,
+  next: ApplicationStatus,
+  extra: Partial<ApplicationRow> = {},
+): Promise<ApplicationRow> {
   if (!TRANSITIONS[app.status].includes(next)) {
     throw new ApplicationError("invalid_transition", `An application that is "${app.status}" cannot become "${next}"`);
   }

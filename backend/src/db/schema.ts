@@ -428,9 +428,16 @@ export const serviceCredentials = pgTable("service_credentials", {
 export type ApplicationStatus =
   | "preparing"
   | "prepared"
+  // Approved for sending; waits out the undo window (sendAt), then a worker sends it.
+  | "approved"
+  | "sending"
   | "failed"
   | "submitted"
   | "submission_unconfirmed"
+  // Test mode: recorded exactly as it would have been sent, but not sent.
+  | "test_recorded"
+  // Only when the source reports it (HH.uz).
+  | "viewed"
   | "responded"
   | "interview"
   | "offer"
@@ -466,6 +473,12 @@ export type MaterialsCheck = {
   checkedAt: string;
 };
 
+export type ApplicationEvidence = {
+  kind: "candidate_confirmed" | "email_sent" | "api" | "test_mode";
+  at: string;
+  details?: string;
+};
+
 export const applications = pgTable(
   "applications",
   {
@@ -485,7 +498,11 @@ export const applications = pgTable(
     check: jsonb("check").$type<MaterialsCheck | null>(),
     generatedBy: text("generated_by"),
     // How we know it was sent: the candidate confirmed it, or a channel returned proof.
-    evidence: jsonb("evidence").$type<{ kind: "candidate_confirmed" | "email_sent" | "api"; at: string; details?: string } | null>(),
+    evidence: jsonb("evidence").$type<ApplicationEvidence | null>(),
+    // Who started it: the candidate (Apply) or Autopilot.
+    origin: text("origin").$type<"candidate" | "autopilot">().notNull().default("candidate"),
+    // When an approved application is sent (the end of the undo window).
+    sendAt: timestamp("send_at", { withTimezone: true }),
     error: text("error"),
     submittedAt: timestamp("submitted_at", { withTimezone: true }),
     statusChangedAt: timestamp("status_changed_at", { withTimezone: true }).notNull().defaultNow(),
@@ -497,4 +514,75 @@ export const applications = pgTable(
     uniqueIndex("applications_user_vacancy_idx").on(t.userId, t.vacancyId),
     index("applications_user_status_idx").on(t.userId, t.status, t.statusChangedAt),
   ],
+);
+
+// ── Assistant levels and Autopilot (M3) ─────────────────────────────────────
+
+/** 0 Suggest · 1 Prepare · 2 Send on approval · 3 Autopilot (PLAN.md → How much the assistant does). */
+export type AssistantLevel = 0 | 1 | 2 | 3;
+
+/** Rules for Autopilot. Autopilot itself is switched on per channel by choosing level 3. */
+export type AutopilotRules = {
+  // Minimum match score (0–100).
+  minScore: number;
+  // Lowest pay, in the preferences' currency and period; null = the preferences' salary floor.
+  salaryMin: number | null;
+  // Whether vacancies without a stated salary may be sent automatically.
+  allowUnknownSalary: boolean;
+};
+
+export const DEFAULT_AUTOPILOT: AutopilotRules = { minScore: 80, salaryMin: null, allowUnknownSalary: false };
+
+/** The candidate's automation settings. A missing row means the defaults. */
+export const assistantSettings = pgTable("assistant_settings", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  // Chosen level per channel; channels not listed use the default (Send on approval, capped by the channel).
+  levels: jsonb("levels").$type<Partial<Record<ApplicationChannel, AssistantLevel>>>().notNull().default({}),
+  autopilot: jsonb("autopilot").$type<AutopilotRules>().notNull().default(DEFAULT_AUTOPILOT),
+  // Automatic sends per day across all channels (approved and Autopilot).
+  dailyLimit: integer("daily_limit").notNull().default(10),
+  // Minutes between approval and sending, during which the candidate can undo.
+  undoMinutes: integer("undo_minutes").notNull().default(10),
+  // Prepare and record applications without sending them.
+  testMode: boolean("test_mode").notNull().default(false),
+  // No repeat application to the same employer within this many days.
+  repeatEmployerDays: integer("repeat_employer_days").notNull().default(60),
+  updatedAt: updatedAt(),
+});
+
+/** Health of each automatic sending channel. A failing channel drops back to Prepare for everyone. */
+export const channelHealth = pgTable("channel_health", {
+  channel: text("channel").$type<ApplicationChannel>().primaryKey(),
+  consecutiveFailures: integer("consecutive_failures").notNull().default(0),
+  // While set and in the future, automatic sending on this channel is off.
+  degradedUntil: timestamp("degraded_until", { withTimezone: true }),
+  lastError: text("last_error"),
+  lastFailureAt: timestamp("last_failure_at", { withTimezone: true }),
+  lastSuccessAt: timestamp("last_success_at", { withTimezone: true }),
+  updatedAt: updatedAt(),
+});
+
+// ── Notifications ───────────────────────────────────────────────────────────
+
+/** Everything the assistant told the candidate: the in-app inbox, and a record of delivery to other channels. */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
+    // Delivery channels that accepted it (telegram, push, email).
+    deliveredVia: text("delivered_via")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("notifications_user_idx").on(t.userId, t.createdAt)],
 );

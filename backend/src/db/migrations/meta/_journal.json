@@ -50,6 +50,13 @@
       "when": 1790543081017,
       "tag": "0006_session_devices",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1790585185367,
+      "tag": "0007_assistant_levels_notifications",
+      "breakpoints": true
     }
   ]
 }

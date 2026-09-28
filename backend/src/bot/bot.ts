@@ -22,6 +22,7 @@ import {
   prepareApplication,
   type ApplicationRow,
 } from "../modules/applications/service.js";
+import { SendingError, undoApplication } from "../modules/applications/sending.js";
 import { recordEvent } from "../modules/events/service.js";
 import { enqueue } from "../jobs/queue.js";
 import { escapeHtml, matchKeyboard, sendLoginLink, sourceUrl, vacancyCard } from "../modules/notifications/telegram.js";
@@ -31,6 +32,7 @@ const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const DECISION_RE = new RegExp(`^m:(${UUID}):(apply|save|skip)$`);
 const REASON_RE = new RegExp(`^r:(${UUID}):(role|salary|location|company|other)$`);
 const SENT_RE = new RegExp(`^a:(${UUID}):sent$`);
+const UNDO_RE = new RegExp(`^u:(${UUID})$`);
 
 // Per-user limit for vacancy checks (each may call the AI provider).
 const recentChecks = new Map<number, number[]>();
@@ -288,6 +290,20 @@ export function createBot(): Bot {
       await ctx.reply(t(user.locale, "marked_sent"));
     } catch (err) {
       await ctx.answerCallbackQuery({ text: err instanceof ApplicationError ? err.message : t(user.locale, "error") });
+    }
+  });
+
+  bot.callbackQuery(UNDO_RE, async (ctx) => {
+    const user = await account(ctx);
+    if (!user) return;
+    try {
+      await undoApplication(user.id, ctx.match[1]!);
+      await ctx.answerCallbackQuery();
+      await ctx.editMessageReplyMarkup({ reply_markup: undefined }).catch(() => undefined);
+      await ctx.reply(t(user.locale, "undone"));
+    } catch (err) {
+      const late = err instanceof SendingError && err.code === "too_late";
+      await ctx.answerCallbackQuery({ text: t(user.locale, late ? "undo_too_late" : "error") });
     }
   });
 

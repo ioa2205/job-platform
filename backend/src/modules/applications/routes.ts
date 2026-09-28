@@ -6,7 +6,9 @@ import { applications, vacancies, type ApplicationStatus } from "../../db/schema
 import { ApiError, badRequest } from "../../http/errors.js";
 import { currentUser, requireUser } from "../../http/security.js";
 import { enqueue } from "../../jobs/queue.js";
+import { channelState } from "../assistant/service.js";
 import { renderCvPdf } from "./pdf.js";
+import { approveApplication, cvFileName, needsCandidate, retryApplication, SendingError, undoApplication } from "./sending.js";
 import {
   ApplicationError,
   createApplication,
@@ -24,9 +26,13 @@ const Channel = z.enum(["telegram", "email", "phone", "url", "form", "hh"]);
 const Status = z.enum([
   "preparing",
   "prepared",
+  "approved",
+  "sending",
   "failed",
   "submitted",
   "submission_unconfirmed",
+  "test_recorded",
+  "viewed",
   "responded",
   "interview",
   "offer",
@@ -79,11 +85,18 @@ const ApplicationOut = z.object({
   generatedBy: z.string().nullable(),
   evidence: z.object({ kind: z.string(), at: z.string(), details: z.string().optional() }).nullable(),
   error: z.string().nullable(),
+  origin: z.enum(["candidate", "autopilot"]),
+  // End of the undo window for an approved application.
+  sendAt: z.string().nullable(),
   submittedAt: z.string().nullable(),
   statusChangedAt: z.string(),
   createdAt: z.string(),
   instructions: z.object({ channel: Channel, target: z.string(), link: z.string().nullable() }),
   allowedStatuses: z.array(Status),
+  // Whether "Send" (automatic sending after approval) is possible now, and if not, why.
+  automatic: z.object({ available: z.boolean(), reason: z.string().nullable() }).optional(),
+  // Always-ask items found in the vacancy (PLAN.md): the candidate handles these personally.
+  needsCandidate: z.array(z.string()).optional(),
 });
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
@@ -94,6 +107,8 @@ function allowedManual(status: ApplicationStatus): ApplicationStatus[] {
     prepared: ["withdrawn"],
     failed: ["withdrawn"],
     submitted: ["responded", "interview", "rejected", "no_response", "withdrawn"],
+    viewed: ["responded", "interview", "rejected", "no_response", "withdrawn"],
+    test_recorded: ["withdrawn"],
     responded: ["interview", "offer", "rejected", "no_response", "withdrawn"],
     interview: ["interview", "offer", "rejected", "withdrawn"],
     offer: ["withdrawn"],
@@ -115,6 +130,8 @@ const out = (a: ApplicationRow) => ({
   generatedBy: a.generatedBy,
   evidence: a.evidence,
   error: a.error,
+  origin: a.origin,
+  sendAt: iso(a.sendAt),
   submittedAt: iso(a.submittedAt),
   statusChangedAt: a.statusChangedAt.toISOString(),
   createdAt: a.createdAt.toISOString(),
@@ -123,13 +140,26 @@ const out = (a: ApplicationRow) => ({
 });
 
 function fail(err: unknown): never {
-  if (err instanceof ApplicationError) throw new ApiError(err.status, err.code, err.message);
+  if (err instanceof ApplicationError || err instanceof SendingError) throw new ApiError(err.status, err.code, err.message);
   throw err;
 }
 
+/** Detail view: adds whether automatic sending is possible and the always-ask items. */
+async function detailed(a: ApplicationRow) {
+  const [state, vacancy] = await Promise.all([
+    channelState(a.userId, a.channel),
+    db.query.vacancies.findFirst({ where: eq(vacancies.id, a.vacancyId) }),
+  ]);
+  return {
+    ...out(a),
+    automatic: { available: state.effective >= 2, reason: state.effective >= 2 ? null : (state.lock ?? "level") },
+    needsCandidate: vacancy ? needsCandidate(vacancy) : [],
+  };
+}
+
 const GROUPS: Record<string, ApplicationStatus[]> = {
-  active: ["preparing", "prepared", "failed", "submission_unconfirmed"],
-  sent: ["submitted", "no_response"],
+  active: ["preparing", "prepared", "approved", "sending", "failed", "submission_unconfirmed", "test_recorded"],
+  sent: ["submitted", "viewed", "no_response"],
   progress: ["responded", "interview", "offer"],
   closed: ["rejected", "withdrawn"],
 };
@@ -220,7 +250,52 @@ export const applicationRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: { tags: ["applications"], params: z.object({ id: z.uuid() }), response: { 200: z.object({ application: ApplicationOut }) } },
     },
-    async (request) => ({ application: out(await getApplication(currentUser(request).id, request.params.id).catch(fail)) }),
+    async (request) => ({ application: await detailed(await getApplication(currentUser(request).id, request.params.id).catch(fail)) }),
+  );
+
+  app.post(
+    "/applications/:id/approve",
+    {
+      config: { rateLimit: { max: 60, timeWindow: "1 hour" } },
+      schema: {
+        tags: ["applications"],
+        description:
+          "Send on approval: the assistant sends the prepared application after the candidate's undo window (sendAt). Only on channels that support automatic sending (see GET /assistant).",
+        params: z.object({ id: z.uuid() }),
+        response: { 202: z.object({ application: ApplicationOut }) },
+      },
+    },
+    async (request, reply) => {
+      const updated = await approveApplication(currentUser(request).id, request.params.id).catch(fail);
+      return reply.status(202).send({ application: out(updated) });
+    },
+  );
+
+  app.post(
+    "/applications/:id/undo",
+    {
+      schema: {
+        tags: ["applications"],
+        description: "Stops an approved application before it is sent. It goes back to prepared.",
+        params: z.object({ id: z.uuid() }),
+        response: { 200: z.object({ application: ApplicationOut }) },
+      },
+    },
+    async (request) => ({ application: out(await undoApplication(currentUser(request).id, request.params.id).catch(fail)) }),
+  );
+
+  app.post(
+    "/applications/:id/retry",
+    {
+      config: { rateLimit: { max: 20, timeWindow: "1 hour" } },
+      schema: {
+        tags: ["applications"],
+        description: "A failed application goes back to prepared (or is prepared again).",
+        params: z.object({ id: z.uuid() }),
+        response: { 200: z.object({ application: ApplicationOut }) },
+      },
+    },
+    async (request) => ({ application: out(await retryApplication(currentUser(request).id, request.params.id).catch(fail)) }),
   );
 
   app.patch(
@@ -286,17 +361,10 @@ export const applicationRoutes: FastifyPluginAsyncZod = async (app) => {
       const a = await getApplication(currentUser(request).id, request.params.id).catch(fail);
       if (!a.materials) throw badRequest("The CV is not ready yet", "not_ready");
       const pdf = await renderCvPdf(a.materials.cv, a.language);
-      const name =
-        (a.materials.cv.fullName ?? "CV")
-          .replace(/[^\p{L}\p{N} _-]/gu, "")
-          .trim()
-          .replace(/\s+/g, "_") || "CV";
+      const name = encodeURIComponent(cvFileName(a.materials.cv.fullName));
       reply
         .header("content-type", "application/pdf")
-        .header(
-          "content-disposition",
-          `attachment; filename="CV_${encodeURIComponent(name)}.pdf"; filename*=UTF-8''CV_${encodeURIComponent(name)}.pdf`,
-        )
+        .header("content-disposition", `attachment; filename="${name}"; filename*=UTF-8''${name}`)
         .header("cache-control", "private, no-store");
       return reply.send(pdf);
     },

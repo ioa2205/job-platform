@@ -17,6 +17,8 @@ export type JobPayloads = {
   "expire-vacancies": Record<string, never>;
   "process-document": { documentId: string };
   "prepare-application": { applicationId: string };
+  "send-application": { applicationId: string };
+  "autopilot-match": { matchId: string };
 };
 
 export type JobName = keyof JobPayloads;
@@ -33,6 +35,9 @@ export const QUEUES: Record<JobName, { retryLimit: number; retryDelay: number; e
   "expire-vacancies": { retryLimit: 1, retryDelay: 60, expireInSeconds: 300 },
   "process-document": { retryLimit: 3, retryDelay: 20, expireInSeconds: 600 },
   "prepare-application": { retryLimit: 3, retryDelay: 20, expireInSeconds: 600 },
+  // Never retried blindly: a second run of a half-finished send records "submission unconfirmed" instead.
+  "send-application": { retryLimit: 2, retryDelay: 30, expireInSeconds: 300 },
+  "autopilot-match": { retryLimit: 2, retryDelay: 30, expireInSeconds: 300 },
 };
 
 let boss: PgBoss | null = null;

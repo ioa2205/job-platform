@@ -3,10 +3,12 @@
  */
 import { config } from "../config.js";
 import { logger } from "../logger.js";
+import { sendApplication } from "../modules/applications/sending.js";
 import { markPreparationFailed, prepareApplication } from "../modules/applications/service.js";
+import { afterAutopilotPrepared, considerAutopilot } from "../modules/assistant/autopilot.js";
 import { purgeExpired } from "../modules/auth/service.js";
 import { matchUser, matchVacancy } from "../modules/matching/service.js";
-import { sendDigests, sendMatchAlert } from "../modules/notifications/telegram.js";
+import { sendDigests, sendMatchAlert } from "../modules/notifications/alerts.js";
 import { processDocument } from "../modules/profile/cv.js";
 import { collectDueSources, collectSource } from "../modules/sources/collector.js";
 import { markListingFailed, processListing } from "../modules/vacancies/pipeline.js";
@@ -32,8 +34,9 @@ const handlers: { [N in JobName]: Handler<N> } = {
     }
   },
   "match-vacancy": async ({ vacancyId }) => {
-    const alerts = await matchVacancy(vacancyId);
+    const { alerts, autopilot } = await matchVacancy(vacancyId);
     for (const matchId of alerts) await enqueue("notify-match", { matchId });
+    for (const matchId of autopilot) await enqueue("autopilot-match", { matchId });
   },
   "match-user": async ({ userId }) => {
     await matchUser(userId);
@@ -53,11 +56,18 @@ const handlers: { [N in JobName]: Handler<N> } = {
   },
   "prepare-application": async ({ applicationId }, meta) => {
     try {
-      await prepareApplication(applicationId);
+      const prepared = await prepareApplication(applicationId);
+      if (prepared?.origin === "autopilot" && prepared.status === "prepared") await afterAutopilotPrepared(applicationId);
     } catch (err) {
       if (meta.lastAttempt) await markPreparationFailed(applicationId, err instanceof Error ? err.message : String(err));
       throw err;
     }
+  },
+  "send-application": async ({ applicationId }) => {
+    await sendApplication(applicationId);
+  },
+  "autopilot-match": async ({ matchId }) => {
+    await considerAutopilot(matchId);
   },
 };
 
@@ -68,6 +78,8 @@ const CONCURRENCY: Partial<Record<JobName, number>> = {
   "notify-match": 4,
   "process-document": 2,
   "prepare-application": 2,
+  "send-application": 2,
+  "autopilot-match": 2,
 };
 
 export async function startWorkers(): Promise<void> {

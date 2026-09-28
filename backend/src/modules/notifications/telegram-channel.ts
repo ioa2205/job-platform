@@ -1,0 +1,134 @@
+/**
+ * Telegram delivery channel: renders each notification as a bot message with the right buttons.
+ * Candidates without a linked Telegram account are skipped (they still see the notification in the app).
+ */
+import { and, eq, inArray } from "drizzle-orm";
+import { InlineKeyboard } from "grammy";
+import { config } from "../../config.js";
+import { db } from "../../db/client.js";
+import { applications, matches, vacancies, type Locale } from "../../db/schema.js";
+import { t } from "../../i18n.js";
+import type { DeliveryChannel } from "./service.js";
+import { botApi, escapeHtml, matchKeyboard, sourceUrl, vacancyCard } from "./telegram.js";
+import type { Notification } from "./types.js";
+
+type Send = { text: string; keyboard?: InlineKeyboard };
+
+export function jobLabel(title: string, company: string | null): string {
+  return company ? `${title} — ${company}` : title;
+}
+
+export function localTime(iso: string, timeZone = config.TIMEZONE): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
+}
+
+function appLink(locale: Locale, path: string): InlineKeyboard | undefined {
+  if (!config.WEB_APP_URL.startsWith("https://")) return undefined;
+  return new InlineKeyboard().url(t(locale, "open_app"), `${config.WEB_APP_URL}${path}`);
+}
+
+/** Messages for everything except match cards, which need the full vacancy. */
+export function renderText(locale: Locale, n: Notification): Send | null {
+  switch (n.kind) {
+    case "application_scheduled":
+      return {
+        text: t(locale, n.origin === "autopilot" ? "scheduled_note_autopilot" : "scheduled_note", {
+          job: jobLabel(n.title, n.company),
+          time: localTime(n.sendAt),
+        }),
+        keyboard: new InlineKeyboard().text(`↩ ${t(locale, "undo")}`, `u:${n.applicationId}`),
+      };
+    case "application_sent":
+      return { text: t(locale, n.test ? "sent_note_test" : "sent_note", { job: jobLabel(n.title, n.company) }) };
+    case "application_failed":
+      return {
+        text: t(locale, n.code === "unconfirmed" ? "unconfirmed_note" : "failed_note", { job: jobLabel(n.title, n.company) }),
+        keyboard: appLink(locale, `/applications/${n.applicationId}`),
+      };
+    case "application_needs_you":
+      return {
+        text: t(locale, "needs_you_note", {
+          job: jobLabel(n.title, n.company),
+          reasons: n.reasons.map((r) => t(locale, `needs.${r}`)).join("; "),
+        }),
+        keyboard: appLink(locale, `/applications/${n.applicationId}`),
+      };
+    case "channel_degraded":
+      return { text: t(locale, "degraded_note", { channel: t(locale, `channel_${n.channel}`) }) };
+    case "mailbox_disconnected":
+      return { text: t(locale, "mailbox_note", { provider: t(locale, `provider_${n.provider}`) }), keyboard: appLink(locale, "/settings") };
+    case "follow_up_due":
+      return {
+        text: t(locale, "followup_note", { job: jobLabel(n.title, n.company), days: n.days }),
+        keyboard: new InlineKeyboard()
+          .text(t(locale, "fu_responded"), `f:${n.applicationId}:responded`)
+          .text(t(locale, "fu_interview"), `f:${n.applicationId}:interview`)
+          .row()
+          .text(t(locale, "fu_rejected"), `f:${n.applicationId}:rejected`)
+          .text(t(locale, "fu_waiting"), `f:${n.applicationId}:waiting`),
+      };
+    case "interview_reminder":
+      return {
+        text: t(locale, n.when === "day_before" ? "interview_note_day" : "interview_note_soon", {
+          job: jobLabel(n.title, n.company),
+          time: localTime(n.startsAt),
+        }),
+        keyboard: appLink(locale, `/interviews/${n.interviewId}`),
+      };
+    case "weekly_report":
+      return { text: t(locale, "weekly_note", n) };
+    default:
+      return null;
+  }
+}
+
+export const telegramChannel: DeliveryChannel = {
+  name: "telegram",
+  async deliver(user, n) {
+    const bot = botApi();
+    if (!bot || !user.telegramId) return false;
+    const chat = user.telegramId;
+    const locale = user.locale;
+    const opts = { parse_mode: "HTML" as const, link_preview_options: { is_disabled: true } };
+
+    if (n.kind === "match" || n.kind === "digest") {
+      const ids = n.kind === "match" ? [n.matchId] : n.matchIds;
+      const rows = ids.length
+        ? await db
+            .select({ match: matches, vacancy: vacancies })
+            .from(matches)
+            .innerJoin(vacancies, eq(vacancies.id, matches.vacancyId))
+            .where(and(inArray(matches.id, ids), eq(matches.userId, user.id)))
+        : [];
+      rows.sort((a, b) => ids.indexOf(a.match.id) - ids.indexOf(b.match.id));
+      if (n.kind === "digest") {
+        const lines = [];
+        if (rows.length) lines.push(`<b>${escapeHtml(t(locale, "digest_title", { count: rows.length }))}</b>`);
+        if (n.sentApplicationIds.length) {
+          const sent = await db
+            .select({ title: vacancies.title, company: vacancies.company })
+            .from(applications)
+            .innerJoin(vacancies, eq(vacancies.id, applications.vacancyId))
+            .where(and(inArray(applications.id, n.sentApplicationIds), eq(applications.userId, user.id)));
+          lines.push("", escapeHtml(t(locale, "digest_sent_summary", { count: sent.length })));
+          for (const s of sent) lines.push(`• ${escapeHtml(jobLabel(s.title, s.company))}`);
+        }
+        if (!lines.length) return false;
+        await bot.sendMessage(chat, lines.join("\n").trim(), opts);
+      }
+      for (const { match, vacancy } of rows) {
+        const header = n.kind === "match" ? t(locale, "new_match") : undefined;
+        await bot.sendMessage(chat, vacancyCard(locale, vacancy, match, header), {
+          ...opts,
+          reply_markup: matchKeyboard(locale, match.id, vacancy.id, await sourceUrl(vacancy.id)),
+        });
+      }
+      return rows.length > 0 || n.kind === "digest";
+    }
+
+    const rendered = renderText(locale, n);
+    if (!rendered) return false;
+    await bot.sendMessage(chat, escapeHtml(rendered.text), { ...opts, reply_markup: rendered.keyboard });
+    return true;
+  },
+};

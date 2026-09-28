@@ -1,15 +1,13 @@
 /**
- * Messages the assistant sends through the Telegram bot: match alerts, daily digests, sign-in links.
+ * Telegram rendering helpers (vacancy cards, match buttons) and sign-in links sent through the bot.
  * Works in any process (API, worker, bot) because it only needs the bot token, not a running bot.
  */
-import { and, desc, eq, gte, isNull, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { Api, InlineKeyboard } from "grammy";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
-import { listings, matches, preferences, users, vacancies, vacancyListings, type Locale } from "../../db/schema.js";
+import { listings, type matches, type users, type vacancies, vacancyListings, type Locale } from "../../db/schema.js";
 import { noteText, t } from "../../i18n.js";
-import { logger } from "../../logger.js";
-import { recordEvent } from "../events/service.js";
 
 type VacancyRow = typeof vacancies.$inferSelect;
 type MatchRow = typeof matches.$inferSelect;
@@ -123,89 +121,4 @@ export async function sendLoginLink(user: UserRow, code: string): Promise<void> 
     reply_markup: webAppIsPublic() ? new InlineKeyboard().url(t(user.locale, "sign_in"), url) : undefined,
     link_preview_options: { is_disabled: true },
   });
-}
-
-/** Instant alert for a strong new match. Respects pause, alert settings and prior decisions. */
-export async function sendMatchAlert(matchId: string): Promise<boolean> {
-  const bot = botApi();
-  if (!bot) return false;
-  const row = await db
-    .select({ match: matches, vacancy: vacancies, user: users, prefs: preferences })
-    .from(matches)
-    .innerJoin(vacancies, eq(vacancies.id, matches.vacancyId))
-    .innerJoin(users, eq(users.id, matches.userId))
-    .leftJoin(preferences, eq(preferences.userId, matches.userId))
-    .where(eq(matches.id, matchId))
-    .limit(1);
-  const r = row[0];
-  if (!r || !r.user.telegramId || r.user.paused || r.match.notifiedAt || r.match.decision !== "none" || r.match.excludedBy) return false;
-  const instant = r.prefs?.instantAlerts ?? true;
-  const minScore = r.prefs?.alertMinScore ?? 75;
-  if (!instant || r.match.score < minScore) return false;
-
-  const source = await sourceUrl(r.vacancy.id);
-  await bot.sendMessage(r.user.telegramId, vacancyCard(r.user.locale, r.vacancy, r.match, t(r.user.locale, "new_match")), {
-    parse_mode: "HTML",
-    reply_markup: matchKeyboard(r.user.locale, r.match.id, r.vacancy.id, source),
-    link_preview_options: { is_disabled: true },
-  });
-  await db.update(matches).set({ notifiedAt: new Date() }).where(eq(matches.id, matchId));
-  await recordEvent({ userId: r.user.id, actor: "assistant", type: "match.alert_sent", entityType: "match", entityId: matchId });
-  return true;
-}
-
-function localHour(timeZone: string, now = new Date()): number {
-  return Number(new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", hourCycle: "h23" }).format(now));
-}
-
-/** Daily shortlist for candidates whose chosen hour is now. Runs hourly. */
-export async function sendDigests(now = new Date()): Promise<number> {
-  const bot = botApi();
-  if (!bot) return 0;
-  const hour = localHour(config.TIMEZONE, now);
-  const recipients = await db
-    .select({ user: users })
-    .from(users)
-    .innerJoin(preferences, eq(preferences.userId, users.id))
-    .where(and(isNotNull(users.telegramId), eq(users.paused, false), eq(users.onboardingStep, "done"), eq(preferences.digestHour, hour)));
-  let sent = 0;
-  for (const { user } of recipients) {
-    const top = await db
-      .select({ match: matches, vacancy: vacancies })
-      .from(matches)
-      .innerJoin(vacancies, eq(vacancies.id, matches.vacancyId))
-      .where(
-        and(
-          eq(matches.userId, user.id),
-          eq(matches.decision, "none"),
-          isNull(matches.notifiedAt),
-          isNull(matches.excludedBy),
-          gte(matches.score, 45),
-          eq(vacancies.status, "active"),
-          gte(matches.createdAt, new Date(now.getTime() - 7 * 86_400_000)),
-        ),
-      )
-      .orderBy(desc(matches.score), desc(matches.createdAt))
-      .limit(5);
-    if (!top.length) continue;
-    try {
-      await bot.sendMessage(user.telegramId!, `<b>${escapeHtml(t(user.locale, "digest_title", { count: top.length }))}</b>`, {
-        parse_mode: "HTML",
-      });
-      for (const { match, vacancy } of top) {
-        const source = await sourceUrl(vacancy.id);
-        await bot.sendMessage(user.telegramId!, vacancyCard(user.locale, vacancy, match), {
-          parse_mode: "HTML",
-          reply_markup: matchKeyboard(user.locale, match.id, vacancy.id, source),
-          link_preview_options: { is_disabled: true },
-        });
-        await db.update(matches).set({ notifiedAt: now }).where(eq(matches.id, match.id));
-      }
-      await recordEvent({ userId: user.id, actor: "assistant", type: "digest.sent", data: { count: top.length } });
-      sent++;
-    } catch (err) {
-      logger.warn({ err, userId: user.id }, "Digest delivery failed");
-    }
-  }
-  return sent;
 }

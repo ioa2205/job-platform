@@ -3,10 +3,10 @@
  * Matching uses confirmed and suggested facts (not rejected ones); application materials (M2)
  * will use confirmed facts only.
  */
-import { and, desc, eq, gt, inArray, ne } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, ne, sql } from "drizzle-orm";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
-import { facts, matches, preferences, users, vacancies } from "../../db/schema.js";
+import { assistantSettings, facts, matches, preferences, users, vacancies } from "../../db/schema.js";
 import { canonicalSkill, findSkills, SPOKEN_LANGUAGES } from "../../lib/skills.js";
 import { scoreMatch, type CandidateProfile, type MatchResult } from "./score.js";
 
@@ -170,19 +170,36 @@ async function activeCandidates() {
   return db.select({ id: users.id }).from(users).where(eq(users.onboardingStep, "done"));
 }
 
-/** Scores one new vacancy for every candidate. Returns matches that deserve an instant alert. */
-export async function matchVacancy(vacancyId: string): Promise<string[]> {
+/** Candidates with Autopilot (level 3) chosen on at least one channel. */
+async function autopilotUsers(): Promise<Set<string>> {
+  const rows = await db
+    .select({ userId: assistantSettings.userId })
+    .from(assistantSettings)
+    .where(sql`exists (select 1 from jsonb_each_text(${assistantSettings.levels}) where value = '3')`);
+  return new Set(rows.map((r) => r.userId));
+}
+
+/**
+ * Scores one new vacancy for every candidate. Returns new matches that deserve an instant alert, and those
+ * Autopilot should consider.
+ */
+export async function matchVacancy(vacancyId: string): Promise<{ alerts: string[]; autopilot: string[] }> {
   const vacancy = await db.query.vacancies.findFirst({ where: eq(vacancies.id, vacancyId) });
-  if (!vacancy || vacancy.status !== "active") return [];
+  if (!vacancy || vacancy.status !== "active") return { alerts: [], autopilot: [] };
   const alerts: string[] = [];
+  const autopilot: string[] = [];
+  const withAutopilot = await autopilotUsers();
   for (const { id: userId } of await activeCandidates()) {
     const profile = await cachedProfile(userId);
     const result = scoreMatch(profile, vacancy, config.USD_UZS_RATE);
     if (result.excludedBy === null && result.level === "low") continue; // not worth storing
     const saved = await saveMatch(userId, vacancyId, result);
-    if (saved.isNew && result.excludedBy === null) alerts.push(saved.id);
+    if (saved.isNew && result.excludedBy === null) {
+      alerts.push(saved.id);
+      if (withAutopilot.has(userId)) autopilot.push(saved.id);
+    }
   }
-  return alerts;
+  return { alerts, autopilot };
 }
 
 /** Re-scores recent vacancies for one candidate (after onboarding or a preference change). */

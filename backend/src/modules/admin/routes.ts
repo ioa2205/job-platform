@@ -12,6 +12,7 @@ import { aiUsage, listings, matches, sources, users, vacancies } from "../../db/
 import { badRequest, notFound } from "../../http/errors.js";
 import { currentUser, requireAdmin } from "../../http/security.js";
 import { enqueue } from "../../jobs/queue.js";
+import { listChannelHealth, resetChannel } from "../assistant/health.js";
 import { recordEvent } from "../events/service.js";
 import { parseChannelHandle } from "../sources/telegram.js";
 
@@ -250,6 +251,50 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
         totalEstimatedCostUsd: known.reduce((sum, i) => sum + i.estimatedCostUsd!, 0),
         unpricedModels: [...new Set(items.filter((i) => i.estimatedCostUsd === null).map((i) => i.model))],
       };
+    },
+  );
+
+  app.get(
+    "/channels",
+    {
+      schema: {
+        tags: ["admin"],
+        description: "Health of automatic sending channels. A degraded channel is at Prepare for everyone until degradedUntil.",
+      },
+    },
+    async () => {
+      const rows = await listChannelHealth();
+      return {
+        items: rows.map((r) => ({
+          channel: r.channel,
+          consecutiveFailures: r.consecutiveFailures,
+          degradedUntil: r.degradedUntil?.toISOString() ?? null,
+          lastError: r.lastError,
+          lastFailureAt: r.lastFailureAt?.toISOString() ?? null,
+          lastSuccessAt: r.lastSuccessAt?.toISOString() ?? null,
+        })),
+      };
+    },
+  );
+
+  app.post(
+    "/channels/:channel/reset",
+    {
+      schema: {
+        tags: ["admin"],
+        description: "Brings a degraded channel back to automatic sending (after the cause is fixed).",
+        params: z.object({ channel: z.enum(["email", "hh", "telegram", "form", "url", "phone"]) }),
+      },
+    },
+    async (request, reply) => {
+      await resetChannel(request.params.channel);
+      await recordEvent({
+        userId: currentUser(request).id,
+        actor: "admin",
+        type: "admin.channel_reset",
+        data: { channel: request.params.channel },
+      });
+      return reply.status(204).send();
     },
   );
 };

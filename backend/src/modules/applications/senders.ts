@@ -1,0 +1,48 @@
+/**
+ * Automatic senders, one per channel that supports sending for the candidate. A sender reports honestly:
+ * sent (with evidence), failed, or unknown ("unconfirmed") when the request may have reached the channel.
+ * Channels without a sender stay at Prepare.
+ */
+import type { ApplicationChannel, ApplicationEvidence, users, vacancies } from "../../db/schema.js";
+import type { LockReason } from "../assistant/channels.js";
+import type { ApplicationRow } from "./service.js";
+
+export type SendContext = {
+  user: typeof users.$inferSelect;
+  vacancy: typeof vacancies.$inferSelect;
+  cvPdf: Buffer;
+  cvFilename: string;
+};
+
+export type SendResult =
+  | { ok: true; evidence: Pick<ApplicationEvidence, "kind" | "details"> }
+  | {
+      ok: false;
+      code: string;
+      message: string;
+      // The request may have reached the channel: never resend automatically.
+      unconfirmed?: boolean;
+      // The channel itself is failing (counts towards dropping it back to Prepare), not this candidate's setup.
+      channelFault: boolean;
+    };
+
+export interface ChannelSender {
+  readonly channel: ApplicationChannel;
+  /** Whether this candidate can send on the channel now (for example, a mailbox is connected). */
+  available(userId: string): Promise<{ ok: true } | { ok: false; reason: LockReason }>;
+  send(app: ApplicationRow, ctx: SendContext): Promise<SendResult>;
+}
+
+const senders = new Map<ApplicationChannel, ChannelSender>();
+
+export function registerSender(sender: ChannelSender): void {
+  senders.set(sender.channel, sender);
+}
+
+export function unregisterSender(channel: ApplicationChannel): void {
+  senders.delete(channel);
+}
+
+export function senderFor(channel: ApplicationChannel): ChannelSender | null {
+  return senders.get(channel) ?? null;
+}
