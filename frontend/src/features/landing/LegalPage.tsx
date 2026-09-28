@@ -1,0 +1,42 @@
+import { Link } from "@tanstack/react-router";
+import { Wordmark } from "@/components/Wordmark";
+import { pageGutter } from "@/features/layout/TopBar";
+import { LanguageMenu } from "@/features/layout/LanguageMenu";
+import { rich, useI18n } from "@/i18n";
+import { cn } from "@/lib/cn";
+import { config, supportLink } from "@/lib/config";
+import { useDocumentTitle } from "@/lib/useDocumentTitle";
+
+/**
+ * Privacy policy and terms of use. The texts come from the owner (legal review); until then the page
+ * says so rather than showing placeholder law.
+ */
+export function LegalPage({ doc }: { doc: "privacy" | "terms" }) {
+  const { t } = useI18n();
+  const title = t(`legal.${doc}`);
+  useDocumentTitle(title);
+  return (
+    <div className="min-h-dvh">
+      <header className={cn("mx-auto flex h-16 max-w-[90rem] items-center justify-between lg:h-24", pageGutter)}>
+        <Link to="/" aria-label={t("app.home", { app: config.appName })}>
+          <Wordmark className="text-[1.625rem]" />
+        </Link>
+        <LanguageMenu />
+      </header>
+      <main id="main" className={cn("mx-auto max-w-[90rem] pt-10 pb-24 lg:pt-20", pageGutter)}>
+        <div className="max-w-2xl animate-fade-in">
+          <h1 className="font-display text-display-md font-medium lg:text-display-xl">{title}</h1>
+          <p className="mt-6 text-lg leading-relaxed text-ink-2">
+            {rich(t("legal.preparing", { handle: config.supportTelegram }), {
+              link: (chunk) => (
+                <a href={supportLink} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink hover:underline">
+                  {chunk}
+                </a>
+              ),
+            })}
+          </p>
+        </div>
+      </main>
+    </div>
+  );
+}

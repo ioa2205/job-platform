@@ -177,7 +177,7 @@ Ready when: scope, targets, channel limits, and legal constraints are written do
 ### M1 — Profile and daily job feed
 
 Account and profile
-- [ ] Sign up through Telegram in one tap or on the web; support sign-in, recovery, and private access to each candidate's own information. *(Backend done and tested; screens pending)*
+- [ ] Sign up through Telegram in one tap or on the web; support sign-in, recovery, and private access to each candidate's own information. *(Backend done and tested; web screens built 28 Sep 2026: landing, sign up, log in, Confirm in Telegram with QR, phone + SMS code, "Can't get in?". Pending: Mini App sign-in (step 7) and a live run of Telegram confirm, Google and SMS with the owner's accounts)*
 - [ ] Onboarding: upload a CV (PDF, Word, or photo) or build one by answering questions; confirm the extracted information; answer only missing questions. *(Backend: upload, reading and confirmation done; photos and follow-up questions need an AI key; building a CV by questions not started)*
 - [ ] Store confirmed information as a fact bank the candidate can edit. *(Backend done and tested; screens pending)*
 - [ ] Preferences: roles, salary floor and period, location, work format, schedule, languages, deal-breakers, blocked companies, and notification settings. *(Backend done; screens pending)*

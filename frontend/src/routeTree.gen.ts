@@ -11,11 +11,22 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as AuthRouteImport } from './routes/_auth'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AppApplicationsRouteImport } from './routes/_app/applications'
 import { Route as AppInterviewsRouteImport } from './routes/_app/interviews'
 import { Route as AppJobsRouteImport } from './routes/_app/jobs'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppTodayRouteImport } from './routes/_app/today'
+import { Route as AuthLoginRouteImport } from './routes/_auth/login'
+import { Route as AuthSignupRouteImport } from './routes/_auth/signup'
+import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
+import { Route as AuthMagicRouteImport } from './routes/auth.magic'
+import { Route as AuthLoginCodeRouteImport } from './routes/_auth/login_.code'
+import { Route as AuthLoginEmailRouteImport } from './routes/_auth/login_.email'
+import { Route as AuthLoginHelpRouteImport } from './routes/_auth/login_.help'
+import { Route as AuthLoginTelegramRouteImport } from './routes/_auth/login_.telegram'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -24,6 +35,20 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/_auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppApplicationsRoute = AppApplicationsRouteImport.update({
@@ -51,53 +76,171 @@ const AppTodayRoute = AppTodayRouteImport.update({
   path: '/today',
   getParentRoute: () => AppRoute,
 } as any)
+const AuthLoginRoute = AuthLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthSignupRoute = AuthSignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth/callback',
+  path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthMagicRoute = AuthMagicRouteImport.update({
+  id: '/auth/magic',
+  path: '/auth/magic',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthLoginCodeRoute = AuthLoginCodeRouteImport.update({
+  id: '/login_/code',
+  path: '/login/code',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthLoginEmailRoute = AuthLoginEmailRouteImport.update({
+  id: '/login_/email',
+  path: '/login/email',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthLoginHelpRoute = AuthLoginHelpRouteImport.update({
+  id: '/login_/help',
+  path: '/login/help',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthLoginTelegramRoute = AuthLoginTelegramRouteImport.update({
+  id: '/login_/telegram',
+  path: '/login/telegram',
+  getParentRoute: () => AuthRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/applications': typeof AppApplicationsRoute
   '/interviews': typeof AppInterviewsRoute
   '/jobs': typeof AppJobsRoute
   '/profile': typeof AppProfileRoute
   '/today': typeof AppTodayRoute
+  '/login': typeof AuthLoginRoute
+  '/signup': typeof AuthSignupRoute
+  '/auth/callback': typeof AuthCallbackRoute
+  '/auth/magic': typeof AuthMagicRoute
+  '/login/code': typeof AuthLoginCodeRoute
+  '/login/email': typeof AuthLoginEmailRoute
+  '/login/help': typeof AuthLoginHelpRoute
+  '/login/telegram': typeof AuthLoginTelegramRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/applications': typeof AppApplicationsRoute
   '/interviews': typeof AppInterviewsRoute
   '/jobs': typeof AppJobsRoute
   '/profile': typeof AppProfileRoute
   '/today': typeof AppTodayRoute
+  '/login': typeof AuthLoginRoute
+  '/signup': typeof AuthSignupRoute
+  '/auth/callback': typeof AuthCallbackRoute
+  '/auth/magic': typeof AuthMagicRoute
+  '/login/code': typeof AuthLoginCodeRoute
+  '/login/email': typeof AuthLoginEmailRoute
+  '/login/help': typeof AuthLoginHelpRoute
+  '/login/telegram': typeof AuthLoginTelegramRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
+  '/_auth': typeof AuthRouteWithChildren
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/_app/applications': typeof AppApplicationsRoute
   '/_app/interviews': typeof AppInterviewsRoute
   '/_app/jobs': typeof AppJobsRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/today': typeof AppTodayRoute
+  '/_auth/login': typeof AuthLoginRoute
+  '/_auth/signup': typeof AuthSignupRoute
+  '/auth/callback': typeof AuthCallbackRoute
+  '/auth/magic': typeof AuthMagicRoute
+  '/_auth/login_/code': typeof AuthLoginCodeRoute
+  '/_auth/login_/email': typeof AuthLoginEmailRoute
+  '/_auth/login_/help': typeof AuthLoginHelpRoute
+  '/_auth/login_/telegram': typeof AuthLoginTelegramRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/applications' | '/interviews' | '/jobs' | '/profile' | '/today'
+    | '/'
+    | '/privacy'
+    | '/terms'
+    | '/applications'
+    | '/interviews'
+    | '/jobs'
+    | '/profile'
+    | '/today'
+    | '/login'
+    | '/signup'
+    | '/auth/callback'
+    | '/auth/magic'
+    | '/login/code'
+    | '/login/email'
+    | '/login/help'
+    | '/login/telegram'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/applications' | '/interviews' | '/jobs' | '/profile' | '/today'
+  to:
+    | '/'
+    | '/privacy'
+    | '/terms'
+    | '/applications'
+    | '/interviews'
+    | '/jobs'
+    | '/profile'
+    | '/today'
+    | '/login'
+    | '/signup'
+    | '/auth/callback'
+    | '/auth/magic'
+    | '/login/code'
+    | '/login/email'
+    | '/login/help'
+    | '/login/telegram'
   id:
     | '__root__'
     | '/'
     | '/_app'
+    | '/_auth'
+    | '/privacy'
+    | '/terms'
     | '/_app/applications'
     | '/_app/interviews'
     | '/_app/jobs'
     | '/_app/profile'
     | '/_app/today'
+    | '/_auth/login'
+    | '/_auth/signup'
+    | '/auth/callback'
+    | '/auth/magic'
+    | '/_auth/login_/code'
+    | '/_auth/login_/email'
+    | '/_auth/login_/help'
+    | '/_auth/login_/telegram'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
+  AuthRoute: typeof AuthRouteWithChildren
+  PrivacyRoute: typeof PrivacyRoute
+  TermsRoute: typeof TermsRoute
+  AuthCallbackRoute: typeof AuthCallbackRoute
+  AuthMagicRoute: typeof AuthMagicRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -114,6 +257,27 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_auth': {
+      id: '/_auth'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/applications': {
@@ -151,6 +315,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTodayRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_auth/login': {
+      id: '/_auth/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof AuthLoginRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/signup': {
+      id: '/_auth/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof AuthSignupRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/auth/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/magic': {
+      id: '/auth/magic'
+      path: '/auth/magic'
+      fullPath: '/auth/magic'
+      preLoaderRoute: typeof AuthMagicRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_auth/login_/code': {
+      id: '/_auth/login_/code'
+      path: '/login/code'
+      fullPath: '/login/code'
+      preLoaderRoute: typeof AuthLoginCodeRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/login_/email': {
+      id: '/_auth/login_/email'
+      path: '/login/email'
+      fullPath: '/login/email'
+      preLoaderRoute: typeof AuthLoginEmailRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/login_/help': {
+      id: '/_auth/login_/help'
+      path: '/login/help'
+      fullPath: '/login/help'
+      preLoaderRoute: typeof AuthLoginHelpRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/login_/telegram': {
+      id: '/_auth/login_/telegram'
+      path: '/login/telegram'
+      fullPath: '/login/telegram'
+      preLoaderRoute: typeof AuthLoginTelegramRouteImport
+      parentRoute: typeof AuthRoute
+    }
   }
 }
 
@@ -172,9 +392,34 @@ const AppRouteChildren: AppRouteChildren = {
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
+interface AuthRouteChildren {
+  AuthLoginRoute: typeof AuthLoginRoute
+  AuthSignupRoute: typeof AuthSignupRoute
+  AuthLoginCodeRoute: typeof AuthLoginCodeRoute
+  AuthLoginEmailRoute: typeof AuthLoginEmailRoute
+  AuthLoginHelpRoute: typeof AuthLoginHelpRoute
+  AuthLoginTelegramRoute: typeof AuthLoginTelegramRoute
+}
+
+const AuthRouteChildren: AuthRouteChildren = {
+  AuthLoginRoute: AuthLoginRoute,
+  AuthSignupRoute: AuthSignupRoute,
+  AuthLoginCodeRoute: AuthLoginCodeRoute,
+  AuthLoginEmailRoute: AuthLoginEmailRoute,
+  AuthLoginHelpRoute: AuthLoginHelpRoute,
+  AuthLoginTelegramRoute: AuthLoginTelegramRoute,
+}
+
+const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
+  AuthRoute: AuthRouteWithChildren,
+  PrivacyRoute: PrivacyRoute,
+  TermsRoute: TermsRoute,
+  AuthCallbackRoute: AuthCallbackRoute,
+  AuthMagicRoute: AuthMagicRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

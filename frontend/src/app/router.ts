@@ -17,8 +17,16 @@ export function createAppRouter(queryClient: QueryClient) {
   });
 }
 
+/** Which night panel and footnote a sign-in page shows (see features/auth/AuthLayout). */
+export type AuthPanel = "signup" | "login" | "help";
+export type AuthFoot = "consent" | "help" | "never";
+
 declare module "@tanstack/react-router" {
   interface Register {
     router: ReturnType<typeof createAppRouter>;
+  }
+  interface StaticDataRouteOption {
+    authPanel?: AuthPanel;
+    authFoot?: AuthFoot;
   }
 }

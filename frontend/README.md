@@ -28,11 +28,14 @@ Settings (all public, bundled into the app) are in `.env.example`: `VITE_API_URL
 src/
   api/          typed client (openapi-fetch + generated schema), ApiError, shape aliases
   app/          QueryClient (401 → signed out), router
-  components/   D09 primitives: Button, Icon, Menu, States (loading/empty/error/offline), Wordmark
-  features/     session (me, sign-out, language sync), assistant (status, pause), layout (shell, top bar, tab bar)
-  i18n/         typed catalogs (en source; uz-Latn, uz-Cyrl, ru), plurals, locale model
-  lib/          config, storage guard, announcements, online state
-  routes/       file-based routes; _app.tsx guards everything behind sign-in
+  components/   D09 primitives: Button, Icon, Menu, States (loading/empty/error/offline), Wordmark, DotField
+  features/     session (me, sign-out, language sync), assistant (status, pause), layout (shell, top bar, tab bar),
+                landing (public home page), auth (sign-in layout, methods, phone and code, return path)
+  i18n/         typed catalogs (en source; uz-Latn, uz-Cyrl, ru), plurals, rich text (<link>…</link>), locale model
+  lib/          config, storage guard, announcements, online state, motion hooks (reduced motion, in view, count up)
+  routes/       file-based routes; _app.tsx guards everything behind sign-in (→ /login?next=…),
+                _auth.tsx holds sign-up and log in (/signup, /login, /login/telegram, /login/code, /login/help,
+                /login/email), auth.callback.tsx (Google return), auth.magic.tsx (one-time link)
   styles/       index.css: D09 design tokens
 ```
 
@@ -44,6 +47,8 @@ src/
 - **Every screen** renders through `QueryState` (or equivalent) so loading, empty, error and offline states exist. Errors show translated codes, never the API's English message.
 - **Accessibility**: real buttons and links, visible focus, a skip link, focus moves to the page after navigation, a polite live region for changes such as pause, accessible names that contain the visible label, 44 px targets where possible, reduced motion respected.
 - **Safety controls are not optimistic**: Pause shows "paused" only after the API confirms it.
+- **Motion** is calm and optional: CSS animations defined as tokens in `index.css` (`animate-rise`, `animate-pop`, `animate-glow`, `animate-scan`, …), `useInView` for scroll reveals, and all of it off under `prefers-reduced-motion` (hooks return the end state).
+- **Sign-in**: which methods show comes from `GET /auth/config`. After any sign-in, `useFinishSignIn()` clears the cache and returns to the page that asked (`?next=`, same-app paths only). The phone number waiting for its SMS code is held in memory, never in the URL or storage.
 
 ## Deployment notes
 

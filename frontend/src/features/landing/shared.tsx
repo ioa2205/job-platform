@@ -1,0 +1,114 @@
+import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { buttonClass, type ButtonSize, type ButtonVariant } from "@/components/buttonStyles";
+import { Icon } from "@/components/Icon";
+import { useChangeLocale } from "@/features/session/locale";
+import { localeInfo, locales, useI18n } from "@/i18n";
+import { cn } from "@/lib/cn";
+import { useInView } from "@/lib/motion";
+import { useBotLink } from "./useBotLink";
+
+/** Section headings on the landing page: Unbounded, large, balanced. */
+export const sectionTitle =
+  "font-display text-[2rem] leading-[1.08] font-medium tracking-[-0.04em] sm:text-[2.5rem] lg:text-[3.5rem] lg:leading-[1.04]";
+
+/** "Start in Telegram": opens the bot, which creates the account and offers the Mini App. */
+export function StartInTelegram({
+  variant = "lime",
+  size = "md",
+  className,
+  iconClassName,
+}: {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  className?: string;
+  iconClassName?: string;
+}) {
+  const { t } = useI18n();
+  const bot = useBotLink();
+  const content = (
+    <>
+      <Icon name="telegram" size={size === "xl" ? 18 : 16} strokeWidth={1.7} className={iconClassName} />
+      {t("landing.start")}
+    </>
+  );
+  const classes = cn(buttonClass({ variant, size }), className);
+  return bot ? (
+    <a href={bot} target="_blank" rel="noopener noreferrer" className={classes}>
+      {content}
+    </a>
+  ) : (
+    <Link to="/signup" className={classes}>
+      {content}
+    </Link>
+  );
+}
+
+/** A text link with a trailing arrow that nudges forward on hover. */
+export function ArrowLink({ to, children, className }: { to: "/signup" | "/login"; children: ReactNode; className?: string }) {
+  return (
+    <Link to={to} className={cn("group inline-flex min-h-11 items-center gap-2 font-semibold", className)}>
+      {children}
+      <Icon name="arrowRight" className="transition-transform duration-300 ease-settle group-hover:translate-x-1" />
+    </Link>
+  );
+}
+
+/** All four languages side by side, each named in its own script. */
+export function LanguageSwitch({ tone = "day", className }: { tone?: "day" | "night"; className?: string }) {
+  const { t, locale } = useI18n();
+  const changeLocale = useChangeLocale();
+  return (
+    <div role="group" aria-label={t("language.label")} className={cn("flex items-center", className)}>
+      {locales.map((option) => (
+        <button
+          key={option}
+          type="button"
+          lang={localeInfo[option].tag}
+          aria-pressed={option === locale}
+          aria-label={`${localeInfo[option].short}, ${localeInfo[option].endonym}`}
+          onClick={() => changeLocale(option)}
+          className={cn(
+            "h-11 min-w-9 cursor-pointer rounded-full px-1.5 text-sm font-semibold transition-colors",
+            tone === "night"
+              ? "text-on-night-3 hover:text-white aria-pressed:text-white"
+              : "text-ink-3 hover:text-ink aria-pressed:text-ink",
+          )}
+        >
+          {localeInfo[option].short}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Fades and lifts its content in the first time it scrolls into view. */
+export function Reveal({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
+  const [ref, shown] = useInView<HTMLDivElement>({ threshold: 0.15 });
+  return (
+    <div
+      ref={ref}
+      data-shown={shown}
+      style={shown && delay ? { transitionDelay: `${delay}ms` } : undefined}
+      className={cn(
+        "transition-[opacity,translate] duration-900 ease-settle data-[shown=false]:translate-y-6 data-[shown=false]:opacity-0",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** A lime tick in a circle: something the assistant checked or confirmed. */
+export function LimeCheck({ size = "md", className }: { size?: "sm" | "md" | "lg"; className?: string }) {
+  const box = { sm: "size-4", md: "size-[1.125rem]", lg: "size-6" }[size];
+  return (
+    <span
+      aria-hidden="true"
+      className={cn("inline-flex shrink-0 items-center justify-center rounded-full bg-lime text-ink", box, className)}
+    >
+      <Icon name="check" size={size === "lg" ? 13 : 10} strokeWidth={2.2} />
+    </span>
+  );
+}

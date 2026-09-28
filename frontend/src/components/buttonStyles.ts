@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
  * white sits on the canvas; quiet is a text-weight secondary choice ("Skip").
  */
 export type ButtonVariant = "primary" | "secondary" | "quiet" | "lime" | "night";
-export type ButtonSize = "lg" | "md" | "sm";
+export type ButtonSize = "xl" | "lg" | "md" | "sm";
 
 const base =
   "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-full font-semibold whitespace-nowrap transition-[transform,background-color,color] duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 aria-busy:cursor-progress";
@@ -19,6 +19,7 @@ const variants: Record<ButtonVariant, string> = {
 };
 
 const sizes: Record<ButtonSize, string> = {
+  xl: "h-15 px-7.5 text-[1.0625rem]",
   lg: "h-[3.375rem] px-7 text-base",
   md: "h-11 px-5 text-[0.9375rem]",
   sm: "min-h-[1.875rem] px-3.5 text-[0.8125rem]",

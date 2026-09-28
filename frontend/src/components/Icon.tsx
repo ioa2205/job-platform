@@ -48,6 +48,38 @@ const paths = {
       <circle cx="8" cy="11.8" r=".4" />
     </>
   ),
+  telegram: <path d="M14.5 2L1.5 7.2l4.6 1.7L14.5 2 7.6 10l.2 4 2.3-2.9 3 2.2z" />,
+  phone: (
+    <path d="M3.2 1.8h2.6l1.2 3.3-1.6 1.1a8 8 0 004.4 4.4l1.1-1.6 3.3 1.2v2.6a1.5 1.5 0 01-1.6 1.4A12.4 12.4 0 011.8 3.4a1.5 1.5 0 011.4-1.6z" />
+  ),
+  mail: (
+    <>
+      <rect x="1.8" y="3.2" width="12.4" height="9.6" rx="2" />
+      <path d="M2.2 4.2L8 8.6l5.8-4.4" />
+    </>
+  ),
+  message: <path d="M2.5 3h11v7.5H7l-3 2.5v-2.5H2.5z" />,
+  form: (
+    <>
+      <rect x="2.5" y="1.8" width="11" height="12.4" rx="2" />
+      <path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h3" />
+    </>
+  ),
+  briefcase: (
+    <>
+      <rect x="1.8" y="4.5" width="12.4" height="9" rx="2" />
+      <path d="M5.5 4.5V3.2a1 1 0 011-1h3a1 1 0 011 1v1.3M1.8 8.5h12.4" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="3" y="7" width="10" height="7" rx="1.8" />
+      <path d="M5.2 7V5.2a2.8 2.8 0 015.6 0V7" />
+    </>
+  ),
+  plus: <path d="M3 8h10M8 3v10" />,
+  minus: <path d="M3 8h10" />,
+  chevronRight: <path d="M6 3.5L10.5 8 6 12.5" />,
   signOut: (
     <>
       <path d="M6.5 13.5H4a1.5 1.5 0 01-1.5-1.5V4A1.5 1.5 0 014 2.5h2.5" />

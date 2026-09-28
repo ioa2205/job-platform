@@ -12,18 +12,38 @@ function leaves(node: unknown, path = ""): [string, Leaf][] {
   return Object.entries(record).flatMap(([key, value]) => leaves(value, path ? `${path}.${key}` : key));
 }
 
-const placeholders = (leaf: Leaf) =>
-  [...new Set((typeof leaf === "string" ? leaf : Object.values(leaf).join(" ")).match(/\{\w+\}/g) ?? [])].sort();
+const textOf = (leaf: Leaf) => (typeof leaf === "string" ? leaf : Object.values(leaf).join(" "));
+const placeholders = (leaf: Leaf) => [...new Set(textOf(leaf).match(/\{\w+\}/g) ?? [])].sort();
+const tags = (leaf: Leaf) => [...new Set(textOf(leaf).match(/<\/?\w+>/g) ?? [])].sort();
+
+/** Names that stay in Latin letters in Uzbek Cyrillic, as they do on the products themselves. */
+const latinNames = [
+  "HH.uz",
+  "Telegram",
+  "Google Forms",
+  "Google Form",
+  "Google",
+  "Gmail",
+  "LinkedIn",
+  "UX/UI",
+  "UX",
+  "QR",
+  "Start",
+  "B2",
+  "/pause",
+  ".pdf",
+];
 
 describe("catalogs", () => {
   const source = new Map(leaves(en));
 
-  it.each(locales)("%s has every English key, non-empty, with the same placeholders", (locale) => {
+  it.each(locales)("%s has every English key, non-empty, with the same placeholders and tags", (locale) => {
     const own = new Map(leaves(catalogs[locale]));
     expect([...own.keys()].sort()).toEqual([...source.keys()].sort());
     for (const [key, leaf] of own) {
       expect(typeof leaf === "string" ? leaf.trim() : leaf.other.trim(), key).not.toBe("");
       expect(placeholders(leaf), key).toEqual(placeholders(source.get(key)!));
+      expect(tags(leaf), key).toEqual(tags(source.get(key)!));
     }
   });
 
@@ -36,7 +56,10 @@ describe("catalogs", () => {
 
   it("Uzbek Cyrillic has no Latin words left untranslated", () => {
     for (const [key, leaf] of leaves(catalogs["uz-Cyrl"])) {
-      const text = (typeof leaf === "string" ? leaf : Object.values(leaf).join(" ")).replace(/\{\w+\}/g, "");
+      let text = textOf(leaf)
+        .replace(/\{\w+\}/g, "")
+        .replace(/<\/?\w+>/g, "");
+      for (const name of latinNames) text = text.replaceAll(name, "");
       expect(text, key).not.toMatch(/[A-Za-z]/);
     }
   });

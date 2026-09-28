@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 const password = "Morning-stack-2026!";
 const csrf = { "X-Requested-With": "fetch" };
 
-// A fresh account per test, created and deleted through the API (the sign-in screens arrive in step 2).
+// A fresh account per test, created and deleted through the API (Telegram and SMS sign-in need real devices).
 test.beforeEach(async ({ page }) => {
   const email = `e2e-shell-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
   const response = await page.request.post("/api/v1/auth/register", {
@@ -17,7 +17,8 @@ test.afterEach(async ({ page }) => {
   await page.request.delete("/api/v1/auth/me", { headers: csrf, data: { confirm: "DELETE", password } });
 });
 
-test("the signed-in shell: status, pause and resume, navigation, language, sign out", async ({ page, isMobile }) => {
+test("the signed-in shell: status, pause and resume, navigation, language, sign out, log back in", async ({ page, isMobile }) => {
+  test.setTimeout(60_000);
   await page.goto("/today");
   await expect(page.getByRole("heading", { level: 1, name: "Bugun" })).toBeVisible();
   await expect(page.getByRole("group", { name: /^Yordamchi ishlayapti/ })).toBeVisible();
@@ -41,10 +42,18 @@ test("the signed-in shell: status, pause and resume, navigation, language, sign 
   await page.getByRole("button", { name: /^Account:/ }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/$/);
-  await page.goto("/today");
-  await expect(page).toHaveURL(/\/$/);
 
-  // Sign back in so afterEach can delete the account.
-  const email = me.user.email as string;
-  await page.request.post("/api/v1/auth/login", { headers: csrf, data: { email, password } });
+  // Signed out, a private page asks to log in and returns there afterwards.
+  await page.goto("/applications");
+  await expect(page).toHaveURL(/\/login\?next=%2Fapplications$/);
+  await page.getByRole("link", { name: "Can’t get in?" }).click();
+  await page.getByRole("link", { name: /I signed up with email/ }).click();
+  await page.getByLabel("Email").fill(me.user.email as string);
+  await page.getByLabel("Password").fill("not-the-password");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("alert")).toHaveText(/email or password isn’t right/);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page).toHaveURL(/\/applications$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
 });
