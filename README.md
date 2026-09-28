@@ -13,7 +13,7 @@ A personal job-search assistant for candidates in Uzbekistan. It collects vacanc
 
 ```
 backend/    API, background workers, Telegram bot (Node.js, TypeScript, PostgreSQL)
-frontend/   Web app and Telegram Mini App — not started; waiting for final designs
+frontend/   Web app and Telegram Mini App — in progress (see frontend/README.md)
 ```
 
 The two apps are independent: separate dependencies, and they communicate only through the HTTP API documented at `/docs` (development).

@@ -1,0 +1,76 @@
+import type { Messages } from "../catalog";
+
+/** Uzbek, Latin script — the default language. O‘ and g‘ use U+2018, the tutuq belgisi uses U+2019. */
+export const uzLatn: Messages = {
+  app: {
+    home: "{app}, bosh sahifa",
+    pageTitle: "{page} · {app}",
+  },
+  a11y: {
+    skipToContent: "Asosiy qismga o‘tish",
+  },
+  nav: {
+    main: "Asosiy menyu",
+    today: "Bugun",
+    jobs: "Ishlar",
+    applications: "Arizalar",
+    interviews: "Suhbatlar",
+    profile: "Profil",
+  },
+  assistant: {
+    working: "Yordamchi ishlayapti",
+    paused: "Yordamchi to‘xtatilgan",
+    workingShort: "Ishlayapti",
+    pausedShort: "To‘xtagan",
+    detail: {
+      suggest: "faqat ish taklif qiladi",
+      prepare: "tayyorlaydi, lekin yubormaydi",
+      approve: "faqat siz tasdiqlagach yuboradi",
+      autopilot: "qoidalaringiz doirasida o‘zi yuboradi",
+      test: "sinov rejimi: hech narsa yuborilmaydi",
+      paused: "hech narsa tayyorlanmaydi va yuborilmaydi",
+    },
+    pause: "To‘xtatish",
+    resume: "Davom ettirish",
+    announcePaused: "Yordamchi to‘xtatildi. Hech narsa yuborilmaydi.",
+    announceResumed: "Yordamchi yana ishlayapti.",
+    changeFailed: "O‘zgartirib bo‘lmadi. Qaytadan urinib ko‘ring.",
+  },
+  language: {
+    label: "Til",
+    current: "Til: {name}",
+  },
+  account: {
+    menu: "Hisob: {name}",
+    signedInAs: "Hisobingiz",
+    fallbackName: "Siz",
+    profile: "Profil",
+    signOut: "Chiqish",
+  },
+  states: {
+    loading: "Yuklanmoqda…",
+    errorTitle: "Nimadir xato ketdi",
+    errorBody: "Buni yuklab bo‘lmadi. Internetni tekshirib, qaytadan urinib ko‘ring.",
+    retry: "Qaytadan urinish",
+    offlineTitle: "Internet yo‘q",
+    offlineBody: "Internet qaytgach, bu yuklanadi.",
+    offlineBanner: "Internet yo‘q. Bor ma’lumotni ko‘rsataman, internet qaytgach yangilayman.",
+    backOnline: "Internet qaytdi.",
+    notFoundTitle: "Bunday sahifa yo‘q",
+    notFoundBody: "Havola eskirgan yoki xato yozilgan bo‘lishi mumkin.",
+    goToday: "Bugungi sahifaga",
+    comingSoon: "Bu sahifa tayyorlanmoqda.",
+  },
+  errors: {
+    network: "Server bilan aloqa yo‘q. Internetni tekshirib, qaytadan urinib ko‘ring.",
+    unauthorized: "Iltimos, qaytadan kiring.",
+    forbidden: "Bunga ruxsatingiz yo‘q.",
+    csrf: "Xavfsizlik uchun to‘xtatildi. Sahifani yangilab, qaytadan urinib ko‘ring.",
+    bad_origin: "Xavfsizlik uchun to‘xtatildi. Sahifani yangilab, qaytadan urinib ko‘ring.",
+    rate_limited: "Urinishlar juda ko‘p. Bir daqiqa kutib, qaytadan urinib ko‘ring.",
+    invalid_request: "Formada nimadir noto‘g‘ri. Tekshirib, qaytadan urinib ko‘ring.",
+    not_found: "Bu endi mavjud emas.",
+    internal: "Serverda muammo yuz berdi. Birozdan so‘ng qaytadan urinib ko‘ring.",
+    unknown: "Nimadir xato ketdi. Qaytadan urinib ko‘ring.",
+  },
+};

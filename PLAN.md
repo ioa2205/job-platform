@@ -152,7 +152,7 @@ Rough sizes assume a small team of two or three builders. Replace them with date
 
 Product
 - [x] Choose the first candidate group and job categories (see [Decisions](#decisions)).
-- [x] Agree on the product name and language coverage: Uzbek (Latin and Cyrillic), Russian, and English. *(28 Sep 2026: working name "Kasbim"; trademark and domain pending)*
+- [x] Agree on the product name and language coverage: Uzbek (Latin and Cyrillic), Russian, and English. *(28 Sep 2026: "ish" is a placeholder; the owner wants a new name — kasbim.uz is taken; shortlist in PROGRESS.md)*
 - [x] Confirm the application levels, the always-ask list, and the guardrail defaults above. *(28 Sep 2026: confirmed as written)*
 - [ ] Confirm the launch targets, budget, launch owner, team, and the free or paid launch offer. *(28 Sep 2026: team, dates and launch offer decided; targets as proposed; budget still open)*
 
@@ -170,7 +170,7 @@ Sources and legal
 Foundation
 - [ ] Choose the stack and hosting (see [Technical foundation](#technical-foundation)). Set up the code repository, the development, testing, and live environments, automated checks, and error tracking. *(Stack, repository, development and test environments, CI and Docker image done; hosting, live environment and error tracking remain)*
 - [ ] Build the evaluation set: 30 or more anonymized CVs and 200 or more real vacancies in Uzbek, Russian, and English, with the expected extraction results and matches. *(Tooling done; ~210 anonymized posts labeled by Gemini Flash, not yet reviewed; CVs and matches not started)*
-- [ ] Turn the design concepts into one design system for the web dashboard and the Telegram Mini App.
+- [ ] Turn the design concepts into one design system for the web dashboard and the Telegram Mini App. *(D09 tokens and core components in code; Telegram theme pending, step 7)*
 
 Ready when: scope, targets, channel limits, and legal constraints are written down; slow approvals have been requested; pilot candidates are recruited; and M1 can start without open blockers.
 
@@ -313,7 +313,7 @@ Browser assistant ───────┘      │
 Stack
 - TypeScript across all parts. The frontend and backend are separate apps with their own dependencies; they talk only through the HTTP API (OpenAPI spec generated from the code).
 - Backend: Node.js 24, Fastify, Zod, Drizzle ORM. Bot: grammY. Background jobs: pg-boss on PostgreSQL, so there is no Redis to run.
-- Frontend: chosen when the designs are final — one responsive app that also serves as the Telegram Mini App.
+- Frontend: React + TypeScript + Vite, TanStack Router and Query, Tailwind with the D09 tokens, a typed client generated from the OpenAPI spec, Vitest and Playwright — one responsive app that also serves as the Telegram Mini App.
 - PostgreSQL with trigram search (pg_trgm) for duplicate detection; pgvector is available if embeddings are added. Documents are encrypted at rest (AES-256-GCM); S3-compatible storage is planned.
 - Telegram channels are read through their public web pages or a dedicated reading account, never through candidates' accounts.
 - AI: provider-neutral — Anthropic (Claude), OpenAI, Google Gemini, or any OpenAI-compatible endpoint, chosen by configuration. Each provider's flagship model is the default; a separate, cheaper model for high-volume extraction is an owner decision (`AI_MODEL_FAST`). All output is schema-validated and each call's usage is recorded for cost tracking. Rule-based fallbacks keep collection and matching working without AI.

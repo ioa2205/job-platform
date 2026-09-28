@@ -1,0 +1,51 @@
+# Frontend
+
+Web app and Telegram Mini App for the Candidate Job Assistant. React 19, TypeScript, Vite, TanStack Router and Query, Tailwind CSS v4, Radix primitives. It talks to the backend only over the HTTP API (`/api/v1`).
+
+## Quick start
+
+```bash
+cd backend && pnpm dev            # the API on :4000 (see backend/README.md)
+cd frontend
+pnpm install
+pnpm dev                          # http://localhost:5173 — /api is proxied to the backend
+```
+
+| Script              | Purpose                                                                                       |
+| ------------------- | --------------------------------------------------------------------------------------------- |
+| `pnpm dev`          | Dev server with the API proxy                                                                 |
+| `pnpm check`        | Typecheck, lint and unit tests — run before every commit                                      |
+| `pnpm format`       | Format with Prettier (Tailwind classes sorted)                                                |
+| `pnpm build`        | Typecheck and production build to `dist/`                                                     |
+| `pnpm e2e`          | Playwright end-to-end tests (desktop and phone) against the running backend                   |
+| `pnpm api:generate` | Regenerate `src/api/schema.d.ts` from the backend's OpenAPI (`/docs/json`); commit the result |
+
+Settings (all public, bundled into the app) are in `.env.example`: `VITE_API_URL` (empty = same origin), `VITE_APP_NAME` ("ish" is a placeholder until the owner picks the name).
+
+## How it is organized
+
+```
+src/
+  api/          typed client (openapi-fetch + generated schema), ApiError, shape aliases
+  app/          QueryClient (401 → signed out), router
+  components/   D09 primitives: Button, Icon, Menu, States (loading/empty/error/offline), Wordmark
+  features/     session (me, sign-out, language sync), assistant (status, pause), layout (shell, top bar, tab bar)
+  i18n/         typed catalogs (en source; uz-Latn, uz-Cyrl, ru), plurals, locale model
+  lib/          config, storage guard, announcements, online state
+  routes/       file-based routes; _app.tsx guards everything behind sign-in
+  styles/       index.css: D09 design tokens
+```
+
+## Rules
+
+- **Design**: D09 "Morning stack" (`track_design.md`, `dashboard-concepts/D09-*.png`; tokens in `src/styles/index.css`, summary in `.superdesign/design-system.md`). Lime = the assistant, apricot = time and "needs you", forest = the candidate. No border lines. Tailwind's default palette is removed; only D09 colours exist.
+- **Languages**: every string goes through `t()`; keys and `{placeholders}` are checked at compile time against `i18n/messages/en.ts`. Add a key to all four catalogs (tests check keys, placeholders, plural categories, and that Uzbek Cyrillic has no Latin left). The API returns codes; translate them with `tCode(namespace, code)` and choose a fallback when it returns null. The Uzbek script is remembered on the device; the API stores `uz`.
+- **Auth and security**: the session is an httpOnly cookie (`credentials: "include"`); the app never sees or stores tokens. The client adds `X-Requested-With: fetch` to every non-GET request (the API's CSRF check). Browser storage holds only the language choice. Sign-out clears every cached query.
+- **Every screen** renders through `QueryState` (or equivalent) so loading, empty, error and offline states exist. Errors show translated codes, never the API's English message.
+- **Accessibility**: real buttons and links, visible focus, a skip link, focus moves to the page after navigation, a polite live region for changes such as pause, accessible names that contain the visible label, 44 px targets where possible, reduced motion respected.
+- **Safety controls are not optimistic**: Pause shows "paused" only after the API confirms it.
+
+## Deployment notes
+
+- Serve the app and the API on the same site (for example `app.example.uz` and `api.example.uz`, or the API under `/api`), so the session cookie stays first-party in browsers and the Telegram webview. The app's origin must be in the API's `CORS_ORIGINS`.
+- Set a Content-Security-Policy at the host (the app needs `script-src 'self'`, `style-src 'self' 'unsafe-inline'`, `font-src 'self'`, `connect-src 'self'` plus the API origin, and `https://telegram.org` once the Mini App script is added).

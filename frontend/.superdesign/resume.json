@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "targets": {
+    "app-shell-phone": {
+      "targetKind": "existing-ui",
+      "projectId": "442bbedc-724f-458e-9d4d-b679d1c62ca3",
+      "baselineDraftId": "3f778b95-1caf-4566-920b-477966ddf613",
+      "activeDraftId": "3f778b95-1caf-4566-920b-477966ddf613",
+      "designSystemPath": ".superdesign/design-system.md",
+      "referenceIds": ["5b490d71-8d83-45fd-ab2c-6dc3f76ba51f"],
+      "contextFiles": [
+        ".superdesign/design-system.md",
+        "src/styles/index.css",
+        "src/features/layout/AppShell.tsx",
+        "src/features/layout/TopBar.tsx",
+        "src/features/layout/nav.ts",
+        "src/features/assistant/AssistantStatus.tsx",
+        "src/features/layout/AccountMenu.tsx",
+        "src/components/Wordmark.tsx",
+        "src/components/Icon.tsx",
+        "src/components/Button.tsx",
+        "src/components/buttonStyles.ts",
+        "src/features/layout/PagePlaceholder.tsx",
+        "src/components/States.tsx",
+        "src/lib/cn.ts"
+      ],
+      "fingerprints": {
+        ".superdesign/design-system.md": "60243b4a413d8e07ed1d8c4b8cf8b3a22a29a9dd2c87a6448c557acb0c9efb1a",
+        "src/styles/index.css": "3afe9886a2374b8572b39b858b7b57552121ccbe068dae520118988b1c85a019",
+        "src/features/layout/AppShell.tsx": "8fa80f386412b8883eec438b72896e3f99bcfb2d777814eb143af30294adaca3",
+        "src/features/layout/TopBar.tsx": "b822fe7e5dec84eadd0a91716d6ce084e36a26a82d7464843cf234113d7419d4",
+        "src/features/layout/nav.ts": "fe39872d3706068746eafe63ebd5a913ff2ef53b1b4d0ec4f2d09cc051b0ba41",
+        "src/features/assistant/AssistantStatus.tsx": "d320ed1131824681f5ab4b477833c80feed7b81e9c604ded3b7b549829f55268",
+        "src/features/layout/AccountMenu.tsx": "feabcff86d24302617c5a8cedb55ab57020a3fc8373157e567afb2fc6057fd04",
+        "src/components/Wordmark.tsx": "a59272ad468f20c36a51de4f5224b01551d1a8bde304ec535ae0810f1216f685",
+        "src/components/Icon.tsx": "abab83a2616c6f72dc0747eb8cf7824b0990879fd1a9bbeee39ee88a4f86dab4",
+        "src/components/Button.tsx": "b1035eec4c7ce9ce8e3ac3184b0a74b8d11208289fad6cac73845af021eab7c4",
+        "src/components/buttonStyles.ts": "11dc7e4c7fe123760da1bbf75787a812db2559fedfa8a5ee222eb5d613ee821b",
+        "src/features/layout/PagePlaceholder.tsx": "35da7a705bdf3b438860a5e707ba3792a588aa587e56f0d5bd879898fba525f5",
+        "src/components/States.tsx": "a6472b79f65c7182b27bb5be241a61f59e1cb5f61864821e5904c67500d75114",
+        "src/lib/cn.ts": "f73f299723187de9c40e0cf317a2f2cffaf2fc795688ef3937ff63f808fe1f9a"
+      },
+      "drafts": {
+        "3f778b95-1caf-4566-920b-477966ddf613": {
+          "title": "Current phone shell (Today)",
+          "visualDirection": "faithful reproduction of the first-pass phone shell (before Quiet tabs)"
+        },
+        "eaa5168d-a66c-4a27-9ff6-2052baa57f66": {
+          "title": "ish - Quiet Tabs Redesign (Mobile)",
+          "visualDirection": "Direction A: status word + Pause in the top bar; floating tab bar, icon-only inactive tabs, active tab = ink pill with label. Implemented in code 28 Sep 2026; awaiting owner review",
+          "parentDraftId": "3f778b95-1caf-4566-920b-477966ddf613"
+        },
+        "5f1fe930-8bd4-4b48-a31c-2ced3ed1f53c": {
+          "title": "ish Today - Assistant Line Redesign",
+          "visualDirection": "Direction B: full-width assistant line under the top bar; docked tab bar with all labels",
+          "parentDraftId": "3f778b95-1caf-4566-920b-477966ddf613"
+        }
+      },
+      "updatedAt": "2026-09-28T14:02:25.985Z"
+    }
+  }
+}

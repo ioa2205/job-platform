@@ -1,0 +1,58 @@
+import { Link, useNavigate } from "@tanstack/react-router";
+import type { User } from "@/api/types";
+import { Icon } from "@/components/Icon";
+import { Menu, MenuContent, MenuGap, MenuItem, MenuTrigger } from "@/components/Menu";
+import { useSignOut } from "@/features/session/queries";
+import { displayNameOf, initialOf } from "@/features/session/user";
+import { useI18n } from "@/i18n";
+import { cn } from "@/lib/cn";
+import { LanguageChoices } from "./LanguageMenu";
+
+/**
+ * The avatar and its menu. On phones the language choices live here too, since the top bar
+ * has no room for a separate language button.
+ */
+export function AccountMenu({ user, withLanguages, className }: { user: User; withLanguages?: boolean; className?: string }) {
+  const { t, locale } = useI18n();
+  const navigate = useNavigate();
+  const signOut = useSignOut();
+  const name = displayNameOf(user);
+  const initial = initialOf(name, locale);
+
+  return (
+    <Menu>
+      <MenuTrigger
+        aria-label={t("account.menu", { name: name ?? t("account.fallbackName") })}
+        className={cn(
+          "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-apricot-soft font-display text-[0.9375rem] font-medium text-apricot-ink transition-transform active:scale-95",
+          className,
+        )}
+      >
+        {initial ?? <Icon name="profile" size={18} />}
+      </MenuTrigger>
+      <MenuContent align="end" className="w-72">
+        <div className="px-3 pt-2 pb-3">
+          <p className="text-[0.8125rem] text-ink-3">{t("account.signedInAs")}</p>
+          <p className="truncate font-semibold">{name ?? t("account.fallbackName")}</p>
+        </div>
+        <MenuItem asChild>
+          <Link to="/profile">
+            <Icon name="profile" className="text-ink-3" />
+            {t("account.profile")}
+          </Link>
+        </MenuItem>
+        {withLanguages ? (
+          <>
+            <MenuGap />
+            <LanguageChoices />
+          </>
+        ) : null}
+        <MenuGap />
+        <MenuItem disabled={signOut.isPending} onSelect={() => signOut.mutate(undefined, { onSettled: () => void navigate({ to: "/" }) })}>
+          <Icon name="signOut" className="text-ink-3" />
+          {t("account.signOut")}
+        </MenuItem>
+      </MenuContent>
+    </Menu>
+  );
+}

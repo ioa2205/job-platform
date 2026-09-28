@@ -1,0 +1,175 @@
+@import "tailwindcss";
+@import "@fontsource-variable/onest";
+@import "@fontsource-variable/unbounded";
+
+/*
+ * D09 — Morning stack. Colours carry meaning:
+ *   lime    = the assistant (its status, its checks, its suggestions)
+ *   apricot = time, and things that need the candidate
+ *   forest  = the candidate: their actions, and the assistant's summaries on dark surfaces
+ * No border lines: group with space, surfaces and radius.
+ *
+ * Raw values live on :root so a theme (for example Telegram's dark theme) can override them;
+ * Tailwind utilities read them through @theme inline.
+ */
+:root {
+  --d09-canvas: #f1f3ee;
+  --d09-surface: #ffffff;
+  --d09-ink: #0f2519;
+  --d09-ink-hover: #1d3b2b;
+  --d09-ink-2: #43534a;
+  --d09-ink-3: #637168;
+  --d09-ink-4: #a3aea6;
+  --d09-link-hover: #2e5a12;
+  --d09-lime: #c5f16c;
+  --d09-lime-soft: #e3f2c8;
+  --d09-lime-deep: #5fa11e;
+  --d09-lime-ink: #4b6a3a;
+  --d09-apricot: #ffb86b;
+  --d09-apricot-soft: #ffebd4;
+  --d09-apricot-ink: #7a3e00;
+  --d09-on-night: #ffffff;
+  --d09-on-night-2: rgb(255 255 255 / 0.72);
+  --d09-on-night-3: rgb(255 255 255 / 0.64);
+  --d09-night-raised: rgb(255 255 255 / 0.08);
+  --d09-danger: #a3261b;
+  --d09-danger-soft: #fbe3df;
+}
+
+@theme {
+  /* Only D09 colours exist; Tailwind's default palette is removed on purpose. */
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-*: initial;
+  --font-sans: "Onest Variable", "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Unbounded Variable", "Unbounded", "Onest Variable", system-ui, sans-serif;
+
+  /* Display sizes follow D09 (54 / 40 / 32 px on desktop); rem so scaled text works. */
+  --text-display-xl: 3.375rem;
+  --text-display-xl--line-height: 1.06;
+  --text-display-xl--letter-spacing: -0.035em;
+  --text-display-lg: 2.5rem;
+  --text-display-lg--line-height: 1.1;
+  --text-display-lg--letter-spacing: -0.035em;
+  --text-display-md: 2rem;
+  --text-display-md--line-height: 1.12;
+  --text-display-md--letter-spacing: -0.03em;
+  --text-display-sm: 1.625rem;
+  --text-display-sm--line-height: 1.15;
+  --text-display-sm--letter-spacing: -0.03em;
+
+  /* D09 frames are 1440 px wide; from here the top bar has room for the assistant's full status line. */
+  --breakpoint-wide: 88rem;
+
+  --radius-card: 1.75rem;
+  --radius-panel: 1.5rem;
+  --radius-tile: 0.875rem;
+  --radius-horizon: 2.5rem;
+
+  --shadow-card: 0 1px 2px rgb(15 37 25 / 0.05), 0 28px 60px -24px rgb(15 37 25 / 0.34);
+  --shadow-soft: 0 1px 2px rgb(15 37 25 / 0.04), 0 24px 50px -30px rgb(15 37 25 / 0.28);
+  --shadow-menu: 0 1px 2px rgb(15 37 25 / 0.06), 0 18px 40px -12px rgb(15 37 25 / 0.28);
+
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --animate-menu-in: menu-in 0.16s var(--ease-settle);
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.98);
+    }
+  }
+
+  --animate-breathe: breathe 2.6s ease-in-out infinite;
+  @keyframes breathe {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgb(122 190 40 / 0.45);
+    }
+    50% {
+      box-shadow: 0 0 0 6px rgb(122 190 40 / 0);
+    }
+  }
+}
+
+@theme inline {
+  --color-canvas: var(--d09-canvas);
+  --color-surface: var(--d09-surface);
+  --color-ink: var(--d09-ink);
+  --color-ink-hover: var(--d09-ink-hover);
+  --color-ink-2: var(--d09-ink-2);
+  --color-ink-3: var(--d09-ink-3);
+  --color-ink-4: var(--d09-ink-4);
+  --color-link-hover: var(--d09-link-hover);
+  --color-lime: var(--d09-lime);
+  --color-lime-soft: var(--d09-lime-soft);
+  --color-lime-deep: var(--d09-lime-deep);
+  --color-lime-ink: var(--d09-lime-ink);
+  --color-apricot: var(--d09-apricot);
+  --color-apricot-soft: var(--d09-apricot-soft);
+  --color-apricot-ink: var(--d09-apricot-ink);
+  --color-night: var(--d09-ink);
+  --color-on-night: var(--d09-on-night);
+  --color-on-night-2: var(--d09-on-night-2);
+  --color-on-night-3: var(--d09-on-night-3);
+  --color-night-raised: var(--d09-night-raised);
+  --color-danger: var(--d09-danger);
+  --color-danger-soft: var(--d09-danger-soft);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  p {
+    text-wrap: pretty;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+    border-radius: 0.375rem;
+  }
+
+  /* On dark surfaces the focus ring is lime so it stays visible. */
+  .on-night :focus-visible {
+    outline-color: var(--color-lime);
+  }
+
+  ::selection {
+    background: var(--color-lime);
+    color: var(--color-ink);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
