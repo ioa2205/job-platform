@@ -14,85 +14,108 @@ pnpm dev                        # http://localhost:4000, API reference at /docs
 
 `pnpm dev` runs the API, the workers and (if `TELEGRAM_BOT_TOKEN` is set) the bot in one process, applies migrations and seeds the verified Telegram channels.
 
-| Script | Purpose |
-| --- | --- |
-| `pnpm dev` | Run everything with reload |
-| `pnpm check` | Typecheck, lint and tests — run before every commit |
-| `pnpm test` | Tests (needs the Postgres container; uses the `jobassistant_test` database) |
-| `pnpm format` | Format with Prettier |
-| `pnpm build` / `pnpm start` | Production build and start |
-| `pnpm db:generate --name=x` | Create a migration after editing `src/db/schema.ts` |
-| `pnpm db:migrate` / `pnpm db:seed` | Apply migrations / seed sources |
-| `pnpm collect:once` | Collect all sources now and process them inline |
-| `pnpm admin:grant <email> [--revoke]` | Give or remove the admin role |
-| `pnpm secrets:generate` | Print a new `DATA_ENCRYPTION_KEY` |
+| Script                                | Purpose                                                                     |
+| ------------------------------------- | --------------------------------------------------------------------------- |
+| `pnpm dev`                            | Run everything with reload                                                  |
+| `pnpm check`                          | Typecheck, lint and tests — run before every commit                         |
+| `pnpm test`                           | Tests (needs the Postgres container; uses the `jobassistant_test` database) |
+| `pnpm format`                         | Format with Prettier                                                        |
+| `pnpm build` / `pnpm start`           | Production build and start                                                  |
+| `pnpm db:generate --name=x`           | Create a migration after editing `src/db/schema.ts`                         |
+| `pnpm db:migrate` / `pnpm db:seed`    | Apply migrations / seed sources                                             |
+| `pnpm collect:once`                   | Collect all sources now and process them inline                             |
+| `pnpm admin:grant <email> [--revoke]` | Give or remove the admin role                                               |
+| `pnpm secrets:generate`               | Print a new `DATA_ENCRYPTION_KEY`                                           |
 
 ## How it fits together
 
 ```
 Telegram bot ─────────┐
-Web app / Mini App ───┼──► Fastify API ──► PostgreSQL (app tables + pgboss job schema)
-                      │         │               ▲
-                      │         └─ enqueue ─────┤
-                      │                         │
-                      └──────────── Workers ────┘
-                                    collect-source → process-listing → match-vacancy → notify-match
-                                    process-document (CV) · match-user · send-digests · expire-vacancies
+Web app / Mini App ───┼──► Fastify API (/api/v1) ──► PostgreSQL (app tables + pgboss job schema)
+Native app (later) ───┘         │                         ▲
+                                └─ enqueue ───────────────┤
+                                                          │
+                                      Workers ────────────┘
+  collect-source → process-listing → match-vacancy → notify-match · autopilot-match
+  prepare-application → send-application (after the undo window)
+  process-document (CV) · match-user · send-digests · follow-ups · interview-reminders · weekly-reports · expire-vacancies
 ```
 
 One image serves every role; `PROCESS_ROLES` (`api`, `worker`, `bot`) chooses what a process runs.
 
 ### Vacancy pipeline
 
-1. **Collect** (`modules/sources`): each enabled source is checked every `COLLECT_INTERVAL_MINUTES`; failing sources back off exponentially. New posts become `listings`.
-2. **Extract** (`modules/vacancies/extract.ts`): the AI provider returns structured vacancies (or says the post is a job-seeker post or an ad). Without AI, rule-based extraction runs. Salaries, cities and skills are normalized for Uzbek (Latin/Cyrillic), Russian and English.
-3. **Store** (`modules/vacancies/pipeline.ts`): exact fingerprint or trigram similarity with a shared employer/contact merges duplicates; scam rules add flags; likely scams are hidden.
+1. **Collect** (`modules/sources`): each enabled source is checked every `COLLECT_INTERVAL_MINUTES` (HeadHunter every 15); failing sources back off exponentially. New posts become `listings`.
+2. **Extract** (`modules/vacancies/extract.ts`): the AI provider returns structured vacancies (or says the post is a job-seeker post or an ad). Without AI, rule-based extraction runs. HeadHunter vacancies are mapped from HH's structured fields, without AI. Salaries, cities and skills are normalized for Uzbek (Latin/Cyrillic), Russian and English.
+3. **Store** (`modules/vacancies/pipeline.ts`): exact fingerprint or trigram similarity with a shared employer/contact merges duplicates (same market and city only); scam rules add flags; likely scams are hidden.
 4. **Match** (`modules/matching`): deal-breakers filter first, then a 0–100 score with reasons, gaps and unknowns stored as codes (rendered per language by each client).
-5. **Notify** (`modules/notifications`): strong new matches go to Telegram instantly; the rest arrive in the daily digest.
+5. **Notify** (`modules/notifications`): strong new matches are sent instantly; the rest arrive in the daily digest with a summary of what was sent automatically.
+
+### Applying (M2–M3)
+
+`prepared` → (candidate taps Send, or Autopilot) → `approved` with `sendAt` = now + undo window → worker → `sending` → `submitted` (with evidence) · `submission_unconfirmed` · `failed`. Assisted channels (Telegram recruiter, forms, phone) stay at `prepared` until the candidate marks them sent. `sending` is written before the channel is called, so a crash can never cause a second send. Test mode records `test_recorded` instead of sending. Level per channel and its locks: `modules/assistant`; senders: `modules/applications/senders.ts` (email via Gmail today).
 
 ### Modules
 
-| Path | Responsibility |
-| --- | --- |
-| `src/config.ts` | Environment parsing and production safety checks |
-| `src/db` | Schema, migrations, seed |
-| `src/http` | Server, security (sessions, CSRF), error format |
-| `src/ai` | Provider-neutral AI (`generateObject`) and adapters |
-| `src/modules/auth` | Accounts, sessions, Telegram verification, export and deletion |
-| `src/modules/profile` | CV reading, facts, preferences |
-| `src/modules/sources` | Telegram and HeadHunter collectors |
-| `src/modules/vacancies` | Extraction, duplicates, candidate-added vacancies |
-| `src/modules/matching` | Scoring (pure) and profile building |
-| `src/modules/feed` | Feed, vacancy details, decisions, history |
-| `src/modules/notifications` | Telegram alerts and digests |
-| `src/modules/admin` | Internal view |
-| `src/bot` | Telegram bot |
-| `src/jobs` | Queue and worker registration |
-| `src/lib` | Text, salary, geo, skills, scam rules, HTTP, storage, crypto |
-| `src/i18n.ts` | Bot and notification texts (uz, ru, en) |
+| Path                        | Responsibility                                                                            |
+| --------------------------- | ----------------------------------------------------------------------------------------- |
+| `src/config.ts`             | Environment parsing and production safety checks                                          |
+| `src/db`                    | Schema, migrations, seed                                                                  |
+| `src/http`                  | Server, security (sessions, bearer tokens, CSRF), error format, `/metrics`                |
+| `src/ai`                    | Provider-neutral AI (`generateObject`), adapters, prices                                  |
+| `src/modules/auth`          | Accounts, sessions; sign-in by password, Telegram, Google, phone + SMS; export, deletion  |
+| `src/modules/profile`       | CV reading, facts, preferences, saved answers, CV review                                  |
+| `src/modules/sources`       | Telegram and HeadHunter collectors                                                        |
+| `src/modules/vacancies`     | Extraction, duplicates, candidate-added vacancies                                         |
+| `src/modules/matching`      | Scoring (pure) and profile building                                                       |
+| `src/modules/feed`          | Feed, vacancy details, decisions, history                                                 |
+| `src/modules/applications`  | Applications, materials, CV PDF, what changed, sending pipeline, senders                  |
+| `src/modules/assistant`     | Levels per channel, Autopilot, limits, test mode, channel health                          |
+| `src/modules/connections`   | Connected accounts (Gmail) and Google OAuth                                               |
+| `src/modules/tracking`      | Follow-ups, check-ins, offers                                                             |
+| `src/modules/interviews`    | Interviews, calendar files, reminders, preparation and practice                           |
+| `src/modules/insights`      | Today, weekly report, skill gaps, offer comparison                                        |
+| `src/modules/notifications` | What to tell the candidate (`types.ts`), in-app inbox, delivery channels (Telegram today) |
+| `src/modules/admin`         | Internal view: overview, sources, failed listings, users, AI usage, channel health        |
+| `src/bot`                   | Telegram bot                                                                              |
+| `src/jobs`                  | Queue and worker registration                                                             |
+| `src/lib`                   | Text, salary, geo, skills, scam and always-ask rules, HTTP, storage, crypto, MIME, SMS    |
+| `src/i18n.ts`               | Bot and notification texts (uz, ru, en)                                                   |
 
 ## API conventions
 
-- JSON over HTTPS; every route declares Zod schemas (validation + OpenAPI). Browse `/docs` in development.
+- JSON over HTTPS under `/api/v1`; every route declares Zod schemas (validation + OpenAPI). Browse `/docs` in development; the OpenAPI JSON is at `/docs/json` for generating a typed client.
 - Errors: `{ "error": { "code": "...", "message": "...", "details"?: ... }, "requestId": "..." }`. `code` is stable; `message` is for people.
-- Authentication: session cookie set by `/api/v1/auth/register`, `/login`, `/telegram` or `/magic`. Browser clients call with `credentials: "include"`.
+- Authentication (browsers): an httpOnly session cookie set by any sign-in route. Call with `credentials: "include"`. `GET /api/v1/auth/config` says which methods are available (Telegram, Google, phone).
+- Sign-in routes: `POST /auth/register` and `/login` (email + password), `/auth/telegram` (Mini App `initData` or Login Widget), `/auth/telegram/start` + `/poll` (Confirm in Telegram, QR code), `/auth/phone/start` + `/verify` (SMS code), `GET /auth/google/start` (navigate, not fetch; returns to the web app's `/auth/callback?provider=google&status=ok|error`), `/auth/magic` (link from the bot).
 - **Every non-GET request must send `X-Requested-With: fetch`** (CSRF protection); requests from origins outside `CORS_ORIGINS` are refused.
-- Match notes (`reasons`, `gaps`, `unknowns`, `excludedBy`) are `{ code, params }`; clients translate codes (see `src/i18n.ts` for the list).
+- Codes, not sentences: match notes (`reasons`, `gaps`, `unknowns`, `excludedBy`), weekly suggestions, offer points, CV review items, lock reasons and always-ask reasons are `{ code, params }` or plain codes; clients translate them (see `src/i18n.ts` for the bot's wording).
+
+## Extending the platform
+
+- **A mobile app**: sign in with any route while sending `X-Client: native` and no `Origin` header; the response includes `session.token`. Send it as `Authorization: Bearer <token>` (accepted only without an `Origin` header, so web pages cannot use tokens). Push notifications: add a `DeliveryChannel` in `modules/notifications` and register it; producers do not change. Breaking API changes ship as `/api/v2` next to v1.
+- **Another delivery channel** (push, email): implement `DeliveryChannel` (`modules/notifications/service.ts`), render each `Notification` kind, `registerDeliveryChannel`.
+- **Another sending channel** (Outlook, HH.uz once HeadHunter approves): implement `ChannelSender` (`modules/applications/senders.ts`), raise the channel's `maxLevel` in `modules/assistant/channels.ts`.
+- **Another country**: add sources with `market` (`uz`, `kz`, `kg`, `tj`) and, for HeadHunter, `settings: { hhHost, hhArea }` (for example `hh.kz` and `40`; list areas with HH's `/areas/countries`). Vacancies inherit the market and never merge across markets. Still needed per country: phone number rules (`lib/text.ts → normalizePhone`), cities (`lib/geo.ts`), currencies and exchange rates (`lib/salary.ts`), and an SMS gateway.
+- **Another SMS gateway**: implement `SmsProvider` in `lib/sms.ts`.
+- **Another AI provider**: add an adapter in `src/ai/providers` and a case in `createProvider`.
 
 ## AI providers
 
-Set `AI_PROVIDER` (`auto` follows the `AI_MODEL` name, else the first configured): `anthropic`, `openai`, `gemini`, `custom` (any OpenAI-compatible endpoint such as OpenRouter, DeepSeek, Groq or a local Ollama), or `none`. `AI_MODEL` overrides the default model; `AI_MODEL_FAST` sets a separate model for high-volume extraction. All calls go through `generateObject` in `src/ai/index.ts`, which validates output against a Zod schema, retries once on invalid output, and records usage in `ai_usage` (see `/api/v1/admin/ai-usage`, with cost estimates from `src/ai/pricing.ts`).
+Set `AI_PROVIDER` (`auto` follows the `AI_MODEL` name, else the first configured): `anthropic`, `openai`, `gemini`, `custom` (any OpenAI-compatible endpoint such as OpenRouter, DeepSeek, Groq or a local Ollama), or `none`. The owner's rule: Gemini Flash models only. `AI_MODEL` overrides the default model; `AI_MODEL_FAST` sets a separate model for high-volume extraction. All calls go through `generateObject` in `src/ai/index.ts`, which validates output against a Zod schema, retries once on invalid output, and records usage in `ai_usage` (see `/api/v1/admin/ai-usage`, with cost estimates from `src/ai/pricing.ts`). Every AI feature has a rule-based or template fallback.
 
-Posts and CVs are untrusted input: prompts tell the model to ignore instructions inside them, there are no tools the model can call, and output must match a schema. Emails, phone numbers and ID numbers are removed from CV text before it leaves the server.
+Posts and CVs are untrusted input: prompts tell the model to ignore instructions inside them, there are no tools the model can call, and output must match a schema. Emails, phone numbers and ID numbers are removed from CV text before it leaves the server. Generated CVs, messages and interview answer points must cite confirmed facts; unsupported claims are removed.
 
 ## Testing
 
-Tests run against a real PostgreSQL database (`jobassistant_test`, created by the compose init script). `test/api.test.ts` exercises the HTTP API end to end, including security behavior (CSRF, origins, lockout, privacy between users, upload type checks, SSRF). Pure logic (salary parsing, extraction rules, matching, scam flags) has fast unit tests.
+Tests run against a real PostgreSQL database (`jobassistant_test`, created by the compose init script). External services (Telegram, Google, Gmail, HeadHunter, Eskiz, AI providers) are faked at the HTTP or provider boundary. `test/api.test.ts` exercises security behavior (CSRF, origins, lockout, privacy between users, upload type checks, SSRF); `test/signin.test.ts` covers every sign-in method; `test/assistant.test.ts` and `test/connections.test.ts` the sending pipeline.
 
 ## Production notes
 
-- Required: `NODE_ENV=production`, `DATA_ENCRYPTION_KEY`, `COOKIE_SECURE=true`, https `WEB_APP_URL` and `CORS_ORIGINS`. The process refuses to start otherwise.
+- Required: `NODE_ENV=production`, `DATA_ENCRYPTION_KEY`, `COOKIE_SECURE=true`, https `WEB_APP_URL` and `CORS_ORIGINS`. The process refuses to start otherwise (and refuses `SMS_PROVIDER=log`, http OAuth redirects, short webhook or metrics secrets).
 - Serve the web app and the API on the same site (e.g. `app.example.uz` and `api.example.uz`) so the session cookie is first-party in browsers and the Telegram webview.
+- Telegram in production: set `TELEGRAM_WEBHOOK_URL` and `TELEGRAM_WEBHOOK_SECRET`; the bot process registers the webhook and the API receives updates.
+- Monitoring: set `METRICS_TOKEN` and scrape `/metrics` from each API process.
 - Run `pnpm db:migrate` as a release step; keep `AUTO_MIGRATE=false`.
 - API docs (`/docs`) are disabled in production.
-- Back up the database and the upload directory; keep `DATA_ENCRYPTION_KEY` in a secret manager — without it stored CVs cannot be read.
+- Back up the database and the upload directory; keep `DATA_ENCRYPTION_KEY` in a secret manager — without it stored CVs and connected-account tokens cannot be read.

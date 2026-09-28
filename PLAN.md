@@ -112,11 +112,11 @@ These are proposed launch targets. Confirm or change them in M0, and measure a b
 - [ ] M5 — Privacy, support, payments, and production readiness
 - [ ] M6 — Public launch and verification
 
-Current position: **M1 and M2 backend built and tested, AI and HeadHunter verified live; frontend waits for final designs.** Engineering status, verification and next steps are in [PROGRESS.md](PROGRESS.md). The mockups are references; their names, vacancies, salaries, scores, and results are illustrative.
+Current position: **Backend for M1–M4 built and tested (171 tests), AI and HeadHunter verified live; designs are sufficient and the frontend starts next ([FRONTEND_PROMPT.md](FRONTEND_PROMPT.md)).** Engineering status, verification and next steps are in [PROGRESS.md](PROGRESS.md). The mockups are references; their names, vacancies, salaries, scores, and results are illustrative.
 
-Design references: [Dashboard](dashboard-concepts/01-candidate-dashboard.png) · [Application review](dashboard-concepts/02-application-review.png) · [Mobile flow](dashboard-concepts/03-mobile-candidate-flow.png). These images are not in this workspace yet; add them to `dashboard-concepts/`.
+Design references: the selected direction is **D09 — Morning stack**; see `track_design.md` and `dashboard-concepts/D09-*.png` (details may still change).
 
-Current focus: **Backend: finish and review the evaluation set, choose the extraction model, live-check CV reading and materials, then expansion groundwork and M3–M4. Owner: try the bot, start Google app verification, legal review, finish designs.**
+Current focus: **Frontend (web app and Telegram Mini App) on the finished API; evaluation set review and model choice. Owner: Google OAuth app (sign-in and Gmail sending), Eskiz SMS account, try the bot, legal review, name.**
 
 ## How to use this plan
 
@@ -211,12 +211,12 @@ Materials
 - [ ] Write the right message for the channel: a short Telegram message or a formal email. *(Backend done: templates in uz, uz-Cyrillic, ru, en; AI wording per channel)*
 - [ ] Answer screening questions from saved answers. Ask the candidate when an answer is missing, and remember it once confirmed. *(Saved-answers library and common questions done; reading a form's own questions comes with the browser assistant)*
 - [x] Check every generated claim against the fact bank before the candidate sees it, and block anything unsupported.
-- [ ] Review the CV's overall quality and suggest improvements for the candidate to confirm.
-- [ ] Preview: show what changed from the base CV, without asking the candidate to re-approve known facts.
+- [ ] Review the CV's overall quality and suggest improvements for the candidate to confirm. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Preview: show what changed from the base CV, without asking the candidate to re-approve known facts. *(Backend done and tested 28 Sep 2026; screens pending)*
 
 Applying
 - [ ] Telegram recruiter: the bot gives the ready message and CV file and opens the recruiter's chat, so sending takes a few taps. *(Built; needs a bot token to verify live)*
-- [ ] Email: after the candidate taps Apply, send from their connected Gmail or Outlook. The email appears in their Sent folder.
+- [ ] Email: after the candidate taps Apply, send from their connected Gmail or Outlook. The email appears in their Sent folder. *(Gmail built and tested with a fake Google, 28 Sep 2026; needs the owner's Google app and verification; Outlook later)*
 - [ ] Browser assistant: fill HH.uz, Google Forms, LinkedIn Easy Apply, and common company forms. The candidate presses the final submit.
 - [ ] Phone-only jobs: provide a call script, a one-tap call, and outcome logging. *(Call script and tel: link done; outcome logging via application status)*
 - [ ] Hand over verification, captchas, assessments, and other steps that need the candidate, with clear instructions.
@@ -230,28 +230,28 @@ Ready when: pilot candidates complete real applications on every supported chann
 
 ### M3 — Automatic applications and Autopilot
 
-- [ ] Let candidates choose a default level for each channel and change it at any time.
-- [ ] Build automatic submission on the channels confirmed in M0 (email, and HH.uz if API access is approved), with a clear record of what was sent.
-- [ ] Autopilot rules: minimum match, salary floor, allowed channels, blocked companies, and a daily limit. Autopilot unlocks after five reviewed applications.
-- [ ] Add an undo window before sending (for example, 10 minutes) and a daily summary of everything sent.
-- [ ] Support pause, resume, and recovery after interruptions without duplicate submissions, plus a one-tap pause for everything in Telegram.
-- [ ] Distinguish prepared, awaiting candidate, sending, submitted, submission unconfirmed, and failed states, each with its next step.
-- [ ] Automatically drop a failing channel back to Prepare and tell affected candidates.
-- [ ] Provide a test mode that prepares and records applications without sending them.
+- [ ] Let candidates choose a default level for each channel and change it at any time. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Build automatic submission on the channels confirmed in M0 (email, and HH.uz if API access is approved), with a clear record of what was sent. *(Email from Gmail built and tested with a fake Google, 28 Sep 2026; needs the owner's Google app; HH.uz waits for approval)*
+- [ ] Autopilot rules: minimum match, salary floor, allowed channels, blocked companies, and a daily limit. Autopilot unlocks after five reviewed applications. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Add an undo window before sending (for example, 10 minutes) and a daily summary of everything sent. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Support pause, resume, and recovery after interruptions without duplicate submissions, plus a one-tap pause for everything in Telegram. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Distinguish prepared, awaiting candidate, sending, submitted, submission unconfirmed, and failed states, each with its next step. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Automatically drop a failing channel back to Prepare and tell affected candidates. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Provide a test mode that prepares and records applications without sending them. *(Backend done and tested 28 Sep 2026; screens pending)*
 
 Ready when: automatic submissions complete real journeys, the reliability and duplicate targets are met, and the candidate always knows whether an application was submitted or still needs action.
 
 ### M4 — Tracking, follow-up, and interview help
 
-- [ ] Show application history, next actions, interviews, rejections, and offers in one place.
+- [ ] Show application history, next actions, interviews, rejections, and offers in one place. *(Backend done and tested 28 Sep 2026; screens pending)*
 - [ ] Read employer responses where available: HH.uz statuses and, if approved, replies in the connected mailbox.
-- [ ] Ask about silent applications in Telegram ("Any reply from …?"), and allow quick manual status updates.
-- [ ] Suggest and draft a follow-up after a set number of days without a reply.
-- [ ] Interviews: add them to the calendar, send reminders, brief the candidate on the company and role, and practice likely questions with feedback.
-- [ ] Offers: compare offers with the candidate's preferences and with salaries seen in collected vacancies, and suggest negotiation points.
-- [ ] Weekly report: matched → applied → responses → interviews, with specific suggestions, for example roles with low response or a weak CV section.
-- [ ] Skill gaps: show the skills target jobs most often require that the candidate lacks, with learning suggestions.
-- [ ] Keep notifications focused: send instantly only strong matches, personal actions, deadlines, and confirmed employer responses.
+- [ ] Ask about silent applications in Telegram ("Any reply from …?"), and allow quick manual status updates. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Suggest and draft a follow-up after a set number of days without a reply. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Interviews: add them to the calendar, send reminders, brief the candidate on the company and role, and practice likely questions with feedback. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Offers: compare offers with the candidate's preferences and with salaries seen in collected vacancies, and suggest negotiation points. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Weekly report: matched → applied → responses → interviews, with specific suggestions, for example roles with low response or a weak CV section. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Skill gaps: show the skills target jobs most often require that the candidate lacks, with learning suggestions. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Keep notifications focused: send instantly only strong matches, personal actions, deadlines, and confirmed employer responses. *(Backend done and tested 28 Sep 2026; screens pending)*
 
 Ready when: candidates can follow progress without checking every job source, and unavailable employer activity never appears as confirmed.
 
@@ -392,3 +392,4 @@ After the first release proves its value for the first group, in rough priority 
 | 27 September 2026 | Backend foundation and M1 backend built: accounts and Telegram sign-in, CV reading, preferences, Telegram collection (7 live channels), extraction, duplicate merging, scam flags, matching, feed, bot, admin API, security hardening, CI. 68 tests pass. Frontend deferred until designs are final. | Owner: AI key, bot token, HH app, designs. Backend: evaluation set, then M2 application kit. |
 | 27 September 2026 | M2 backend: applications with a validated status flow, fact-checked tailored CV and message (AI or templates), CV PDF, saved answers, Apply in web and Telegram, guardrails. 91 tests pass. | Real AI key run and evaluation set; email sending; M3–M4 backend. |
 | 28 September 2026 | Decisions made (see Decisions). Gemini verified live; HeadHunter connected (799 live vacancies); fixes from live data (contacts, cities, scams, duplicates); API v1 and signed-in devices; evaluation tooling. 123 tests pass. | Review the evaluation set and choose the extraction model; live checks of CV reading and materials; expansion groundwork; M3–M4. |
+| 28 September 2026 | Backend for M3 and M4 and the designed screens: levels per channel, Send on approval with undo, Autopilot, test mode, channel health, Gmail sending, notification inbox, follow-ups, interviews, offers, weekly report, skill gaps, Today; sign-in with Google, phone + SMS and Confirm in Telegram; native-app tokens, markets, metrics, webhook. 171 tests pass. Owner: designs are sufficient to start the frontend. | Frontend; evaluation set and model choice; owner's Google app and Eskiz account. |

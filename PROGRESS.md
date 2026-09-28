@@ -8,31 +8,34 @@ This file is the engineering tracker. [PLAN.md](PLAN.md) is the product plan (mi
 
 | Area | State |
 | --- | --- |
-| Backend foundation (config, database, migrations, jobs, security) | Done, tested |
-| M1 backend: accounts, CV reading, preferences, collection, extraction, duplicates, scam flags, matching, feed, bot, admin | Done, tested (see gaps below) |
-| AI providers: Anthropic, OpenAI, Gemini, custom OpenAI-compatible | **Gemini verified live** (28 Sep 2026, vacancy extraction on real posts). Anthropic, OpenAI and custom built and tested with fakes only. Owner rule: Gemini Flash models only. |
-| HeadHunter (hh.uz) collection | **Done, verified live** (28 Sep 2026): token from client credentials, 799 vacancies from one day mapped from HH's structured fields, no AI cost |
-| Evaluation set (M0) | Tooling done (`pnpm eval:build`, `pnpm eval:extraction`); set being built from ~210 real posts, labels **not yet reviewed** by a person |
-| Mobile readiness | API versioned (`/api/v1`); sessions record method and device, with list and sign-out endpoints |
-| Frontend (web app + Telegram Mini App) | **Not started on purpose** — the owner is finishing designs. Do not start it until they say so. |
-| M2 backend: applications, fact-checked tailored CV and message, CV PDF, saved answers, Apply in web and Telegram | Done, tested (AI wording verified with a fake provider only) |
-| Email sending from the candidate's mailbox (M2) | Not started — needs Google/Microsoft app registration |
-| M3–M6 | Not started |
+| Backend foundation (config, database, migrations, jobs, security, metrics) | Done, tested |
+| M1 backend: accounts, CV reading, preferences, collection, extraction, duplicates, scam flags, matching, feed, bot, admin | Done, tested |
+| Sign-in: email + password, Telegram (Mini App, Login Widget, Confirm in Telegram with QR), Google, phone + SMS code | Done, tested with fakes. Google needs the owner's Google app; SMS needs an Eskiz account |
+| AI providers: Anthropic, OpenAI, Gemini, custom OpenAI-compatible | **Gemini verified live** (vacancy extraction). Others tested with fakes. Owner rule: Gemini Flash only |
+| HeadHunter (hh.uz) collection | **Done, verified live** (799 vacancies from one day, no AI cost) |
+| M2 backend: applications, fact-checked tailored CV and message, CV PDF, saved answers, CV review, what changed | Done, tested (AI wording verified with a fake provider only) |
+| M3 backend: level per channel, Send on approval with undo window, Autopilot (unlocks after 5 reviews), daily limits, test mode, channel health, pause | Done, tested |
+| Email sending from the candidate's Gmail (M2/M3) | Done, tested against a fake Google. **Needs the owner's Google app** to go live |
+| M4 backend: tracker states, follow-ups and check-ins, interviews (.ics, reminders, prep, practice), offers comparison, weekly report, skill gaps, Today summary | Done, tested |
+| Notifications: in-app inbox + delivery channels (Telegram today; push/email can be added) | Done, tested |
+| Expansion readiness: API v1, native-app bearer tokens, markets (countries) on sources and vacancies, pluggable senders, SMS and delivery channels | Done (see backend/README.md → Extending) |
+| Evaluation set (M0) | Tooling done; 140 anonymized posts labeled by Gemini Flash, **not reviewed** by a person; CVs and matches not started |
+| Frontend (web app + Telegram Mini App) | **Not started. Ready to start** — designs are sufficient (owner, 28 Sep 2026). Kickoff prompt: [FRONTEND_PROMPT.md](FRONTEND_PROMPT.md) |
+| M5 payments, M6 launch | Not started (payments need Click/Payme merchant accounts) |
 
-Verification on 28 Sep 2026: 123 automated tests pass; live Gemini extraction and live HeadHunter collection checked. Earlier (27 Sep): 91 tests; typecheck, lint, format and `pnpm audit` are clean; the production build was started and exercised over HTTP (secure `__Host-` cookie, HSTS/CSP headers, CSRF block, PDF CV upload read by the worker into correct facts); 123 real posts from 7 live Telegram channels became 74 vacancies with rule-based extraction (80% with salary, 85% with city, duplicates merged, 1 scam hidden).
+Verification on 28 Sep 2026: 171 automated tests pass (typecheck, lint and format clean); live Gemini extraction and live HeadHunter collection checked earlier the same day.
 
 ## Needs the owner
 
 These block full use. Everything else continues without them.
 
-Done on 28 Sep 2026: Gemini key, bot token, HH client credentials, and the delegated decisions (PLAN.md → Decisions).
-
-1. **Try the bot as a candidate**: run `pnpm dev`, open @experiment_deeplink_bot in Telegram, press Start, forward it a vacancy. No person has used it yet.
-2. **Google Cloud project and OAuth consent screen** for sending email from Gmail (`gmail.send` only). Verification takes weeks, so start now. Outlook later.
-3. **Legal review** before real candidates' data goes to production: database registration, consent wording, transfers to AI providers. Hosting is decided (Uzbekistan); note the March 2026 amendments to the Law on Personal Data.
-4. **Name**: trademark search and domain for the working name "Kasbim"; then set `APP_NAME` if it changes.
-5. **Optional**: `HH_USER_AGENT` with a contact email of your choice (HH recommends it), for example `Kasbim/1.0 (you@yourdomain)`.
-6. **Budget**, and the final designs.
+1. **Google Cloud OAuth client** ("Web application"): set `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` and add both redirect URIs from `.env.example`. "Sign in with Google" works as soon as the consent screen is published (name + email only). Sending from Gmail (`gmail.send`) needs Google's verification, which takes weeks — start now. Outlook later.
+2. **Eskiz.uz account** for SMS codes (`SMS_PROVIDER=eskiz`, `ESKIZ_EMAIL`, `ESKIZ_PASSWORD`), and submit the text in `SMS_CODE_TEMPLATE` for moderation. Until then, phone sign-in is hidden (`/auth/config` → `phoneEnabled: false`).
+3. **Try the bot as a candidate**: run `pnpm dev`, open @experiment_deeplink_bot, press Start, forward it a vacancy. No person has used it yet.
+4. **Legal review** before real candidates' data goes to production: database registration, consent wording, transfers to AI providers. Hosting is decided (Uzbekistan).
+5. **Name**: trademark search and domain for "Kasbim"; then set `APP_NAME` and `SMS_CODE_TEMPLATE` if it changes. The designs use "ish" — pick one.
+6. **Support contact** in Telegram (the designs mention @ish_support), and **budget**.
+7. **Payments** (M5, after the pilot): Click and Payme merchant accounts; Telegram Stars inside Telegram.
 
 ## How to run and verify
 
@@ -42,12 +45,12 @@ cd backend
 cp .env.example .env                 # then fill in keys you have
 pnpm install
 pnpm dev                             # API :4000 + workers + bot (if token set); migrates and seeds automatically
-pnpm collect:once                    # optional: pull the seeded Telegram channels now
+pnpm collect:once                    # optional: pull the seeded sources now
 open http://localhost:4000/docs      # interactive API reference (development only)
 pnpm check                           # typecheck + lint + tests — must pass before every commit
 ```
 
-Grant yourself admin: register through the API, then `pnpm admin:grant you@example.com`.
+Grant yourself admin: register through the API, then `pnpm admin:grant you@example.com`. For phone sign-in in development set `SMS_PROVIDER=log` (codes appear in the server log).
 
 ## What exists (backend)
 
@@ -56,44 +59,39 @@ Code map — see [backend/README.md](backend/README.md) for detail.
 | Capability | Where | PLAN.md item |
 | --- | --- | --- |
 | Email/password accounts, cookie sessions, password policy, per-IP and per-account throttling | `src/modules/auth` | M1 Account and profile |
-| Telegram sign-in (Mini App `initData`, Login Widget), account linking, sign-in links via bot | `src/modules/auth/telegram.ts`, `src/bot` | M1 Account and profile |
-| CV upload (PDF, DOCX, JPG/PNG/WEBP, pasted text) → suggested facts → confirm/edit | `src/modules/profile` | M1 onboarding, fact bank |
-| Encrypted document storage (AES-256-GCM), file type checked by content | `src/lib/storage.ts` | M5 privacy (early) |
+| Telegram sign-in (Mini App, Login Widget), Confirm in Telegram (QR/link + poll), sign-in links via bot | `src/modules/auth/telegram*.ts`, `src/bot` | M1 Account and profile |
+| Sign in with Google (by Google account id; never auto-linked to an existing email account) | `src/modules/auth/google-signin.ts` | M1 Account and profile |
+| Phone + 6-digit SMS code (Eskiz adapter), add/remove a verified number | `src/modules/auth/phone.ts`, `src/lib/sms.ts` | M1 Account and profile |
+| Signed-in devices; native-app bearer tokens | `src/modules/auth`, `src/http/security.ts` | M5 privacy, Later expansion |
+| CV upload (PDF, DOCX, images, text) → suggested facts → confirm/edit; CV review | `src/modules/profile` | M1 onboarding, M2 CV review |
+| Encrypted document and token storage (AES-256-GCM) | `src/lib/storage.ts`, `src/lib/credentials.ts` | M5 privacy |
 | Preferences, deal-breakers, blocked companies, alert settings | `src/modules/profile/routes.ts` | M1 preferences |
-| Telegram channel collection (public web preview), 7 verified seed channels, admin can add more | `src/modules/sources` | M1 vacancies |
-| Candidate-added vacancies: text, link (SSRF-safe fetch), forwarded post, screenshot | `src/modules/vacancies/manual.ts` | M1 vacancies |
-| Extraction: AI when configured, rule-based fallback; salary/city/skills normalization for uz/ru/en | `src/modules/vacancies/extract.ts`, `src/lib` | M1 vacancies |
-| Duplicate merging (fingerprint + trigram similarity), expiry after 30 days or deadline | `src/modules/vacancies/pipeline.ts` | M1 vacancies |
-| Scam and quality flags; likely scams hidden | `src/lib/scam.ts` | M1 vacancies |
-| Matching: deal-breaker filters, 0–100 score, reasons/gaps/unknowns as codes, learning from skips | `src/modules/matching` | M1 matching |
-| Feed with New/Saved/Applied/Skipped, vacancy details, decisions, history | `src/modules/feed` | M1 matching |
-| Instant Telegram alerts, daily digest, Apply/Save/Skip + skip reasons in Telegram | `src/modules/notifications`, `src/bot` | M1 matching |
-| Internal admin: overview, sources health, failed listings retry, user lookup, AI usage/cost | `src/modules/admin` | M1 service |
-| Account export (JSON) and permanent deletion (password re-entry) | `src/modules/auth/routes.ts` | M5 privacy (early) |
-| Background jobs with retries/backoff on PostgreSQL (pg-boss) | `src/jobs` | M1 service |
-| Provider-neutral AI with per-call usage records | `src/ai` | M1 / cost tracking |
-| CI (typecheck, lint, format, tests, build, audit), Dockerfile | `.github/workflows/backend.yml`, `backend/Dockerfile` | M0 foundation |
-| Applications: one per job, validated status flow, candidate-confirmed evidence, manual tracking statuses | `src/modules/applications/service.ts` | M2, M4 (early) |
-| Tailored CV + message from confirmed facts; AI cites fact IDs; claim checker removes unsupported statements, numbers, skills and tools | `src/modules/applications/materials.ts` | M2 materials |
-| CV PDF (uz, uz-Cyrillic, ru, en) | `src/modules/applications/pdf.ts` | M2 materials |
-| Saved answers with common questions | `src/modules/profile/answers.ts` | M2 materials |
-| Apply in Telegram: message, CV file, recruiter button, "I sent it" | `src/bot/bot.ts` | M2 applying |
-| HeadHunter: application token (requested once, stored encrypted, replaced once if revoked), structured mapping, 15-minute collection | `src/modules/sources/hh.ts`, `hh-auth.ts`, `src/lib/credentials.ts` | M1 vacancies |
-| Evaluation set and scoring (field accuracy per language, cost, latency, release gate) | `src/eval`, `src/scripts/eval-*.ts`, `eval/README.md` | M0 evaluation set |
-| Model prices and cost estimates (admin AI usage) | `src/ai/pricing.ts` | M5 cost tracking (early) |
-| Signed-in devices: list, sign out one, sign out others | `src/modules/auth` (`/api/v1/auth/me/sessions`) | M5 privacy (early) |
+| Telegram channel and HeadHunter collection; markets (countries) per source | `src/modules/sources` | M1 vacancies |
+| Candidate-added vacancies: text, link, forward, screenshot | `src/modules/vacancies/manual.ts` | M1 vacancies |
+| Extraction (AI or rules), duplicates, expiry, scam flags | `src/modules/vacancies`, `src/lib` | M1 vacancies |
+| Matching with reasons/gaps/unknowns; skills matched across uz/ru/en | `src/modules/matching`, `src/lib/skills.ts` | M1 matching |
+| Feed, vacancy details, decisions, history | `src/modules/feed` | M1 matching |
+| Applications, fact-checked tailored CV and message, CV PDF, saved answers, what changed | `src/modules/applications`, `src/modules/profile/answers.ts` | M2 |
+| Levels per channel, Send on approval + undo, Autopilot rules and unlock, limits, test mode, channel health | `src/modules/assistant`, `src/modules/applications/sending.ts` | M3 |
+| Gmail connection and sending (evidence = Gmail message id) | `src/modules/connections`, `src/modules/applications/email-sender.ts` | M2 email, M3 automatic |
+| Follow-ups, "Any reply?" check-ins, no-response after 21 days, offers | `src/modules/tracking` | M4 |
+| Interviews: .ics, reminders, brief from the vacancy, likely questions with fact-backed points, practice feedback | `src/modules/interviews` | M4 interviews |
+| Today summary, weekly report, skill gaps, offer comparison with market salaries | `src/modules/insights` | M4 |
+| Notifications: in-app inbox, Telegram delivery, daily digest with sent summary, weekly report | `src/modules/notifications` | M1/M4 notifications |
+| Internal admin: overview, sources, failed listings, users, AI usage/cost, channel health | `src/modules/admin` | M1 service |
+| Account export and deletion (revokes connected accounts) | `src/modules/auth/routes.ts` | M5 privacy |
+| Metrics (Prometheus), Telegram webhook mode | `src/http/metrics.ts`, `src/bot/bot.ts` | M5 production readiness |
+| Evaluation set and scoring | `src/eval`, `src/scripts/eval-*.ts`, `eval/README.md` | M0 evaluation set |
+| CI, Dockerfile | `.github/workflows/backend.yml`, `backend/Dockerfile` | M0 foundation |
 
-## Known gaps and next steps (backend, in order)
+## Next steps (in order)
 
-1. **Finish the evaluation set and choose the extraction model.** `pnpm eval:build --per-channel 30` resumes where it stopped. Review cases (eval/README.md), then compare `pnpm eval:extraction` for `gemini-3.8-flash` and `gemini-3.1-flash-lite`. A 20-post comparison on 28 Sep 2026 found 3.1 Flash-Lite equal on vacancy split, titles, salaries and contacts at about half the cost ($0.0019 vs $0.0041 per post; 3.8 Flash doubles in price on 1 Jan 2027). If the set confirms it, set `AI_MODEL_FAST=gemini-3.1-flash-lite` in `.env` (it is `gemini-3.8-flash` today). Still to add: 30+ anonymized CVs and expected matches.
-2. **Live checks with Gemini still missing**: image-only vacancy posts, CV reading (PDF, photo), tailored application materials, and the bot with a real person.
-3. **Expansion groundwork not yet built** (owner asked that "Later expansion" and a mobile app stay possible): split notifications into "who and what" and delivery channels, so push and email can join Telegram (`src/modules/notifications/telegram.ts` mixes both today); a country or market field on sources and vacancies, with HH host and area per source (Uzbekistan = area 97; check others with `/areas/countries`); currencies beyond UZS/USD/EUR/RUB; token sign-in for a native app (issue tokens only to requests without an Origin header). Document each in backend/README.md → Extending.
-4. **Matching across languages**: HH key skills are mostly in Russian ("Навыки переговоров") and do not match skills written in Uzbek or English.
-5. **Email sending** from the candidate's Gmail/Outlook (OAuth; needs Google/Microsoft app registration — owner). Then automatic submission for email with `email_sent` evidence.
-6. **M2 remaining backend**: CV quality review and suggestions; "what changed" diff between base and tailored CV; answering a form's own questions (with the browser assistant).
-7. **M3 backend**: application levels per channel, Autopilot rules, undo window, daily summary, channel health fallback, test mode.
-8. **M4 backend**: tracker states beyond decisions, follow-up drafts, interview prep, weekly report, skill-gap summary.
-9. Hardening still open: email verification (needs an email provider), S3-compatible storage adapter, Telegram webhook mode for production (polling today), metrics endpoint for monitoring, load test.
+1. **Frontend** — start now with [FRONTEND_PROMPT.md](FRONTEND_PROMPT.md): web app + Telegram Mini App, Morning stack (D09) style, all four languages.
+2. **Evaluation set**: review the 140 labeled posts (`backend/eval/README.md`), run `pnpm eval:extraction` for `gemini-3.8-flash` and `gemini-3.1-flash-lite`, and set `AI_MODEL_FAST` (Flash-Lite looked equal at half the cost on 20 posts). Add 30+ anonymized CVs and expected matches.
+3. **Live checks with Gemini**: image-only vacancy posts, CV reading (PDF, photo), tailored materials, interview prep; the bot with a real person.
+4. **Browser assistant** (Chrome/Edge extension) for HH.uz, Google Forms and company forms — M2's remaining channel; answers a form's own questions from saved answers.
+5. **After the owner's accounts arrive**: verify Google sign-in and Gmail sending live; Eskiz SMS live.
+6. **M5**: payments (Click, Payme, Telegram Stars), help content, cost alerts, S3-compatible storage if hosting needs it, load test, backups restore test.
 
 Rule-based extraction limitations worth knowing: titles can be long or odd for free-form posts; digest posts that list many vacancies become one record; image-only posts are skipped. An AI provider fixes all three.
 
@@ -103,25 +101,36 @@ Rule-based extraction limitations worth knowing: titles can be long or odd for f
 | --- | --- | --- |
 | 27 Sep 2026 | Frontend and backend are separate apps with separate dependencies | Owner's instruction |
 | 27 Sep 2026 | TypeScript, Fastify, PostgreSQL + Drizzle, pg-boss (jobs on Postgres, no Redis) | One language; fewer moving parts for a small team |
-| 27 Sep 2026 | AI is provider-neutral (Anthropic, OpenAI, Gemini, custom), chosen by config; default model is the provider's flagship | Owner's instruction; cost decisions stay with the owner |
+| 27 Sep 2026 | AI is provider-neutral, chosen by config | Owner's instruction |
 | 27 Sep 2026 | Cookie sessions (httpOnly, SameSite=Lax, `__Host-` in prod) + CSRF header, not tokens in browser storage | Resistant to XSS token theft; requires frontend and API on the same site in production |
 | 27 Sep 2026 | Admin role only via `pnpm admin:grant` on the server | No self-service path to admin rights |
 | 27 Sep 2026 | TypeScript pinned to 6.0 | typescript-eslint does not support TS 7 yet |
 | 27 Sep 2026 | Telegram channels read through public web preview, not a user account | No account-ban risk; only public channels |
-| 27 Sep 2026 | Generated materials keep job titles, employers and dates verbatim from facts; AI only rewrites descriptions and must cite facts | Prevents title inflation and invented experience |
-| 27 Sep 2026 | Duplicate vacancies need ≥ 0.8 title similarity plus a shared employer or contact | Employers post several roles with one HR contact; a missed merge is cheaper than a hidden job |
-| 28 Sep 2026 | The same role in different cities is a different job | Live hh.uz data: chains post one role per city; merging hid openings |
-| 28 Sep 2026 | HH vacancies mapped from structured fields, not AI | More accurate (real salary period, experience, skills) and free; ~800 new vacancies a day |
-| 28 Sep 2026 | HH application token requested once and stored encrypted, not kept in .env | HH revokes the previous token on every request; one HH app per environment |
-| 28 Sep 2026 | Contacts from the model must appear in the post; a channel's own handle is never a recruiter | Live posts: the channel signature was offered as the contact, and IDs in links became phone numbers |
-| 28 Sep 2026 | Scam rules match only scam phrasing; crypto and forex warn instead of hiding | Live hh.uz data: pay rates ("ставка"), payroll duties and "free training" were hidden as scams |
-| 28 Sep 2026 | API versioned under /api/v1 | A mobile app is planned; installed apps cannot all update at once |
-| 28 Sep 2026 | Gemini Flash models only; provider chosen by model name in auto mode | Owner's rule; a stray OPENAI_API_KEY in the environment had taken over |
+| 27 Sep 2026 | Generated materials keep titles, employers and dates verbatim; AI only rewrites descriptions and must cite facts | Prevents invented experience |
+| 27 Sep 2026 | Duplicates need ≥ 0.8 title similarity plus a shared employer or contact | A missed merge is cheaper than a hidden job |
+| 28 Sep 2026 | The same role in different cities is a different job | Live hh.uz data |
+| 28 Sep 2026 | HH vacancies mapped from structured fields, not AI; HH token requested once and stored encrypted | Accuracy, cost; HH revokes old tokens |
+| 28 Sep 2026 | Contacts from the model must appear in the post; a channel's own handle is never a recruiter | Live posts |
+| 28 Sep 2026 | Scam rules match only scam phrasing; crypto and forex warn instead of hiding | Live hh.uz false positives |
+| 28 Sep 2026 | API versioned under /api/v1 | A mobile app is planned |
+| 28 Sep 2026 | Gemini Flash models only; provider chosen by model name in auto mode | Owner's rule |
+| 28 Sep 2026 | Autopilot is level 3 on a channel; its rules hold only thresholds; unlock = 5 reviewed applications | One source of truth; PLAN.md levels |
+| 28 Sep 2026 | "sending" is recorded before calling a channel; a half-finished send becomes "submission unconfirmed", never a second send; Gmail timeouts and 5xx count as unconfirmed | PLAN.md: no duplicate submissions |
+| 28 Sep 2026 | Channels without a sender (Telegram recruiter, HH.uz, forms, phone) are capped at Prepare, with the reason shown | PLAN.md channel table; Decisions 2 |
+| 28 Sep 2026 | A failing channel drops to Prepare for an hour after 5 consecutive failures; affected candidates are told | PLAN.md guardrails |
+| 28 Sep 2026 | Notifications split into "what" (types) and delivery channels; paused candidates still get essential ones (failures, reminders) | Push/email later without rewrites |
+| 28 Sep 2026 | Google sign-in matches by Google account id and never links an existing email account automatically | Email/password accounts are unverified; auto-linking allows pre-registration takeover |
+| 28 Sep 2026 | Phone sign-in via SMS codes (Eskiz), hashed, 5 min, 5 attempts, 1/min and 5/hour per number | Candidates without Telegram; recovery when Telegram is lost |
+| 28 Sep 2026 | Native apps get bearer tokens only when they send `X-Client: native` without an Origin header | Web pages can never obtain tokens |
+| 28 Sep 2026 | Interview briefs use only the vacancy (no guessing about companies); answer points must cite confirmed facts | Honesty; no invented claims |
+| 28 Sep 2026 | Calendar via .ics download, not calendar API access | Works everywhere; no extra permission |
+| 28 Sep 2026 | Markets (countries) on sources and vacancies; no merging across markets | Later expansion to KZ, KG, TJ |
 
 ## Log
 
 | Date | What happened |
 | --- | --- |
-| 27 Sep 2026 | Plan restructured; backend foundation, M1 backend, security hardening, CI and docs built. Frontend deferred until designs are ready. |
-| 27 Sep 2026 | Self-review fixes (rate-limit keying, replay window, duplicate rules). M2 backend: applications, fact-checked materials, CV PDF, saved answers, Apply in web and Telegram. |
-| 28 Sep 2026 | Owner added Gemini, bot and HH credentials and delegated decisions. Gemini verified live; contact, city, scam and duplicate fixes from live data; HeadHunter connected (799 live vacancies); API v1 and signed-in devices; evaluation tooling; decisions recorded in PLAN.md. 123 tests pass. |
+| 27 Sep 2026 | Plan restructured; backend foundation, M1 backend, security hardening, CI and docs built. |
+| 27 Sep 2026 | M2 backend: applications, fact-checked materials, CV PDF, saved answers, Apply in web and Telegram. |
+| 28 Sep 2026 | Owner added Gemini, bot and HH credentials and delegated decisions. Gemini verified live; HeadHunter connected; API v1 and signed-in devices; evaluation tooling; decisions recorded in PLAN.md. |
+| 28 Sep 2026 | Backend completed for the designed screens: M3 (levels, Send on approval + undo, Autopilot, limits, test mode, channel health), Gmail connection and sending, notifications inbox and delivery channels, M4 (follow-ups, interviews, offers, weekly report, skill gaps, Today), sign-in with Google, phone + SMS and Confirm in Telegram, native-app tokens, CV review and what changed, markets, metrics, Telegram webhook. 171 tests pass. Frontend kickoff prompt written. |

@@ -8,7 +8,7 @@ Candidate job-search assistant for Uzbekistan. Read these first, in order:
 
 ## Standing rules from the owner
 
-- **Do not build the frontend** until the owner says the designs are finished. When it starts, use the `/superdesign` skill for design work.
+- **Frontend may start** (owner, 28 Sep 2026: designs are sufficient). The direction is **D09 — Morning stack** (`track_design.md`, `dashboard-concepts/D09-*.png`). Designs are approximate — follow their structure, feel and palette, not pixel details, and extend the style to screens that have no design. Kickoff instructions: [FRONTEND_PROMPT.md](FRONTEND_PROMPT.md).
 - Frontend and backend are **separate apps** (`frontend/`, `backend/`), each with its own dependencies, talking only over the HTTP API.
 - AI must stay **provider-neutral** (Anthropic, OpenAI, Gemini, custom OpenAI-compatible). Never call a provider SDK outside `backend/src/ai/providers/`.
 - AI models: **Gemini Flash models only, never Pro** (owner, 28 Sep 2026) — for production, evaluation labeling and experiments. Need more quality? Raise the Flash thinking level.
