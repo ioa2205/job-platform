@@ -4,6 +4,8 @@
  * Sessions: an httpOnly, SameSite=Lax cookie holding a random token (hash stored server-side).
  * In production the cookie uses the __Host- prefix (Secure, Path=/, no Domain).
  *
+ * Native apps (later) use `Authorization: Bearer <token>` instead of the cookie; see modules/auth/session-http.ts.
+ *
  * CSRF: every state-changing request must carry the `X-Requested-With: fetch` header. Browsers only send
  * custom headers cross-origin after a CORS preflight, which is limited to CORS_ORIGINS. When an Origin
  * header is present it must also be on that list.
@@ -51,6 +53,11 @@ export const securityPlugin = fp(async (app: FastifyInstance) => {
     }
     const token = request.cookies[SESSION_COOKIE];
     if (token) request.auth = await userForSession(token);
+    else {
+      // Native apps (no Origin header, no cookie) send the session token as a bearer token.
+      const bearer = /^Bearer ([\w-]{20,100})$/.exec(request.headers.authorization ?? "")?.[1];
+      if (bearer && !request.headers.origin) request.auth = await userForSession(bearer);
+    }
   });
 });
 

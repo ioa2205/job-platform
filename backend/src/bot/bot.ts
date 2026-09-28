@@ -24,6 +24,7 @@ import {
 } from "../modules/applications/service.js";
 import { SendingError, undoApplication } from "../modules/applications/sending.js";
 import { answerCheckIn } from "../modules/tracking/follow-ups.js";
+import { answerLoginRequest, findLoginRequest } from "../modules/auth/telegram-confirm.js";
 import { recordEvent } from "../modules/events/service.js";
 import { enqueue } from "../jobs/queue.js";
 import { escapeHtml, matchKeyboard, sendLoginLink, sourceUrl, vacancyCard } from "../modules/notifications/telegram.js";
@@ -35,6 +36,7 @@ const REASON_RE = new RegExp(`^r:(${UUID}):(role|salary|location|company|other)$
 const SENT_RE = new RegExp(`^a:(${UUID}):sent$`);
 const UNDO_RE = new RegExp(`^u:(${UUID})$`);
 const CHECK_IN_RE = new RegExp(`^f:(${UUID}):(responded|interview|rejected|waiting)$`);
+const LOGIN_RE = new RegExp(`^lr:(${UUID}):(ok|no)$`);
 
 // Per-user limit for vacancy checks (each may call the AI provider).
 const recentChecks = new Map<number, number[]>();
@@ -177,6 +179,19 @@ export function createBot(): Bot {
         return ctx.reply(t(user.locale, err instanceof AuthError && err.code === "telegram_in_use" ? "telegram_in_use" : "link_failed"));
       }
     }
+    if (payload.startsWith("login_")) {
+      // "Confirm in Telegram" from the website: ask before signing the browser in.
+      const request = await findLoginRequest(payload.slice(6));
+      if (!request) return ctx.reply(t(user.locale, "login_expired"));
+      const prompt = request.device
+        ? t(user.locale, "login_confirm_prompt", { app: config.APP_NAME, device: request.device })
+        : t(user.locale, "login_confirm_prompt_web", { app: config.APP_NAME });
+      return ctx.reply(prompt, {
+        reply_markup: new InlineKeyboard()
+          .text(`✅ ${t(user.locale, "login_confirm")}`, `lr:${request.id}:ok`)
+          .text(t(user.locale, "login_not_me"), `lr:${request.id}:no`),
+      });
+    }
     const isNew = Date.now() - user.createdAt.getTime() < 60_000;
     const text = isNew || user.onboardingStep !== "done" ? t(user.locale, "welcome") : t(user.locale, "welcome_back");
     const tail = config.WEB_APP_URL.startsWith("https://") ? "" : `\n\n${config.WEB_APP_URL}`;
@@ -293,6 +308,16 @@ export function createBot(): Bot {
     } catch (err) {
       await ctx.answerCallbackQuery({ text: err instanceof ApplicationError ? err.message : t(user.locale, "error") });
     }
+  });
+
+  bot.callbackQuery(LOGIN_RE, async (ctx) => {
+    const user = await account(ctx);
+    if (!user) return;
+    const confirm = ctx.match[2] === "ok";
+    const done = await answerLoginRequest(ctx.match[1]!, user, confirm);
+    await ctx.answerCallbackQuery();
+    await ctx.editMessageReplyMarkup({ reply_markup: undefined }).catch(() => undefined);
+    await ctx.reply(t(user.locale, !done ? "login_expired" : confirm ? "login_confirmed" : "login_declined"));
   });
 
   bot.callbackQuery(CHECK_IN_RE, async (ctx) => {

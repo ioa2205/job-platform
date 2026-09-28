@@ -5,6 +5,7 @@
  * "needs_reconnect" and tells the candidate once.
  */
 import { and, eq } from "drizzle-orm";
+import { config } from "../../config.js";
 import { db } from "../../db/client.js";
 import { connectedAccounts } from "../../db/schema.js";
 import { seal, unseal } from "../../lib/credentials.js";
@@ -22,6 +23,7 @@ import {
   googleConfigured,
   refreshAccessToken,
   revokeToken,
+  SEND_SCOPES,
 } from "./google.js";
 
 export type ConnectedAccount = typeof connectedAccounts.$inferSelect;
@@ -40,7 +42,14 @@ const verifierFor = (state: string) => keyedHash("pkce", state);
 export async function startGoogleConnect(userId: string, loginHint?: string): Promise<string> {
   if (!googleConfigured()) throw new ConnectionError("not_configured", "Gmail connection is not available yet");
   const state = await createOneTimeCode(userId, "oauth_google", 10);
-  return authorizationUrl(state, verifierFor(state), loginHint);
+  return authorizationUrl({
+    state,
+    verifier: verifierFor(state),
+    scopes: SEND_SCOPES,
+    redirectUri: config.GOOGLE_REDIRECT_URL,
+    offline: true,
+    loginHint,
+  });
 }
 
 export async function finishGoogleConnect(userId: string, code: string, state: string): Promise<ConnectedAccount> {
@@ -56,7 +65,7 @@ export async function finishGoogleConnect(userId: string, code: string, state: s
   if (owner !== userId) throw new ConnectionError("invalid_state", "This connection link belongs to another session");
   let tokens;
   try {
-    tokens = await exchangeCode(code, verifierFor(state));
+    tokens = await exchangeCode(code, verifierFor(state), config.GOOGLE_REDIRECT_URL);
   } catch (err) {
     if (err instanceof GoogleError) throw new ConnectionError("provider_error", err.message);
     throw err;

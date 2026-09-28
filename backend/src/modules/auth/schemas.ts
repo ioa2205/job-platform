@@ -1,0 +1,32 @@
+import { z } from "zod";
+
+export const Locale = z.enum(["uz", "ru", "en"]);
+
+export const UserOut = z.object({
+  id: z.uuid(),
+  email: z.string().nullable(),
+  phone: z.string().nullable(),
+  displayName: z.string().nullable(),
+  locale: Locale,
+  role: z.enum(["candidate", "admin"]),
+  paused: z.boolean(),
+  onboardingStep: z.enum(["cv", "facts", "preferences", "done"]),
+  telegram: z.object({ linked: z.boolean(), username: z.string().nullable() }),
+  google: z.object({ linked: z.boolean() }),
+  hasPassword: z.boolean(),
+  createdAt: z.string(),
+});
+
+/** Returned only to native apps that asked for a token (X-Client: native, no Origin). Browsers get a cookie. */
+export const SessionOut = z.object({ token: z.string(), expiresAt: z.string() }).optional();
+
+export const SignInMethod = z.enum([
+  "password",
+  "registration",
+  "telegram_mini_app",
+  "telegram_widget",
+  "telegram_link",
+  "telegram_confirm",
+  "phone",
+  "google",
+]);

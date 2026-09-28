@@ -7,6 +7,13 @@ import type { Locale, MatchNote } from "./db/schema.js";
 type Dict = Record<string, string>;
 
 const uz: Dict = {
+  login_confirm_prompt: "{app} saytiga {device} orqali kirishni tasdiqlaysizmi?",
+  login_confirm_prompt_web: "{app} saytiga kirishni tasdiqlaysizmi?",
+  login_confirm: "Tasdiqlash",
+  login_not_me: "Bu men emasman",
+  login_confirmed: "Tayyor. Brauzerga qayting.",
+  login_declined: "Rad etildi. Hech kim kirmadi.",
+  login_expired: "Bu havola eskirgan. Saytda qaytadan boshlang.",
   "needs.daily_limit": "bugungi avtomatik arizalar chegarasiga yetildi",
   "needs.channel_unavailable": "bu kanal orqali avtomatik yuborish hozir o‘chiq",
   unconfirmed_note: "“{job}” uchun ariza yuborilganiga ishonchim komil emas. Tekshirib, ilovada belgilang.",
@@ -144,6 +151,13 @@ const uz: Dict = {
 };
 
 const ru: Dict = {
+  login_confirm_prompt: "Подтвердить вход в {app} с устройства {device}?",
+  login_confirm_prompt_web: "Подтвердить вход на сайт {app}?",
+  login_confirm: "Подтвердить",
+  login_not_me: "Это не я",
+  login_confirmed: "Готово. Вернитесь в браузер.",
+  login_declined: "Отклонено. Никто не вошёл.",
+  login_expired: "Ссылка устарела. Начните заново на сайте.",
   "needs.daily_limit": "достигнут дневной лимит автоматических откликов",
   "needs.channel_unavailable": "автоматическая отправка через этот канал сейчас выключена",
   unconfirmed_note: "Не уверен, что отклик на «{job}» был отправлен. Проверьте и отметьте в приложении.",
@@ -279,6 +293,13 @@ const ru: Dict = {
 };
 
 const en: Dict = {
+  login_confirm_prompt: "Sign in to {app} on {device}?",
+  login_confirm_prompt_web: "Sign in to the {app} website?",
+  login_confirm: "Confirm",
+  login_not_me: "It wasn't me",
+  login_confirmed: "Done. Go back to your browser.",
+  login_declined: "Declined. Nobody was signed in.",
+  login_expired: "This link has expired. Start again on the website.",
   "needs.daily_limit": "today’s limit for automatic applications is reached",
   "needs.channel_unavailable": "automatic sending on this channel is off right now",
   unconfirmed_note: "I'm not sure the application for {job} was sent. Please check and mark it in the app.",

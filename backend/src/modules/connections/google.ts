@@ -1,7 +1,8 @@
 /**
- * Google OAuth 2.0 (authorization code with PKCE) and the Gmail send API.
- * Only `gmail.send` is requested (plus `openid email` to know which address is connected): it lets the
- * assistant send from the candidate's mailbox, and it cannot read mail (PLAN.md → Decisions 3 and 4).
+ * Google OAuth 2.0 (authorization code with PKCE): "Sign in with Google" (openid, email, profile) and the Gmail
+ * connection for sending. For sending, only `gmail.send` is requested (plus `openid email` to know which
+ * address is connected): it lets the assistant send from the candidate's mailbox, and it cannot read mail
+ * (PLAN.md → Decisions 3 and 4). Both use the same Google client with two redirect URIs.
  */
 import { createHash } from "node:crypto";
 import { config } from "../../config.js";
@@ -13,7 +14,8 @@ const REVOKE_URL = "https://oauth2.googleapis.com/revoke";
 const SEND_URL = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send";
 
 export const GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send";
-const SCOPES = ["openid", "email", GMAIL_SEND_SCOPE];
+export const SEND_SCOPES = ["openid", "email", GMAIL_SEND_SCOPE];
+export const SIGN_IN_SCOPES = ["openid", "email", "profile"];
 
 export class GoogleError extends Error {
   constructor(
@@ -35,21 +37,32 @@ export function pkceChallenge(verifier: string): string {
   return createHash("sha256").update(verifier).digest("base64url");
 }
 
-export function authorizationUrl(state: string, verifier: string, loginHint?: string): string {
+export function authorizationUrl(opts: {
+  state: string;
+  verifier: string;
+  scopes: string[];
+  redirectUri: string;
+  // Sending needs a refresh token (to send later without the candidate present); sign-in does not.
+  offline: boolean;
+  loginHint?: string;
+}): string {
   const q = new URLSearchParams({
     client_id: config.GOOGLE_CLIENT_ID,
-    redirect_uri: config.GOOGLE_REDIRECT_URL,
+    redirect_uri: opts.redirectUri,
     response_type: "code",
-    scope: SCOPES.join(" "),
-    // A refresh token is needed to send later without the candidate present.
-    access_type: "offline",
-    prompt: "consent",
+    scope: opts.scopes.join(" "),
     include_granted_scopes: "false",
-    state,
-    code_challenge: pkceChallenge(verifier),
+    state: opts.state,
+    code_challenge: pkceChallenge(opts.verifier),
     code_challenge_method: "S256",
   });
-  if (loginHint) q.set("login_hint", loginHint);
+  if (opts.offline) {
+    q.set("access_type", "offline");
+    q.set("prompt", "consent");
+  } else {
+    q.set("prompt", "select_account");
+  }
+  if (opts.loginHint) q.set("login_hint", opts.loginHint);
   return `${AUTH_URL}?${q.toString()}`;
 }
 
@@ -81,8 +94,8 @@ async function tokenRequest(params: Record<string, string>): Promise<TokenSet> {
   };
 }
 
-export function exchangeCode(code: string, verifier: string): Promise<TokenSet> {
-  return tokenRequest({ grant_type: "authorization_code", code, redirect_uri: config.GOOGLE_REDIRECT_URL, code_verifier: verifier });
+export function exchangeCode(code: string, verifier: string, redirectUri: string): Promise<TokenSet> {
+  return tokenRequest({ grant_type: "authorization_code", code, redirect_uri: redirectUri, code_verifier: verifier });
 }
 
 export function refreshAccessToken(refreshToken: string): Promise<TokenSet> {
@@ -103,10 +116,25 @@ export async function revokeToken(token: string): Promise<void> {
  * skipping signature checks in that case, because the token did not pass through anyone else.
  */
 export function emailFromIdToken(idToken: string | null): string | null {
+  return claimsFromIdToken(idToken)?.email ?? null;
+}
+
+export type GoogleIdentity = { sub: string; email: string | null; name: string | null; locale: string | null };
+
+/** The Google account behind an ID token from the token endpoint; the email only when Google verified it. */
+export function claimsFromIdToken(idToken: string | null): GoogleIdentity | null {
   if (!idToken) return null;
   try {
-    const payload = JSON.parse(Buffer.from(idToken.split(".")[1] ?? "", "base64url").toString("utf8")) as Record<string, unknown>;
-    return typeof payload.email === "string" && payload.email_verified !== false ? payload.email.toLowerCase() : null;
+    const p = JSON.parse(Buffer.from(idToken.split(".")[1] ?? "", "base64url").toString("utf8")) as Record<string, unknown>;
+    if (typeof p.sub !== "string" || !p.sub) return null;
+    if (p.aud !== undefined && p.aud !== config.GOOGLE_CLIENT_ID) return null;
+    const verified = p.email_verified === true || p.email_verified === "true";
+    return {
+      sub: p.sub,
+      email: typeof p.email === "string" && verified ? p.email.toLowerCase() : null,
+      name: typeof p.name === "string" ? p.name : null,
+      locale: typeof p.locale === "string" ? p.locale : null,
+    };
   } catch {
     return null;
   }

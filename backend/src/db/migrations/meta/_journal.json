@@ -71,6 +71,13 @@
       "when": 1790586541211,
       "tag": "0009_interviews_follow_ups_offers",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1790587103452,
+      "tag": "0010_sign_in_methods",
+      "breakpoints": true
     }
   ]
 }

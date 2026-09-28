@@ -6,7 +6,9 @@ import { config } from "../../config.js";
 import { db } from "../../db/client.js";
 import { answers, applications, documents, events, facts, matches, preferences, users } from "../../db/schema.js";
 import { ApiError, badRequest, notFound } from "../../http/errors.js";
-import { clearSessionCookie, currentUser, requireUser, setSessionCookie } from "../../http/security.js";
+import { clearSessionCookie, currentUser, requireUser } from "../../http/security.js";
+import { smsProvider } from "../../lib/sms.js";
+import { googleConfigured } from "../connections/google.js";
 import { deleteFile } from "../../lib/storage.js";
 import { logger } from "../../logger.js";
 import { recordEvent } from "../events/service.js";
@@ -18,7 +20,6 @@ import {
   confirmPassword,
   consumeOneTimeCode,
   createOneTimeCode,
-  createSession,
   describeDevice,
   listSessions,
   revokeAllSessions,
@@ -29,23 +30,11 @@ import {
   revokeSession,
   userForTelegram,
 } from "./service.js";
+import { Locale, SessionOut, SignInMethod, UserOut } from "./schemas.js";
+import { issueSession } from "./session-http.js";
 import { verifyLoginWidget, verifyMiniAppInitData } from "./telegram.js";
 
-const Locale = z.enum(["uz", "ru", "en"]);
 const Email = z.email().max(254);
-
-const UserOut = z.object({
-  id: z.uuid(),
-  email: z.string().nullable(),
-  displayName: z.string().nullable(),
-  locale: Locale,
-  role: z.enum(["candidate", "admin"]),
-  paused: z.boolean(),
-  onboardingStep: z.enum(["cv", "facts", "preferences", "done"]),
-  telegram: z.object({ linked: z.boolean(), username: z.string().nullable() }),
-  hasPassword: z.boolean(),
-  createdAt: z.string(),
-});
 
 // Brute-force protection for credential endpoints (per IP).
 const strict = { rateLimit: { max: config.AUTH_RATE_LIMIT_PER_MINUTE, timeWindow: "1 minute" } };
@@ -71,13 +60,24 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: ["auth"],
-        response: { 200: z.object({ botUsername: z.string().nullable(), aiEnabled: z.boolean(), telegramEnabled: z.boolean() }) },
+        description: "Which sign-in methods and features are available, for the sign-in and settings screens.",
+        response: {
+          200: z.object({
+            botUsername: z.string().nullable(),
+            aiEnabled: z.boolean(),
+            telegramEnabled: z.boolean(),
+            googleEnabled: z.boolean(),
+            phoneEnabled: z.boolean(),
+          }),
+        },
       },
     },
     async () => ({
       botUsername: config.TELEGRAM_BOT_USERNAME || null,
       aiEnabled: aiStatus().enabled,
       telegramEnabled: !!config.TELEGRAM_BOT_TOKEN,
+      googleEnabled: googleConfigured(),
+      phoneEnabled: smsProvider() !== null,
     }),
   );
 
@@ -93,14 +93,13 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
           displayName: z.string().max(100).optional(),
           locale: Locale.default("uz"),
         }),
-        response: { 201: z.object({ user: UserOut }) },
+        response: { 201: z.object({ user: UserOut, session: SessionOut }) },
       },
     },
     async (request, reply) => {
       const user = await register(request.body).catch(authFailure);
-      const session = await createSession(user.id, { method: "registration", userAgent: request.headers["user-agent"] });
-      setSessionCookie(reply, session.token, session.expiresAt);
-      return reply.status(201).send({ user: publicUser(user) });
+      const session = await issueSession(request, reply, user, "registration");
+      return reply.status(201).send({ user: publicUser(user), session });
     },
   );
 
@@ -111,14 +110,12 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags: ["auth"],
         body: z.object({ email: Email, password: z.string().max(128) }),
-        response: { 200: z.object({ user: UserOut }) },
+        response: { 200: z.object({ user: UserOut, session: SessionOut }) },
       },
     },
     async (request, reply) => {
       const user = await login(request.body.email, request.body.password).catch(authFailure);
-      const session = await createSession(user.id, { method: "password", userAgent: request.headers["user-agent"] });
-      setSessionCookie(reply, session.token, session.expiresAt);
-      return { user: publicUser(user) };
+      return { user: publicUser(user), session: await issueSession(request, reply, user, "password") };
     },
   );
 
@@ -139,7 +136,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
           initData: z.string().max(4096).optional(),
           widget: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
         }),
-        response: { 200: z.object({ user: UserOut }) },
+        response: { 200: z.object({ user: UserOut, session: SessionOut }) },
       },
     },
     async (request, reply) => {
@@ -151,13 +148,9 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
           : null;
       if (!tg) throw new ApiError(401, "invalid_telegram_data", "Telegram sign-in could not be verified");
       const user = await userForTelegram(tg);
-      const session = await createSession(user.id, {
-        method: initData ? "telegram_mini_app" : "telegram_widget",
-        userAgent: request.headers["user-agent"],
-      });
-      setSessionCookie(reply, session.token, session.expiresAt);
+      const session = await issueSession(request, reply, user, initData ? "telegram_mini_app" : "telegram_widget");
       await recordEvent({ userId: user.id, actor: "candidate", type: "auth.login", data: { method: initData ? "mini_app" : "widget" } });
-      return { user: publicUser(user) };
+      return { user: publicUser(user), session };
     },
   );
 
@@ -165,15 +158,18 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     "/magic",
     {
       config: strict,
-      schema: { tags: ["auth"], body: z.object({ code: z.string().min(10).max(100) }), response: { 200: z.object({ user: UserOut }) } },
+      schema: {
+        tags: ["auth"],
+        body: z.object({ code: z.string().min(10).max(100) }),
+        response: { 200: z.object({ user: UserOut, session: SessionOut }) },
+      },
     },
     async (request, reply) => {
       const userId = await consumeOneTimeCode(request.body.code, "login").catch(authFailure);
       const user = (await db.query.users.findFirst({ where: eq(users.id, userId) }))!;
-      const session = await createSession(user.id, { method: "telegram_link", userAgent: request.headers["user-agent"] });
-      setSessionCookie(reply, session.token, session.expiresAt);
+      const session = await issueSession(request, reply, user, "telegram_link");
       await recordEvent({ userId, actor: "candidate", type: "auth.login", data: { method: "telegram_link" } });
-      return { user: publicUser(user) };
+      return { user: publicUser(user), session };
     },
   );
 
@@ -250,9 +246,9 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     },
   );
 
-  const SessionOut = z.object({
+  const DeviceOut = z.object({
     id: z.string(),
-    method: z.enum(["password", "registration", "telegram_mini_app", "telegram_widget", "telegram_link"]),
+    method: SignInMethod,
     device: z.string().nullable(),
     createdAt: z.string(),
     lastUsedAt: z.string(),
@@ -266,7 +262,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags: ["account"],
         description: "Devices and apps where the candidate is signed in, most recently used first.",
-        response: { 200: z.object({ items: z.array(SessionOut) }) },
+        response: { 200: z.object({ items: z.array(DeviceOut) }) },
       },
     },
     async (request) => {

@@ -25,6 +25,7 @@ import { logger } from "../logger.js";
 import { adminRoutes } from "../modules/admin/routes.js";
 import { applicationRoutes } from "../modules/applications/routes.js";
 import { assistantRoutes } from "../modules/assistant/routes.js";
+import { signInMethodRoutes } from "../modules/auth/methods.js";
 import { authRoutes } from "../modules/auth/routes.js";
 import { connectionRoutes } from "../modules/connections/routes.js";
 import { feedRoutes } from "../modules/feed/routes.js";
@@ -136,6 +137,7 @@ export async function buildServer() {
   // Versioned from the start: installed mobile apps cannot be updated all at once, so a breaking change ships as
   // /api/v2 next to v1 (see backend/README.md → Extending the platform).
   await app.register(authRoutes, { prefix: `${API_V1}/auth` });
+  await app.register(signInMethodRoutes, { prefix: `${API_V1}/auth` });
   await app.register(profileRoutes, { prefix: API_V1 });
   await app.register(answersRoutes, { prefix: API_V1 });
   await app.register(feedRoutes, { prefix: API_V1 });

@@ -63,6 +63,17 @@ const schema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().default(""),
   // Must equal an authorized redirect URI of the Google app. Served by this API.
   GOOGLE_REDIRECT_URL: z.string().default("http://localhost:4000/api/v1/connections/google/callback"),
+  // Redirect URI for "Sign in with Google" (same client, second authorized redirect URI).
+  GOOGLE_LOGIN_REDIRECT_URL: z.string().default("http://localhost:4000/api/v1/auth/google/callback"),
+
+  // SMS for signing in with a phone number: eskiz (Eskiz.uz) | log (development only: codes go to the log) | none.
+  SMS_PROVIDER: z.enum(["none", "eskiz", "log"]).default("none"),
+  ESKIZ_EMAIL: z.string().default(""),
+  ESKIZ_PASSWORD: z.string().default(""),
+  // Sender name registered with Eskiz; "4546" is Eskiz's default.
+  ESKIZ_FROM: z.string().default("4546"),
+  // Operators in Uzbekistan deliver only approved texts: register this exact template with Eskiz. {code} is replaced.
+  SMS_CODE_TEMPLATE: z.string().default("Kasbim: kirish kodi {code}. Kodni hech kimga bermang."),
 
   // Collection and matching.
   COLLECT_INTERVAL_MINUTES: z.coerce.number().int().min(1).default(5),
@@ -100,6 +111,9 @@ function load(): Config {
     if (!cfg.WEB_APP_URL.startsWith("https://")) problems.push("WEB_APP_URL must use https");
     if (corsList(cfg.CORS_ORIGINS).some((o) => !o.startsWith("https://"))) problems.push("CORS_ORIGINS must use https");
     if (cfg.GOOGLE_CLIENT_ID && !cfg.GOOGLE_REDIRECT_URL.startsWith("https://")) problems.push("GOOGLE_REDIRECT_URL must use https");
+    if (cfg.GOOGLE_CLIENT_ID && !cfg.GOOGLE_LOGIN_REDIRECT_URL.startsWith("https://"))
+      problems.push("GOOGLE_LOGIN_REDIRECT_URL must use https");
+    if (cfg.SMS_PROVIDER === "log") problems.push("SMS_PROVIDER=log would write sign-in codes to the log");
     if (problems.length) throw new Error(`Unsafe production configuration:\n  ${problems.join("\n  ")}`);
   }
   return cfg;

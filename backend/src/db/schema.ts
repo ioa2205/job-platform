@@ -19,6 +19,11 @@ export const users = pgTable("users", {
   passwordHash: text("password_hash"),
   telegramId: bigint("telegram_id", { mode: "number" }).unique(),
   telegramUsername: text("telegram_username"),
+  // The Google account used for "Sign in with Google" (Google's stable account id, not the email).
+  googleSub: text("google_sub").unique(),
+  // Verified mobile number (+998XXXXXXXXX), for signing in with an SMS code.
+  phone: text("phone").unique(),
+  phoneVerifiedAt: timestamp("phone_verified_at", { withTimezone: true }),
   displayName: text("display_name"),
   locale: text("locale").$type<Locale>().notNull().default("uz"),
   role: text("role").$type<"candidate" | "admin">().notNull().default("candidate"),
@@ -29,7 +34,16 @@ export const users = pgTable("users", {
   updatedAt: updatedAt(),
 });
 
-export type SignInMethod = "password" | "registration" | "telegram_mini_app" | "telegram_widget" | "telegram_link";
+export type SignInMethod =
+  | "password"
+  | "registration"
+  | "telegram_mini_app"
+  | "telegram_widget"
+  | "telegram_link"
+  // Confirmed in the bot after scanning a code or opening a link on the web ("Confirm in Telegram").
+  | "telegram_confirm"
+  | "phone"
+  | "google";
 
 export const sessions = pgTable(
   "sessions",
@@ -63,6 +77,42 @@ export const oneTimeCodes = pgTable("one_time_codes", {
   usedAt: timestamp("used_at", { withTimezone: true }),
   createdAt: createdAt(),
 });
+
+/**
+ * "Confirm in Telegram": the web page shows a link or QR code to the bot and polls with a secret only it
+ * holds; the candidate confirms in the bot; the page then receives a session. Expires after 5 minutes.
+ */
+export const loginRequests = pgTable("login_requests", {
+  id: id(),
+  // Hash of the code in the bot link (t.me/<bot>?start=login_<code>).
+  codeHash: text("code_hash").notNull().unique(),
+  // Hash of the secret the web page polls with.
+  pollTokenHash: text("poll_token_hash").notNull(),
+  status: text("status").$type<"pending" | "confirmed" | "denied" | "consumed">().notNull().default("pending"),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+  // The browser that asked, shown in the bot ("Sign in on Chrome on Windows?").
+  userAgent: text("user_agent"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+});
+
+/** SMS codes for signing in with a phone number or verifying a new number. Hashed; 5 attempts; 5 minutes. */
+export const phoneCodes = pgTable(
+  "phone_codes",
+  {
+    id: id(),
+    phone: text("phone").notNull(),
+    purpose: text("purpose").$type<"login" | "verify">().notNull(),
+    // For "verify": the signed-in candidate adding this number.
+    userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+    codeHash: text("code_hash").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    consumedAt: timestamp("consumed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("phone_codes_phone_idx").on(t.phone, t.createdAt)],
+);
 
 // ── Profile ─────────────────────────────────────────────────────────────────
 

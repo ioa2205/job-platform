@@ -66,12 +66,14 @@ export function publicUser(u: User) {
   return {
     id: u.id,
     email: u.email,
+    phone: u.phone,
     displayName: u.displayName,
     locale: u.locale,
     role: u.role,
     paused: u.paused,
     onboardingStep: u.onboardingStep,
     telegram: u.telegramId ? { linked: true, username: u.telegramUsername } : { linked: false, username: null },
+    google: { linked: !!u.googleSub },
     hasPassword: !!u.passwordHash,
     createdAt: u.createdAt.toISOString(),
   };
