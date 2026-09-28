@@ -28,9 +28,12 @@ import { assistantRoutes } from "../modules/assistant/routes.js";
 import { authRoutes } from "../modules/auth/routes.js";
 import { connectionRoutes } from "../modules/connections/routes.js";
 import { feedRoutes } from "../modules/feed/routes.js";
+import { insightRoutes } from "../modules/insights/routes.js";
+import { interviewRoutes } from "../modules/interviews/routes.js";
 import { notificationRoutes } from "../modules/notifications/routes.js";
 import { answersRoutes } from "../modules/profile/answers.js";
 import { profileRoutes } from "../modules/profile/routes.js";
+import { trackingRoutes } from "../modules/tracking/routes.js";
 import { ApiError } from "./errors.js";
 import { SESSION_COOKIE, securityPlugin } from "./security.js";
 
@@ -140,6 +143,9 @@ export async function buildServer() {
   await app.register(assistantRoutes, { prefix: API_V1 });
   await app.register(notificationRoutes, { prefix: API_V1 });
   await app.register(connectionRoutes, { prefix: API_V1 });
+  await app.register(trackingRoutes, { prefix: API_V1 });
+  await app.register(interviewRoutes, { prefix: API_V1 });
+  await app.register(insightRoutes, { prefix: API_V1 });
   await app.register(adminRoutes, { prefix: `${API_V1}/admin` });
 
   return app;

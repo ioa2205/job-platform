@@ -64,6 +64,13 @@
       "when": 1790585784019,
       "tag": "0008_connected_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1790586541211,
+      "tag": "0009_interviews_follow_ups_offers",
+      "breakpoints": true
     }
   ]
 }

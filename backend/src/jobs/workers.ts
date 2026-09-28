@@ -7,8 +7,12 @@ import { sendApplication } from "../modules/applications/sending.js";
 import { markPreparationFailed, prepareApplication } from "../modules/applications/service.js";
 import { afterAutopilotPrepared, considerAutopilot } from "../modules/assistant/autopilot.js";
 import { purgeExpired } from "../modules/auth/service.js";
+import { sendWeeklyReports } from "../modules/insights/service.js";
+import { sendInterviewReminders } from "../modules/interviews/service.js";
 import { matchUser, matchVacancy } from "../modules/matching/service.js";
 import { sendDigests, sendMatchAlert } from "../modules/notifications/alerts.js";
+import { purgeOldNotifications } from "../modules/notifications/service.js";
+import { runFollowUps } from "../modules/tracking/follow-ups.js";
 import { processDocument } from "../modules/profile/cv.js";
 import { collectDueSources, collectSource } from "../modules/sources/collector.js";
 import { markListingFailed, processListing } from "../modules/vacancies/pipeline.js";
@@ -50,6 +54,16 @@ const handlers: { [N in JobName]: Handler<N> } = {
   "expire-vacancies": async () => {
     await expireVacancies();
     await purgeExpired();
+    await purgeOldNotifications();
+  },
+  "interview-reminders": async () => {
+    await sendInterviewReminders();
+  },
+  "follow-ups": async () => {
+    await runFollowUps();
+  },
+  "weekly-reports": async () => {
+    await sendWeeklyReports();
   },
   "process-document": async ({ documentId }) => {
     await processDocument(documentId);
@@ -101,5 +115,8 @@ export async function startWorkers(): Promise<void> {
   await boss.schedule("collect-due-sources", "* * * * *", {}, { tz: config.TIMEZONE });
   await boss.schedule("send-digests", "0 * * * *", {}, { tz: config.TIMEZONE });
   await boss.schedule("expire-vacancies", "30 3 * * *", {}, { tz: config.TIMEZONE });
+  await boss.schedule("interview-reminders", "*/10 * * * *", {}, { tz: config.TIMEZONE });
+  await boss.schedule("follow-ups", "0 11 * * *", {}, { tz: config.TIMEZONE });
+  await boss.schedule("weekly-reports", "0 10 * * 1", {}, { tz: config.TIMEZONE });
   logger.info("Workers started");
 }

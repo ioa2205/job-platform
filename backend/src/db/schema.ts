@@ -475,6 +475,16 @@ export type MaterialsCheck = {
   checkedAt: string;
 };
 
+export type OfferDetails = {
+  salary: number | null;
+  currency: Currency;
+  period: SalaryPeriod;
+  gross: boolean | null;
+  startDate: string | null;
+  deadline: string | null;
+  notes: string | null;
+};
+
 export type ApplicationEvidence = {
   kind: "candidate_confirmed" | "email_sent" | "api" | "test_mode";
   at: string;
@@ -505,6 +515,12 @@ export const applications = pgTable(
     origin: text("origin").$type<"candidate" | "autopilot">().notNull().default("candidate"),
     // When an approved application is sent (the end of the undo window).
     sendAt: timestamp("send_at", { withTimezone: true }),
+    // Follow-up (M4): when the assistant asked "any reply?", the draft, and when the candidate sent it.
+    checkInAt: timestamp("check_in_at", { withTimezone: true }),
+    followUpDraft: jsonb("follow_up_draft").$type<{ subject: string | null; body: string } | null>(),
+    followUpSentAt: timestamp("follow_up_sent_at", { withTimezone: true }),
+    // Offer details the candidate entered, for comparing offers.
+    offer: jsonb("offer").$type<OfferDetails | null>(),
     error: text("error"),
     submittedAt: timestamp("submitted_at", { withTimezone: true }),
     statusChangedAt: timestamp("status_changed_at", { withTimezone: true }).notNull().defaultNow(),
@@ -617,4 +633,57 @@ export const connectedAccounts = pgTable(
     lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
   },
   (t) => [uniqueIndex("connected_accounts_user_provider_idx").on(t.userId, t.provider)],
+);
+
+// ── Interviews (M4) ─────────────────────────────────────────────────────────
+
+export type PracticeFeedback = { score: number; strengths: string[]; improvements: string[]; suggestion: string | null };
+
+export type InterviewPrep = {
+  // What the job involves and what the employer says about itself, each point with where it came from.
+  brief: { role: string[]; company: string[]; sources: Array<{ label: string; url: string | null }> };
+  questions: Array<{
+    id: string;
+    question: string;
+    // Why it is likely (a requirement, a gap, a common question).
+    why: string;
+    // Points the candidate could make, each backed by confirmed facts.
+    outline: SourcedText[];
+    practice: Array<{ answer: string; feedback: PracticeFeedback; at: string }>;
+  }>;
+  language: MaterialLanguage;
+  generatedBy: string;
+  generatedAt: string;
+};
+
+export const interviews = pgTable(
+  "interviews",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    applicationId: uuid("application_id").references(() => applications.id, { onDelete: "set null" }),
+    vacancyId: uuid("vacancy_id").references(() => vacancies.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    company: text("company"),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    durationMinutes: integer("duration_minutes").notNull().default(60),
+    format: text("format").$type<"online" | "in_person" | "phone">().notNull().default("online"),
+    location: text("location"),
+    meetingUrl: text("meeting_url"),
+    contactName: text("contact_name"),
+    notes: text("notes"),
+    status: text("status").$type<"scheduled" | "done" | "cancelled">().notNull().default("scheduled"),
+    outcome: text("outcome").$type<"waiting" | "next_round" | "offer" | "rejected" | null>(),
+    prep: jsonb("prep").$type<InterviewPrep | null>(),
+    // Reminders already sent: day_before, soon.
+    remindersSent: text("reminders_sent")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("interviews_user_idx").on(t.userId, t.startsAt), index("interviews_starts_idx").on(t.status, t.startsAt)],
 );

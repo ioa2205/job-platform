@@ -23,6 +23,7 @@ import {
   type ApplicationRow,
 } from "../modules/applications/service.js";
 import { SendingError, undoApplication } from "../modules/applications/sending.js";
+import { answerCheckIn } from "../modules/tracking/follow-ups.js";
 import { recordEvent } from "../modules/events/service.js";
 import { enqueue } from "../jobs/queue.js";
 import { escapeHtml, matchKeyboard, sendLoginLink, sourceUrl, vacancyCard } from "../modules/notifications/telegram.js";
@@ -33,6 +34,7 @@ const DECISION_RE = new RegExp(`^m:(${UUID}):(apply|save|skip)$`);
 const REASON_RE = new RegExp(`^r:(${UUID}):(role|salary|location|company|other)$`);
 const SENT_RE = new RegExp(`^a:(${UUID}):sent$`);
 const UNDO_RE = new RegExp(`^u:(${UUID})$`);
+const CHECK_IN_RE = new RegExp(`^f:(${UUID}):(responded|interview|rejected|waiting)$`);
 
 // Per-user limit for vacancy checks (each may call the AI provider).
 const recentChecks = new Map<number, number[]>();
@@ -290,6 +292,20 @@ export function createBot(): Bot {
       await ctx.reply(t(user.locale, "marked_sent"));
     } catch (err) {
       await ctx.answerCallbackQuery({ text: err instanceof ApplicationError ? err.message : t(user.locale, "error") });
+    }
+  });
+
+  bot.callbackQuery(CHECK_IN_RE, async (ctx) => {
+    const user = await account(ctx);
+    if (!user) return;
+    const answer = ctx.match[2] as "responded" | "interview" | "rejected" | "waiting";
+    try {
+      const result = await answerCheckIn(user.id, ctx.match[1]!, answer);
+      await ctx.answerCallbackQuery();
+      await ctx.editMessageReplyMarkup({ reply_markup: undefined }).catch(() => undefined);
+      await ctx.reply(t(user.locale, result === "draft_ready" ? "fu_waiting_reply" : "fu_saved"), { reply_markup: appButton(user.locale) });
+    } catch {
+      await ctx.answerCallbackQuery({ text: t(user.locale, "error") });
     }
   });
 

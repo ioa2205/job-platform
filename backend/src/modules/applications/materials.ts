@@ -58,7 +58,7 @@ export function materialLanguage(postLanguage: string | null, locale: "uz" | "ru
   }
 }
 
-const LANGUAGE_NAMES: Record<MaterialLanguage, string> = {
+export const LANGUAGE_NAMES: Record<MaterialLanguage, string> = {
   uz: "Uzbek (Latin script)",
   uz_cyrl: "Uzbek (Cyrillic script)",
   ru: "Russian",

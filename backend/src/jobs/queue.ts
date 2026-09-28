@@ -19,6 +19,9 @@ export type JobPayloads = {
   "prepare-application": { applicationId: string };
   "send-application": { applicationId: string };
   "autopilot-match": { matchId: string };
+  "interview-reminders": Record<string, never>;
+  "follow-ups": Record<string, never>;
+  "weekly-reports": Record<string, never>;
 };
 
 export type JobName = keyof JobPayloads;
@@ -38,6 +41,9 @@ export const QUEUES: Record<JobName, { retryLimit: number; retryDelay: number; e
   // Never retried blindly: a second run of a half-finished send records "submission unconfirmed" instead.
   "send-application": { retryLimit: 2, retryDelay: 30, expireInSeconds: 300 },
   "autopilot-match": { retryLimit: 2, retryDelay: 30, expireInSeconds: 300 },
+  "interview-reminders": { retryLimit: 1, retryDelay: 60, expireInSeconds: 300 },
+  "follow-ups": { retryLimit: 1, retryDelay: 300, expireInSeconds: 900 },
+  "weekly-reports": { retryLimit: 1, retryDelay: 300, expireInSeconds: 1800 },
 };
 
 let boss: PgBoss | null = null;
