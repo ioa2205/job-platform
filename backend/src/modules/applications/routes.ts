@@ -7,6 +7,8 @@ import { ApiError, badRequest } from "../../http/errors.js";
 import { currentUser, requireUser } from "../../http/security.js";
 import { enqueue } from "../../jobs/queue.js";
 import { channelState } from "../assistant/service.js";
+import { describeChanges } from "./changes.js";
+import { confirmedFacts } from "./materials.js";
 import { renderCvPdf } from "./pdf.js";
 import { approveApplication, cvFileName, needsCandidate, retryApplication, SendingError, undoApplication } from "./sending.js";
 import {
@@ -97,6 +99,19 @@ const ApplicationOut = z.object({
   automatic: z.object({ available: z.boolean(), reason: z.string().nullable() }).optional(),
   // Always-ask items found in the vacancy (PLAN.md): the candidate handles these personally.
   needsCandidate: z.array(z.string()).optional(),
+  // What the tailored CV changed from the confirmed profile (detail view only).
+  changes: z
+    .object({
+      summaryTailored: z.boolean(),
+      experienceIncluded: z.number(),
+      experienceLeftOut: z.array(z.object({ factId: z.string(), title: z.string() })),
+      bulletsRewritten: z.number(),
+      skillsShown: z.number(),
+      skillsLeftOut: z.array(z.string()),
+      removedClaims: z.number(),
+    })
+    .nullable()
+    .optional(),
 });
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
@@ -146,14 +161,16 @@ function fail(err: unknown): never {
 
 /** Detail view: adds whether automatic sending is possible and the always-ask items. */
 async function detailed(a: ApplicationRow) {
-  const [state, vacancy] = await Promise.all([
+  const [state, vacancy, confirmed] = await Promise.all([
     channelState(a.userId, a.channel),
     db.query.vacancies.findFirst({ where: eq(vacancies.id, a.vacancyId) }),
+    a.materials ? confirmedFacts(a.userId) : Promise.resolve([]),
   ]);
   return {
     ...out(a),
     automatic: { available: state.effective >= 2, reason: state.effective >= 2 ? null : (state.lock ?? "level") },
     needsCandidate: vacancy ? needsCandidate(vacancy) : [],
+    changes: a.materials ? describeChanges(a.materials, confirmed, a.check) : null,
   };
 }
 

@@ -11,6 +11,12 @@ const updatedAt = () => timestamp("updated_at", { withTimezone: true }).notNull(
 
 export type Locale = "uz" | "ru" | "en";
 
+/**
+ * Job market (country). Everything is Uzbekistan today; neighbouring markets (PLAN.md → Later expansion) get
+ * their own sources, and vacancies carry the market of the source they came from.
+ */
+export type Market = "uz" | "kz" | "kg" | "tj";
+
 // ── Accounts ────────────────────────────────────────────────────────────────
 
 export const users = pgTable("users", {
@@ -246,6 +252,9 @@ export const sources = pgTable(
   {
     id: id(),
     kind: text("kind").$type<"telegram_channel" | "hh" | "manual">().notNull(),
+    market: text("market").$type<Market>().notNull().default("uz"),
+    // Per-source options, e.g. HeadHunter's site and region: { hhHost: "hh.kz", hhArea: "40" }.
+    settings: jsonb("settings").$type<{ hhHost?: string; hhArea?: string }>().notNull().default({}),
     // Channel username for Telegram, search key for HH, "manual" for candidate-added vacancies.
     handle: text("handle").notNull(),
     title: text("title"),
@@ -307,6 +316,7 @@ export const vacancies = pgTable(
   "vacancies",
   {
     id: id(),
+    market: text("market").$type<Market>().notNull().default("uz"),
     title: text("title").notNull(),
     company: text("company"),
     salaryMin: bigint("salary_min", { mode: "number" }),

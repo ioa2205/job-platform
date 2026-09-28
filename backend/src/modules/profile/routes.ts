@@ -9,6 +9,7 @@ import { currentUser, requireUser } from "../../http/security.js";
 import { enqueue } from "../../jobs/queue.js";
 import { putFile, sniffFileType } from "../../lib/storage.js";
 import { recordEvent } from "../events/service.js";
+import { reviewProfile } from "./review.js";
 
 const FactKind = z.enum([
   "experience",
@@ -121,6 +122,31 @@ async function storeDocument(userId: string, filename: string, mimeType: string,
 
 export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
   app.addHook("preHandler", requireUser);
+
+  app.get(
+    "/profile/review",
+    {
+      schema: {
+        tags: ["profile"],
+        description:
+          "CV quality review of the confirmed profile: a 0–100 score and suggestions as codes (add_summary, experience_add_results, explain_gap, …), some pointing at a fact to edit.",
+        response: {
+          200: z.object({
+            score: z.number(),
+            items: z.array(
+              z.object({
+                code: z.string(),
+                severity: z.enum(["important", "suggestion"]),
+                factId: z.string().optional(),
+                params: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
+              }),
+            ),
+          }),
+        },
+      },
+    },
+    async (request) => reviewProfile(currentUser(request).id),
+  );
 
   app.get(
     "/profile",

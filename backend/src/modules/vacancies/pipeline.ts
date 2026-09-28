@@ -4,7 +4,7 @@
 import { and, eq, gt, sql } from "drizzle-orm";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
-import { listings, sources, vacancies, vacancyListings, type ApplyMethod } from "../../db/schema.js";
+import { listings, sources, vacancies, vacancyListings, type ApplyMethod, type Market } from "../../db/schema.js";
 import type { AiPart } from "../../ai/index.js";
 import { sha256 } from "../../lib/crypto.js";
 import { fetchTrusted, HttpError } from "../../lib/http.js";
@@ -56,16 +56,28 @@ export function isSameJob(
   return sameCompany || sharedContact;
 }
 
-async function findDuplicate(v: ExtractedVacancy, fingerprint: string, searchText: string): Promise<VacancyRow | null> {
+async function findDuplicate(v: ExtractedVacancy, fingerprint: string, searchText: string, market: Market): Promise<VacancyRow | null> {
   const since = new Date(Date.now() - DEDUP_WINDOW_DAYS * 86_400_000);
   const exact = await db.query.vacancies.findFirst({
-    where: and(eq(vacancies.fingerprint, fingerprint), eq(vacancies.status, "active"), gt(vacancies.lastSeenAt, since)),
+    where: and(
+      eq(vacancies.fingerprint, fingerprint),
+      eq(vacancies.market, market),
+      eq(vacancies.status, "active"),
+      gt(vacancies.lastSeenAt, since),
+    ),
   });
   if (exact) return exact;
   const similar = await db
     .select()
     .from(vacancies)
-    .where(and(eq(vacancies.status, "active"), gt(vacancies.lastSeenAt, since), sql`${vacancies.searchText} % ${searchText}`))
+    .where(
+      and(
+        eq(vacancies.market, market),
+        eq(vacancies.status, "active"),
+        gt(vacancies.lastSeenAt, since),
+        sql`${vacancies.searchText} % ${searchText}`,
+      ),
+    )
     .orderBy(sql`similarity(${vacancies.searchText}, ${searchText}) desc`)
     .limit(5);
   return similar.find((row) => isSameJob(v, row)) ?? null;
@@ -78,12 +90,13 @@ function mergeMethods(a: ApplyMethod[], b: ApplyMethod[]): ApplyMethod[] {
 
 export async function upsertVacancy(
   v: ExtractedVacancy,
-  ctx: { listingId: string; postedAt: Date | null; rawText: string; extractedBy: string },
+  ctx: { listingId: string; postedAt: Date | null; rawText: string; extractedBy: string; market?: Market },
 ): Promise<{ id: string; isNew: boolean }> {
   const fingerprint = fingerprintOf(v);
   const searchText = searchTextOf(v);
   const now = new Date();
-  const existing = await findDuplicate(v, fingerprint, searchText);
+  const market = ctx.market ?? "uz";
+  const existing = await findDuplicate(v, fingerprint, searchText, market);
 
   if (existing) {
     await db
@@ -122,6 +135,7 @@ export async function upsertVacancy(
   const [row] = await db
     .insert(vacancies)
     .values({
+      market,
       title: v.title,
       company: v.company,
       salaryMin: v.salaryMin,
@@ -234,7 +248,7 @@ export async function processListing(listingId: string, opts: { extraImages?: Ai
     .where(eq(listings.id, listingId));
 
   try {
-    const source = await db.query.sources.findFirst({ where: eq(sources.id, listing.sourceId), columns: { kind: true } });
+    const source = await db.query.sources.findFirst({ where: eq(sources.id, listing.sourceId), columns: { kind: true, market: true } });
     let rawText = listing.rawText;
     let result: ExtractionResult;
     if (source?.kind === "hh") {
@@ -258,6 +272,7 @@ export async function processListing(listingId: string, opts: { extraImages?: Ai
         postedAt: listing.postedAt,
         rawText,
         extractedBy: result.extractedBy,
+        market: source?.market,
       });
       vacancyIds.push(id);
       if (isNew) newVacancyIds.push(id);

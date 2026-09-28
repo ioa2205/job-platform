@@ -36,7 +36,8 @@ import { answersRoutes } from "../modules/profile/answers.js";
 import { profileRoutes } from "../modules/profile/routes.js";
 import { trackingRoutes } from "../modules/tracking/routes.js";
 import { ApiError } from "./errors.js";
-import { SESSION_COOKIE, securityPlugin } from "./security.js";
+import { metricsPlugin } from "./metrics.js";
+import { SESSION_COOKIE, securityPlugin, TELEGRAM_WEBHOOK_PATH } from "./security.js";
 
 export async function buildServer() {
   const app = Fastify({
@@ -123,6 +124,15 @@ export async function buildServer() {
   app.setNotFoundHandler((request, reply) => {
     reply.status(404).send({ error: { code: "not_found", message: "Route not found" }, requestId: request.id });
   });
+
+  await app.register(metricsPlugin);
+
+  if (config.TELEGRAM_WEBHOOK_URL && config.TELEGRAM_BOT_TOKEN) {
+    // Production: Telegram pushes bot updates here; the secret header authenticates them (see bot.ts → startBot).
+    const [{ createBot }, { webhookCallback }] = await Promise.all([import("../bot/bot.js"), import("grammy")]);
+    const handleUpdate = webhookCallback(createBot(), "fastify", { secretToken: config.TELEGRAM_WEBHOOK_SECRET });
+    app.post(TELEGRAM_WEBHOOK_PATH, { schema: { hide: true }, config: { rateLimit: false } }, handleUpdate);
+  }
 
   app.get("/health/live", { schema: { hide: true } }, async () => ({ status: "ok" }));
   app.get("/health/ready", { schema: { hide: true } }, async (_req, reply) => {

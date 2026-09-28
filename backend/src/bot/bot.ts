@@ -426,6 +426,12 @@ export async function startBot(): Promise<Bot | null> {
     { command: "language", description: "Change language" },
     { command: "help", description: "Help" },
   ]);
+  if (config.TELEGRAM_WEBHOOK_URL) {
+    // Production: Telegram pushes updates to the API process (POST /telegram/webhook); nothing polls.
+    await bot.api.setWebhook(config.TELEGRAM_WEBHOOK_URL, { secret_token: config.TELEGRAM_WEBHOOK_SECRET });
+    logger.info("Telegram bot webhook registered");
+    return null;
+  }
   void bot.start({ drop_pending_updates: false, onStart: (me) => logger.info(`Telegram bot @${me.username} started`) });
   return bot;
 }

@@ -19,6 +19,7 @@ import { parseChannelHandle } from "../sources/telegram.js";
 const SourceOut = z.object({
   id: z.uuid(),
   kind: z.string(),
+  market: z.string(),
   handle: z.string(),
   title: z.string().nullable(),
   tags: z.array(z.string()),
@@ -96,7 +97,12 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: ["admin"],
-        body: z.object({ handle: z.string().max(200), tags: z.array(z.string().max(30)).max(10).default([]) }),
+        body: z.object({
+          handle: z.string().max(200),
+          tags: z.array(z.string().max(30)).max(10).default([]),
+          // The country whose candidates this channel serves (Uzbekistan unless set).
+          market: z.enum(["uz", "kz", "kg", "tj"]).default("uz"),
+        }),
         response: { 201: z.object({ source: SourceOut }) },
       },
     },
@@ -105,7 +111,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
       if (!handle) throw badRequest("Enter a public Telegram channel, e.g. @channel or https://t.me/channel");
       const [row] = await db
         .insert(sources)
-        .values({ kind: "telegram_channel", handle, tags: request.body.tags })
+        .values({ kind: "telegram_channel", handle, tags: request.body.tags, market: request.body.market })
         .onConflictDoNothing()
         .returning();
       if (!row) throw badRequest("This channel is already added");

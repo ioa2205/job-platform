@@ -23,7 +23,11 @@ vi.mock("../src/lib/http.js", async (importOriginal) => {
   const real = await importOriginal<typeof HttpModule>();
   const reply = (status: number, body: unknown) => ({ status, body: Buffer.from(JSON.stringify(body)), contentType: "application/json" });
   const idToken = (email: string) =>
-    ["x", Buffer.from(JSON.stringify({ sub: "google-sub-1", aud: "g-client", email, email_verified: true })).toString("base64url"), "sig"].join(".");
+    [
+      "x",
+      Buffer.from(JSON.stringify({ sub: "google-sub-1", aud: "g-client", email, email_verified: true })).toString("base64url"),
+      "sig",
+    ].join(".");
   return {
     ...real,
     fetchTrusted: vi.fn(async (url: string, opts: { headers?: Record<string, string>; body?: string } = {}) => {

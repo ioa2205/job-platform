@@ -7,7 +7,7 @@ import { db } from "../../db/client.js";
 import { listings, sources } from "../../db/schema.js";
 import { enqueue } from "../../jobs/queue.js";
 import { logger } from "../../logger.js";
-import { fetchHhVacancies } from "./hh.js";
+import { fetchHhVacancies, UZBEKISTAN } from "./hh.js";
 import { hhConfigured } from "./hh-auth.js";
 import { fetchChannelPosts } from "./telegram.js";
 
@@ -49,7 +49,10 @@ export async function collectSource(sourceId: string): Promise<number> {
     } else if (source.kind === "hh") {
       // Overlap by 30 minutes: HH can index a vacancy a little after its publication time. Duplicates are ignored.
       const since = source.cursor ? new Date(new Date(source.cursor).getTime() - 30 * 60_000) : new Date(now.getTime() - 86_400_000);
-      const items = await fetchHhVacancies(since);
+      const items = await fetchHhVacancies(since, 10, {
+        host: source.settings.hhHost ?? UZBEKISTAN.host,
+        area: source.settings.hhArea ?? UZBEKISTAN.area,
+      });
       added = await saveListings(
         source.id,
         items.map((i) => ({ externalId: i.id, url: i.url, rawText: i.text, imageUrls: [], postedAt: i.postedAt })),

@@ -47,6 +47,12 @@ const schema = z.object({
 
   TELEGRAM_BOT_TOKEN: z.string().default(""),
   TELEGRAM_BOT_USERNAME: z.string().default(""),
+  // Production: the public https URL of POST /telegram/webhook on this API. Empty = long polling (development).
+  TELEGRAM_WEBHOOK_URL: z.string().default(""),
+  // Random secret Telegram sends with every update (X-Telegram-Bot-Api-Secret-Token). Required with the URL.
+  TELEGRAM_WEBHOOK_SECRET: z.string().default(""),
+  // Bearer token for GET /metrics (Prometheus). Empty = the endpoint is off.
+  METRICS_TOKEN: z.string().default(""),
 
   // HeadHunter API: a registered app at dev.hh.ru. The application token is obtained from the client
   // credentials once and stored encrypted; HH_APP_TOKEN overrides it when set.
@@ -114,6 +120,10 @@ function load(): Config {
     if (cfg.GOOGLE_CLIENT_ID && !cfg.GOOGLE_LOGIN_REDIRECT_URL.startsWith("https://"))
       problems.push("GOOGLE_LOGIN_REDIRECT_URL must use https");
     if (cfg.SMS_PROVIDER === "log") problems.push("SMS_PROVIDER=log would write sign-in codes to the log");
+    if (cfg.TELEGRAM_WEBHOOK_URL && !cfg.TELEGRAM_WEBHOOK_URL.startsWith("https://")) problems.push("TELEGRAM_WEBHOOK_URL must use https");
+    if (cfg.TELEGRAM_WEBHOOK_URL && cfg.TELEGRAM_WEBHOOK_SECRET.length < 32)
+      problems.push("TELEGRAM_WEBHOOK_SECRET must be at least 32 characters");
+    if (cfg.METRICS_TOKEN && cfg.METRICS_TOKEN.length < 32) problems.push("METRICS_TOKEN must be at least 32 characters");
     if (problems.length) throw new Error(`Unsafe production configuration:\n  ${problems.join("\n  ")}`);
   }
   return cfg;

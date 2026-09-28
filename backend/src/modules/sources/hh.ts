@@ -47,22 +47,27 @@ type HhSalary = { from?: number | null; to?: number | null; currency?: string | 
 
 export type HhItem = { id: string; url: string; text: string; postedAt: Date };
 
-const vacancyUrl = (id: string) => `https://${config.HH_HOST}/vacancy/${id}`;
+const vacancyUrl = (id: string, host = config.HH_HOST) => `https://${host}/vacancy/${id}`;
 
-/** Vacancies published after `since` in Uzbekistan, newest first, up to `pages` × 100 (HH caps depth at 2000). */
-export async function fetchHhVacancies(since: Date | null, pages = 10): Promise<HhItem[]> {
+/** Which HeadHunter site and region a source reads. Uzbekistan by default; other countries via source settings. */
+export type HhScope = { host: string; area: string };
+export const UZBEKISTAN: HhScope = { host: config.HH_HOST, area: "97" };
+
+/** Vacancies published after `since` in the scope's region, newest first, up to `pages` × 100 (HH caps depth at 2000). */
+export async function fetchHhVacancies(since: Date | null, pages = 10, scope: HhScope = UZBEKISTAN): Promise<HhItem[]> {
   const items: HhItem[] = [];
   for (let page = 0; page < pages; page++) {
     const params = new URLSearchParams({
-      host: config.HH_HOST,
-      area: "97",
+      host: scope.host,
+      area: scope.area,
       per_page: "100",
       page: String(page),
       order_by: "publication_time",
     });
     if (since) params.set("date_from", since.toISOString().replace(/\.\d{3}Z$/, "+0000"));
     const body = await hhGet<{ items: HhVacancy[]; pages: number }>("/vacancies", params);
-    for (const v of body.items) items.push({ id: v.id, url: vacancyUrl(v.id), text: hhToText(v), postedAt: new Date(v.published_at) });
+    for (const v of body.items)
+      items.push({ id: v.id, url: vacancyUrl(v.id, scope.host), text: hhToText(v), postedAt: new Date(v.published_at) });
     if (page + 1 >= body.pages) break;
   }
   return items;

@@ -40,10 +40,14 @@ export function clearSessionCookie(reply: FastifyReply) {
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
+/** Telegram's webhook: authenticated by its secret header instead of CSRF checks (Telegram is not a browser). */
+export const TELEGRAM_WEBHOOK_PATH = "/telegram/webhook";
+
 export const securityPlugin = fp(async (app: FastifyInstance) => {
   app.decorateRequest("auth", null);
 
   app.addHook("onRequest", async (request) => {
+    if (request.url === TELEGRAM_WEBHOOK_PATH) return;
     if (!SAFE_METHODS.has(request.method)) {
       const origin = request.headers.origin;
       if (origin && !corsOrigins.includes(origin)) throw new ApiError(403, "bad_origin", "Request origin is not allowed");
