@@ -31,6 +31,7 @@ export const users = pgTable("users", {
   phone: text("phone").unique(),
   phoneVerifiedAt: timestamp("phone_verified_at", { withTimezone: true }),
   displayName: text("display_name"),
+  avatar: jsonb("avatar").$type<{ storageKey: string; version: string }>(),
   locale: text("locale").$type<Locale>().notNull().default("uz"),
   role: text("role").$type<"candidate" | "admin">().notNull().default("candidate"),
   // Candidate paused the assistant: no alerts, no background actions.

@@ -88,6 +88,7 @@ export interface paths {
                                 email: string | null;
                                 phone: string | null;
                                 displayName: string | null;
+                                avatarUrl: string | null;
                                 /** @enum {string} */
                                 locale: "uz" | "ru" | "en";
                                 /** @enum {string} */
@@ -159,6 +160,7 @@ export interface paths {
                                 email: string | null;
                                 phone: string | null;
                                 displayName: string | null;
+                                avatarUrl: string | null;
                                 /** @enum {string} */
                                 locale: "uz" | "ru" | "en";
                                 /** @enum {string} */
@@ -265,6 +267,7 @@ export interface paths {
                                 email: string | null;
                                 phone: string | null;
                                 displayName: string | null;
+                                avatarUrl: string | null;
                                 /** @enum {string} */
                                 locale: "uz" | "ru" | "en";
                                 /** @enum {string} */
@@ -334,6 +337,7 @@ export interface paths {
                                 email: string | null;
                                 phone: string | null;
                                 displayName: string | null;
+                                avatarUrl: string | null;
                                 /** @enum {string} */
                                 locale: "uz" | "ru" | "en";
                                 /** @enum {string} */
@@ -436,6 +440,7 @@ export interface paths {
                                 email: string | null;
                                 phone: string | null;
                                 displayName: string | null;
+                                avatarUrl: string | null;
                                 /** @enum {string} */
                                 locale: "uz" | "ru" | "en";
                                 /** @enum {string} */
@@ -520,6 +525,7 @@ export interface paths {
                                 email: string | null;
                                 phone: string | null;
                                 displayName: string | null;
+                                avatarUrl: string | null;
                                 /** @enum {string} */
                                 locale: "uz" | "ru" | "en";
                                 /** @enum {string} */
@@ -776,6 +782,129 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/me/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read the signed-in candidate's photo. Never public or cacheable. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** @description Upload a private profile photo (JPG, PNG, WebP; 5 MB maximum). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            user: {
+                                /** Format: uuid */
+                                id: string;
+                                email: string | null;
+                                phone: string | null;
+                                displayName: string | null;
+                                avatarUrl: string | null;
+                                /** @enum {string} */
+                                locale: "uz" | "ru" | "en";
+                                /** @enum {string} */
+                                role: "candidate" | "admin";
+                                paused: boolean;
+                                /** @enum {string} */
+                                onboardingStep: "cv" | "facts" | "preferences" | "done";
+                                telegram: {
+                                    linked: boolean;
+                                    username: string | null;
+                                };
+                                google: {
+                                    linked: boolean;
+                                };
+                                hasPassword: boolean;
+                                createdAt: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            user: {
+                                /** Format: uuid */
+                                id: string;
+                                email: string | null;
+                                phone: string | null;
+                                displayName: string | null;
+                                avatarUrl: string | null;
+                                /** @enum {string} */
+                                locale: "uz" | "ru" | "en";
+                                /** @enum {string} */
+                                role: "candidate" | "admin";
+                                paused: boolean;
+                                /** @enum {string} */
+                                onboardingStep: "cv" | "facts" | "preferences" | "done";
+                                telegram: {
+                                    linked: boolean;
+                                    username: string | null;
+                                };
+                                google: {
+                                    linked: boolean;
+                                };
+                                hasPassword: boolean;
+                                createdAt: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/phone/start": {
         parameters: {
             query?: never;
@@ -863,6 +992,7 @@ export interface paths {
                                 email: string | null;
                                 phone: string | null;
                                 displayName: string | null;
+                                avatarUrl: string | null;
                                 /** @enum {string} */
                                 locale: "uz" | "ru" | "en";
                                 /** @enum {string} */
@@ -979,6 +1109,7 @@ export interface paths {
                                 email: string | null;
                                 phone: string | null;
                                 displayName: string | null;
+                                avatarUrl: string | null;
                                 /** @enum {string} */
                                 locale: "uz" | "ru" | "en";
                                 /** @enum {string} */
@@ -1123,6 +1254,7 @@ export interface paths {
                                 email: string | null;
                                 phone: string | null;
                                 displayName: string | null;
+                                avatarUrl: string | null;
                                 /** @enum {string} */
                                 locale: "uz" | "ru" | "en";
                                 /** @enum {string} */

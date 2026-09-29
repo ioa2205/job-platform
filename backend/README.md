@@ -119,3 +119,9 @@ Tests run against a real PostgreSQL database (`jobassistant_test`, created by th
 - Run `pnpm db:migrate` as a release step; keep `AUTO_MIGRATE=false`.
 - API docs (`/docs`) are disabled in production.
 - Back up the database and the upload directory; keep `DATA_ENCRYPTION_KEY` in a secret manager — without it stored CVs and connected-account tokens cannot be read.
+
+## Profile photos
+
+Migration `0012_gifted_sentry` adds a nullable `users.avatar` storage reference. It is applied by the normal startup migrations (`pnpm db:migrate` also works). `/auth/me` returns `avatarUrl`, never a filesystem key. The authenticated `/api/v1/auth/me/photo` endpoint accepts multipart POST, GET and DELETE. Uploads are limited to 5 MB and 40 million pixels, decoded with Sharp, oriented, cropped to a 512×512 WEBP, and stripped of metadata. Existing encrypted file storage is reused; GET is private and no-store. Replacement serializes on the user row, deletes the previous file, and cleans up a failed new write; deleting the account also removes its photo. Photos are account decoration and are not sent to the CV reader, AI or employers.
+
+`test/photo.test.ts` covers normalization, blank names, file/pixel limits, corrupt and unsupported content, session/CSRF checks, owner-only reads, metadata removal, replacement and deletion cleanup.

@@ -1,3 +1,4 @@
+import { SettingsNav } from "@/features/settings/SettingsNav";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { QueryState, Skeleton } from "@/components/States";
 import { PreferencesForm } from "@/features/onboarding/PreferencesForm";
@@ -12,6 +13,7 @@ function Page() {
   useDocumentTitle(t("profile.preferences.title"));
   return (
     <div className="mx-auto max-w-5xl pt-4">
+      <SettingsNav />
       <QueryState query={profile} loading={<Skeleton className="h-96" />}>
         {(data) => (
           <PreferencesForm

@@ -64,7 +64,7 @@ async function inspectLayout(page: Page, info: TestInfo, name: string) {
 
 test("jobs: save, inspect, start an application, and return to Today", async ({ page }, info) => {
   await page.goto("/jobs");
-  const card = page.getByRole("article").filter({ has: page.getByRole("link", { name: /Product Designer at Meridian/ }) });
+  const card = page.getByRole("article").filter({ has: page.locator(`a[href="/jobs/${vacancyId}"]`) });
   await expect(page.getByRole("link", { name: /Fits you/ })).toHaveAttribute("aria-current", "page");
   await expect(card).toBeVisible();
   await inspectLayout(page, info, "jobs");
@@ -72,7 +72,7 @@ test("jobs: save, inspect, start an application, and return to Today", async ({ 
   await expect(page.getByRole("link", { name: "Saved 1", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Saved 1", exact: true }).click();
   await expect(card).toBeVisible();
-  await card.getByRole("link", { name: /Product Designer at Meridian/ }).click();
+  await card.getByRole("link", { name: "Product Designer at Meridian", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/jobs/${vacancyId}`));
   await expect(page.getByRole("heading", { level: 1, name: "Product Designer", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "My read" })).toBeVisible();

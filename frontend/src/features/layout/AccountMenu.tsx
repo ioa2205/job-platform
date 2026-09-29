@@ -1,10 +1,11 @@
+import { Avatar } from "@/features/session/Avatar";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { User } from "@/api/types";
 import { Icon } from "@/components/Icon";
 import { Menu, MenuContent, MenuGap, MenuItem, MenuTrigger } from "@/components/Menu";
 import { useSignOut } from "@/features/session/queries";
 import { supportLink } from "@/lib/config";
-import { displayNameOf, initialOf } from "@/features/session/user";
+import { displayNameOf } from "@/features/session/user";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { LanguageChoices } from "./LanguageMenu";
@@ -14,11 +15,10 @@ import { LanguageChoices } from "./LanguageMenu";
  * has no room for a separate language button.
  */
 export function AccountMenu({ user, withLanguages, className }: { user: User; withLanguages?: boolean; className?: string }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const signOut = useSignOut();
   const name = displayNameOf(user);
-  const initial = initialOf(name, locale);
 
   return (
     <Menu>
@@ -29,7 +29,7 @@ export function AccountMenu({ user, withLanguages, className }: { user: User; wi
           className,
         )}
       >
-        {initial ?? <Icon name="profile" size={18} />}
+        <Avatar user={user} className="size-11 text-[0.9375rem]" />
       </MenuTrigger>
       <MenuContent align="end" className="w-72">
         <div className="px-3 pt-2 pb-3">

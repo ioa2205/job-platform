@@ -1,6 +1,6 @@
 # Progress and handoff
 
-Last updated: 29 September 2026 (frontend step 7)
+Last updated: 30 September 2026 (Profile and Account editing)
 
 This file is the engineering tracker. [PLAN.md](PLAN.md) is the product plan (milestones M0–M6); this file says what is built, how to verify it, and what to do next. Update both after every meaningful change, and commit with a clear message; `git log` is the detailed history.
 
@@ -34,6 +34,14 @@ Step 6a verification on 29 Sep 2026: frontend `pnpm check` (64 tests) and `pnpm 
 Step 6b verification on 29 Sep 2026: frontend `pnpm check` (69 tests), `pnpm format`, production build, and all seven desktop end-to-end specs pass on the production preview with one worker. Assistant settings, Account, and inbox layouts were checked at 1440×900 and 390×844, plus 360 px overflow checks. A parallel run against the development server caused local server contention; the sequential production-preview run passed.
 
 Step 7 verification on 29 Sep 2026: backend `pnpm check` (171 tests, no backend changes), frontend `pnpm check` (102 tests), `pnpm format` and the production build pass. The main journey passes on desktop and phone; the signed Mini App launch passes against the real API with a Telegram script stub. The final full Playwright run passes all 17 tests, with no skips. Phone checks at 390 × 844 and 360 × 844 cover keyboard focus, footer overlap, offline cached data, page overflow and long Latin/Cyrillic content. Fixed wrapping download notes, keyboard access to Jobs filters and channel choices, overlapping send controls, and the Interviews heading hierarchy. No real Telegram client was opened; its manual checks are below.
+
+## Profile and Account improvements — 30 September 2026
+
+- Shared personal-details editor in Profile and Account: editable name, photo preview/upload/replacement/removal, header avatar, visible success and retryable errors. JPG/PNG/WEBP, 5 MB; images remain private account decoration and never enter application materials.
+- Backend photo endpoint and additive avatar migration; Sharp decodes, orients, crops to 512×512 and strips metadata. Files reuse encryption at rest; authenticated reads are no-store; replacement/removal/account deletion clean up stored photos.
+- Languages are always discoverable, with add/edit/remove and proficiency. Work experience now includes editable responsibilities/results, preserving imported descriptions and legacy bullets. About you supports a headline, summary, location, education, certificates, achievements and contact details; empty sections guide the candidate. Edited location text also updates its structured city value.
+- Preferences retain and edit salary periods (fixing the previous forced monthly overwrite), expose minimum alert match score, enforce list/amount limits, show saved/unsaved status and allow draft discard. Save sits above mobile tabs. Navigation links preferences, Assistant and Account. All four languages use the existing D09 components and tokens.
+- Verification: backend typecheck/lint and all 177 tests pass; frontend typecheck/lint, all 103 unit tests (one worker), and production build pass. Four new real-API browser tests pass on desktop and phone, covering persisted edits, image upload/removal, languages, salary periods, alert scores, discard and 360/390 px overflow. All 21 browser cases passed across the full run and targeted reruns. The initial desktop application load hit Chrome ERR_NETWORK_CHANGED; its rerun passed. Jobs selectors were made specific to the actual vacancy id and named heading link after colliding with a similarly named vacancy and a second Review link; both device reruns passed. The final personal-details and onboarding runs pass on both devices. Unit tests use `pnpm test --maxWorkers=1` on this 8 GB development machine because the default concurrent workers exhausted available memory. Screenshots inspected at desktop and 360/390 px; real Telegram client checks remain with the owner.
 
 ## Needs the owner
 
@@ -178,6 +186,7 @@ Rule-based extraction limitations worth knowing: titles can be long or odd for f
 
 | Date | What happened |
 | --- | --- |
+| 30 Sep 2026 | Profile and Account editing: names, private photos, languages/proficiency, responsibilities/results and typed facts. Salary-period preservation, alert thresholds, save/discard feedback and shared Settings navigation in four languages. Additive avatar migration, secure image processing and API/browser regression coverage. |
 | 29 Sep 2026 | Frontend step 7: Telegram Mini App sign-in before rendering, bounded script/auth loading, account cache replacement, native back navigation, light chrome and safe areas, external links, browser handoffs for downloads/Gmail, and limited haptics. Added four-language fallback notes and real-backend journey/Telegram-stub tests; all 17 desktop/phone end-to-end tests pass. Phone keyboard, offline and narrow-layout fixes verified. Backend unchanged. Real iOS/Android checks, dark-theme choice, signed downloads, Safety L03 and owner launch decisions remain. |
 | 29 Sep 2026 | Frontend step 6b: channel levels and Autopilot rules/limits with confirmation and server-confirmed state; Account sign-in methods, sessions, messages, Gmail, data export and deletion; notification bell and inbox. Four language catalogs, pure helper tests and desktop settings browser test added. |
 | 29 Sep 2026 | Frontend step 6a: interview scheduling, calendar links, brief and practice; Profile fact editing, CV replacement/review, preferences, saved answers and skill gaps; weekly report in Applications. Four language catalogs updated. Frontend checks and both desktop end-to-end specs passed. |

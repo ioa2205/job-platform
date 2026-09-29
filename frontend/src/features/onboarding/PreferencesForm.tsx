@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { Button } from "@/components/Button";
 import { useId, useState } from "react";
 import type { Preferences, Profile } from "@/api/types";
 import { FieldError } from "@/features/auth/parts";
@@ -16,6 +17,7 @@ import type { ReactNode } from "react";
 const FORMATS = ["office", "hybrid", "remote"] as const;
 const CURRENCIES = ["UZS", "USD", "EUR", "RUB"] as const;
 const SCHEDULES = ["full_time", "part_time", "shift", "flexible"] as const;
+const PERIODS = ["month", "hour", "day", "week", "year", "project"] as const;
 
 /** Step 4 and the later full preferences editor share one form. */
 export function PreferencesForm({
@@ -56,39 +58,58 @@ export function PreferencesForm({
   const [dealBreakers, setDealBreakers] = useState(saved.dealBreakers);
   const [instantAlerts, setInstantAlerts] = useState(saved.instantAlerts);
   const [digestHour, setDigestHour] = useState(saved.digestHour);
-  const [salary, setSalary] = useState(saved.salaryMin ? String(saved.salaryMin) : "");
+  const [salary, setSalary] = useState(saved.salaryMin === null ? "" : String(saved.salaryMin));
   const [currency, setCurrency] = useState<Preferences["salaryCurrency"]>(saved.salaryCurrency);
+  const [period, setPeriod] = useState(saved.salaryPeriod);
+  const [minScore, setMinScore] = useState(saved.alertMinScore);
   const [problem, setProblem] = useState<string | null>(null);
+  const next: Preferences = {
+    ...saved,
+    targetRoles: roles,
+    salaryMin: salary ? Number(salary) : null,
+    salaryCurrency: currency,
+    salaryPeriod: period,
+    locations: cities,
+    workFormats: formats,
+    blockedCompanies: blocked,
+    schedules,
+    dealBreakers,
+    instantAlerts,
+    digestHour,
+    alertMinScore: minScore,
+  };
+  const dirty = JSON.stringify(next) !== JSON.stringify(saved);
+  const reset = () => {
+    setRoles(saved.targetRoles);
+    setCities(saved.locations);
+    setBlocked(saved.blockedCompanies);
+    setFormats(saved.workFormats);
+    setSchedules(saved.schedules);
+    setDealBreakers(saved.dealBreakers);
+    setInstantAlerts(saved.instantAlerts);
+    setDigestHour(saved.digestHour);
+    setSalary(saved.salaryMin === null ? "" : String(saved.salaryMin));
+    setCurrency(saved.salaryCurrency);
+    setPeriod(saved.salaryPeriod);
+    setMinScore(saved.alertMinScore);
+    setProblem(null);
+    save.reset();
+  };
 
   const submit = () => {
     if (roles.length === 0) return setProblem(t("onboarding.prefs.rolesNeeded"));
+    if (next.salaryMin !== null && next.salaryMin > 10_000_000_000) return setProblem(t("personal.salaryInvalid"));
     setProblem(null);
-    save.mutate(
-      {
-        ...saved,
-        targetRoles: roles,
-        salaryMin: salary ? Number(salary) : null,
-        salaryCurrency: currency,
-        salaryPeriod: "month",
-        locations: cities,
-        workFormats: formats,
-        blockedCompanies: blocked,
-        schedules,
-        dealBreakers,
-        instantAlerts,
-        digestHour,
+    save.mutate(next, {
+      onSuccess: () => {
+        if (firstTime) void navigate({ to: "/onboarding/assistant" });
+        else {
+          announce(t("profile.preferences.saved"));
+          onSaved?.();
+        }
       },
-      {
-        onSuccess: () => {
-          if (firstTime) void navigate({ to: "/onboarding/assistant" });
-          else {
-            announce(t("profile.preferences.saved"));
-            onSaved?.();
-          }
-        },
-        onError: (error) => setProblem(errorMessage(i18n, error)),
-      },
-    );
+      onError: (error) => setProblem(errorMessage(i18n, error)),
+    });
   };
 
   const remove = (name: string) => t("onboarding.prefs.removeItem", { name });
@@ -98,9 +119,9 @@ export function PreferencesForm({
       <StepHeading
         eyebrow={firstTime ? t("onboarding.prefs.eyebrow") : t("nav.profile")}
         title={firstTime ? t("onboarding.prefs.title") : t("profile.preferences.title")}
-        lead={start.hinted ? t("onboarding.prefs.lead") : t("onboarding.prefs.leadEmpty")}
+        lead={!firstTime ? t("personal.preferencesLead") : start.hinted ? t("onboarding.prefs.lead") : t("onboarding.prefs.leadEmpty")}
       />
-      <div className="mt-8 flex flex-col sm:mt-10">
+      <fieldset disabled={save.isPending} className="mt-8 flex min-w-0 flex-col sm:mt-10">
         <FormRow label={t("onboarding.prefs.roles")} labelId={`${id}-roles`}>
           <div role="group" aria-labelledby={`${id}-roles`} className="flex flex-wrap gap-2">
             {roles.map((role) => (
@@ -148,7 +169,21 @@ export function PreferencesForm({
                 </option>
               ))}
             </select>
-            <span className="text-ink-2">{t("onboarding.prefs.salaryUnit")}</span>
+            <label className="sr-only" htmlFor={`${id}-period`}>
+              {t("personal.period")}
+            </label>
+            <select
+              id={`${id}-period`}
+              value={period}
+              onChange={(event) => setPeriod(event.target.value as Preferences["salaryPeriod"])}
+              className="h-11 max-w-full cursor-pointer rounded-full bg-surface px-4 font-semibold text-ink"
+            >
+              {PERIODS.map((value) => (
+                <option key={value} value={value}>
+                  {t(`personal.${value}`)}
+                </option>
+              ))}
+            </select>
           </div>
         </FormRow>
 
@@ -237,11 +272,13 @@ export function PreferencesForm({
                     {word}
                   </Chip>
                 ))}
-                <AddChip
-                  label={t("profile.preferences.addWord")}
-                  placeholder={t("profile.preferences.addWord")}
-                  onAdd={(word) => setDealBreakers((list) => addUnique(list, word))}
-                />
+                {dealBreakers.length < 20 && (
+                  <AddChip
+                    label={t("profile.preferences.addWord")}
+                    placeholder={t("profile.preferences.addWord")}
+                    onAdd={(word) => setDealBreakers((list) => addUnique(list, word))}
+                  />
+                )}
               </div>
             </FormRow>
             <FormRow label={t("profile.preferences.alerts")} hint={t("profile.preferences.alertHint")}>
@@ -252,6 +289,22 @@ export function PreferencesForm({
             <FormRow label={t("profile.preferences.morning")}>
               <MorningTimeField value={digestHour} onChange={setDigestHour} allowOff />
             </FormRow>
+            <FormRow label={t("personal.minScore")} labelId={`${id}-score-label`} hint={t("personal.scoreHelp")}>
+              <div className="flex w-full max-w-sm items-center gap-4">
+                <input
+                  type="range"
+                  min={40}
+                  max={100}
+                  step={1}
+                  value={minScore}
+                  aria-labelledby={`${id}-score-label`}
+                  aria-valuetext={`${minScore}%`}
+                  onChange={(event) => setMinScore(Number(event.target.value))}
+                  className="h-11 min-w-0 flex-1 accent-[var(--d09-ink)]"
+                />
+                <output className="w-14 text-right font-semibold tabular-nums">{minScore}%</output>
+              </div>
+            </FormRow>
           </>
         )}
         {problem && (
@@ -259,7 +312,7 @@ export function PreferencesForm({
             <FieldError id={`${id}-problem`}>{problem}</FieldError>
           </div>
         )}
-      </div>
+      </fieldset>
       {firstTime ? (
         <StepFooter back={<BackStep to="/onboarding/facts" />}>
           <NextButton busy={save.isPending} onClick={submit}>
@@ -267,11 +320,23 @@ export function PreferencesForm({
           </NextButton>
         </StepFooter>
       ) : (
-        <div className="sticky bottom-0 mt-8 flex items-center justify-between gap-3 bg-canvas py-4 sm:static">
-          {footer}
-          <NextButton busy={save.isPending} onClick={submit}>
-            {t("onboarding.facts.save")}
-          </NextButton>
+        <div className="sticky bottom-[calc(4.75rem+var(--safe-bottom))] z-10 mt-8 flex flex-wrap items-center justify-between gap-3 rounded-panel bg-canvas py-4 lg:static">
+          <div className="flex flex-col gap-1">
+            {footer}
+            <p role="status" className="text-sm text-ink-3">
+              {dirty ? t("personal.unsaved") : save.isSuccess ? t("personal.saved") : ""}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {dirty && (
+              <Button variant="quiet" disabled={save.isPending} onClick={reset}>
+                {t("personal.reset")}
+              </Button>
+            )}
+            <NextButton busy={save.isPending} disabled={!dirty} onClick={submit}>
+              {t("onboarding.facts.save")}
+            </NextButton>
+          </div>
         </div>
       )}
     </>

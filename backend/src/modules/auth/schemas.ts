@@ -7,6 +7,7 @@ export const UserOut = z.object({
   email: z.string().nullable(),
   phone: z.string().nullable(),
   displayName: z.string().nullable(),
+  avatarUrl: z.string().nullable(),
   locale: Locale,
   role: z.enum(["candidate", "admin"]),
   paused: z.boolean(),

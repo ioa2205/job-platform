@@ -1,3 +1,4 @@
+import { personalEn } from "./personal";
 import { telegramEn } from "./telegram";
 import { appEn, channelsEn } from "./applications";
 import { interviewsEn, profileEn, weeklyEn } from "./step6a";
@@ -9,6 +10,7 @@ import { notificationsEn, settingsEn } from "./step6b";
  * message must list the categories its language uses (a test checks).
  */
 export const en = {
+  personal: personalEn,
   telegram: telegramEn,
   applications: { ...appEn, weekly: weeklyEn },
   profile: profileEn,

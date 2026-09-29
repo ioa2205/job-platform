@@ -68,6 +68,7 @@ export function publicUser(u: User) {
     email: u.email,
     phone: u.phone,
     displayName: u.displayName,
+    avatarUrl: u.avatar ? `/api/v1/auth/me/photo?v=${u.avatar.version}` : null,
     locale: u.locale,
     role: u.role,
     paused: u.paused,

@@ -1,3 +1,5 @@
+import { PersonalDetails } from "@/features/settings/account/PersonalDetails";
+import { SettingsNav } from "@/features/settings/SettingsNav";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -52,6 +54,7 @@ function Page() {
   }).format(created);
   return (
     <div className="pt-4">
+      <SettingsNav />
       <h1 className="font-display text-display-md font-medium lg:text-display-lg">{t("settings.account.title")}</h1>
       <p className="mt-4 text-lg text-ink-2">
         {t("settings.account.lead", {
@@ -66,7 +69,8 @@ function Page() {
         </p>
       )}
       <div className="mt-12 grid gap-x-8 gap-y-12 lg:grid-cols-2">
-        <div className="space-y-12">
+        <div className="min-w-0 space-y-12">
+          <PersonalDetails user={user} />
           <QueryState query={auth} loading={<Skeleton className="h-48" />}>
             {(data) => <LoginMethods user={user} config={data} />}
           </QueryState>

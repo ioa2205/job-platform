@@ -6,7 +6,7 @@ import { useI18n } from "@/i18n";
 import { announce } from "@/lib/announce";
 import { cn } from "@/lib/cn";
 import { errorMessage } from "@/lib/errorMessage";
-import { jobOf, jobText, periodOf, type Job } from "./facts";
+import { descriptionOf, jobOf, jobText, periodOf, type Job } from "./facts";
 import { AddChip, Chip } from "./parts";
 import { useAddFact, useEditFact } from "./queries";
 
@@ -69,23 +69,23 @@ export function JobRow({
   const edit = useEditFact();
   const add = useAddFact();
   const [draft, setDraft] = useState<Job>(job);
+  const [description, setDescription] = useState(fact ? descriptionOf(fact) : "");
   const id = useId();
 
   const save = (event: FormEvent) => {
     event.preventDefault();
     if (!draft.title.trim()) return;
     const next = { ...draft, title: draft.title.trim(), company: draft.company?.trim() || null };
-    const description = fact && typeof fact.data.description === "string" ? fact.data.description : null;
-    if (fact)
-      edit.mutate(
-        { id: fact.id, text: jobText(next, description), data: { ...fact.data, ...next, end: next.current ? null : next.end } },
-        { onSuccess: () => setEditing(false) },
-      );
-    else
-      add.mutate(
-        { kind: "experience", text: jobText(next, null), data: { ...next, end: next.current ? null : next.end } },
-        { onSuccess: onAdded },
-      );
+    const detail = description.trim() || null;
+    const data = {
+      ...fact?.data,
+      ...next,
+      end: next.current ? null : next.end,
+      description: detail,
+      ...(Array.isArray(fact?.data.bullets) ? { bullets: [] } : {}),
+    };
+    if (fact) edit.mutate({ id: fact.id, text: jobText(next, detail), data }, { onSuccess: () => setEditing(false) });
+    else add.mutate({ kind: "experience", text: jobText(next, detail), data }, { onSuccess: onAdded });
   };
 
   if (editing) {
@@ -147,6 +147,17 @@ export function JobRow({
           />
           {t("onboarding.facts.current")}
         </label>
+        <label className="flex flex-col gap-2">
+          <span className={small}>{t("personal.responsibilities")}</span>
+          <textarea
+            rows={4}
+            maxLength={3000}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            className={cn(fieldClass, "h-auto rounded-panel py-3")}
+          />
+          <span className="text-sm leading-relaxed text-ink-3">{t("personal.responsibilitiesHelp")}</span>
+        </label>
         {(edit.isError || add.isError) && <FieldError id={`${id}-error`}>{errorMessage(i18n, edit.error ?? add.error)}</FieldError>}
         <div className="flex gap-2">
           <Button type="submit" busy={edit.isPending || add.isPending}>
@@ -156,6 +167,7 @@ export function JobRow({
             variant="quiet"
             onClick={() => {
               setDraft(job);
+              setDescription(fact ? descriptionOf(fact) : "");
               setEditing(false);
               onAdded?.();
             }}
@@ -169,10 +181,13 @@ export function JobRow({
 
   const period = periodOf(job, t("onboarding.facts.now"));
   return (
-    <div className="flex items-center justify-between gap-4 py-3">
+    <div className="flex flex-col items-start gap-3 py-3 sm:flex-row sm:justify-between sm:gap-4">
       <div className="min-w-0">
         <p className="text-[1.0625rem] font-semibold text-ink">{job.title}</p>
         <p className="mt-0.5 text-[0.9375rem] text-ink-3">{[job.company, period].filter(Boolean).join(" · ")}</p>
+        {fact && descriptionOf(fact) && (
+          <p className="mt-2 line-clamp-3 text-sm leading-relaxed whitespace-pre-line text-ink-2">{descriptionOf(fact)}</p>
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {source}
@@ -262,15 +277,19 @@ export function OtherRow({ fact, source, startEditing = false }: { fact: Fact; s
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (text.trim()) edit.mutate({ id: fact.id, text: text.trim() }, { onSuccess: () => setEditing(false) });
+          if (text.trim())
+            edit.mutate(
+              { id: fact.id, text: text.trim(), ...(fact.kind === "location" ? { data: { ...fact.data, city: text.trim() } } : {}) },
+              { onSuccess: () => setEditing(false) },
+            );
         }}
         className="flex animate-fade-in flex-col gap-3 py-3"
       >
-        <label className="text-sm font-semibold text-ink-3" htmlFor={`fact-${fact.id}`}>
+        <label className="text-sm font-semibold text-ink-3" htmlFor={`fact-${fact.id}-text`}>
           {t(`onboarding.facts.kinds.${kind}`)}
         </label>
         <textarea
-          id={`fact-${fact.id}`}
+          id={`fact-${fact.id}-text`}
           rows={3}
           value={text}
           maxLength={2000}
@@ -290,7 +309,7 @@ export function OtherRow({ fact, source, startEditing = false }: { fact: Fact; s
     );
   }
   return (
-    <div className="flex items-start justify-between gap-4 py-3">
+    <div className="flex flex-col items-start gap-3 py-3 sm:flex-row sm:justify-between sm:gap-4">
       <div className="min-w-0">
         <p className="text-sm font-semibold text-ink-3">{t(`onboarding.facts.kinds.${kind}`)}</p>
         <p className="mt-1 line-clamp-3 text-[0.9375rem] leading-relaxed whitespace-pre-line text-ink">{shown}</p>

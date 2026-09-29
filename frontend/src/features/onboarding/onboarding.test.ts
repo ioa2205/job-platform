@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Fact } from "@/api/types";
 import { homeFor } from "@/features/auth/session";
 import { answersToCv, checkCvFile } from "./cvFile";
-import { groupFacts, openQuestions, periodOf, jobOf } from "./facts";
+import { descriptionOf, groupFacts, openQuestions, periodOf, jobOf } from "./facts";
 import { addUnique, groupDigits, salaryDigits, suggestFromFacts } from "./preferences";
 
 const fact = (kind: Fact["kind"], text: string, data: Record<string, unknown> = {}, status: Fact["status"] = "suggested"): Fact => ({
@@ -16,6 +16,12 @@ const fact = (kind: Fact["kind"], text: string, data: Record<string, unknown> = 
 });
 
 describe("onboarding", () => {
+  it("preserves imported work descriptions and legacy bullets when opening the editor", () => {
+    expect(descriptionOf(fact("experience", "Designer\nLaunched 3 products"))).toBe("Launched 3 products");
+    expect(
+      descriptionOf(fact("experience", "Designer", { description: "Led a team", bullets: ["Led a team", "Shipped 2 releases", null] })),
+    ).toBe("Led a team\nShipped 2 releases");
+  });
   it("sends unfinished accounts to setup", () => {
     expect(homeFor({ onboardingStep: "cv" })).toBe("/onboarding");
     expect(homeFor({ onboardingStep: "done" })).toBe("/today");

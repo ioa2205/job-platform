@@ -1,3 +1,5 @@
+import { PersonalDetails } from "@/features/settings/account/PersonalDetails";
+import { Languages } from "@/features/profile/Languages";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -7,11 +9,10 @@ import { QueryState, Skeleton } from "@/components/States";
 import { applicationsListOptions } from "@/features/applications/queries";
 import { JobRow, MissingCard, OtherRow } from "@/features/onboarding/FactsParts";
 import { documentName } from "@/features/onboarding/cvFile";
-import { groupFacts, languageLabel, openQuestions } from "@/features/onboarding/facts";
+import { groupFacts, openQuestions } from "@/features/onboarding/facts";
 import { AddChip, Chip } from "@/features/onboarding/parts";
 import { latestDocument, useAddFact, useConfirmFacts, useEditFact, useProfile } from "@/features/onboarding/queries";
 import { useMe } from "@/features/session/queries";
-import { displayNameOf, initialOf } from "@/features/session/user";
 import { answersOptions, profileReviewOptions, skillGapsOptions } from "@/features/profile/queries";
 import { profileSummary, reviewAction, sourceLabel } from "@/features/profile/profile";
 import { useI18n } from "@/i18n";
@@ -55,7 +56,6 @@ function ProfileView({ data }: { data: Profile }) {
   const i18n = useI18n();
   const { t, locale } = i18n;
   const me = useMe().data;
-  const name = me ? displayNameOf(me) : null;
   const groups = groupFacts(data.facts.filter((fact) => fact.status === "confirmed"));
   const suggested = data.facts.filter((fact) => fact.status === "suggested");
   const latestDoc = latestDocument(data);
@@ -114,59 +114,13 @@ function ProfileView({ data }: { data: Profile }) {
   return (
     <div className="grid gap-10 pt-4 lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-16">
       <aside className="min-w-0">
-        <span className="flex size-24 items-center justify-center rounded-full bg-apricot-soft font-display text-4xl text-apricot-ink sm:size-32">
-          {initialOf(name, locale)}
-        </span>
-        <h2 className="mt-6 font-display text-display-md">{name}</h2>
-        <p className="mt-2 text-ink-2">{profileSummary(data.facts, (years) => t("profile.years", { count: years }))}</p>
-        {(groups.languages.length > 0 || addKind === "language") && (
-          <section id="languages-section" className="mt-10">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-ink-3">{t("profile.languages")}</h3>
-              <button type="button" className="min-h-11 text-sm font-semibold" onClick={() => setAddKind("language")}>
-                {t("profile.add")}
-              </button>
-            </div>
-            {groups.languages.map((fact) => (
-              <p key={fact.id} className="flex justify-between gap-3 py-1">
-                <span>{languageLabel(fact).split(" · ")[0]}</span>
-                <span className="text-ink-3">{typeof fact.data.level === "string" ? fact.data.level : ""}</span>
-              </p>
-            ))}
-            {addKind === "language" && (
-              <form
-                className="mt-3"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  if (addText.trim())
-                    add.mutate(
-                      { kind: "language", text: addText.trim(), data: { language: addText.trim() } },
-                      {
-                        onSuccess: () => {
-                          setAddKind(null);
-                          setAddText("");
-                        },
-                      },
-                    );
-                }}
-              >
-                <label className="sr-only" htmlFor="new-language">
-                  {t("profile.languages")}
-                </label>
-                <input
-                  id="new-language"
-                  required
-                  value={addText}
-                  onChange={(event) => setAddText(event.target.value)}
-                  className="h-12 w-full rounded-panel bg-surface px-4"
-                />
-                <Button type="submit" className="mt-2" busy={add.isPending}>
-                  {t("onboarding.facts.save")}
-                </Button>
-              </form>
-            )}
-          </section>
-        )}
+        {me && <PersonalDetails user={me} profile summary={profileSummary(data.facts, (years) => t("profile.years", { count: years }))} />}
+        <Languages
+          facts={groups.languages}
+          adding={addKind === "language"}
+          onAdd={() => setAddKind("language")}
+          onClose={() => setAddKind(null)}
+        />
         <nav aria-label={t("nav.profile")} className="mt-10 space-y-2 rounded-card bg-surface p-4">
           {[
             {
@@ -193,6 +147,7 @@ function ProfileView({ data }: { data: Profile }) {
               title: t("profile.links.preferences"),
               detail: [data.preferences.targetRoles[0], data.preferences.locations[0]].filter(Boolean).join(" · "),
             },
+            { to: "/settings/account" as const, title: t("settings.account.title"), detail: t("personal.accountHelp") },
           ].map((link) => (
             <Link
               key={link.to}
@@ -251,7 +206,9 @@ function ProfileView({ data }: { data: Profile }) {
               <div className="rounded-card bg-surface p-6 sm:p-8">
                 <div className="flex justify-between gap-4">
                   <h2 className="text-xl font-semibold">{t("profile.reviewTitle")}</h2>
-                  <span className="font-display text-xl">{t("profile.reviewScore", { score: review.data.score })}</span>
+                  <span className="shrink-0 font-display text-xl whitespace-nowrap">
+                    {t("profile.reviewScore", { score: review.data.score })}
+                  </span>
                 </div>
                 <div className="mt-4 h-2 rounded-full bg-canvas">
                   <div className="h-2 rounded-full bg-lime" style={{ width: `${review.data.score}%` }} />
@@ -294,6 +251,7 @@ function ProfileView({ data }: { data: Profile }) {
             </button>
           </div>
           <div className="rounded-card bg-surface p-6 sm:p-8">
+            {!groups.experience.length && !addExperience && <p className="text-ink-3">{t("personal.experienceEmpty")}</p>}
             {addExperience && <JobRow startEditing onAdded={() => setAddExperience(false)} />}
             {groups.experience.map((fact) => (
               <div id={`fact-${fact.id}`} key={fact.id}>
@@ -305,6 +263,7 @@ function ProfileView({ data }: { data: Profile }) {
         <section id="skills-section" className="mt-10">
           <h2 className="mb-3 text-sm font-semibold text-ink-3">{t("onboarding.facts.skills")}</h2>
           <div className="flex flex-wrap gap-2 rounded-card bg-surface p-6 sm:p-8">
+            {!groups.skills.length && <p className="w-full pb-2 text-sm text-ink-3">{t("personal.skillsEmpty")}</p>}
             {groups.skills.map((fact) => (
               <Chip
                 key={fact.id}
@@ -365,12 +324,13 @@ function ProfileView({ data }: { data: Profile }) {
         ) : null}
         <section id="education-section" className="mt-10">
           <div className="mb-3 flex justify-between">
-            <h2 className="text-sm font-semibold text-ink-3">{t("profile.educationOther")}</h2>
+            <h2 className="text-sm font-semibold text-ink-3">{t("personal.details")}</h2>
             <button type="button" className="min-h-11 font-semibold" onClick={() => setAddKind("education")}>
               {t("profile.add")}
             </button>
           </div>
           <div className="rounded-card bg-surface p-6 sm:p-8">
+            <p className="mb-4 text-sm leading-relaxed text-ink-3">{t("personal.detailsHelp")}</p>
             {addKind && addKind !== "language" && (
               <form
                 className="mb-4"
@@ -378,7 +338,7 @@ function ProfileView({ data }: { data: Profile }) {
                   event.preventDefault();
                   if (addText.trim())
                     add.mutate(
-                      { kind: addKind, text: addText.trim() },
+                      { kind: addKind, text: addText.trim(), ...(addKind === "location" ? { data: { city: addText.trim() } } : {}) },
                       {
                         onSuccess: () => {
                           setAddKind(null);
@@ -388,11 +348,28 @@ function ProfileView({ data }: { data: Profile }) {
                     );
                 }}
               >
+                <label className="mb-3 block text-sm font-semibold">
+                  {t("personal.kind")}
+                  <select
+                    className="mt-2 h-12 w-full rounded-panel bg-canvas px-4"
+                    value={addKind}
+                    onChange={(event) => setAddKind(event.target.value as Fact["kind"])}
+                  >
+                    {(["headline", "summary", "location", "education", "certificate", "achievement", "contact", "other"] as const).map(
+                      (kind) => (
+                        <option key={kind} value={kind}>
+                          {t(`onboarding.facts.kinds.${kind === "other" ? "misc" : kind}`)}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                </label>
                 <label className="block text-sm font-semibold" htmlFor="new-fact">
                   {t("profile.addFact")}
                 </label>
                 <textarea
                   id="new-fact"
+                  maxLength={4000}
                   rows={3}
                   required
                   value={addText}

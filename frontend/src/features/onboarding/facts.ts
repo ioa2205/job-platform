@@ -55,6 +55,13 @@ export function jobText(job: Job, description: string | null): string {
   return `${job.title}${job.company ? ` — ${job.company}` : ""}${range}${description ? `\n${description}` : ""}`;
 }
 
+/** Keep imported descriptions and older bullet-only entries editable without losing either. */
+export function descriptionOf(fact: Fact): string {
+  const description = str(fact.data.description) ?? fact.text.split("\n").slice(1).join("\n").trim();
+  const bullets = Array.isArray(fact.data.bullets) ? fact.data.bullets.filter((item): item is string => typeof item === "string") : [];
+  return [description, ...bullets.filter((item) => item.trim() && !description.includes(item.trim()))].filter(Boolean).join("\n");
+}
+
 /** "Russian · B2" from the reader's data, else the text as written. */
 export function languageLabel(fact: Fact): string {
   const language = str(fact.data.language);

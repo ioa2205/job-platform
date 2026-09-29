@@ -33,6 +33,7 @@ import {
 import { Locale, SessionOut, SignInMethod, UserOut } from "./schemas.js";
 import { issueSession } from "./session-http.js";
 import { verifyLoginWidget, verifyMiniAppInitData } from "./telegram.js";
+import { photoRoutes } from "./photo.js";
 
 const Email = z.email().max(254);
 
@@ -210,7 +211,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags: ["account"],
         body: z.object({
-          displayName: z.string().max(100).nullable().optional(),
+          displayName: z.string().trim().min(1).max(100).nullable().optional(),
           locale: Locale.optional(),
           paused: z.boolean().optional(),
         }),
@@ -394,10 +395,15 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       for (const c of await listConnections(user.id)) await disconnect(user.id, c.provider).catch(() => undefined);
       const docs = await db.select({ storageKey: documents.storageKey }).from(documents).where(eq(documents.userId, user.id));
       for (const d of docs) await deleteFile(d.storageKey).catch(() => undefined);
-      await db.delete(users).where(inArray(users.id, [user.id]));
+      const [deleted] = await db
+        .delete(users)
+        .where(inArray(users.id, [user.id]))
+        .returning({ avatar: users.avatar });
+      if (deleted?.avatar) await deleteFile(deleted.avatar.storageKey).catch(() => undefined);
       logger.info({ userId: user.id }, "Account deleted by its owner");
       clearSessionCookie(reply);
       return reply.status(204).send();
     },
   );
+  await app.register(photoRoutes);
 };

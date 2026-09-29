@@ -1,3 +1,4 @@
+import { SettingsNav } from "@/features/settings/SettingsNav";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "@/components/Button";
@@ -27,6 +28,7 @@ function Page() {
   useDocumentTitle(t("settings.assistant.title"));
   return (
     <div className="pt-4">
+      <SettingsNav />
       <QueryState query={assistant} loading={<Skeleton className="h-96" />}>
         {(view) => (
           <>

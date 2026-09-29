@@ -1,3 +1,4 @@
+import { personalCyrl } from "./personal";
 import { telegramCyrl } from "./telegram";
 import type { Messages } from "../catalog";
 import { appUzCyrl, channelsUzCyrl } from "./applications";
@@ -6,6 +7,7 @@ import { notificationsUzCyrl, settingsUzCyrl } from "./step6b";
 
 /** Uzbek, Cyrillic script. Written by hand rather than transliterated: loanwords keep their Cyrillic spelling (меню, сентябрь). */
 export const uzCyrl: Messages = {
+  personal: personalCyrl,
   telegram: telegramCyrl,
   applications: { ...appUzCyrl, weekly: weeklyUzCyrl },
   profile: profileUzCyrl,
