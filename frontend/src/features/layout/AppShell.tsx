@@ -1,6 +1,7 @@
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, type ReactNode } from "react";
 import type { User } from "@/api/types";
+import { SetupBanner } from "@/features/onboarding/SetupBanner";
 import { useLocaleSync } from "@/features/session/locale";
 import { useI18n } from "@/i18n";
 import { LiveRegion, OfflineBanner } from "./Status";
@@ -40,6 +41,7 @@ export function AppShell({ user, children }: { user: User; children: ReactNode }
         tabIndex={-1}
         className={`mx-auto w-full max-w-[90rem] flex-1 pt-4 pb-32 outline-none lg:pt-8 lg:pb-16 ${pageGutter}`}
       >
+        {user.onboardingStep !== "done" && <SetupBanner />}
         {children}
       </main>
       <TabBar />

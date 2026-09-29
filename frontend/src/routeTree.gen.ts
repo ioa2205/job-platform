@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteImport } from './routes/_auth'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AppApplicationsRouteImport } from './routes/_app/applications'
@@ -23,6 +24,15 @@ import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AuthSignupRouteImport } from './routes/_auth/signup'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AuthMagicRouteImport } from './routes/auth.magic'
+import { Route as OnboardingIndexRouteImport } from './routes/onboarding/index'
+import { Route as OnboardingAssistantRouteImport } from './routes/onboarding/assistant'
+import { Route as OnboardingCvRouteImport } from './routes/onboarding/cv'
+import { Route as OnboardingDoneRouteImport } from './routes/onboarding/done'
+import { Route as OnboardingFactsRouteImport } from './routes/onboarding/facts'
+import { Route as OnboardingLanguageRouteImport } from './routes/onboarding/language'
+import { Route as OnboardingPreferencesRouteImport } from './routes/onboarding/preferences'
+import { Route as OnboardingQuestionsRouteImport } from './routes/onboarding/questions'
+import { Route as AppSettingsConnectionsRouteImport } from './routes/_app/settings.connections'
 import { Route as AuthLoginCodeRouteImport } from './routes/_auth/login_.code'
 import { Route as AuthLoginEmailRouteImport } from './routes/_auth/login_.email'
 import { Route as AuthLoginHelpRouteImport } from './routes/_auth/login_.help'
@@ -39,6 +49,11 @@ const AppRoute = AppRouteImport.update({
 } as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -96,6 +111,51 @@ const AuthMagicRoute = AuthMagicRouteImport.update({
   path: '/auth/magic',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OnboardingIndexRoute = OnboardingIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => OnboardingRoute,
+} as any)
+const OnboardingAssistantRoute = OnboardingAssistantRouteImport.update({
+  id: '/assistant',
+  path: '/assistant',
+  getParentRoute: () => OnboardingRoute,
+} as any)
+const OnboardingCvRoute = OnboardingCvRouteImport.update({
+  id: '/cv',
+  path: '/cv',
+  getParentRoute: () => OnboardingRoute,
+} as any)
+const OnboardingDoneRoute = OnboardingDoneRouteImport.update({
+  id: '/done',
+  path: '/done',
+  getParentRoute: () => OnboardingRoute,
+} as any)
+const OnboardingFactsRoute = OnboardingFactsRouteImport.update({
+  id: '/facts',
+  path: '/facts',
+  getParentRoute: () => OnboardingRoute,
+} as any)
+const OnboardingLanguageRoute = OnboardingLanguageRouteImport.update({
+  id: '/language',
+  path: '/language',
+  getParentRoute: () => OnboardingRoute,
+} as any)
+const OnboardingPreferencesRoute = OnboardingPreferencesRouteImport.update({
+  id: '/preferences',
+  path: '/preferences',
+  getParentRoute: () => OnboardingRoute,
+} as any)
+const OnboardingQuestionsRoute = OnboardingQuestionsRouteImport.update({
+  id: '/questions',
+  path: '/questions',
+  getParentRoute: () => OnboardingRoute,
+} as any)
+const AppSettingsConnectionsRoute = AppSettingsConnectionsRouteImport.update({
+  id: '/settings/connections',
+  path: '/settings/connections',
+  getParentRoute: () => AppRoute,
+} as any)
 const AuthLoginCodeRoute = AuthLoginCodeRouteImport.update({
   id: '/login_/code',
   path: '/login/code',
@@ -119,6 +179,7 @@ const AuthLoginTelegramRoute = AuthLoginTelegramRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/onboarding': typeof OnboardingRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/applications': typeof AppApplicationsRoute
@@ -130,6 +191,15 @@ export interface FileRoutesByFullPath {
   '/signup': typeof AuthSignupRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/magic': typeof AuthMagicRoute
+  '/onboarding/assistant': typeof OnboardingAssistantRoute
+  '/onboarding/cv': typeof OnboardingCvRoute
+  '/onboarding/done': typeof OnboardingDoneRoute
+  '/onboarding/facts': typeof OnboardingFactsRoute
+  '/onboarding/language': typeof OnboardingLanguageRoute
+  '/onboarding/preferences': typeof OnboardingPreferencesRoute
+  '/onboarding/questions': typeof OnboardingQuestionsRoute
+  '/onboarding/': typeof OnboardingIndexRoute
+  '/settings/connections': typeof AppSettingsConnectionsRoute
   '/login/code': typeof AuthLoginCodeRoute
   '/login/email': typeof AuthLoginEmailRoute
   '/login/help': typeof AuthLoginHelpRoute
@@ -148,6 +218,15 @@ export interface FileRoutesByTo {
   '/signup': typeof AuthSignupRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/magic': typeof AuthMagicRoute
+  '/onboarding/assistant': typeof OnboardingAssistantRoute
+  '/onboarding/cv': typeof OnboardingCvRoute
+  '/onboarding/done': typeof OnboardingDoneRoute
+  '/onboarding/facts': typeof OnboardingFactsRoute
+  '/onboarding/language': typeof OnboardingLanguageRoute
+  '/onboarding/preferences': typeof OnboardingPreferencesRoute
+  '/onboarding/questions': typeof OnboardingQuestionsRoute
+  '/onboarding': typeof OnboardingIndexRoute
+  '/settings/connections': typeof AppSettingsConnectionsRoute
   '/login/code': typeof AuthLoginCodeRoute
   '/login/email': typeof AuthLoginEmailRoute
   '/login/help': typeof AuthLoginHelpRoute
@@ -158,6 +237,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
+  '/onboarding': typeof OnboardingRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/_app/applications': typeof AppApplicationsRoute
@@ -169,6 +249,15 @@ export interface FileRoutesById {
   '/_auth/signup': typeof AuthSignupRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/magic': typeof AuthMagicRoute
+  '/onboarding/assistant': typeof OnboardingAssistantRoute
+  '/onboarding/cv': typeof OnboardingCvRoute
+  '/onboarding/done': typeof OnboardingDoneRoute
+  '/onboarding/facts': typeof OnboardingFactsRoute
+  '/onboarding/language': typeof OnboardingLanguageRoute
+  '/onboarding/preferences': typeof OnboardingPreferencesRoute
+  '/onboarding/questions': typeof OnboardingQuestionsRoute
+  '/onboarding/': typeof OnboardingIndexRoute
+  '/_app/settings/connections': typeof AppSettingsConnectionsRoute
   '/_auth/login_/code': typeof AuthLoginCodeRoute
   '/_auth/login_/email': typeof AuthLoginEmailRoute
   '/_auth/login_/help': typeof AuthLoginHelpRoute
@@ -178,6 +267,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/onboarding'
     | '/privacy'
     | '/terms'
     | '/applications'
@@ -189,6 +279,15 @@ export interface FileRouteTypes {
     | '/signup'
     | '/auth/callback'
     | '/auth/magic'
+    | '/onboarding/assistant'
+    | '/onboarding/cv'
+    | '/onboarding/done'
+    | '/onboarding/facts'
+    | '/onboarding/language'
+    | '/onboarding/preferences'
+    | '/onboarding/questions'
+    | '/onboarding/'
+    | '/settings/connections'
     | '/login/code'
     | '/login/email'
     | '/login/help'
@@ -207,6 +306,15 @@ export interface FileRouteTypes {
     | '/signup'
     | '/auth/callback'
     | '/auth/magic'
+    | '/onboarding/assistant'
+    | '/onboarding/cv'
+    | '/onboarding/done'
+    | '/onboarding/facts'
+    | '/onboarding/language'
+    | '/onboarding/preferences'
+    | '/onboarding/questions'
+    | '/onboarding'
+    | '/settings/connections'
     | '/login/code'
     | '/login/email'
     | '/login/help'
@@ -216,6 +324,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/_auth'
+    | '/onboarding'
     | '/privacy'
     | '/terms'
     | '/_app/applications'
@@ -227,6 +336,15 @@ export interface FileRouteTypes {
     | '/_auth/signup'
     | '/auth/callback'
     | '/auth/magic'
+    | '/onboarding/assistant'
+    | '/onboarding/cv'
+    | '/onboarding/done'
+    | '/onboarding/facts'
+    | '/onboarding/language'
+    | '/onboarding/preferences'
+    | '/onboarding/questions'
+    | '/onboarding/'
+    | '/_app/settings/connections'
     | '/_auth/login_/code'
     | '/_auth/login_/email'
     | '/_auth/login_/help'
@@ -237,6 +355,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
+  OnboardingRoute: typeof OnboardingRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
@@ -264,6 +383,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -343,6 +469,69 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthMagicRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/onboarding/': {
+      id: '/onboarding/'
+      path: '/'
+      fullPath: '/onboarding/'
+      preLoaderRoute: typeof OnboardingIndexRouteImport
+      parentRoute: typeof OnboardingRoute
+    }
+    '/onboarding/assistant': {
+      id: '/onboarding/assistant'
+      path: '/assistant'
+      fullPath: '/onboarding/assistant'
+      preLoaderRoute: typeof OnboardingAssistantRouteImport
+      parentRoute: typeof OnboardingRoute
+    }
+    '/onboarding/cv': {
+      id: '/onboarding/cv'
+      path: '/cv'
+      fullPath: '/onboarding/cv'
+      preLoaderRoute: typeof OnboardingCvRouteImport
+      parentRoute: typeof OnboardingRoute
+    }
+    '/onboarding/done': {
+      id: '/onboarding/done'
+      path: '/done'
+      fullPath: '/onboarding/done'
+      preLoaderRoute: typeof OnboardingDoneRouteImport
+      parentRoute: typeof OnboardingRoute
+    }
+    '/onboarding/facts': {
+      id: '/onboarding/facts'
+      path: '/facts'
+      fullPath: '/onboarding/facts'
+      preLoaderRoute: typeof OnboardingFactsRouteImport
+      parentRoute: typeof OnboardingRoute
+    }
+    '/onboarding/language': {
+      id: '/onboarding/language'
+      path: '/language'
+      fullPath: '/onboarding/language'
+      preLoaderRoute: typeof OnboardingLanguageRouteImport
+      parentRoute: typeof OnboardingRoute
+    }
+    '/onboarding/preferences': {
+      id: '/onboarding/preferences'
+      path: '/preferences'
+      fullPath: '/onboarding/preferences'
+      preLoaderRoute: typeof OnboardingPreferencesRouteImport
+      parentRoute: typeof OnboardingRoute
+    }
+    '/onboarding/questions': {
+      id: '/onboarding/questions'
+      path: '/questions'
+      fullPath: '/onboarding/questions'
+      preLoaderRoute: typeof OnboardingQuestionsRouteImport
+      parentRoute: typeof OnboardingRoute
+    }
+    '/_app/settings/connections': {
+      id: '/_app/settings/connections'
+      path: '/settings/connections'
+      fullPath: '/settings/connections'
+      preLoaderRoute: typeof AppSettingsConnectionsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_auth/login_/code': {
       id: '/_auth/login_/code'
       path: '/login/code'
@@ -380,6 +569,7 @@ interface AppRouteChildren {
   AppJobsRoute: typeof AppJobsRoute
   AppProfileRoute: typeof AppProfileRoute
   AppTodayRoute: typeof AppTodayRoute
+  AppSettingsConnectionsRoute: typeof AppSettingsConnectionsRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -388,6 +578,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppJobsRoute: AppJobsRoute,
   AppProfileRoute: AppProfileRoute,
   AppTodayRoute: AppTodayRoute,
+  AppSettingsConnectionsRoute: AppSettingsConnectionsRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
@@ -412,10 +603,37 @@ const AuthRouteChildren: AuthRouteChildren = {
 
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
+interface OnboardingRouteChildren {
+  OnboardingAssistantRoute: typeof OnboardingAssistantRoute
+  OnboardingCvRoute: typeof OnboardingCvRoute
+  OnboardingDoneRoute: typeof OnboardingDoneRoute
+  OnboardingFactsRoute: typeof OnboardingFactsRoute
+  OnboardingLanguageRoute: typeof OnboardingLanguageRoute
+  OnboardingPreferencesRoute: typeof OnboardingPreferencesRoute
+  OnboardingQuestionsRoute: typeof OnboardingQuestionsRoute
+  OnboardingIndexRoute: typeof OnboardingIndexRoute
+}
+
+const OnboardingRouteChildren: OnboardingRouteChildren = {
+  OnboardingAssistantRoute: OnboardingAssistantRoute,
+  OnboardingCvRoute: OnboardingCvRoute,
+  OnboardingDoneRoute: OnboardingDoneRoute,
+  OnboardingFactsRoute: OnboardingFactsRoute,
+  OnboardingLanguageRoute: OnboardingLanguageRoute,
+  OnboardingPreferencesRoute: OnboardingPreferencesRoute,
+  OnboardingQuestionsRoute: OnboardingQuestionsRoute,
+  OnboardingIndexRoute: OnboardingIndexRoute,
+}
+
+const OnboardingRouteWithChildren = OnboardingRoute._addFileChildren(
+  OnboardingRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,
+  OnboardingRoute: OnboardingRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
   AuthCallbackRoute: AuthCallbackRoute,

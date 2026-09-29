@@ -31,6 +31,17 @@ const latinNames = [
   "Start",
   "B2",
   "/pause",
+  "PDF",
+  "Word",
+  ".docx",
+  "JPG",
+  "PNG",
+  "WEBP",
+  "USD",
+  "EUR",
+  "RUB",
+  "Enter",
+  "Excel",
   ".pdf",
 ];
 

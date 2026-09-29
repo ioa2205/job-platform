@@ -30,9 +30,9 @@ function takeNext(): string | null {
   }
 }
 
-/** Where a signed-in person starts. Onboarding (build step 3) will send unfinished accounts there first. */
-export function homeFor(_user: User): string {
-  return "/today";
+/** Where a signed-in person starts: setup until it is finished, then Today. */
+export function homeFor(user: Pick<User, "onboardingStep">): "/today" | "/onboarding" {
+  return user.onboardingStep === "done" ? "/today" : "/onboarding";
 }
 
 /**

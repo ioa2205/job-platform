@@ -30,12 +30,14 @@ src/
   app/          QueryClient (401 → signed out), router
   components/   D09 primitives: Button, Icon, Menu, States (loading/empty/error/offline), Wordmark, DotField
   features/     session (me, sign-out, language sync), assistant (status, pause), layout (shell, top bar, tab bar),
-                landing (public home page), auth (sign-in layout, methods, phone and code, return path)
+                landing (public home page), auth (sign-in layout, methods, phone and code, return path),
+                onboarding (setup steps, CV upload and reading, facts, preferences, level, Gmail return)
   i18n/         typed catalogs (en source; uz-Latn, uz-Cyrl, ru), plurals, rich text (<link>…</link>), locale model
   lib/          config, storage guard, announcements, online state, motion hooks (reduced motion, in view, count up)
   routes/       file-based routes; _app.tsx guards everything behind sign-in (→ /login?next=…),
                 _auth.tsx holds sign-up and log in (/signup, /login, /login/telegram, /login/code, /login/help,
-                /login/email), auth.callback.tsx (Google return), auth.magic.tsx (one-time link)
+                /login/email), auth.callback.tsx (Google return), auth.magic.tsx (one-time link),
+                onboarding.tsx holds setup (/onboarding resumes at the account's step)
   styles/       index.css: D09 design tokens
 ```
 
@@ -48,6 +50,7 @@ src/
 - **Accessibility**: real buttons and links, visible focus, a skip link, focus moves to the page after navigation, a polite live region for changes such as pause, accessible names that contain the visible label, 44 px targets where possible, reduced motion respected.
 - **Safety controls are not optimistic**: Pause shows "paused" only after the API confirms it.
 - **Motion** is calm and optional: CSS animations defined as tokens in `index.css` (`animate-rise`, `animate-pop`, `animate-glow`, `animate-scan`, …), `useInView` for scroll reveals, and all of it off under `prefers-reduced-motion` (hooks return the end state).
+- **Onboarding**: unfinished accounts start at `/onboarding` (`homeFor()`); the server moves the step on (CV read → facts, preferences saved → done), so the app reads `me.onboardingStep` rather than keeping its own. "Finish later" is allowed; app pages then show a setup banner. Nothing from the CV is used until "Looks right". Gmail's return always lands on `/settings/connections`, which forwards to the page that started the connection (kept for this tab only).
 - **Sign-in**: which methods show comes from `GET /auth/config`. After any sign-in, `useFinishSignIn()` clears the cache and returns to the page that asked (`?next=`, same-app paths only). The phone number waiting for its SMS code is held in memory, never in the URL or storage.
 
 ## Deployment notes

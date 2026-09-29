@@ -142,6 +142,17 @@
     }
   }
 
+  /* A lime band reading a page from top to bottom (the CV being read). */
+  --animate-read: read 2.8s var(--ease-settle) infinite;
+  @keyframes read {
+    from {
+      transform: translateY(-100%);
+    }
+    to {
+      transform: translateY(420%);
+    }
+  }
+
   --animate-caret: caret 1s steps(1) infinite;
   @keyframes caret {
     50% {

@@ -21,6 +21,9 @@ export function createAppRouter(queryClient: QueryClient) {
 export type AuthPanel = "signup" | "login" | "help";
 export type AuthFoot = "consent" | "help" | "never";
 
+/** Which onboarding step a page is (1–5), or "done" for the last screen (see features/onboarding). */
+export type SetupStep = 1 | 2 | 3 | 4 | 5 | "done";
+
 declare module "@tanstack/react-router" {
   interface Register {
     router: ReturnType<typeof createAppRouter>;
@@ -28,5 +31,6 @@ declare module "@tanstack/react-router" {
   interface StaticDataRouteOption {
     authPanel?: AuthPanel;
     authFoot?: AuthFoot;
+    setupStep?: SetupStep;
   }
 }

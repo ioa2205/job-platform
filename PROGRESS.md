@@ -1,6 +1,6 @@
 # Progress and handoff
 
-Last updated: 28 September 2026 (frontend step 2)
+Last updated: 29 September 2026 (frontend step 3)
 
 This file is the engineering tracker. [PLAN.md](PLAN.md) is the product plan (milestones M0–M6); this file says what is built, how to verify it, and what to do next. Update both after every meaningful change, and commit with a clear message; `git log` is the detailed history.
 
@@ -20,10 +20,10 @@ This file is the engineering tracker. [PLAN.md](PLAN.md) is the product plan (mi
 | Notifications: in-app inbox + delivery channels (Telegram today; push/email can be added) | Done, tested |
 | Expansion readiness: API v1, native-app bearer tokens, markets (countries) on sources and vacancies, pluggable senders, SMS and delivery channels | Done (see backend/README.md → Extending) |
 | Evaluation set (M0) | Tooling done; 140 anonymized posts labeled by Gemini Flash, **not reviewed** by a person; CVs and matches not started |
-| Frontend (web app + Telegram Mini App) | **Steps 1–2 of 7 done** (foundation; landing page with motion; sign up / log in with Telegram QR, Google, phone + SMS, email, "Can't get in?"). Steps 3–7 next ([FRONTEND_PROMPT.md](FRONTEND_PROMPT.md)). See [frontend/README.md](frontend/README.md) |
+| Frontend (web app + Telegram Mini App) | **Steps 1–3 of 7 done** (foundation; landing page with motion; sign up / log in with Telegram QR, Google, phone + SMS, email, "Can't get in?"; onboarding from language to "You're set"). Steps 4–7 next ([FRONTEND_PROMPT.md](FRONTEND_PROMPT.md)). See [frontend/README.md](frontend/README.md) |
 | M5 payments, M6 launch | Not started (payments need Click/Payme merchant accounts) |
 
-Verification on 28 Sep 2026: backend 171 automated tests pass (typecheck, lint and format clean); live Gemini extraction and live HeadHunter collection checked earlier the same day. Frontend: 26 unit tests and 4 end-to-end runs (landing page; signed-in journey with sign-out and log back in; desktop and phone, against the running backend) pass; typecheck, lint, format and build clean; no horizontal overflow at 320 px.
+Verification on 28 Sep 2026: backend 171 automated tests pass (typecheck, lint and format clean); live Gemini extraction and live HeadHunter collection checked earlier the same day. Frontend: 34 unit tests and the end-to-end runs (landing page; signed-in journey with sign-out and log back in, desktop and phone; on 29 Sep the whole onboarding on desktop, with the live Gemini CV reader) pass; typecheck, lint, format and build clean; no horizontal overflow at 320 px.
 
 ## Needs the owner
 
@@ -65,6 +65,7 @@ Grant yourself admin: register through the API, then `pnpm admin:grant you@examp
 | Signed-in shell: top bar (assistant status + Pause, language, avatar menu with sign-out), phone tab bar ("Quiet tabs"), skip link, offline banner, live region | `frontend/src/features/layout`, `frontend/src/features/assistant` |
 | Loading, empty, error and offline states | `frontend/src/components/States.tsx` |
 | Landing page (D09 L01/L02 with L04 motion): night hero with a live vacancy counter and dot field, scroll-driven "day with ish" (clock rolls, night turns to morning), cycling greetings, a level track to try, questions, the morning message typing in; all motion off under reduced motion | `frontend/src/features/landing` |
+| Onboarding (D09 O01–O06): language (switches at once), CV by file, phone photo or questions (with a reading animation and status polling; QR to continue on a phone), "Is this right?" (edit jobs, remove/add skills and languages, answer what the CV lacked, confirm), "What should I look for?" (filled from confirmed facts, current employer suggested for "never apply to"), starting level + optional Gmail, "You're set" with the first run's numbers and shortlist stack, morning time. Unfinished accounts start there; "Finish later" leaves a banner in the app | `frontend/src/features/onboarding`, `frontend/src/routes/onboarding` |
 | Sign up / log in (D09 A01–A05): Telegram QR + "Open Telegram" with polling, Google, phone + SMS code, email + password (with a Telegram recovery link), "Can't get in?", Google return page, one-time link page, return to the page that asked for sign-in | `frontend/src/features/auth`, `frontend/src/routes/_auth` |
 | Tests: unit (Vitest), end-to-end (Playwright, desktop and phone) | `frontend/src/**/*.test.ts`, `frontend/e2e` |
 
@@ -102,7 +103,7 @@ Code map — see [backend/README.md](backend/README.md) for detail.
 
 ## Next steps (in order)
 
-1. **Frontend** — continue [FRONTEND_PROMPT.md](FRONTEND_PROMPT.md) at step 3: onboarding (language → CV → check what I found → what to look for → how much I do + connect Gmail → you're set); then `homeFor()` in `features/auth/session.ts` sends unfinished accounts there. Pages behind sign-in are placeholders until steps 4–6. The Safety and privacy page (D09 L03) is not built yet; "Safety" links go to the control section of the landing page.
+1. **Frontend** — continue [FRONTEND_PROMPT.md](FRONTEND_PROMPT.md) at step 4: Today, Jobs, Job detail. Pages behind sign-in are placeholders until steps 4–6; `/settings/connections` only forwards Google's Gmail return to setup until Settings (step 6). The Safety and privacy page (D09 L03) is not built yet; "Safety" links go to the control section of the landing page.
    - Backend follow-up: store the Uzbek script (Latin/Cyrillic) on the account so Telegram messages follow it; today the API has one `uz` locale and the web app remembers the script per device.
 2. **Evaluation set**: review the 140 labeled posts (`backend/eval/README.md`), run `pnpm eval:extraction` for `gemini-3.8-flash` and `gemini-3.1-flash-lite`, and set `AI_MODEL_FAST` (Flash-Lite looked equal at half the cost on 20 posts). Add 30+ anonymized CVs and expected matches.
 3. **Live checks with Gemini**: image-only vacancy posts, CV reading (PDF, photo), tailored materials, interview prep; the bot with a real person.
@@ -162,3 +163,4 @@ Rule-based extraction limitations worth knowing: titles can be long or odd for f
 | 28 Sep 2026 | Backend completed for the designed screens: M3 (levels, Send on approval + undo, Autopilot, limits, test mode, channel health), Gmail connection and sending, notifications inbox and delivery channels, M4 (follow-ups, interviews, offers, weekly report, skill gaps, Today), sign-in with Google, phone + SMS and Confirm in Telegram, native-app tokens, CV review and what changed, markets, metrics, Telegram webhook. 171 tests pass. Frontend kickoff prompt written. |
 | 28 Sep 2026 | Frontend step 1: foundation. D09 tokens, typed API client, four-language i18n, signed-in shell (top bar with assistant status and Pause, language, avatar menu; phone tab bar designed in Superdesign), states, tests (21 unit, e2e on desktop and phone). Name research: kasbim.uz is taken; shortlist Erta / Qadamla / Tongda; building on "ish" for now. |
 | 28 Sep 2026 | Frontend step 2: landing page with motion (live counter, scroll-driven day story, greetings, level track, typing morning message) and sign up / log in (Telegram QR with polling, Google, phone + SMS, email, "Can't get in?", Google return, one-time link), in four languages. |
+| 29 Sep 2026 | Frontend step 3: onboarding (D09 O01–O06) in four languages: language, CV by file / photo / questions, checking facts, preferences filled from the CV, starting level and Gmail, "You're set" with the first shortlist; setup banner for unfinished accounts. |
