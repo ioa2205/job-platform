@@ -258,7 +258,7 @@ export async function compareOffers(userId: string, now = new Date()) {
 
 export async function today(userId: string, now = new Date()) {
   const dayAgo = new Date(now.getTime() - DAY);
-  const [user, [newVacancies], [newMatches], prepared, topMatches, attention, upcoming, last7, [unread]] = await Promise.all([
+  const [user, [newVacancies], [newMatches], prepared, topMatches, attention, upcoming, last7, [unread], leftOut] = await Promise.all([
     db.query.users.findFirst({ where: eq(users.id, userId) }),
     db
       .select({ n: sql<number>`count(*)::int` })
@@ -315,6 +315,12 @@ export async function today(userId: string, now = new Date()) {
       .select({ n: sql<number>`count(*)::int` })
       .from(notifications)
       .where(and(eq(notifications.userId, userId), isNull(notifications.readAt))),
+    db
+      .select({ code: sql<string>`${matches.excludedBy}->>'code'`, count: sql<number>`count(*)::int` })
+      .from(matches)
+      .where(and(eq(matches.userId, userId), gte(matches.createdAt, dayAgo), isNotNull(matches.excludedBy)))
+      .groupBy(sql`${matches.excludedBy}->>'code'`)
+      .orderBy(desc(sql`count(*)`), asc(sql`${matches.excludedBy}->>'code'`)),
   ]);
   const counts = Object.fromEntries(attention.map((a) => [a.status, a.n]));
   const next = upcoming[0];
@@ -332,7 +338,7 @@ export async function today(userId: string, now = new Date()) {
   return {
     name: user?.displayName ?? null,
     paused: user?.paused ?? false,
-    overnight: { newVacancies: newVacancies?.n ?? 0, newMatches: newMatches?.n ?? 0 },
+    overnight: { newVacancies: newVacancies?.n ?? 0, newMatches: newMatches?.n ?? 0, leftOut },
     prepared: prepared.map((p) => ({
       applicationId: p.app.id,
       channel: p.app.channel,

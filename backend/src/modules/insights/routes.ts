@@ -32,7 +32,11 @@ export const insightRoutes: FastifyPluginAsyncZod = async (app) => {
           200: z.object({
             name: z.string().nullable(),
             paused: z.boolean(),
-            overnight: z.object({ newVacancies: z.number(), newMatches: z.number() }),
+            overnight: z.object({
+              newVacancies: z.number(),
+              newMatches: z.number(),
+              leftOut: z.array(z.object({ code: z.string(), count: z.number() })),
+            }),
             prepared: z.array(
               z.object({
                 applicationId: z.uuid(),

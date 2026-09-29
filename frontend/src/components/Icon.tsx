@@ -5,6 +5,14 @@ import type { SVGProps } from "react";
  * the control that holds an icon provides the accessible name.
  */
 const paths = {
+  bookmark: <path d="M4 2.5h8v11L8 11l-4 2.5z" />,
+  shield: (
+    <>
+      <path d="M8 1.5l5.5 2v4c0 3-2.3 5.5-5.5 7-3.2-1.5-5.5-4-5.5-7v-4z" />
+      <path d="M5.5 7.7l1.7 1.7 3.3-3.5" />
+    </>
+  ),
+  external: <path d="M4 12L12 4M5 4h7v7" />,
   arrowRight: <path d="M3 8h10M9 4l4 4-4 4" />,
   arrowLeft: <path d="M13 8H3M7 4L3 8l4 4" />,
   check: <path d="M3.3 8.3l3 3 6.4-6.6" />,

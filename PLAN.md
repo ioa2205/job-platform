@@ -188,18 +188,18 @@ Vacancies
 - [ ] Let candidates add any vacancy by forwarding a post, sending a link, pasting text, or sending a screenshot to the bot. *(Built; text and links tested through the API; bot not yet run with a real token)*
 - [ ] Extract a standard vacancy record: title, company, salary (amount, currency, gross or net, period), location, work format, requirements, how to apply, deadline, and language. *(Rule-based extraction verified on live posts; AI extraction built but not yet run with a real key)*
 - [x] Merge duplicate vacancies, retain original links, track when listings were last checked, and hide expired ones.
-- [ ] Clearly show missing salaries and uncertain availability. Flag scam signs such as payment requests, passport or card requests, unrealistic pay, or work abroad through an unlicensed agency. *(Flags and hiding of likely scams done and tested; showing them is a screen task)*
+- [ ] Clearly show missing salaries and uncertain availability. Flag scam signs such as payment requests, passport or card requests, unrealistic pay, or work abroad through an unlicensed agency. *(Backend flags tested; web feed and detail show missing salaries, expiry and warning signs, 29 Sep 2026; pilot checks remain)*
 
 Matching
 - [x] Remove jobs that break deal-breakers, then rank the rest against skills and preferences.
-- [ ] Explain matches and gaps in plain language, and treat unknown information as unknown. A match level must not imply a guaranteed interview. *(Reasons, gaps and unknowns produced as codes with Uzbek, Russian and English texts; screens pending)*
+- [ ] Explain matches and gaps in plain language, and treat unknown information as unknown. A match level must not imply a guaranteed interview. *(Backend codes translated on Today, Jobs and Job detail in four web catalogs, including Uzbek Cyrillic, 29 Sep 2026; pilot checks remain)*
 - [ ] Send strong matches instantly in Telegram and the rest as a daily shortlist. Show salary period, location, job source, and match reasons. *(Built; needs a bot token to verify live)*
-- [ ] Offer Apply, Save, and Skip (with an optional reason) in Telegram and on the web, and use this feedback to improve ranking. *(API and bot built; ranking learns from skips for the wrong role; web screens pending)*
+- [ ] Offer Apply, Save, and Skip (with an optional reason) in Telegram and on the web, and use this feedback to improve ranking. *(API and bot built; ranking learns from skips for the wrong role. Web actions built and save/apply verified against the backend, 29 Sep 2026; sending review is step 5, live bot checks remain)*
 
 Service and screens
 - [x] Keep an action history for every candidate, and run collection and matching in the background.
 - [ ] Provide a restricted internal view for source health, collection volume, failed tasks, and support lookup. *(Admin API done and tested; screens pending)*
-- [ ] Build the onboarding, job feed, job details, profile, and settings screens on the web and in the Telegram Mini App.
+- [ ] Build the onboarding, job feed, job details, profile, and settings screens on the web and in the Telegram Mini App. *(Web onboarding, Today, job feed and job details built and verified at desktop/phone widths, 29 Sep 2026; Profile/Settings are step 6 and Mini App polish is step 7)*
 - [ ] Watch five candidates complete onboarding without help, and fix what confuses them.
 
 Ready when: pilot candidates get a relevant shortlist every day and no longer need to scroll job channels, and the match-relevance target is met in the pilot and on the evaluation set.

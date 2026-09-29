@@ -2,6 +2,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/r
 import { api, unwrap } from "@/api/client";
 import type { AssistantView, User } from "@/api/types";
 import { sessionKeys } from "@/features/session/queries";
+import { profileKeys } from "@/features/onboarding/queries";
 
 export const assistantKeys = {
   view: ["assistant"] as const,
@@ -42,6 +43,7 @@ export function useSetPaused() {
     onSuccess: (view) => {
       queryClient.setQueryData(assistantKeys.view, view);
       queryClient.setQueryData<User | null>(sessionKeys.me, (user) => (user ? { ...user, paused: view.paused } : user));
+      void queryClient.invalidateQueries({ queryKey: profileKeys.today });
     },
   });
 }

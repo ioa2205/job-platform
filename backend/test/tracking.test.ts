@@ -170,12 +170,31 @@ describe("insights", () => {
     const todayView = (await c.req("GET", "/api/v1/today")).body;
     expect(todayView.name).toBe("Dilnoza Karimova");
     expect(todayView.overnight.newVacancies).toBe(1);
+    expect(todayView.overnight.leftOut).toEqual([]);
     expect(todayView.last7Days.applied).toBe(1);
     expect(todayView.nextInterview).toBeNull();
 
     const week = (await c.req("GET", "/api/v1/reports/weekly")).body;
     expect(week.current).toMatchObject({ matched: 1, applied: 1 });
     expect(week.suggestions).toContainEqual({ code: "add_summary" });
+
+    const [excluded] = await db
+      .insert(vacancies)
+      .values({
+        title: "Buxgalter",
+        company: "Blocked employer",
+        fingerprint: "blocked-today",
+        searchText: "buxgalter",
+      })
+      .returning();
+    await db.insert(matches).values({
+      userId,
+      vacancyId: excluded!.id,
+      score: 0,
+      level: "low",
+      excludedBy: { code: "blocked_company", params: { company: "Blocked employer" } },
+    });
+    expect((await c.req("GET", "/api/v1/today")).body.overnight.leftOut).toEqual([{ code: "blocked_company", count: 1 }]);
 
     // Six similar vacancies with salaries make a market range.
     for (let i = 0; i < 6; i++) {

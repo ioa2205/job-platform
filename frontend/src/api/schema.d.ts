@@ -5269,6 +5269,10 @@ export interface paths {
                             overnight: {
                                 newVacancies: number;
                                 newMatches: number;
+                                leftOut: {
+                                    code: string;
+                                    count: number;
+                                }[];
                             };
                             prepared: {
                                 /** Format: uuid */

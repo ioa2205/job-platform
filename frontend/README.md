@@ -31,9 +31,11 @@ src/
   components/   D09 primitives: Button, Icon, Menu, States (loading/empty/error/offline), Wordmark, DotField
   features/     session (me, sign-out, language sync), assistant (status, pause), layout (shell, top bar, tab bar),
                 landing (public home page), auth (sign-in layout, methods, phone and code, return path),
-                onboarding (setup steps, CV upload and reading, facts, preferences, level, Gmail return)
+                onboarding (setup steps, CV upload and reading, facts, preferences, level, Gmail return),
+                today (headline, shortlist stack, interview/week band),
+                jobs (infinite feed, decisions, salary/note formatting, rules, manual entry, application start)
   i18n/         typed catalogs (en source; uz-Latn, uz-Cyrl, ru), plurals, rich text (<link>…</link>), locale model
-  lib/          config, storage guard, announcements, online state, motion hooks (reduced motion, in view, count up)
+  lib/          config, storage guard, announcements, online state, local dates, motion hooks (reduced motion, in view, count up)
   routes/       file-based routes; _app.tsx guards everything behind sign-in (→ /login?next=…),
                 _auth.tsx holds sign-up and log in (/signup, /login, /login/telegram, /login/code, /login/help,
                 /login/email), auth.callback.tsx (Google return), auth.magic.tsx (one-time link),
@@ -49,6 +51,9 @@ src/
 - **Every screen** renders through `QueryState` (or equivalent) so loading, empty, error and offline states exist. Errors show translated codes, never the API's English message.
 - **Accessibility**: real buttons and links, visible focus, a skip link, focus moves to the page after navigation, a polite live region for changes such as pause, accessible names that contain the visible label, 44 px targets where possible, reduced motion respected.
 - **Safety controls are not optimistic**: Pause shows "paused" only after the API confirms it.
+- **Jobs and Today**: share the `feed` cache and `profileKeys.today`. Decisions patch the vacancy detail from the server and invalidate all feed tabs and Today. Adding a vacancy sends one HTTP(S) URL or at least 30 characters of text. Detail routes use the trailing underscore (`jobs_.$vacancyId.tsx`) so the list is not their layout.
+- **Applications from jobs**: start through the idempotent application endpoint, never decision `apply`. Repeat-employer and scam refusals each need explicit confirmation; confirmations carry forward if both are required. Poll preparation every 3 seconds for at most 40 attempts, stopping on any final status. Retry resets that budget. This step links ready applications to Applications; step 5 adds the review screen. Preparation does not approve or send.
+- **Vacancy text and codes**: descriptions and source names are content from the API. Match notes, warning signs, exclusion labels, work formats and errors use translated catalogs with calm fallbacks. Salary formatting never assumes a missing currency, period or tax basis. Source links open in a new tab with `noopener noreferrer`.
 - **Motion** is calm and optional: CSS animations defined as tokens in `index.css` (`animate-rise`, `animate-pop`, `animate-glow`, `animate-scan`, …), `useInView` for scroll reveals, and all of it off under `prefers-reduced-motion` (hooks return the end state).
 - **Onboarding**: unfinished accounts start at `/onboarding` (`homeFor()`); the server moves the step on (CV read → facts, preferences saved → done), so the app reads `me.onboardingStep` rather than keeping its own. "Finish later" is allowed; app pages then show a setup banner. Nothing from the CV is used until "Looks right". Gmail's return always lands on `/settings/connections`, which forwards to the page that started the connection (kept for this tab only).
 - **Sign-in**: which methods show comes from `GET /auth/config`. After any sign-in, `useFinishSignIn()` clears the cache and returns to the page that asked (`?next=`, same-app paths only). The phone number waiting for its SMS code is held in memory, never in the URL or storage.

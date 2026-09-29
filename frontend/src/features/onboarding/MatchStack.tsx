@@ -1,4 +1,5 @@
 import { Icon } from "@/components/Icon";
+import { CompanyTile } from "@/components/CompanyTile";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
 import type { StackItem } from "./stack";
@@ -35,12 +36,7 @@ export function MatchStack({ items, total }: { items: StackItem[]; total: number
       <article className="absolute inset-0 flex animate-rise flex-col rounded-[1.625rem] bg-surface p-6 text-ink shadow-card [animation-delay:280ms] sm:p-8">
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="flex size-11 shrink-0 items-center justify-center rounded-tile bg-canvas font-display font-semibold"
-            >
-              {(front.company ?? front.title).slice(0, 1).toUpperCase()}
-            </span>
+            <CompanyTile company={front.company} title={front.title} />
             <p className="truncate font-semibold">{front.company ?? t("onboarding.done.noCompany")}</p>
           </div>
           <p className="shrink-0 text-sm font-medium text-ink-3 tabular-nums">{t("onboarding.done.of", { n: 1, total })}</p>
