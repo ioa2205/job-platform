@@ -1,6 +1,7 @@
 import type { Messages } from "../catalog";
 import { appUzCyrl, channelsUzCyrl } from "./applications";
 import { interviewsUzCyrl, profileUzCyrl, weeklyUzCyrl } from "./step6a";
+import { notificationsUzCyrl, settingsUzCyrl } from "./step6b";
 
 /** Uzbek, Cyrillic script. Written by hand rather than transliterated: loanwords keep their Cyrillic spelling (меню, сентябрь). */
 export const uzCyrl: Messages = {
@@ -816,9 +817,8 @@ export const uzCyrl: Messages = {
       action: "Созлашни давом эттириш",
     },
   },
-  settings: {
-    connections: "Уланган ҳисоблар",
-  },
+  settings: settingsUzCyrl,
+  notifications: notificationsUzCyrl,
   legal: {
     privacy: "Махфийлик сиёсати",
     terms: "Фойдаланиш шартлари",
@@ -839,6 +839,10 @@ export const uzCyrl: Messages = {
     comingSoon: "Бу саҳифа тайёрланмоқда.",
   },
   errors: {
+    level_not_available: "Бу даража ҳозирча ушбу канал учун мавжуд эмас.",
+    autopilot_locked: "Автопилот бир нечта аризани ўзингиз кўриб чиққач очилади.",
+    last_method: "Бу ҳисобга киришнинг ягона йўли. Аввал бошқасини қўшинг.",
+    weak_password: "Кучлироқ парол танланг: камида 10 белги, оддий парол ёки электрон почта номингиз бўлмасин.",
     title_required: "Лавозим номини киритинг ёки аризани танланг.",
     too_late: "Кеч бўлди: ариза аллақачон юборилмоқда.",
     paused: "Мен тўхтатилганман. Юбориш учун давом эттиринг ёки ўзингиз юборинг.",

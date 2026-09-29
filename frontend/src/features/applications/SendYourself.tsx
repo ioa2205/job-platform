@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import type { Application } from "@/api/types";
 import { Button } from "@/components/Button";
 import { buttonClass } from "@/components/buttonStyles";
@@ -58,6 +59,11 @@ export function SendYourself({ application, busy, onSent }: { application: Appli
         {(application.automatic?.reason ? i18n.tCode("applications.lock", application.automatic.reason) : null) ??
           t("applications.lock.fallback")}
       </p>
+      {application.automatic?.reason === "level" && (
+        <Link to="/settings/assistant" className="inline-flex min-h-11 items-center font-semibold text-ink underline">
+          {t("applications.lock.changeLevel")}
+        </Link>
+      )}
       {application.automatic?.reason === "connect_mailbox" && (
         <Button
           variant="secondary"

@@ -1,5 +1,6 @@
 import { appEn, channelsEn } from "./applications";
 import { interviewsEn, profileEn, weeklyEn } from "./step6a";
+import { notificationsEn, settingsEn } from "./step6b";
 
 /**
  * English source catalog. Its keys and {placeholders} are the contract for every other language:
@@ -819,9 +820,8 @@ export const en = {
       action: "Continue setup",
     },
   },
-  settings: {
-    connections: "Connected accounts",
-  },
+  settings: settingsEn,
+  notifications: notificationsEn,
   legal: {
     privacy: "Privacy policy",
     terms: "Terms of use",
@@ -842,6 +842,10 @@ export const en = {
     comingSoon: "This screen is being built.",
   },
   errors: {
+    level_not_available: "That level isn’t available for this channel yet.",
+    autopilot_locked: "Autopilot unlocks after you review a few applications yourself.",
+    last_method: "This is your only way to log in. Add another one first.",
+    weak_password: "Choose a stronger password: at least 10 characters, not a common one, and not your email name.",
     title_required: "Add the job title or choose the application.",
     too_late: "Too late: it’s already being sent.",
     paused: "I’m paused. Resume me to send, or send it yourself.",

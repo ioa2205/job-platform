@@ -1,6 +1,6 @@
 # Progress and handoff
 
-Last updated: 29 September 2026 (frontend step 6a)
+Last updated: 29 September 2026 (frontend step 6b)
 
 This file is the engineering tracker. [PLAN.md](PLAN.md) is the product plan (milestones M0–M6); this file says what is built, how to verify it, and what to do next. Update both after every meaningful change, and commit with a clear message; `git log` is the detailed history.
 
@@ -20,7 +20,7 @@ This file is the engineering tracker. [PLAN.md](PLAN.md) is the product plan (mi
 | Notifications: in-app inbox + delivery channels (Telegram today; push/email can be added) | Done, tested |
 | Expansion readiness: API v1, native-app bearer tokens, markets (countries) on sources and vacancies, pluggable senders, SMS and delivery channels | Done (see backend/README.md → Extending) |
 | Evaluation set (M0) | Tooling done; 140 anonymized posts labeled by Gemini Flash, **not reviewed** by a person; CVs and matches not started |
-| Frontend (web app + Telegram Mini App) | **Steps 1–5 and 6a done** (foundation; landing and sign-in; onboarding; Today, Jobs and Job detail; review, send and Applications tracker; Interviews, Profile and Your week). Step 6b and 7 next ([FRONTEND_PROMPT.md](FRONTEND_PROMPT.md)). See [frontend/README.md](frontend/README.md) |
+| Frontend (web app + Telegram Mini App) | **Steps 1–6b done** (foundation; landing and sign-in; onboarding; Today, Jobs and Job detail; review, send and Applications tracker; Interviews, Profile and Your week; Assistant and Account settings, notification inbox). Step 7 next ([FRONTEND_PROMPT.md](FRONTEND_PROMPT.md)). See [frontend/README.md](frontend/README.md) |
 | M5 payments, M6 launch | Not started (payments need Click/Payme merchant accounts) |
 
 Verification on 28 Sep 2026: backend 171 automated tests pass (typecheck, lint and format clean); live Gemini extraction and live HeadHunter collection checked earlier the same day. Frontend: 34 unit tests and the end-to-end runs (landing page; signed-in journey with sign-out and log back in, desktop and phone; on 29 Sep the whole onboarding on desktop, with the live Gemini CV reader) pass; typecheck, lint, format and build clean; no horizontal overflow at 320 px.
@@ -30,6 +30,8 @@ Step 4 verification on 29 Sep 2026: backend `pnpm check` (171 tests), frontend `
 Step 5 verification on 29 Sep 2026: backend `pnpm check` (171 tests), frontend `pnpm check` (60 tests), and the desktop Applications end-to-end spec pass. Both apps formatted. Review and detail layouts were checked at 1440×900 and 390×844 with no horizontal page overflow.
 
 Step 6a verification on 29 Sep 2026: frontend `pnpm check` (64 tests) and `pnpm format` pass; the desktop Interviews/Profile and onboarding regression end-to-end specs pass. Interview and Profile layouts were checked at 1440×900 and 390×844 with no horizontal page overflow.
+
+Step 6b verification on 29 Sep 2026: frontend `pnpm check` (69 tests), `pnpm format`, production build, and all seven desktop end-to-end specs pass on the production preview with one worker. Assistant settings, Account, and inbox layouts were checked at 1440×900 and 390×844, plus 360 px overflow checks. A parallel run against the development server caused local server contention; the sequential production-preview run passed.
 
 ## Needs the owner
 
@@ -77,6 +79,7 @@ Grant yourself admin: register through the API, then `pnpm admin:grant you@examp
 | Today: local greeting, prepared/top-match stack, confirmed withdrawal or skip, pause/resume, attention notes, next interview and seven-day numbers. Jobs: four tabs, pagination, reasons/gaps, preferences, overnight exclusions and manual vacancy entry. Job detail: original post, salary basis, assistant assessment, warning signs, Apply/Save/Skip, explicit repeat/scam confirmations and bounded preparation polling | `frontend/src/features/today`, `frontend/src/features/jobs`, `frontend/src/routes/_app` |
 | Review and send: editable message, read-only tailored CV, fact changes and saved answers, personal questions, manual channel handover, Send on approval with countdown and Undo. Applications: honest statuses, evidence, manual updates, follow-up drafts and sending, offer details and comparisons, grouped tracker and funnel | `frontend/src/features/applications`, `frontend/src/routes/_app/applications*.tsx` |
 | Interviews: date and application linking, calendar download, brief and practice with feedback, outcomes. Profile: confirmed and suggested facts, CV replacement and review, saved answers, preferences and skill gaps. Applications: weekly report and suggestions | `frontend/src/features/interviews`, `frontend/src/features/profile`, `frontend/src/routes/_app/interviews*.tsx`, `frontend/src/routes/_app/profile*.tsx` |
+| Assistant settings: levels by channel with current locks and effective level, Autopilot unlock and rules, daily/undo/repeat limits, Never list, pause and test mode. Account: sign-in methods, sessions, language and alerts, Gmail, export and deletion. Notification inbox with bell, unread count and day groups | `frontend/src/features/settings`, `frontend/src/features/notifications`, `frontend/src/routes/_app/settings*.tsx`, `frontend/src/routes/_app/notifications.tsx` |
 
 ## What exists (backend)
 
@@ -112,7 +115,8 @@ Code map — see [backend/README.md](backend/README.md) for detail.
 
 ## Next steps (in order)
 
-1. **Frontend** — continue [FRONTEND_PROMPT.md](FRONTEND_PROMPT.md) at step 6b: Assistant and Account settings, notification inbox. Detailed prompts for steps 4–7 are in [prompts/frontend/](prompts/frontend/README.md). `/settings/connections` forwards Google's Gmail return to setup until Settings. The Safety and privacy page (D09 L03) is not built yet; "Safety" links go to the control section of the landing page.
+1. **Frontend** — continue [FRONTEND_PROMPT.md](FRONTEND_PROMPT.md) at step 7: Telegram Mini App polish and final checks. Detailed prompts for steps 4–7 are in [prompts/frontend/](prompts/frontend/README.md). `/settings/connections` now forwards Google's Gmail return to the page that started the connection, or Account by default. The Safety and privacy page (D09 L03) is not built yet; "Safety" links go to the control section of the landing page.
+   - Step 6b handoff: controls update from confirmed API responses; Gmail and Google linking need the owner's Google app for a live check, and phone linking needs Eskiz. The inbox shows all notification kinds from backend snapshots, with translated fallbacks for future kinds. Test mode and pause are independent.
    - Step 6a handoff: Interview preparation uses the real AI endpoint and may take 10–40 seconds; the browser test deliberately avoids that call. Profile fact edits and preferences now live outside onboarding. The tracker uses the first 100 applications; pagination is a future enhancement for larger histories.
    - Designs omitted where the API has no data: company logos/industry/size, sources/times on Today cards, feed-card sources, portfolio-reply claims, weekly top-three claims, and post translation. Exclusion bars count matched jobs removed by rules, not every vacancy read. Removed vacancies currently return 404 from the API. The optional stack overlap and phone sticky apply bar were omitted to keep content clear at narrow widths.
    - Backend follow-up: store the Uzbek script (Latin/Cyrillic) on the account so Telegram messages follow it; today the API has one `uz` locale and the web app remembers the script per device.
@@ -168,6 +172,7 @@ Rule-based extraction limitations worth knowing: titles can be long or odd for f
 
 | Date | What happened |
 | --- | --- |
+| 29 Sep 2026 | Frontend step 6b: channel levels and Autopilot rules/limits with confirmation and server-confirmed state; Account sign-in methods, sessions, messages, Gmail, data export and deletion; notification bell and inbox. Four language catalogs, pure helper tests and desktop settings browser test added. |
 | 29 Sep 2026 | Frontend step 6a: interview scheduling, calendar links, brief and practice; Profile fact editing, CV replacement/review, preferences, saved answers and skill gaps; weekly report in Applications. Four language catalogs updated. Frontend checks and both desktop end-to-end specs passed. |
 | 29 Sep 2026 | Frontend step 5: review and send, scheduled undo, evidence and failure states, manual sending guidance, follow-ups, offers and grouped Applications tracker in four languages. Added the list response schema and regenerated types; backend and frontend checks passed (171 and 60 tests), and the desktop review → edit → send → reply journey passed. |
 | 29 Sep 2026 | Frontend step 4: Today, Jobs and Job detail in four languages; server-confirmed decisions, application guardrails, bounded polling and manual vacancy entry. Added `/today` overnight exclusion counts with a backend test and regenerated the API schema. Verified the desktop save → detail → apply → Today journey and six English layouts at 1440/390 px with no page overflow. |

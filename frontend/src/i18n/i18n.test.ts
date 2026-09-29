@@ -42,6 +42,9 @@ const latinNames = [
   "RUB",
   "Enter",
   "Excel",
+  "Email",
+  "SMS",
+  "DELETE",
   ".pdf",
 ];
 

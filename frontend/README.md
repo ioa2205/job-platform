@@ -35,7 +35,8 @@ src/
                 today (headline, shortlist stack, interview/week band),
                 jobs (infinite feed, decisions, salary/note formatting, rules, manual entry, application start),
                 applications (review, tailored CV, sending and undo, tracker, follow-up, offers),
-                interviews (schedule, calendar, brief, practice), profile (facts, CV review, answers, preferences, weekly report, skill gaps)
+                interviews (schedule, calendar, brief, practice), profile (facts, CV review, answers, preferences, weekly report, skill gaps),
+                settings (channel levels, Autopilot rules and limits, account controls), notifications (bell, inbox, text and links)
   i18n/         typed catalogs (en source; uz-Latn, uz-Cyrl, ru), plurals, rich text (<link>…</link>), locale model
   lib/          config, storage guard, announcements, online state, local dates, motion hooks (reduced motion, in view, count up)
   routes/       file-based routes; _app.tsx guards everything behind sign-in (→ /login?next=…),
@@ -52,7 +53,9 @@ src/
 - **Auth and security**: the session is an httpOnly cookie (`credentials: "include"`); the app never sees or stores tokens. The client adds `X-Requested-With: fetch` to every non-GET request (the API's CSRF check). Browser storage holds only the language choice. Sign-out clears every cached query.
 - **Every screen** renders through `QueryState` (or equivalent) so loading, empty, error and offline states exist. Errors show translated codes, never the API's English message.
 - **Accessibility**: real buttons and links, visible focus, a skip link, focus moves to the page after navigation, a polite live region for changes such as pause, accessible names that contain the visible label, 44 px targets where possible, reduced motion respected.
-- **Safety controls are not optimistic**: Pause shows "paused" only after the API confirms it.
+- **Safety controls are not optimistic**: Pause, levels, Autopilot rules, limits, test mode, account disconnections and deletion change on screen only after the API confirms them. Raising a channel to Autopilot and destructive account actions require a dialog.
+- **Assistant settings**: each channel keeps its saved choice even when a disconnected mailbox or degraded channel lowers its effective level. Autopilot unlocks after reviewed applications; its rules, daily limit, undo window and repeat-employer interval come from `/assistant`. The Never list comes from profile preferences.
+- **Account and inbox**: sign-in methods and sessions use `/auth/me`; Gmail sending is a separate connection. Data export is a direct JSON link. The inbox pages with `before`, renders backend snapshot kinds through translated text, and refreshes the unread bell every minute and on focus.
 - **Jobs and Today**: share the `feed` cache and `profileKeys.today`. Decisions patch the vacancy detail from the server and invalidate all feed tabs and Today. Adding a vacancy sends one HTTP(S) URL or at least 30 characters of text. Detail routes use the trailing underscore (`jobs_.$vacancyId.tsx`) so the list is not their layout.
 - **Applications from jobs**: start through the idempotent application endpoint, never decision `apply`. Repeat-employer and scam refusals each need explicit confirmation; confirmations carry forward if both are required. Poll preparation every 3 seconds for at most 40 attempts, stopping on any final status. Retry resets that budget. Ready applications open the review screen. Preparation does not approve or send.
 - **Review and tracker**: Today’s prepared cards open the application review. The message is editable before sending, while the tailored CV is shown read-only. Approval, Undo, manual confirmation, withdrawal and later status changes appear only after the API confirms them. The detail polls while preparing, approved or sending; the tracker polls while any row is in one of those states. Follow-up drafts are created by the backend on first GET, so the app requests them only when the candidate opens that card.

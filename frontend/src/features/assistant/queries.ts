@@ -17,6 +17,27 @@ export function useAssistant() {
   return useQuery(assistantQueryOptions);
 }
 
+/** Safety settings appear only after PUT returns the server's new view. */
+type AssistantUpdate = {
+  levels?: Record<string, 0 | 1 | 2 | 3>;
+  autopilot?: { minScore?: number; salaryMin?: number | null; allowUnknownSalary?: boolean };
+  dailyLimit?: number;
+  undoMinutes?: number;
+  repeatEmployerDays?: number;
+  testMode?: boolean;
+};
+
+export function useSaveAssistant() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: AssistantUpdate) => unwrap(api.PUT("/api/v1/assistant", { body })),
+    onSuccess: (view) => {
+      queryClient.setQueryData(assistantKeys.view, view);
+      void queryClient.invalidateQueries({ queryKey: profileKeys.today });
+    },
+  });
+}
+
 /**
  * What the assistant does right now, for the top bar. Pause and test mode come first; otherwise the
  * highest level any channel actually runs at (0 Suggest, 1 Prepare, 2 Send on approval, 3 Autopilot).

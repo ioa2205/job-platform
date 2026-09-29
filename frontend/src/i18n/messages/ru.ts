@@ -1,6 +1,7 @@
 import type { Messages } from "../catalog";
 import { appRu, channelsRu } from "./applications";
 import { interviewsRu, profileRu, weeklyRu } from "./step6a";
+import { notificationsRu, settingsRu } from "./step6b";
 
 /** Russian. Plurals need one, few, many and other. */
 export const ru: Messages = {
@@ -858,9 +859,8 @@ export const ru: Messages = {
       action: "Продолжить настройку",
     },
   },
-  settings: {
-    connections: "Подключённые аккаунты",
-  },
+  settings: settingsRu,
+  notifications: notificationsRu,
   legal: {
     privacy: "Политика конфиденциальности",
     terms: "Условия использования",
@@ -881,6 +881,10 @@ export const ru: Messages = {
     comingSoon: "Этот экран в разработке.",
   },
   errors: {
+    level_not_available: "Этот уровень пока недоступен для данного канала.",
+    autopilot_locked: "Автопилот откроется после того, как вы сами проверите несколько откликов.",
+    last_method: "Это единственный способ войти. Сначала добавьте другой.",
+    weak_password: "Выберите более надёжный пароль: не менее 10 символов, не частый пароль и не имя из адреса почты.",
     title_required: "Укажите должность или выберите отклик.",
     too_late: "Поздно: отклик уже отправляется.",
     paused: "Я на паузе. Возобновите меня для отправки или отправьте сами.",

@@ -180,7 +180,7 @@ Account and profile
 - [ ] Sign up through Telegram in one tap or on the web; support sign-in, recovery, and private access to each candidate's own information. *(Backend done and tested; web screens built 28 Sep 2026: landing, sign up, log in, Confirm in Telegram with QR, phone + SMS code, "Can't get in?". Pending: Mini App sign-in (step 7) and a live run of Telegram confirm, Google and SMS with the owner's accounts)*
 - [ ] Onboarding: upload a CV (PDF, Word, or photo) or build one by answering questions; confirm the extracted information; answer only missing questions. *(Backend: upload, reading and confirmation done. Web screens built 29 Sep 2026: file, phone photo, or answers to questions (sent to the same reader), check and edit what was found, answer what the CV lacked; tested end to end with the live reader. Pending: Mini App polish (step 7) and watching real candidates use it)*
 - [ ] Store confirmed information as a fact bank the candidate can edit. *(Backend done and tested; web Profile editor built 29 Sep 2026; pilot checks pending)*
-- [ ] Preferences: roles, salary floor and period, location, work format, schedule, languages, deal-breakers, blocked companies, and notification settings. *(Backend done; web preferences editor built 29 Sep 2026; account notification settings are step 6b)*
+- [ ] Preferences: roles, salary floor and period, location, work format, schedule, languages, deal-breakers, blocked companies, and notification settings. *(Backend done; web preferences and Account message settings built 29 Sep 2026; pilot validation pending)*
 
 Vacancies
 - [ ] Collect vacancies from the selected Telegram channels every few minutes, including vacancies posted as images. *(Text posts done and verified on live channels; image-only posts need an AI key)*
@@ -199,7 +199,7 @@ Matching
 Service and screens
 - [x] Keep an action history for every candidate, and run collection and matching in the background.
 - [ ] Provide a restricted internal view for source health, collection volume, failed tasks, and support lookup. *(Admin API done and tested; screens pending)*
-- [ ] Build the onboarding, job feed, job details, profile, and settings screens on the web and in the Telegram Mini App. *(Web onboarding, Today, job feed and job details built and verified at desktop/phone widths, 29 Sep 2026; Profile/Settings are step 6 and Mini App polish is step 7)*
+- [ ] Build the onboarding, job feed, job details, profile, and settings screens on the web and in the Telegram Mini App. *(Web onboarding, Today, Jobs, Profile, Assistant and Account settings built and checked at desktop/phone widths, 29 Sep 2026; Mini App polish is step 7)*
 - [ ] Watch five candidates complete onboarding without help, and fix what confuses them.
 
 Ready when: pilot candidates get a relevant shortlist every day and no longer need to scroll job channels, and the match-relevance target is met in the pilot and on the evaluation set.
@@ -230,14 +230,14 @@ Ready when: pilot candidates complete real applications on every supported chann
 
 ### M3 — Automatic applications and Autopilot
 
-- [ ] Let candidates choose a default level for each channel and change it at any time. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Let candidates choose a default level for each channel and change it at any time. *(Backend done and tested 28 Sep 2026; web channel matrix with locks and effective level built 29 Sep 2026; pilot validation pending)*
 - [ ] Build automatic submission on the channels confirmed in M0 (email, and HH.uz if API access is approved), with a clear record of what was sent. *(Email from Gmail built and tested with a fake Google, 28 Sep 2026; needs the owner's Google app; HH.uz waits for approval)*
-- [ ] Autopilot rules: minimum match, salary floor, allowed channels, blocked companies, and a daily limit. Autopilot unlocks after five reviewed applications. *(Backend done and tested 28 Sep 2026; screens pending)*
-- [ ] Add an undo window before sending (for example, 10 minutes) and a daily summary of everything sent. *(Backend done and tested 28 Sep 2026; web countdown and Undo built 29 Sep 2026; summary pending)*
-- [ ] Support pause, resume, and recovery after interruptions without duplicate submissions, plus a one-tap pause for everything in Telegram. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Autopilot rules: minimum match, salary floor, allowed channels, blocked companies, and a daily limit. Autopilot unlocks after five reviewed applications. *(Backend done and tested 28 Sep 2026; web unlock progress, rules, channel levels, Never list and daily limit built 29 Sep 2026; pilot validation pending)*
+- [ ] Add an undo window before sending (for example, 10 minutes) and a daily summary of everything sent. *(Backend done and tested 28 Sep 2026; web countdown, Undo and editable window built 29 Sep 2026; summary pending)*
+- [ ] Support pause, resume, and recovery after interruptions without duplicate submissions, plus a one-tap pause for everything in Telegram. *(Backend done and tested 28 Sep 2026; web top bar and Assistant settings pause/resume built 29 Sep 2026; Telegram pilot check pending)*
 - [ ] Distinguish prepared, awaiting candidate, sending, submitted, submission unconfirmed, and failed states, each with its next step. *(Backend done and tested 28 Sep 2026; web states and next actions built 29 Sep 2026; pilot checks pending)*
-- [ ] Automatically drop a failing channel back to Prepare and tell affected candidates. *(Backend done and tested 28 Sep 2026; screens pending)*
-- [ ] Provide a test mode that prepares and records applications without sending them. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Automatically drop a failing channel back to Prepare and tell affected candidates. *(Backend done and tested 28 Sep 2026; web level matrix shows effective fallback and inbox translates degraded-channel notices, 29 Sep 2026; pilot check pending)*
+- [ ] Provide a test mode that prepares and records applications without sending them. *(Backend done and tested 28 Sep 2026; web switch and status built 29 Sep 2026; pilot check pending)*
 
 Ready when: automatic submissions complete real journeys, the reliability and duplicate targets are met, and the candidate always knows whether an application was submitted or still needs action.
 
@@ -251,7 +251,7 @@ Ready when: automatic submissions complete real journeys, the reliability and du
 - [ ] Offers: compare offers with the candidate's preferences and with salaries seen in collected vacancies, and suggest negotiation points. *(Backend done and tested 28 Sep 2026; web offer form and comparison built 29 Sep 2026; pilot checks pending)*
 - [ ] Weekly report: matched → applied → responses → interviews, with specific suggestions, for example roles with low response or a weak CV section. *(Backend done and tested 28 Sep 2026; web Your week section built 29 Sep 2026; pilot checks pending)*
 - [ ] Skill gaps: show the skills target jobs most often require that the candidate lacks, with learning suggestions. *(Backend done and tested 28 Sep 2026; web Profile card built 29 Sep 2026; learning suggestions and pilot checks pending)*
-- [ ] Keep notifications focused: send instantly only strong matches, personal actions, deadlines, and confirmed employer responses. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Keep notifications focused: send instantly only strong matches, personal actions, deadlines, and confirmed employer responses. *(Backend done and tested 28 Sep 2026; web unread bell and grouped inbox built 29 Sep 2026; delivery policy needs pilot check)*
 
 Ready when: candidates can follow progress without checking every job source, and unavailable employer activity never appears as confirmed.
 
@@ -259,7 +259,7 @@ Ready when: candidates can follow progress without checking every job source, an
 
 Privacy and control
 - [ ] Clearly explain what information is stored, where it is sent (including AI providers), and what the assistant may do.
-- [ ] Let candidates disconnect accounts, pause the assistant, and export or delete their information.
+- [ ] Let candidates disconnect accounts, pause the assistant, and export or delete their information. *(Web Account and Assistant settings controls built 29 Sep 2026; live integrations and legal review pending)*
 - [ ] Encrypt documents and connected-account access, request only the permissions each feature needs, and review the security of the browser assistant and integrations.
 - [ ] Complete the personal-data obligations from the M0 legal review.
 

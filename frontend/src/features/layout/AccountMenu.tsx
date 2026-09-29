@@ -3,6 +3,7 @@ import type { User } from "@/api/types";
 import { Icon } from "@/components/Icon";
 import { Menu, MenuContent, MenuGap, MenuItem, MenuTrigger } from "@/components/Menu";
 import { useSignOut } from "@/features/session/queries";
+import { supportLink } from "@/lib/config";
 import { displayNameOf, initialOf } from "@/features/session/user";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
@@ -41,12 +42,31 @@ export function AccountMenu({ user, withLanguages, className }: { user: User; wi
             {t("account.profile")}
           </Link>
         </MenuItem>
+        <MenuItem asChild>
+          <Link to="/settings/assistant">
+            <Icon name="form" className="text-ink-3" />
+            {t("settings.assistant.title")}
+          </Link>
+        </MenuItem>
+        <MenuItem asChild>
+          <Link to="/settings/account">
+            <Icon name="profile" className="text-ink-3" />
+            {t("settings.account.title")}
+          </Link>
+        </MenuItem>
         {withLanguages ? (
           <>
             <MenuGap />
             <LanguageChoices />
           </>
         ) : null}
+        <MenuGap />
+        <MenuItem asChild>
+          <a href={supportLink} target="_blank" rel="noopener noreferrer">
+            <Icon name="message" className="text-ink-3" />
+            {t("settings.account.help")}
+          </a>
+        </MenuItem>
         <MenuGap />
         <MenuItem disabled={signOut.isPending} onSelect={() => signOut.mutate(undefined, { onSettled: () => void navigate({ to: "/" }) })}>
           <Icon name="signOut" className="text-ink-3" />

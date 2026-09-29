@@ -20,12 +20,15 @@ test.afterEach(async ({ page }) => {
 test("the signed-in shell: status, pause and resume, navigation, language, sign out, log back in", async ({ page, isMobile }) => {
   test.setTimeout(60_000);
   await page.goto("/today");
-  await expect(page.getByRole("heading", { level: 1, name: "Bugun" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByRole("group", { name: /^Yordamchi ishlayapti/ })).toBeVisible();
 
   await page.getByRole("button", { name: "To‘xtatish" }).click();
   await expect(page.getByRole("group", { name: /^Yordamchi to‘xtatilgan/ })).toBeVisible();
-  await page.getByRole("button", { name: "Davom ettirish" }).click();
+  await page
+    .getByRole("group", { name: /^Yordamchi to‘xtatilgan/ })
+    .getByRole("button", { name: "Davom ettirish" })
+    .click();
   await expect(page.getByRole("button", { name: "To‘xtatish" })).toBeVisible();
 
   await page.getByRole("navigation").getByRole("link", { name: "Arizalar" }).click();
@@ -35,9 +38,9 @@ test("the signed-in shell: status, pause and resume, navigation, language, sign 
   if (isMobile) await page.getByRole("button", { name: /^Hisob:/ }).click();
   else await page.getByRole("button", { name: /^UZ,/ }).click();
   await page.getByRole("menuitemradio", { name: "English" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No applications yet." })).toBeVisible();
+  await expect.poll(async () => (await (await page.request.get("/api/v1/auth/me")).json()).user.locale).toBe("en");
   const me = await (await page.request.get("/api/v1/auth/me")).json();
-  expect(me.user.locale).toBe("en");
 
   await page.getByRole("button", { name: /^Account:/ }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
@@ -55,5 +58,5 @@ test("the signed-in shell: status, pause and resume, navigation, language, sign 
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page).toHaveURL(/\/applications$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No applications yet." })).toBeVisible();
 });

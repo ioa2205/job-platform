@@ -1,0 +1,104 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Button } from "@/components/Button";
+import { Icon, type IconName } from "@/components/Icon";
+import { EmptyState, QueryState, Skeleton } from "@/components/States";
+import { dayGroups, notificationTarget, notificationText } from "@/features/notifications/notifications";
+import { useMarkRead, useNotifications } from "@/features/notifications/queries";
+import { useI18n } from "@/i18n";
+import { formatTime } from "@/lib/dates";
+import { useDocumentTitle } from "@/lib/useDocumentTitle";
+import { useNow } from "@/lib/useNow";
+
+export const Route = createFileRoute("/_app/notifications")({ component: Page });
+const needsYou = new Set([
+  "application_needs_you",
+  "application_failed",
+  "follow_up_due",
+  "interview_reminder",
+  "mailbox_disconnected",
+  "channel_degraded",
+]);
+function iconFor(kind: string): IconName {
+  if (kind === "match" || kind === "digest") return "jobs";
+  if (kind === "interview_reminder") return "interviews";
+  if (kind.startsWith("application_") || kind === "follow_up_due") return "applications";
+  return "bell";
+}
+
+function Page() {
+  const i18n = useI18n();
+  const { t, locale } = i18n;
+  const query = useNotifications();
+  const mark = useMarkRead();
+  const now = useNow(60_000);
+  useDocumentTitle(t("notifications.title"));
+  const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const unread = query.data?.pages[0]?.unread ?? 0;
+  return (
+    <div className="mx-auto max-w-5xl pt-4">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="font-display text-display-md font-medium lg:text-display-lg">{t("notifications.title")}</h1>
+          <p className="mt-4 text-lg text-ink-2">{t("notifications.lead")}</p>
+        </div>
+        {unread > 0 && (
+          <button
+            type="button"
+            onClick={() => mark.mutate({ all: true })}
+            disabled={mark.isPending}
+            className="min-h-11 cursor-pointer font-semibold text-ink-2 hover:text-ink"
+          >
+            {t("notifications.markAll")}
+          </button>
+        )}
+      </header>
+      <div className="mt-10">
+        <QueryState
+          query={query}
+          loading={<Skeleton className="h-56" />}
+          isEmpty={(data) => data.pages[0]?.items.length === 0}
+          empty={<EmptyState title={t("notifications.empty")} body={t("notifications.emptyBody")} />}
+        >
+          {() => (
+            <div className="space-y-10">
+              {dayGroups(items, now, i18n).map((group) => (
+                <section key={group.label}>
+                  <h2 className="mb-4 text-[0.9375rem] font-semibold text-ink-3">{group.label}</h2>
+                  <div className="space-y-3">
+                    {group.items.map((item) => (
+                      <div key={item.id} className="flex items-start gap-4 rounded-card bg-surface p-5 sm:p-6">
+                        <span
+                          className={`flex size-11 shrink-0 items-center justify-center rounded-tile ${needsYou.has(item.kind) ? "bg-apricot-soft text-apricot-ink" : "bg-lime-soft text-lime-ink"}`}
+                        >
+                          <Icon name={iconFor(item.kind)} size={20} />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <Link
+                            to={notificationTarget(item) as "/today"}
+                            onClick={() => {
+                              if (!item.readAt) mark.mutate({ ids: [item.id] });
+                            }}
+                            className={`block min-h-11 leading-relaxed hover:underline ${item.readAt ? "text-ink-2" : "font-semibold text-ink"}`}
+                          >
+                            {notificationText(item, i18n)}
+                          </Link>
+                          <p className="mt-1 text-sm text-ink-3">{formatTime(item.createdAt, locale)}</p>
+                        </div>
+                        {!item.readAt && <span className="mt-2 size-2.5 shrink-0 rounded-full bg-lime-deep" aria-hidden="true" />}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ))}
+              {query.hasNextPage && (
+                <Button variant="secondary" busy={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
+                  {t("notifications.older")}
+                </Button>
+              )}
+            </div>
+          )}
+        </QueryState>
+      </div>
+    </div>
+  );
+}

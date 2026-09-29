@@ -3,6 +3,7 @@ import type { User } from "@/api/types";
 import { Icon } from "@/components/Icon";
 import { Wordmark } from "@/components/Wordmark";
 import { AssistantStatus } from "@/features/assistant/AssistantStatus";
+import { Bell } from "@/features/notifications/Bell";
 import { useI18n } from "@/i18n";
 import { config } from "@/lib/config";
 import { AccountMenu } from "./AccountMenu";
@@ -46,6 +47,7 @@ export function TopBar({ user }: { user: User }) {
         </div>
         <div className="flex min-w-0 items-center gap-2 lg:gap-5">
           <AssistantStatus />
+          <Bell />
           <div className="hidden lg:block">
             <LanguageMenu />
           </div>

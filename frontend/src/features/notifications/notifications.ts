@@ -1,0 +1,91 @@
+import type { NotificationItem } from "@/api/types";
+import type { Translator } from "@/i18n";
+import { formatDay, formatTime } from "@/lib/dates";
+
+const string = (data: Record<string, unknown>, key: string) => (typeof data[key] === "string" ? (data[key] as string) : "");
+const number = (data: Record<string, unknown>, key: string) => (typeof data[key] === "number" ? (data[key] as number) : 0);
+const count = (data: Record<string, unknown>, key: string) => (Array.isArray(data[key]) ? data[key].length : 0);
+const title = (data: Record<string, unknown>, i18n: Translator) => string(data, "title") || i18n.t("notifications.job");
+
+/** Notification data is a snapshot from the API; unknown codes never become visible text. */
+export function notificationText(item: NotificationItem, i18n: Translator): string {
+  const { data, kind } = item;
+  const job = title(data, i18n);
+  const company = string(data, "company") || i18n.t("notifications.companyUnknown");
+  const time = (iso: string) => (iso ? formatTime(iso, i18n.locale) : i18n.t("notifications.timeUnknown"));
+  switch (kind) {
+    case "match":
+      return i18n.t("notifications.kind.match", { title: job, company });
+    case "digest":
+      return count(data, "sentApplicationIds")
+        ? i18n.t("notifications.kind.digestSent", { count: count(data, "matchIds"), sent: count(data, "sentApplicationIds") })
+        : i18n.t("notifications.kind.digest", { count: count(data, "matchIds") });
+    case "application_scheduled":
+      return string(data, "origin") === "autopilot"
+        ? i18n.t("notifications.kind.scheduledAuto", { title: job, time: time(string(data, "sendAt")) })
+        : i18n.t("notifications.kind.scheduled", { title: job, time: time(string(data, "sendAt")) });
+    case "application_sent":
+      return data.test === true ? i18n.t("notifications.kind.sentTest", { title: job }) : i18n.t("notifications.kind.sent", { title: job });
+    case "application_failed":
+      return `${i18n.t("notifications.kind.failed", { title: job })} ${i18n.tCode("applications.failure", string(data, "code")) ?? ""}`.trim();
+    case "application_needs_you": {
+      const reasons = Array.isArray(data.reasons)
+        ? data.reasons.map((reason) => i18n.tCode("applications.needs", String(reason)) ?? i18n.t("notifications.reasonUnknown"))
+        : [];
+      return i18n.t("notifications.kind.needsYou", { title: job, reasons: reasons.join(", ") });
+    }
+    case "channel_degraded":
+      return i18n.t("notifications.kind.degraded", {
+        channel: i18n.tCode("settings.channelName", string(data, "channel")) ?? i18n.t("notifications.channelUnknown"),
+      });
+    case "mailbox_disconnected":
+      return i18n.t("notifications.kind.mailbox");
+    case "follow_up_due":
+      return i18n.t("notifications.kind.followUp", { title: job, days: number(data, "days") });
+    case "interview_reminder":
+      return string(data, "when") === "day_before"
+        ? i18n.t("notifications.kind.interviewTomorrow", { time: time(string(data, "startsAt")), title: job })
+        : i18n.t("notifications.kind.interviewSoon", { time: time(string(data, "startsAt")), title: job });
+    case "weekly_report":
+      return i18n.t("notifications.kind.weekly", {
+        matched: number(data, "matched"),
+        applied: number(data, "applied"),
+        responses: number(data, "responses"),
+        interviews: number(data, "interviews"),
+      });
+    default:
+      return i18n.t("notifications.kind.unknown");
+  }
+}
+
+export function notificationTarget(item: NotificationItem): string {
+  const id = (key: string) => encodeURIComponent(string(item.data, key));
+  if (item.kind === "match" && string(item.data, "vacancyId")) return `/jobs/${id("vacancyId")}`;
+  if ((item.kind.startsWith("application_") || item.kind === "follow_up_due") && string(item.data, "applicationId"))
+    return `/applications/${id("applicationId")}`;
+  if (item.kind === "interview_reminder" && string(item.data, "interviewId")) return `/interviews/${id("interviewId")}`;
+  if (item.kind === "channel_degraded") return "/settings/assistant";
+  if (item.kind === "mailbox_disconnected") return "/settings/account";
+  if (item.kind === "weekly_report") return "/applications";
+  return "/jobs";
+}
+
+export function dayGroups(items: NotificationItem[], now: number, i18n: Translator): { label: string; items: NotificationItem[] }[] {
+  const groups = new Map<string, NotificationItem[]>();
+  for (const item of items) {
+    const day = new Date(item.createdAt).toDateString();
+    groups.set(day, [...(groups.get(day) ?? []), item]);
+  }
+  const today = new Date(now).toDateString();
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  return [...groups].map(([day, group]) => ({
+    label:
+      day === today
+        ? i18n.t("notifications.today")
+        : day === yesterday.toDateString()
+          ? i18n.t("notifications.yesterday")
+          : formatDay(group[0]!.createdAt, i18n.locale, now),
+    items: group,
+  }));
+}

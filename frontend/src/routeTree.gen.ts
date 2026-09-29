@@ -18,6 +18,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AppApplicationsRouteImport } from './routes/_app/applications'
 import { Route as AppInterviewsRouteImport } from './routes/_app/interviews'
 import { Route as AppJobsRouteImport } from './routes/_app/jobs'
+import { Route as AppNotificationsRouteImport } from './routes/_app/notifications'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppTodayRouteImport } from './routes/_app/today'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
@@ -39,6 +40,8 @@ import { Route as AppJobsVacancyIdRouteImport } from './routes/_app/jobs_.$vacan
 import { Route as AppProfileAnswersRouteImport } from './routes/_app/profile_.answers'
 import { Route as AppProfileCvRouteImport } from './routes/_app/profile_.cv'
 import { Route as AppProfilePreferencesRouteImport } from './routes/_app/profile_.preferences'
+import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings.account'
+import { Route as AppSettingsAssistantRouteImport } from './routes/_app/settings.assistant'
 import { Route as AppSettingsConnectionsRouteImport } from './routes/_app/settings.connections'
 import { Route as AuthLoginCodeRouteImport } from './routes/_auth/login_.code'
 import { Route as AuthLoginEmailRouteImport } from './routes/_auth/login_.email'
@@ -86,6 +89,11 @@ const AppInterviewsRoute = AppInterviewsRouteImport.update({
 const AppJobsRoute = AppJobsRouteImport.update({
   id: '/jobs',
   path: '/jobs',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppNotificationsRoute = AppNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => AppRoute,
 } as any)
 const AppProfileRoute = AppProfileRouteImport.update({
@@ -195,6 +203,16 @@ const AppProfilePreferencesRoute = AppProfilePreferencesRouteImport.update({
   path: '/profile/preferences',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsAccountRoute = AppSettingsAccountRouteImport.update({
+  id: '/settings/account',
+  path: '/settings/account',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsAssistantRoute = AppSettingsAssistantRouteImport.update({
+  id: '/settings/assistant',
+  path: '/settings/assistant',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsConnectionsRoute = AppSettingsConnectionsRouteImport.update({
   id: '/settings/connections',
   path: '/settings/connections',
@@ -229,6 +247,7 @@ export interface FileRoutesByFullPath {
   '/applications': typeof AppApplicationsRoute
   '/interviews': typeof AppInterviewsRoute
   '/jobs': typeof AppJobsRoute
+  '/notifications': typeof AppNotificationsRoute
   '/profile': typeof AppProfileRoute
   '/today': typeof AppTodayRoute
   '/login': typeof AuthLoginRoute
@@ -250,6 +269,8 @@ export interface FileRoutesByFullPath {
   '/profile/answers': typeof AppProfileAnswersRoute
   '/profile/cv': typeof AppProfileCvRoute
   '/profile/preferences': typeof AppProfilePreferencesRoute
+  '/settings/account': typeof AppSettingsAccountRoute
+  '/settings/assistant': typeof AppSettingsAssistantRoute
   '/settings/connections': typeof AppSettingsConnectionsRoute
   '/login/code': typeof AuthLoginCodeRoute
   '/login/email': typeof AuthLoginEmailRoute
@@ -263,6 +284,7 @@ export interface FileRoutesByTo {
   '/applications': typeof AppApplicationsRoute
   '/interviews': typeof AppInterviewsRoute
   '/jobs': typeof AppJobsRoute
+  '/notifications': typeof AppNotificationsRoute
   '/profile': typeof AppProfileRoute
   '/today': typeof AppTodayRoute
   '/login': typeof AuthLoginRoute
@@ -284,6 +306,8 @@ export interface FileRoutesByTo {
   '/profile/answers': typeof AppProfileAnswersRoute
   '/profile/cv': typeof AppProfileCvRoute
   '/profile/preferences': typeof AppProfilePreferencesRoute
+  '/settings/account': typeof AppSettingsAccountRoute
+  '/settings/assistant': typeof AppSettingsAssistantRoute
   '/settings/connections': typeof AppSettingsConnectionsRoute
   '/login/code': typeof AuthLoginCodeRoute
   '/login/email': typeof AuthLoginEmailRoute
@@ -301,6 +325,7 @@ export interface FileRoutesById {
   '/_app/applications': typeof AppApplicationsRoute
   '/_app/interviews': typeof AppInterviewsRoute
   '/_app/jobs': typeof AppJobsRoute
+  '/_app/notifications': typeof AppNotificationsRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/today': typeof AppTodayRoute
   '/_auth/login': typeof AuthLoginRoute
@@ -322,6 +347,8 @@ export interface FileRoutesById {
   '/_app/profile_/answers': typeof AppProfileAnswersRoute
   '/_app/profile_/cv': typeof AppProfileCvRoute
   '/_app/profile_/preferences': typeof AppProfilePreferencesRoute
+  '/_app/settings/account': typeof AppSettingsAccountRoute
+  '/_app/settings/assistant': typeof AppSettingsAssistantRoute
   '/_app/settings/connections': typeof AppSettingsConnectionsRoute
   '/_auth/login_/code': typeof AuthLoginCodeRoute
   '/_auth/login_/email': typeof AuthLoginEmailRoute
@@ -338,6 +365,7 @@ export interface FileRouteTypes {
     | '/applications'
     | '/interviews'
     | '/jobs'
+    | '/notifications'
     | '/profile'
     | '/today'
     | '/login'
@@ -359,6 +387,8 @@ export interface FileRouteTypes {
     | '/profile/answers'
     | '/profile/cv'
     | '/profile/preferences'
+    | '/settings/account'
+    | '/settings/assistant'
     | '/settings/connections'
     | '/login/code'
     | '/login/email'
@@ -372,6 +402,7 @@ export interface FileRouteTypes {
     | '/applications'
     | '/interviews'
     | '/jobs'
+    | '/notifications'
     | '/profile'
     | '/today'
     | '/login'
@@ -393,6 +424,8 @@ export interface FileRouteTypes {
     | '/profile/answers'
     | '/profile/cv'
     | '/profile/preferences'
+    | '/settings/account'
+    | '/settings/assistant'
     | '/settings/connections'
     | '/login/code'
     | '/login/email'
@@ -409,6 +442,7 @@ export interface FileRouteTypes {
     | '/_app/applications'
     | '/_app/interviews'
     | '/_app/jobs'
+    | '/_app/notifications'
     | '/_app/profile'
     | '/_app/today'
     | '/_auth/login'
@@ -430,6 +464,8 @@ export interface FileRouteTypes {
     | '/_app/profile_/answers'
     | '/_app/profile_/cv'
     | '/_app/profile_/preferences'
+    | '/_app/settings/account'
+    | '/_app/settings/assistant'
     | '/_app/settings/connections'
     | '/_auth/login_/code'
     | '/_auth/login_/email'
@@ -511,6 +547,13 @@ declare module '@tanstack/react-router' {
       path: '/jobs'
       fullPath: '/jobs'
       preLoaderRoute: typeof AppJobsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/notifications': {
+      id: '/_app/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof AppNotificationsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/profile': {
@@ -660,6 +703,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProfilePreferencesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/account': {
+      id: '/_app/settings/account'
+      path: '/settings/account'
+      fullPath: '/settings/account'
+      preLoaderRoute: typeof AppSettingsAccountRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/assistant': {
+      id: '/_app/settings/assistant'
+      path: '/settings/assistant'
+      fullPath: '/settings/assistant'
+      preLoaderRoute: typeof AppSettingsAssistantRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/connections': {
       id: '/_app/settings/connections'
       path: '/settings/connections'
@@ -702,6 +759,7 @@ interface AppRouteChildren {
   AppApplicationsRoute: typeof AppApplicationsRoute
   AppInterviewsRoute: typeof AppInterviewsRoute
   AppJobsRoute: typeof AppJobsRoute
+  AppNotificationsRoute: typeof AppNotificationsRoute
   AppProfileRoute: typeof AppProfileRoute
   AppTodayRoute: typeof AppTodayRoute
   AppApplicationsApplicationIdRoute: typeof AppApplicationsApplicationIdRoute
@@ -711,6 +769,8 @@ interface AppRouteChildren {
   AppProfileAnswersRoute: typeof AppProfileAnswersRoute
   AppProfileCvRoute: typeof AppProfileCvRoute
   AppProfilePreferencesRoute: typeof AppProfilePreferencesRoute
+  AppSettingsAccountRoute: typeof AppSettingsAccountRoute
+  AppSettingsAssistantRoute: typeof AppSettingsAssistantRoute
   AppSettingsConnectionsRoute: typeof AppSettingsConnectionsRoute
 }
 
@@ -718,6 +778,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppApplicationsRoute: AppApplicationsRoute,
   AppInterviewsRoute: AppInterviewsRoute,
   AppJobsRoute: AppJobsRoute,
+  AppNotificationsRoute: AppNotificationsRoute,
   AppProfileRoute: AppProfileRoute,
   AppTodayRoute: AppTodayRoute,
   AppApplicationsApplicationIdRoute: AppApplicationsApplicationIdRoute,
@@ -727,6 +788,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppProfileAnswersRoute: AppProfileAnswersRoute,
   AppProfileCvRoute: AppProfileCvRoute,
   AppProfilePreferencesRoute: AppProfilePreferencesRoute,
+  AppSettingsAccountRoute: AppSettingsAccountRoute,
+  AppSettingsAssistantRoute: AppSettingsAssistantRoute,
   AppSettingsConnectionsRoute: AppSettingsConnectionsRoute,
 }
 

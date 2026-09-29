@@ -1,6 +1,7 @@
 import type { Messages } from "../catalog";
 import { appUz, channelsUz } from "./applications";
 import { interviewsUz, profileUz, weeklyUz } from "./step6a";
+import { notificationsUz, settingsUz } from "./step6b";
 
 /** Uzbek, Latin script — the default language. O‘ and g‘ use U+2018, the tutuq belgisi uses U+2019. */
 export const uzLatn: Messages = {
@@ -818,9 +819,8 @@ export const uzLatn: Messages = {
       action: "Sozlashni davom ettirish",
     },
   },
-  settings: {
-    connections: "Ulangan hisoblar",
-  },
+  settings: settingsUz,
+  notifications: notificationsUz,
   legal: {
     privacy: "Maxfiylik siyosati",
     terms: "Foydalanish shartlari",
@@ -841,6 +841,10 @@ export const uzLatn: Messages = {
     comingSoon: "Bu sahifa tayyorlanmoqda.",
   },
   errors: {
+    level_not_available: "Bu daraja hozircha ushbu kanal uchun mavjud emas.",
+    autopilot_locked: "Avtopilot bir nechta arizani o‘zingiz ko‘rib chiqqach ochiladi.",
+    last_method: "Bu hisobga kirishning yagona yo‘li. Avval boshqasini qo‘shing.",
+    weak_password: "Kuchliroq parol tanlang: kamida 10 belgi, oddiy parol yoki email nomingiz bo‘lmasin.",
     title_required: "Lavozim nomini kiriting yoki arizani tanlang.",
     too_late: "Kech bo‘ldi: ariza allaqachon yuborilmoqda.",
     paused: "Men to‘xtatilganman. Yuborish uchun davom ettiring yoki o‘zingiz yuboring.",

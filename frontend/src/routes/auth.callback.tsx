@@ -38,18 +38,23 @@ function GoogleCallback() {
   useDocumentTitle(failed ? t("auth.google.failed") : t("auth.working"));
 
   useEffect(() => {
-    if (status !== "ok" || started.current) return;
+    if (started.current) return;
+    if (intent === "link" && status !== "ok") {
+      started.current = true;
+      void navigate({ to: "/settings/account", search: { error: code ?? "unknown" }, replace: true });
+      return;
+    }
+    if (status !== "ok") return;
     started.current = true;
     queryClient
       .fetchQuery({ ...meQueryOptions, staleTime: 0 })
       .then((user) => {
         if (!user) return setFailed(true);
-        // Linking Google from Settings returns here too; Settings arrives in build step 6.
-        if (intent === "link") return void navigate({ to: "/today", replace: true });
+        if (intent === "link") return void navigate({ to: "/settings/account", search: { linked: "google" }, replace: true });
         finish(user);
       })
       .catch(() => setFailed(true));
-  }, [status, intent, queryClient, navigate, finish]);
+  }, [status, code, intent, queryClient, navigate, finish]);
 
   return (
     <AuthLayout panel="login" foot="help">

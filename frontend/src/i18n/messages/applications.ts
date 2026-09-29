@@ -187,6 +187,7 @@ export const appEn = {
     withdrawn: "Withdrawn",
   },
   lock: {
+    changeLevel: "Change it in assistant settings",
     level: "Your level for this channel is below Send on approval.",
     connect_mailbox: "Connect Gmail and I can send emails for you.",
     account_safety: "I never send from your Telegram account. It keeps your account safe.",
@@ -444,6 +445,7 @@ export const appUz = {
     withdrawn: "Qaytarib olindi",
   },
   lock: {
+    changeLevel: "Buni yordamchi sozlamalarida o‘zgartiring",
     level: "Bu kanal uchun yordamchi darajasi tasdiqdan keyin yuborishdan past.",
     connect_mailbox: "Gmail ulasangiz, xatlarni siz uchun yuboraman.",
     account_safety: "Telegram hisobingizdan hech qachon xabar yubormayman. Bu hisobingizni himoya qiladi.",
@@ -567,7 +569,7 @@ const letters: Record<string, string> = {
 };
 function toCyrillic(s: string): string {
   const protectedWords: string[] = [];
-  let value = s.replace(/\{\w+\}|HH\.uz|Telegram|Gmail|CV\.pdf|\.pdf/g, (word) => {
+  let value = s.replace(/\{\w+\}|HH\.uz|Telegram|Gmail|Google|Email|SMS|DELETE|CV\.pdf|\.pdf/g, (word) => {
     const index = protectedWords.push(word) - 1;
     return `\uE000${index}\uE001`;
   });
@@ -784,6 +786,7 @@ export const appRu = {
     withdrawn: "Отозвано",
   },
   lock: {
+    changeLevel: "Изменить в настройках ассистента",
     level: "Ваш уровень для этого канала ниже «Отправлять после подтверждения».",
     connect_mailbox: "Подключите Gmail, и я смогу отправлять письма за вас.",
     account_safety: "Я никогда не отправляю из вашего Telegram. Это защищает ваш аккаунт.",
