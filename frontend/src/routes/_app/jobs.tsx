@@ -25,7 +25,7 @@ function Page() {
   const now = useNow(60_000);
   useDocumentTitle(t("nav.jobs"));
   const counts = feed.data?.pages[0]?.counts;
-  const prepared = new Set(today?.prepared.map((p) => p.vacancy.id));
+  const prepared = new Map(today?.prepared.map((p) => [p.vacancy.id, p.applicationId]));
   return (
     <div className="grid min-w-0 gap-12 pt-3 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12 xl:gap-18">
       <div className="min-w-0">
@@ -97,7 +97,13 @@ function Page() {
                       {group.key && <h2 className="mb-3 text-[0.9375rem] font-semibold text-ink-3">{t(`jobs.${group.key}`)}</h2>}
                       <div className="space-y-3">
                         {group.items.map((item) => (
-                          <JobCard key={item.match.id} item={item} tab={tab} now={now} />
+                          <JobCard
+                            key={item.match.id}
+                            item={item}
+                            tab={tab}
+                            now={now}
+                            preparedApplicationId={prepared.get(item.vacancy.id)}
+                          />
                         ))}
                       </div>
                     </section>

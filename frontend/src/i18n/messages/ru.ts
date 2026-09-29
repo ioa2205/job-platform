@@ -1,7 +1,10 @@
 import type { Messages } from "../catalog";
+import { appRu, channelsRu } from "./applications";
 
 /** Russian. Plurals need one, few, many and other. */
 export const ru: Messages = {
+  applications: appRu,
+  channels: channelsRu,
   today: {
     day: {
       today: "Сегодня",
@@ -875,6 +878,14 @@ export const ru: Messages = {
     comingSoon: "Этот экран в разработке.",
   },
   errors: {
+    too_late: "Поздно: отклик уже отправляется.",
+    paused: "Я на паузе. Возобновите меня для отправки или отправьте сами.",
+    daily_limit: "Дневной лимит отправки достигнут. Можно отправить завтра или самостоятельно.",
+    channel_not_automatic: "Я не могу отправить через этот канал. Отправьте сами.",
+    not_editable: "Изменить уже нельзя: отклик отправляется.",
+    not_ready: "Резюме ещё не готово.",
+    send_yourself: "Отправьте повторное письмо сами, затем отметьте его отправленным.",
+    send_failed: "Gmail не принял письмо. Попробуйте снова или отправьте сами.",
     recent_application_to_employer: "Вы недавно откликались в эту компанию.",
     likely_scam: "В этой вакансии есть признаки мошенничества.",
     blocked_company: "Эта компания в вашем списке «Никогда».",

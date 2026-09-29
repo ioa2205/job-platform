@@ -1,7 +1,10 @@
 import type { Messages } from "../catalog";
+import { appUzCyrl, channelsUzCyrl } from "./applications";
 
 /** Uzbek, Cyrillic script. Written by hand rather than transliterated: loanwords keep their Cyrillic spelling (меню, сентябрь). */
 export const uzCyrl: Messages = {
+  applications: appUzCyrl,
+  channels: channelsUzCyrl,
   today: {
     day: {
       today: "Бугун",
@@ -833,6 +836,14 @@ export const uzCyrl: Messages = {
     comingSoon: "Бу саҳифа тайёрланмоқда.",
   },
   errors: {
+    too_late: "Кеч бўлди: ариза аллақачон юборилмоқда.",
+    paused: "Мен тўхтатилганман. Юбориш учун давом эттиринг ёки ўзингиз юборинг.",
+    daily_limit: "Бугунги юбориш чегарасига етилди. Эртага юборилади ёки ўзингиз юборинг.",
+    channel_not_automatic: "Бу канал орқали юбора олмайман. Ўзингиз юборинг.",
+    not_editable: "Энди ўзгартириб бўлмайди: ариза юборилмоқда.",
+    not_ready: "Резюме ҳали тайёр эмас.",
+    send_yourself: "Эслатма хатини ўзингиз юборинг, сўнг юборилган деб белгиланг.",
+    send_failed: "Gmail хабарни қабул қилмади. Қайта уриниб кўринг ёки ўзингиз юборинг.",
     recent_application_to_employer: "Яқинда бу компанияга ариза бергансиз.",
     likely_scam: "Бу вакансияда фирибгарлик белгилари бор.",
     blocked_company: "Бу компания “Ҳеч қачон” рўйхатингизда.",

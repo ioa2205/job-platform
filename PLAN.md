@@ -212,7 +212,7 @@ Materials
 - [ ] Answer screening questions from saved answers. Ask the candidate when an answer is missing, and remember it once confirmed. *(Saved-answers library and common questions done; reading a form's own questions comes with the browser assistant)*
 - [x] Check every generated claim against the fact bank before the candidate sees it, and block anything unsupported.
 - [ ] Review the CV's overall quality and suggest improvements for the candidate to confirm. *(Backend done and tested 28 Sep 2026; screens pending)*
-- [ ] Preview: show what changed from the base CV, without asking the candidate to re-approve known facts. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Preview: show what changed from the base CV, without asking the candidate to re-approve known facts. *(Backend done and tested 28 Sep 2026; web review and changes dialog built 29 Sep 2026; pilot checks pending)*
 
 Applying
 - [ ] Telegram recruiter: the bot gives the ready message and CV file and opens the recruiter's chat, so sending takes a few taps. *(Built; needs a bot token to verify live)*
@@ -224,7 +224,7 @@ Applying
 - [x] Never submit the same job twice, including merged duplicates.
 
 Screens
-- [ ] Build the application preview, CV versions, browser assistant panel, and handover screens. Watch five candidates apply without help.
+- [ ] Build the application preview, CV versions, browser assistant panel, and handover screens. Watch five candidates apply without help. *(Web preview, read-only tailored CV and channel handover built 29 Sep 2026; browser assistant and candidate observation pending)*
 
 Ready when: pilot candidates complete real applications on every supported channel, the candidate-time target is met, and audited materials contain no invented facts.
 
@@ -233,9 +233,9 @@ Ready when: pilot candidates complete real applications on every supported chann
 - [ ] Let candidates choose a default level for each channel and change it at any time. *(Backend done and tested 28 Sep 2026; screens pending)*
 - [ ] Build automatic submission on the channels confirmed in M0 (email, and HH.uz if API access is approved), with a clear record of what was sent. *(Email from Gmail built and tested with a fake Google, 28 Sep 2026; needs the owner's Google app; HH.uz waits for approval)*
 - [ ] Autopilot rules: minimum match, salary floor, allowed channels, blocked companies, and a daily limit. Autopilot unlocks after five reviewed applications. *(Backend done and tested 28 Sep 2026; screens pending)*
-- [ ] Add an undo window before sending (for example, 10 minutes) and a daily summary of everything sent. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Add an undo window before sending (for example, 10 minutes) and a daily summary of everything sent. *(Backend done and tested 28 Sep 2026; web countdown and Undo built 29 Sep 2026; summary pending)*
 - [ ] Support pause, resume, and recovery after interruptions without duplicate submissions, plus a one-tap pause for everything in Telegram. *(Backend done and tested 28 Sep 2026; screens pending)*
-- [ ] Distinguish prepared, awaiting candidate, sending, submitted, submission unconfirmed, and failed states, each with its next step. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Distinguish prepared, awaiting candidate, sending, submitted, submission unconfirmed, and failed states, each with its next step. *(Backend done and tested 28 Sep 2026; web states and next actions built 29 Sep 2026; pilot checks pending)*
 - [ ] Automatically drop a failing channel back to Prepare and tell affected candidates. *(Backend done and tested 28 Sep 2026; screens pending)*
 - [ ] Provide a test mode that prepares and records applications without sending them. *(Backend done and tested 28 Sep 2026; screens pending)*
 
@@ -243,12 +243,12 @@ Ready when: automatic submissions complete real journeys, the reliability and du
 
 ### M4 — Tracking, follow-up, and interview help
 
-- [ ] Show application history, next actions, interviews, rejections, and offers in one place. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Show application history, next actions, interviews, rejections, and offers in one place. *(Backend done and tested 28 Sep 2026; web Applications tracker built 29 Sep 2026; interview screen pending)*
 - [ ] Read employer responses where available: HH.uz statuses and, if approved, replies in the connected mailbox.
 - [ ] Ask about silent applications in Telegram ("Any reply from …?"), and allow quick manual status updates. *(Backend done and tested 28 Sep 2026; screens pending)*
-- [ ] Suggest and draft a follow-up after a set number of days without a reply. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Suggest and draft a follow-up after a set number of days without a reply. *(Backend done and tested 28 Sep 2026; web follow-up editor built 29 Sep 2026; live Gmail check pending)*
 - [ ] Interviews: add them to the calendar, send reminders, brief the candidate on the company and role, and practice likely questions with feedback. *(Backend done and tested 28 Sep 2026; screens pending)*
-- [ ] Offers: compare offers with the candidate's preferences and with salaries seen in collected vacancies, and suggest negotiation points. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Offers: compare offers with the candidate's preferences and with salaries seen in collected vacancies, and suggest negotiation points. *(Backend done and tested 28 Sep 2026; web offer form and comparison built 29 Sep 2026; pilot checks pending)*
 - [ ] Weekly report: matched → applied → responses → interviews, with specific suggestions, for example roles with low response or a weak CV section. *(Backend done and tested 28 Sep 2026; screens pending)*
 - [ ] Skill gaps: show the skills target jobs most often require that the candidate lacks, with learning suggestions. *(Backend done and tested 28 Sep 2026; screens pending)*
 - [ ] Keep notifications focused: send instantly only strong matches, personal actions, deadlines, and confirmed employer responses. *(Backend done and tested 28 Sep 2026; screens pending)*

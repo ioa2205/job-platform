@@ -2,6 +2,7 @@ import { infiniteQueryOptions, queryOptions, useInfiniteQuery, useMutation, useQ
 import { api, unwrap } from "@/api/client";
 import type { Application, VacancyView } from "@/api/types";
 import { profileKeys } from "@/features/onboarding/queries";
+import { applicationsKeys } from "@/features/applications/queries";
 import { useI18n } from "@/i18n";
 import { announce } from "@/lib/announce";
 import { shouldPollApplication, type FeedTab } from "./format";
@@ -57,6 +58,8 @@ export function useStartApplication(matchId: string, vacancyId: string) {
     mutationFn: (body: Confirmations) => unwrap(api.POST("/api/v1/matches/{id}/applications", { params: { path: { id: matchId } }, body })),
     onSuccess: ({ application }) => {
       client.setQueryData(jobsKeys.application(application.id), application);
+      client.setQueryData(applicationsKeys.one(application.id), application);
+      void client.invalidateQueries({ queryKey: applicationsKeys.list });
       void client.invalidateQueries({ queryKey: jobsKeys.vacancy(vacancyId) });
       void refresh();
     },
@@ -84,6 +87,8 @@ export function useRetryApplication(id: string, vacancyId: string) {
     mutationFn: () => unwrap(api.POST("/api/v1/applications/{id}/retry", { params: { path: { id } } })),
     onSuccess: ({ application }) => {
       client.setQueryData(jobsKeys.application(id), application);
+      client.setQueryData(applicationsKeys.one(id), application);
+      void client.invalidateQueries({ queryKey: applicationsKeys.list });
       void client.invalidateQueries({ queryKey: jobsKeys.vacancy(vacancyId) });
       void refresh();
     },
@@ -96,6 +101,8 @@ export function useWithdrawApplication(id: string) {
     mutationFn: () => unwrap(api.POST("/api/v1/applications/{id}/status", { params: { path: { id } }, body: { status: "withdrawn" } })),
     onSuccess: async ({ application }) => {
       client.setQueryData(jobsKeys.application(id), application);
+      client.setQueryData(applicationsKeys.one(id), application);
+      void client.invalidateQueries({ queryKey: applicationsKeys.list });
       await refresh();
     },
   });

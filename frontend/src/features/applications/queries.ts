@@ -1,0 +1,156 @@
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, unwrap } from "@/api/client";
+import type { Application, ApplicationStatus, Materials } from "@/api/types";
+import { profileKeys } from "@/features/onboarding/queries";
+
+export const applicationsKeys = {
+  all: ["applications"] as const,
+  list: ["applications", "list"] as const,
+  one: (id: string) => ["applications", id] as const,
+  followUp: (id: string) => ["applications", id, "follow-up"] as const,
+  offers: ["offers"] as const,
+};
+
+export const applicationOptions = (id: string) =>
+  queryOptions({
+    queryKey: applicationsKeys.one(id),
+    queryFn: async () => (await unwrap(api.GET("/api/v1/applications/{id}", { params: { path: { id } } }))).application,
+    refetchInterval: (query) => (["preparing", "approved", "sending"].includes(query.state.data?.status ?? "") ? 3000 : false),
+  });
+export function useApplication(id: string) {
+  return useQuery(applicationOptions(id));
+}
+
+export const applicationsListOptions = queryOptions({
+  queryKey: applicationsKeys.list,
+  queryFn: () => unwrap(api.GET("/api/v1/applications", { params: { query: { group: "all", limit: 100 } } })),
+  refetchInterval: (query) =>
+    query.state.data?.items.some((item) => ["preparing", "approved", "sending"].includes(item.status)) ? 10_000 : false,
+});
+export function useApplicationsList() {
+  return useQuery(applicationsListOptions);
+}
+
+export const profileAnswersOptions = queryOptions({
+  queryKey: ["profile", "answers"] as const,
+  queryFn: () => unwrap(api.GET("/api/v1/profile/answers")),
+});
+export function useSaveProfileAnswer() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ key, question, answer }: { key: string; question: string; answer: string }) =>
+      unwrap(api.PUT("/api/v1/profile/answers/{key}", { params: { path: { key } }, body: { question, answer } })),
+    onSuccess: () => client.invalidateQueries({ queryKey: profileAnswersOptions.queryKey }),
+  });
+}
+
+function useApplicationMutation<T>(id: string, mutationFn: (input: T) => Promise<{ application: Application }>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: async ({ application }) => {
+      client.setQueryData<Application>(applicationsKeys.one(id), (previous) =>
+        previous
+          ? {
+              ...previous,
+              ...application,
+              automatic: previous.automatic,
+              needsCandidate: previous.needsCandidate,
+              changes: previous.changes,
+            }
+          : application,
+      );
+      await Promise.all([
+        client.invalidateQueries({ queryKey: applicationsKeys.one(id) }),
+        client.invalidateQueries({ queryKey: applicationsKeys.list }),
+        client.invalidateQueries({ queryKey: profileKeys.today }),
+      ]);
+    },
+  });
+}
+
+export function usePatchApplication(id: string) {
+  return useApplicationMutation(id, (body: { message?: Materials["message"]; cv?: Materials["cv"] }) =>
+    unwrap(api.PATCH("/api/v1/applications/{id}", { params: { path: { id } }, body })),
+  );
+}
+export function useApproveApplication(id: string) {
+  return useApplicationMutation(id, () => unwrap(api.POST("/api/v1/applications/{id}/approve", { params: { path: { id } } })));
+}
+export function useUndoApplication(id: string) {
+  return useApplicationMutation(id, () => unwrap(api.POST("/api/v1/applications/{id}/undo", { params: { path: { id } } })));
+}
+export function useRetryApplication(id: string) {
+  return useApplicationMutation(id, () => unwrap(api.POST("/api/v1/applications/{id}/retry", { params: { path: { id } } })));
+}
+export function useRegenerateApplication(id: string) {
+  return useApplicationMutation(id, () => unwrap(api.POST("/api/v1/applications/{id}/regenerate", { params: { path: { id } } })));
+}
+export function useMarkSent(id: string) {
+  return useApplicationMutation(id, () => unwrap(api.POST("/api/v1/applications/{id}/sent", { params: { path: { id } } })));
+}
+export function useSetApplicationStatus(id: string) {
+  return useApplicationMutation(
+    id,
+    (status: Extract<ApplicationStatus, "responded" | "interview" | "offer" | "rejected" | "no_response" | "withdrawn">) =>
+      unwrap(api.POST("/api/v1/applications/{id}/status", { params: { path: { id } }, body: { status } })),
+  );
+}
+export const useWithdrawApplication = (id: string) => useSetApplicationStatus(id);
+
+export const followUpOptions = (id: string) =>
+  queryOptions({
+    queryKey: applicationsKeys.followUp(id),
+    queryFn: () => unwrap(api.GET("/api/v1/applications/{id}/follow-up", { params: { path: { id } } })),
+  });
+export function useFollowUp(id: string, open: boolean) {
+  return useQuery({ ...followUpOptions(id), enabled: open });
+}
+export function useSaveFollowUp(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (draft: { subject: string | null; body: string }) =>
+      unwrap(api.PUT("/api/v1/applications/{id}/follow-up", { params: { path: { id } }, body: draft })),
+    onSuccess: (view) => client.setQueryData(applicationsKeys.followUp(id), view),
+  });
+}
+export function useSendFollowUp(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => unwrap(api.POST("/api/v1/applications/{id}/follow-up/send", { params: { path: { id } } })),
+    onSuccess: (view) => client.setQueryData(applicationsKeys.followUp(id), view),
+  });
+}
+export function useMarkFollowUpSent(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => unwrap(api.POST("/api/v1/applications/{id}/follow-up/sent", { params: { path: { id } } })),
+    onSuccess: (view) => client.setQueryData(applicationsKeys.followUp(id), view),
+  });
+}
+export const offersOptions = queryOptions({ queryKey: applicationsKeys.offers, queryFn: () => unwrap(api.GET("/api/v1/offers")) });
+export function useOffers() {
+  return useQuery(offersOptions);
+}
+export type OfferInput = {
+  salary: number | null;
+  currency: "UZS" | "USD" | "EUR" | "RUB";
+  period: "month" | "hour" | "day" | "week" | "year" | "project";
+  gross: boolean | null;
+  startDate: string | null;
+  deadline: string | null;
+  notes: string | null;
+};
+export function useSaveOffer(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: OfferInput) => unwrap(api.PUT("/api/v1/applications/{id}/offer", { params: { path: { id } }, body })),
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: applicationsKeys.offers }),
+        client.invalidateQueries({ queryKey: applicationsKeys.one(id) }),
+        client.invalidateQueries({ queryKey: applicationsKeys.list }),
+      ]);
+    },
+  });
+}

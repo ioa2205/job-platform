@@ -12,7 +12,17 @@ import { NoteList } from "./NoteList";
 import { useDecision } from "./queries";
 import { SkipMenu } from "./SkipMenu";
 
-export function JobCard({ item: { match, vacancy }, tab, now }: { item: FeedItem; tab: FeedTab; now: number }) {
+export function JobCard({
+  item: { match, vacancy },
+  tab,
+  now,
+  preparedApplicationId,
+}: {
+  item: FeedItem;
+  tab: FeedTab;
+  now: number;
+  preparedApplicationId?: string;
+}) {
   const i18n = useI18n();
   const { t, locale } = i18n;
   const decision = useDecision(match.id, vacancy.id);
@@ -108,10 +118,16 @@ export function JobCard({ item: { match, vacancy }, tab, now }: { item: FeedItem
           {tab === "applied" && match.decidedAt && (
             <span className="text-sm text-ink-3">{t("jobs.appliedAgo", { ago: formatAgo(match.decidedAt, now, locale) })}</span>
           )}
-          {tab !== "skipped" && (
-            <Link to="/jobs/$vacancyId" params={{ vacancyId: vacancy.id }} className={buttonClass()}>
-              {t(tab === "applied" ? "jobs.open" : "jobs.review")}
+          {preparedApplicationId ? (
+            <Link to="/applications/$applicationId" params={{ applicationId: preparedApplicationId }} className={buttonClass()}>
+              {t("jobs.review")}
             </Link>
+          ) : (
+            tab !== "skipped" && (
+              <Link to="/jobs/$vacancyId" params={{ vacancyId: vacancy.id }} className={buttonClass()}>
+                {t(tab === "applied" ? "jobs.open" : "jobs.review")}
+              </Link>
+            )
           )}
         </div>
       </div>

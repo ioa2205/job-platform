@@ -220,6 +220,27 @@ export const applicationRoutes: FastifyPluginAsyncZod = async (app) => {
           limit: z.coerce.number().int().min(1).max(100).default(50),
           offset: z.coerce.number().int().min(0).max(10000).default(0),
         }),
+        response: {
+          200: z.object({
+            items: z.array(
+              z.object({
+                id: z.uuid(),
+                status: Status,
+                channel: Channel,
+                statusChangedAt: z.string(),
+                submittedAt: z.string().nullable(),
+                vacancy: z.object({
+                  id: z.uuid(),
+                  title: z.string(),
+                  company: z.string().nullable(),
+                  city: z.string().nullable(),
+                  status: z.enum(["active", "expired", "removed"]),
+                }),
+              }),
+            ),
+            counts: z.record(z.string(), z.number()),
+          }),
+        },
       },
     },
     async (request) => {

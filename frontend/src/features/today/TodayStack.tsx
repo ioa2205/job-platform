@@ -67,14 +67,24 @@ export function TodayStack({ items }: { items: TodayItem[] }) {
             </p>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <Link
-              to="/jobs/$vacancyId"
-              params={{ vacancyId: front.vacancy.id }}
-              className={`${buttonClass()} h-auto min-h-11 py-3 whitespace-normal`}
-            >
-              {t(front.kind === "prepared" ? "today.stack.review" : "today.stack.seeWhy")}
-              <Icon name="arrowRight" className="shrink-0 text-lime" />
-            </Link>
+            {front.kind === "prepared" ? (
+              <Link
+                to="/applications/$applicationId"
+                params={{ applicationId: front.applicationId }}
+                search={{ from: "today" }}
+                className={`${buttonClass()} h-auto min-h-11 py-3 whitespace-normal`}
+              >
+                {t("today.stack.review")} <Icon name="arrowRight" className="shrink-0 text-lime" />
+              </Link>
+            ) : (
+              <Link
+                to="/jobs/$vacancyId"
+                params={{ vacancyId: front.vacancy.id }}
+                className={`${buttonClass()} h-auto min-h-11 py-3 whitespace-normal`}
+              >
+                {t("today.stack.seeWhy")} <Icon name="arrowRight" className="shrink-0 text-lime" />
+              </Link>
+            )}
             {front.kind === "prepared" ? <Withdraw id={front.applicationId} /> : <SkipMatch item={front} />}
           </div>
         </div>

@@ -1,9 +1,13 @@
+import { appEn, channelsEn } from "./applications";
+
 /**
  * English source catalog. Its keys and {placeholders} are the contract for every other language:
  * uz-latn.ts, uz-cyrl.ts and ru.ts must provide the same keys (the compiler checks), and each plural
  * message must list the categories its language uses (a test checks).
  */
 export const en = {
+  applications: appEn,
+  channels: channelsEn,
   today: {
     day: {
       today: "Today",
@@ -835,6 +839,14 @@ export const en = {
     comingSoon: "This screen is being built.",
   },
   errors: {
+    too_late: "Too late: it’s already being sent.",
+    paused: "I’m paused. Resume me to send, or send it yourself.",
+    daily_limit: "Today’s sending limit is reached. It can go tomorrow, or you can send it yourself.",
+    channel_not_automatic: "I can’t send through this channel. Send it yourself.",
+    not_editable: "It can’t be changed anymore: it’s already on its way.",
+    not_ready: "The CV isn’t ready yet.",
+    send_yourself: "Send this follow-up yourself, then mark it sent.",
+    send_failed: "Gmail didn’t accept the message. Try again or send it yourself.",
     recent_application_to_employer: "You applied to this company recently.",
     likely_scam: "This vacancy shows signs of a scam.",
     blocked_company: "This company is on your “Never” list.",

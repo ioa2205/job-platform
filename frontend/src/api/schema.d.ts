@@ -2658,7 +2658,32 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "preparing" | "prepared" | "approved" | "sending" | "failed" | "submitted" | "submission_unconfirmed" | "test_recorded" | "viewed" | "responded" | "interview" | "offer" | "rejected" | "no_response" | "withdrawn";
+                                /** @enum {string} */
+                                channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                statusChangedAt: string;
+                                submittedAt: string | null;
+                                vacancy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    company: string | null;
+                                    city: string | null;
+                                    /** @enum {string} */
+                                    status: "active" | "expired" | "removed";
+                                };
+                            }[];
+                            counts: {
+                                [key: string]: number;
+                            };
+                        };
+                    };
                 };
             };
         };

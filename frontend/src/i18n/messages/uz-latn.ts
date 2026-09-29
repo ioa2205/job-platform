@@ -1,7 +1,10 @@
 import type { Messages } from "../catalog";
+import { appUz, channelsUz } from "./applications";
 
 /** Uzbek, Latin script — the default language. O‘ and g‘ use U+2018, the tutuq belgisi uses U+2019. */
 export const uzLatn: Messages = {
+  applications: appUz,
+  channels: channelsUz,
   today: {
     day: {
       today: "Bugun",
@@ -835,6 +838,14 @@ export const uzLatn: Messages = {
     comingSoon: "Bu sahifa tayyorlanmoqda.",
   },
   errors: {
+    too_late: "Kech bo‘ldi: ariza allaqachon yuborilmoqda.",
+    paused: "Men to‘xtatilganman. Yuborish uchun davom ettiring yoki o‘zingiz yuboring.",
+    daily_limit: "Bugungi yuborish chegarasiga yetildi. Ertaga yuboriladi yoki o‘zingiz yuboring.",
+    channel_not_automatic: "Bu kanal orqali yubora olmayman. O‘zingiz yuboring.",
+    not_editable: "Endi o‘zgartirib bo‘lmaydi: ariza yuborilmoqda.",
+    not_ready: "Rezyume hali tayyor emas.",
+    send_yourself: "Eslatma xatini o‘zingiz yuboring, so‘ng yuborilgan deb belgilang.",
+    send_failed: "Gmail xabarni qabul qilmadi. Qayta urinib ko‘ring yoki o‘zingiz yuboring.",
     recent_application_to_employer: "Yaqinda bu kompaniyaga ariza bergansiz.",
     likely_scam: "Bu vakansiyada firibgarlik belgilari bor.",
     blocked_company: "Bu kompaniya “Hech qachon” ro‘yxatingizda.",

@@ -18,11 +18,13 @@ export function ApplyFlow({
   match,
   children,
   disabled = false,
+  existingApplicationId,
 }: {
   vacancy: VacancyDetail;
   match: Match;
   children: (busy: boolean) => ReactNode;
   disabled?: boolean;
+  existingApplicationId?: string;
 }) {
   const i18n = useI18n();
   const { t } = i18n;
@@ -58,21 +60,31 @@ export function ApplyFlow({
       }}
     >
       <div className="flex flex-wrap items-center gap-2">
-        {vacancy.status === "active" && (
-          <AlertDialog.Trigger asChild>
-            <Button
-              variant="lime"
-              busy={start.isPending}
-              disabled={disabled}
-              onClick={(event) => {
-                event.preventDefault();
-                setApproved({});
-                begin({});
-              }}
-            >
-              {t(match.decision === "apply" ? "jobs.openApplication" : "jobs.apply")}
-            </Button>
-          </AlertDialog.Trigger>
+        {match.decision === "apply" && existingApplicationId ? (
+          <Link
+            to="/applications/$applicationId"
+            params={{ applicationId: existingApplicationId }}
+            className={buttonClass({ variant: "lime" })}
+          >
+            {t("jobs.openApplication")}
+          </Link>
+        ) : (
+          vacancy.status === "active" && (
+            <AlertDialog.Trigger asChild>
+              <Button
+                variant="lime"
+                busy={start.isPending}
+                disabled={disabled}
+                onClick={(event) => {
+                  event.preventDefault();
+                  setApproved({});
+                  begin({});
+                }}
+              >
+                {t(match.decision === "apply" ? "jobs.openApplication" : "jobs.apply")}
+              </Button>
+            </AlertDialog.Trigger>
+          )
         )}
         {children(start.isPending)}
       </div>
@@ -200,8 +212,8 @@ function ApplicationProgress({ initial }: { initial: Application }) {
                 {t("states.retry")}
               </Button>
             )}
-            <Link to="/applications" className={buttonClass({ variant: "night" })}>
-              {t("nav.applications")}
+            <Link to="/applications/$applicationId" params={{ applicationId: initial.id }} className={buttonClass({ variant: "night" })}>
+              {t("jobs.openApplication")}
             </Link>
           </div>
         </div>

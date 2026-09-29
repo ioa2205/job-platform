@@ -9,6 +9,7 @@ import { CompanyTile } from "@/components/CompanyTile";
 import { Icon } from "@/components/Icon";
 import { EmptyState, QueryState, Skeleton } from "@/components/States";
 import { ApplyFlow } from "@/features/jobs/ApplyFlow";
+import { useApplicationsList } from "@/features/applications/queries";
 import { formatSalary, noteText, requiredLanguage, salaryBasis, warningFlags, workFormat, workSchedule } from "@/features/jobs/format";
 import { NoteList } from "@/features/jobs/NoteList";
 import { useDecision, vacancyQueryOptions } from "@/features/jobs/queries";
@@ -153,6 +154,7 @@ function MyRead({ vacancy, match }: VacancyView) {
   const { t } = i18n;
   const navigate = useNavigate();
   const decision = useDecision(match.id, vacancy.id);
+  const existingApplicationId = useApplicationsList().data?.items.find((item) => item.vacancy.id === vacancy.id)?.id;
   const flags = warningFlags(vacancy.flags);
   return (
     <aside className="on-night min-w-0 rounded-horizon bg-night p-6 text-on-night sm:p-8 lg:sticky lg:top-8 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:p-10">
@@ -189,7 +191,7 @@ function MyRead({ vacancy, match }: VacancyView) {
         </div>
       </div>
       <div className="mt-8">
-        <ApplyFlow vacancy={vacancy} match={match} disabled={decision.isPending}>
+        <ApplyFlow vacancy={vacancy} match={match} disabled={decision.isPending} existingApplicationId={existingApplicationId}>
           {(starting) =>
             (match.decision !== "apply" || vacancy.status !== "active") && (
               <>

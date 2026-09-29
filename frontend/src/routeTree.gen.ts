@@ -32,6 +32,7 @@ import { Route as OnboardingFactsRouteImport } from './routes/onboarding/facts'
 import { Route as OnboardingLanguageRouteImport } from './routes/onboarding/language'
 import { Route as OnboardingPreferencesRouteImport } from './routes/onboarding/preferences'
 import { Route as OnboardingQuestionsRouteImport } from './routes/onboarding/questions'
+import { Route as AppApplicationsApplicationIdRouteImport } from './routes/_app/applications_.$applicationId'
 import { Route as AppJobsVacancyIdRouteImport } from './routes/_app/jobs_.$vacancyId'
 import { Route as AppSettingsConnectionsRouteImport } from './routes/_app/settings.connections'
 import { Route as AuthLoginCodeRouteImport } from './routes/_auth/login_.code'
@@ -152,6 +153,12 @@ const OnboardingQuestionsRoute = OnboardingQuestionsRouteImport.update({
   path: '/questions',
   getParentRoute: () => OnboardingRoute,
 } as any)
+const AppApplicationsApplicationIdRoute =
+  AppApplicationsApplicationIdRouteImport.update({
+    id: '/applications_/$applicationId',
+    path: '/applications/$applicationId',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppJobsVacancyIdRoute = AppJobsVacancyIdRouteImport.update({
   id: '/jobs_/$vacancyId',
   path: '/jobs/$vacancyId',
@@ -205,6 +212,7 @@ export interface FileRoutesByFullPath {
   '/onboarding/preferences': typeof OnboardingPreferencesRoute
   '/onboarding/questions': typeof OnboardingQuestionsRoute
   '/onboarding/': typeof OnboardingIndexRoute
+  '/applications/$applicationId': typeof AppApplicationsApplicationIdRoute
   '/jobs/$vacancyId': typeof AppJobsVacancyIdRoute
   '/settings/connections': typeof AppSettingsConnectionsRoute
   '/login/code': typeof AuthLoginCodeRoute
@@ -233,6 +241,7 @@ export interface FileRoutesByTo {
   '/onboarding/preferences': typeof OnboardingPreferencesRoute
   '/onboarding/questions': typeof OnboardingQuestionsRoute
   '/onboarding': typeof OnboardingIndexRoute
+  '/applications/$applicationId': typeof AppApplicationsApplicationIdRoute
   '/jobs/$vacancyId': typeof AppJobsVacancyIdRoute
   '/settings/connections': typeof AppSettingsConnectionsRoute
   '/login/code': typeof AuthLoginCodeRoute
@@ -265,6 +274,7 @@ export interface FileRoutesById {
   '/onboarding/preferences': typeof OnboardingPreferencesRoute
   '/onboarding/questions': typeof OnboardingQuestionsRoute
   '/onboarding/': typeof OnboardingIndexRoute
+  '/_app/applications_/$applicationId': typeof AppApplicationsApplicationIdRoute
   '/_app/jobs_/$vacancyId': typeof AppJobsVacancyIdRoute
   '/_app/settings/connections': typeof AppSettingsConnectionsRoute
   '/_auth/login_/code': typeof AuthLoginCodeRoute
@@ -296,6 +306,7 @@ export interface FileRouteTypes {
     | '/onboarding/preferences'
     | '/onboarding/questions'
     | '/onboarding/'
+    | '/applications/$applicationId'
     | '/jobs/$vacancyId'
     | '/settings/connections'
     | '/login/code'
@@ -324,6 +335,7 @@ export interface FileRouteTypes {
     | '/onboarding/preferences'
     | '/onboarding/questions'
     | '/onboarding'
+    | '/applications/$applicationId'
     | '/jobs/$vacancyId'
     | '/settings/connections'
     | '/login/code'
@@ -355,6 +367,7 @@ export interface FileRouteTypes {
     | '/onboarding/preferences'
     | '/onboarding/questions'
     | '/onboarding/'
+    | '/_app/applications_/$applicationId'
     | '/_app/jobs_/$vacancyId'
     | '/_app/settings/connections'
     | '/_auth/login_/code'
@@ -537,6 +550,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnboardingQuestionsRouteImport
       parentRoute: typeof OnboardingRoute
     }
+    '/_app/applications_/$applicationId': {
+      id: '/_app/applications_/$applicationId'
+      path: '/applications/$applicationId'
+      fullPath: '/applications/$applicationId'
+      preLoaderRoute: typeof AppApplicationsApplicationIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/jobs_/$vacancyId': {
       id: '/_app/jobs_/$vacancyId'
       path: '/jobs/$vacancyId'
@@ -588,6 +608,7 @@ interface AppRouteChildren {
   AppJobsRoute: typeof AppJobsRoute
   AppProfileRoute: typeof AppProfileRoute
   AppTodayRoute: typeof AppTodayRoute
+  AppApplicationsApplicationIdRoute: typeof AppApplicationsApplicationIdRoute
   AppJobsVacancyIdRoute: typeof AppJobsVacancyIdRoute
   AppSettingsConnectionsRoute: typeof AppSettingsConnectionsRoute
 }
@@ -598,6 +619,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppJobsRoute: AppJobsRoute,
   AppProfileRoute: AppProfileRoute,
   AppTodayRoute: AppTodayRoute,
+  AppApplicationsApplicationIdRoute: AppApplicationsApplicationIdRoute,
   AppJobsVacancyIdRoute: AppJobsVacancyIdRoute,
   AppSettingsConnectionsRoute: AppSettingsConnectionsRoute,
 }
