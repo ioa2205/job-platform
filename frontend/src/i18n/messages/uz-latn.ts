@@ -1,3 +1,4 @@
+import { cvUzLatn } from "./cv";
 import { personalUz } from "./personal";
 import { telegramUz } from "./telegram";
 import type { Messages } from "../catalog";
@@ -7,6 +8,7 @@ import { notificationsUz, settingsUz } from "./step6b";
 
 /** Uzbek, Latin script — the default language. O‘ and g‘ use U+2018, the tutuq belgisi uses U+2019. */
 export const uzLatn: Messages = {
+  cv: cvUzLatn,
   personal: personalUz,
   telegram: telegramUz,
   applications: { ...appUz, weekly: weeklyUz },
@@ -733,6 +735,8 @@ export const uzLatn: Messages = {
       backToCv: "Rezyumega qaytish",
       years: { one: "{count} yillik tajriba", other: "{count} yillik tajriba" },
       kinds: {
+        project: "Loyihalar",
+        volunteering: "Ko‘ngillilik",
         headline: "Qisqacha",
         summary: "Men haqimda",
         location: "Shahar",

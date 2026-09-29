@@ -25,6 +25,7 @@ import {
 import { canonicalSkill, findSkills, SPOKEN_LANGUAGES } from "../../lib/skills.js";
 import { normalize } from "../../lib/text.js";
 import { experienceYears } from "../matching/service.js";
+import { webLink } from "../profile/contacts.js";
 
 type FactRow = typeof facts.$inferSelect;
 type AnswerRow = typeof answers.$inferSelect;
@@ -229,6 +230,13 @@ export function checkMaterials(m: ApplicationMaterials, ctx: CheckContext): { ma
         return !reason;
       }),
       education: keep("education", cv.education),
+      projects: cv.projects
+        ?.filter((e) => ctx.factsById.get(e.factId)?.kind === "project")
+        .map((e) => ({ ...e, bullets: keep("projects", e.bullets) })),
+      volunteering: cv.volunteering
+        ?.filter((e) => ctx.factsById.get(e.factId)?.kind === "volunteering")
+        .map((e) => ({ ...e, bullets: keep("volunteering", e.bullets) })),
+      achievements: cv.achievements ? keep("achievements", cv.achievements) : undefined,
       languages: keep("languages", cv.languages),
       certificates: keep("certificates", cv.certificates),
     },
@@ -251,9 +259,8 @@ const LABELS: Record<MaterialLanguage, { present: string }> = {
 
 function formatPeriod(data: Record<string, unknown>, lang: MaterialLanguage): string | null {
   const start = typeof data.start === "string" ? data.start : null;
-  const end = data.current === true || !data.end ? LABELS[lang].present : String(data.end);
-  if (!start) return null;
-  return `${start} – ${end}`;
+  const end = data.current === true ? LABELS[lang].present : typeof data.end === "string" ? data.end : null;
+  return [start, end].filter(Boolean).join(" – ") || null;
 }
 
 function sortKey(f: FactRow): string {
@@ -264,9 +271,9 @@ function splitSentences(text: string | null | undefined): string[] {
   if (!text) return [];
   return text
     .split(/(?<=[.!?])\s+|\n+/)
-    .map((s) => s.trim())
+    .map((s) => s.trim().replace(/^[•*-]\s+/, ""))
     .filter((s) => s.length > 3)
-    .slice(0, 4);
+    .slice(0, 30);
 }
 
 /** A CV built straight from confirmed facts, with the skills this vacancy asks for listed first. */
@@ -281,31 +288,74 @@ export function cvFromFacts(
   const experiences = byKind("experience").sort((a, b) => sortKey(b).localeCompare(sortKey(a)));
   const achievements = byKind("achievement");
 
-  const experience = experiences.slice(0, 6).map((f) => {
-    const title = String(f.data.title ?? f.text.split("\n")[0]);
-    const company = typeof f.data.company === "string" ? f.data.company : null;
-    const own = achievements.filter((a) => a.data.title === f.data.title && (a.data.company ?? null) === company);
+  const entry = (f: FactRow) => {
+    const data = f.data.textOnly === true ? {} : f.data;
+    const title = String(data.title ?? data.name ?? f.text.split("\n")[0]);
+    const company = typeof data.company === "string" ? data.company : null;
+    const own =
+      f.kind === "experience" ? achievements.filter((a) => a.data.title === data.title && (a.data.company ?? null) === company) : [];
+    const description = typeof data.description === "string" ? data.description : f.text.split("\n").slice(1).join("\n");
+    const legacyBullets = Array.isArray(data.bullets) ? data.bullets.filter((item): item is string => typeof item === "string") : [];
     const bullets: SourcedText[] = [
-      ...splitSentences(typeof f.data.description === "string" ? f.data.description : null).map((text) => ({ text, factIds: [f.id] })),
+      ...splitSentences(description).map((text) => ({ text, factIds: [f.id] })),
+      ...legacyBullets.filter((text) => !description.includes(text)).map((text) => ({ text, factIds: [f.id] })),
       ...own.map((a) => ({ text: a.text, factIds: [a.id] })),
     ];
-    return { factId: f.id, title, company, period: formatPeriod(f.data, lang), bullets: bullets.slice(0, 6) };
-  });
+    return {
+      factId: f.id,
+      title,
+      company,
+      period: formatPeriod(data, lang),
+      location: typeof data.location === "string" ? data.location : null,
+      url: typeof data.url === "string" ? webLink(data.url) : null,
+      bullets: bullets.slice(0, 30),
+    };
+  };
+  const experience = experiences.slice(0, 50).map(entry);
 
   const skills = byKind("skill")
-    .map((f) => ({ text: canonicalSkill(String(f.data.name ?? f.text)), factIds: [f.id] }))
+    .map((f) => ({
+      text: canonicalSkill(String(f.data.name ?? f.text)),
+      factIds: [f.id],
+      ...(typeof f.data.category === "string" ? { category: f.data.category } : {}),
+    }))
     .filter((s) => !SPOKEN_LANGUAGES.has(s.text))
     .sort((a, b) => Number(wanted.has(normalize(b.text))) - Number(wanted.has(normalize(a.text))))
-    .slice(0, 20);
+    .slice(0, 80);
 
   const summaryFact = byKind("summary").find((f) => f.text.trim());
   return {
     fullName: candidate.name,
     headline: byKind("headline")[0]?.text ?? experience[0]?.title ?? null,
-    contacts: byKind("contact").map((f) => ({ type: String(f.data.type ?? "other"), value: String(f.data.value ?? f.text) })),
+    contacts: byKind("contact")
+      .map((f) => ({
+        type: String(f.data.type ?? "other"),
+        value: String(f.data.value ?? f.text),
+        ...(typeof f.data.label === "string" ? { label: f.data.label } : {}),
+      }))
+      .filter((contact, i, all) => all.findIndex((other) => other.value === contact.value) === i),
+    location: byKind("location")[0]?.text ?? null,
     summary: summaryFact ? { text: summaryFact.text, factIds: [summaryFact.id] } : null,
     experience,
-    education: byKind("education").map((f) => ({ text: f.text, factIds: [f.id] })),
+    education: byKind("education").map((f) => ({
+      text: f.text,
+      factIds: [f.id],
+      ...(f.data.textOnly !== true && typeof f.data.institution === "string"
+        ? {
+            title: [f.data.degree, f.data.field].filter(Boolean).join(", ") || f.data.institution,
+            institution: f.data.degree || f.data.field ? f.data.institution : null,
+            period: formatPeriod(f.data, lang),
+            details: Array.isArray(f.data.details) ? f.data.details.filter((item): item is string => typeof item === "string") : [],
+          }
+        : {}),
+    })),
+    projects: byKind("project").map(entry),
+    volunteering: byKind("volunteering")
+      .sort((a, b) => sortKey(b).localeCompare(sortKey(a)))
+      .map(entry),
+    achievements: achievements
+      .filter((a) => !experiences.some((e) => a.data.title === e.data.title && (a.data.company ?? null) === (e.data.company ?? null)))
+      .map((f) => ({ text: f.text, factIds: [f.id] })),
     skills,
     languages: byKind("language").map((f) => ({ text: f.text, factIds: [f.id] })),
     certificates: byKind("certificate").map((f) => ({ text: f.text, factIds: [f.id] })),
@@ -481,7 +531,11 @@ async function generateWithAi(
             .filter((e) => !data.experience.some((d) => longIds.get(d.fact.trim()) === e.factId))
             .map((e) => ({ ...e, bullets: [] })),
         ),
-      skills: data.skills.map((s) => ({ text: s.text, factIds: toLong(s.facts) })),
+      skills: data.skills.map((s) => {
+        const factIds = toLong(s.facts);
+        const category = base.skills.find((skill) => skill.factIds.some((id) => factIds.includes(id)))?.category;
+        return { text: s.text, factIds, ...(category ? { category } : {}) };
+      }),
     },
   };
 }

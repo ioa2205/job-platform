@@ -8,3 +8,5 @@ uploads/
 .DS_Store
 .vite/
 .test-uploads/
+/tmp/pdfs/
+/output/pdf/

@@ -251,6 +251,8 @@ export function ChipCard({
 }
 
 const KIND_KEYS = {
+  project: "project",
+  volunteering: "volunteering",
   headline: "headline",
   summary: "summary",
   location: "location",
@@ -279,7 +281,11 @@ export function OtherRow({ fact, source, startEditing = false }: { fact: Fact; s
           event.preventDefault();
           if (text.trim())
             edit.mutate(
-              { id: fact.id, text: text.trim(), ...(fact.kind === "location" ? { data: { ...fact.data, city: text.trim() } } : {}) },
+              {
+                id: fact.id,
+                text: text.trim(),
+                data: fact.kind === "location" ? { ...fact.data, city: text.trim() } : { ...fact.data, textOnly: true },
+              },
               { onSuccess: () => setEditing(false) },
             );
         }}

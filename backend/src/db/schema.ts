@@ -147,6 +147,8 @@ export const documents = pgTable(
 
 export type FactKind =
   | "experience"
+  | "project"
+  | "volunteering"
   | "education"
   | "skill"
   | "language"
@@ -514,15 +516,29 @@ export type MaterialLanguage = "uz" | "uz_cyrl" | "ru" | "en";
 /** A statement in generated materials and the facts that support it. */
 export type SourcedText = { text: string; factIds: string[] };
 
+export type CvEntry = {
+  factId: string;
+  title: string;
+  company: string | null;
+  period: string | null;
+  location?: string | null;
+  url?: string | null;
+  bullets: SourcedText[];
+};
+
 export type ApplicationMaterials = {
   cv: {
     fullName: string | null;
     headline: string | null;
-    contacts: Array<{ type: string; value: string }>;
+    contacts: Array<{ type: string; value: string; label?: string }>;
+    location?: string | null;
     summary: SourcedText | null;
-    experience: Array<{ factId: string; title: string; company: string | null; period: string | null; bullets: SourcedText[] }>;
-    education: SourcedText[];
-    skills: SourcedText[];
+    experience: CvEntry[];
+    education: Array<SourcedText & { title?: string; institution?: string | null; period?: string | null; details?: string[] }>;
+    projects?: CvEntry[];
+    volunteering?: CvEntry[];
+    achievements?: SourcedText[];
+    skills: Array<SourcedText & { category?: string }>;
     languages: SourcedText[];
     certificates: SourcedText[];
   };

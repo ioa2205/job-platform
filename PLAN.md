@@ -179,7 +179,7 @@ Ready when: scope, targets, channel limits, and legal constraints are written do
 Account and profile
 - [ ] Sign up through Telegram in one tap or on the web; support sign-in, recovery, and private access to each candidate's own information. *(Backend done and tested; web screens built 28 Sep 2026: landing, sign up, log in, Confirm in Telegram with QR, phone + SMS code, "Can't get in?". Mini App sign-in verified through the real API with signed launch data and a Telegram script stub, 29 Sep 2026. Pending: real Telegram webview and live Telegram confirm, Google and SMS with the owner's accounts)*
 - [ ] Onboarding: upload a CV (PDF, Word, or photo) or build one by answering questions; confirm the extracted information; answer only missing questions. *(Backend: upload, reading and confirmation done. Web screens built 29 Sep 2026: file, phone photo, or answers to questions (sent to the same reader), check and edit what was found, answer what the CV lacked; tested end to end with the live reader. Mini App polish implemented, 29 Sep 2026. Pending: real iOS/Android verification and watching real candidates use it)*
-- [ ] Store confirmed information as a fact bank the candidate can edit. *(Backend done and tested; web Profile editor built 29 Sep 2026; personal name/photo editing, language proficiency, responsibilities/results and typed profile additions added 30 Sep 2026; pilot checks pending)*
+- [ ] Store confirmed information as a fact bank the candidate can edit. *(Backend done and tested; web Profile editor built 29 Sep 2026; personal name/photo editing, language proficiency, responsibilities/results and typed profile additions added 30 Sep 2026. Explicit employer contacts, LinkedIn, GitHub, portfolio links, projects and volunteering added to Profile/onboarding; pilot checks pending)*
 - [ ] Preferences: roles, salary floor and period, location, work format, schedule, languages, deal-breakers, blocked companies, and notification settings. *(Backend done; web preferences and Account message settings built 29 Sep 2026; all salary periods, alert threshold, save/discard feedback and shared Settings navigation added 30 Sep 2026; pilot validation pending)*
 
 Vacancies
@@ -207,7 +207,7 @@ Ready when: pilot candidates get a relevant shortlist every day and no longer ne
 ### M2 — Application kit and one-tap applications
 
 Materials
-- [ ] Tailor the CV for each approved job using only confirmed facts, in the vacancy's language by default. *(Backend done and tested with templates and a fake AI provider; needs a real AI key for tailored wording)*
+- [ ] Tailor the CV for each approved job using only confirmed facts, in the vacancy's language by default. *(Backend done and tested with templates and a fake AI provider; live tailored wording remains to verify. All generated PDFs and browser previews follow the owner's ATS CV reference, including professional links and optional projects/volunteering, 30 Sep 2026)*
 - [ ] Write the right message for the channel: a short Telegram message or a formal email. *(Backend done: templates in uz, uz-Cyrillic, ru, en; AI wording per channel)*
 - [ ] Answer screening questions from saved answers. Ask the candidate when an answer is missing, and remember it once confirmed. *(Saved-answers library, common questions and web editor built 29 Sep 2026; reading a form's own questions comes with the browser assistant)*
 - [x] Check every generated claim against the fact bank before the candidate sees it, and block anything unsupported.
@@ -224,7 +224,7 @@ Applying
 - [x] Never submit the same job twice, including merged duplicates.
 
 Screens
-- [ ] Build the application preview, CV versions, browser assistant panel, and handover screens. Watch five candidates apply without help. *(Web preview, read-only tailored CV and channel handover built 29 Sep 2026; browser assistant and candidate observation pending)*
+- [ ] Build the application preview, CV versions, browser assistant panel, and handover screens. Watch five candidates apply without help. *(Web preview, read-only tailored CV and channel handover built 29 Sep 2026; shared reference-style CV preview and confirmed-profile PDF download added 30 Sep 2026, checked on desktop/phone. Browser assistant and candidate observation pending)*
 
 Ready when: pilot candidates complete real applications on every supported channel, the candidate-time target is met, and audited materials contain no invented facts.
 

@@ -61,6 +61,7 @@ function DetailsEditor({ user }: { user: User }) {
   }, [preview]);
   const update = ({ user: next }: { user: User }) => {
     client.setQueryData(sessionKeys.me, next);
+    void client.invalidateQueries({ queryKey: ["profile", "cv-preview"] });
   };
   const saveName = useMutation({
     mutationFn: (displayName: string) => unwrap(api.PATCH("/api/v1/auth/me", { body: { displayName } })),

@@ -1,3 +1,4 @@
+import { cvEn } from "./cv";
 import { personalEn } from "./personal";
 import { telegramEn } from "./telegram";
 import { appEn, channelsEn } from "./applications";
@@ -10,6 +11,7 @@ import { notificationsEn, settingsEn } from "./step6b";
  * message must list the categories its language uses (a test checks).
  */
 export const en = {
+  cv: cvEn,
   personal: personalEn,
   telegram: telegramEn,
   applications: { ...appEn, weekly: weeklyEn },
@@ -734,6 +736,8 @@ export const en = {
       backToCv: "Back to your CV",
       years: { one: "{count} year of experience", other: "{count} years of experience" },
       kinds: {
+        project: "Projects",
+        volunteering: "Volunteering",
         headline: "Headline",
         summary: "Summary",
         location: "City",

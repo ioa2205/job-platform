@@ -1,3 +1,4 @@
+import { cvUzCyrl } from "./cv";
 import { personalCyrl } from "./personal";
 import { telegramCyrl } from "./telegram";
 import type { Messages } from "../catalog";
@@ -7,6 +8,7 @@ import { notificationsUzCyrl, settingsUzCyrl } from "./step6b";
 
 /** Uzbek, Cyrillic script. Written by hand rather than transliterated: loanwords keep their Cyrillic spelling (меню, сентябрь). */
 export const uzCyrl: Messages = {
+  cv: cvUzCyrl,
   personal: personalCyrl,
   telegram: telegramCyrl,
   applications: { ...appUzCyrl, weekly: weeklyUzCyrl },
@@ -731,6 +733,8 @@ export const uzCyrl: Messages = {
       backToCv: "Резюмега қайтиш",
       years: { one: "{count} йиллик тажриба", other: "{count} йиллик тажриба" },
       kinds: {
+        project: "Лойиҳалар",
+        volunteering: "Кўнгиллилик",
         headline: "Қисқача",
         summary: "Мен ҳақимда",
         location: "Шаҳар",

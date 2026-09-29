@@ -25,6 +25,7 @@ const latinNames = [
   "Google",
   "Gmail",
   "LinkedIn",
+  "GitHub",
   "UX/UI",
   "UX",
   "QR",

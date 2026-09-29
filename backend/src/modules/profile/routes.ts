@@ -10,9 +10,15 @@ import { enqueue } from "../../jobs/queue.js";
 import { putFile, sniffFileType } from "../../lib/storage.js";
 import { recordEvent } from "../events/service.js";
 import { reviewProfile } from "./review.js";
+import { ContactsBody, saveContacts } from "./contacts.js";
+import { Cv } from "../applications/cv-schema.js";
+import { confirmedFacts, cvFromFacts } from "../applications/materials.js";
+import { renderCvPdf } from "../applications/pdf.js";
 
 const FactKind = z.enum([
   "experience",
+  "project",
+  "volunteering",
   "education",
   "skill",
   "language",
@@ -122,6 +128,51 @@ async function storeDocument(userId: string, filename: string, mimeType: string,
 
 export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
   app.addHook("preHandler", requireUser);
+
+  const profileCv = async (user: ReturnType<typeof currentUser>) => ({
+    cv: cvFromFacts(
+      await confirmedFacts(user.id),
+      { name: user.displayName, locale: user.locale },
+      { title: "", company: null, skills: [], requirements: [], responsibilities: [], description: "", postLanguage: null },
+      user.locale,
+    ),
+    language: user.locale,
+  });
+  app.get(
+    "/profile/cv-preview",
+    { schema: { tags: ["profile"], response: { 200: z.object({ cv: Cv, language: z.enum(["uz", "ru", "en"]) }) } } },
+    async (request) => profileCv(currentUser(request)),
+  );
+  app.get(
+    "/profile/cv.pdf",
+    { schema: { tags: ["profile"], description: "Download a CV from all confirmed profile facts, using the standard CV template." } },
+    async (request, reply) => {
+      const { cv, language } = await profileCv(currentUser(request));
+      return reply
+        .type("application/pdf")
+        .header("Cache-Control", "private, no-store")
+        .header("Content-Disposition", "attachment; filename=CV.pdf")
+        .send(await renderCvPdf(cv, language));
+    },
+  );
+
+  app.put(
+    "/profile/contacts",
+    {
+      schema: {
+        tags: ["profile"],
+        description: "Save the contact details and professional links included in newly generated CVs. Does not change login credentials.",
+        body: ContactsBody,
+        response: { 200: z.object({ facts: z.array(FactOut) }) },
+      },
+    },
+    async (request) => {
+      const user = currentUser(request);
+      const saved = await saveContacts(user.id, request.body.contacts);
+      await recordEvent({ userId: user.id, actor: "candidate", type: "profile.contacts_updated" });
+      return { facts: saved.map(factOut) };
+    },
+  );
 
   app.get(
     "/profile/review",

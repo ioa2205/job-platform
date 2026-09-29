@@ -1407,6 +1407,218 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profile/cv-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            cv: {
+                                fullName: string | null;
+                                headline: string | null;
+                                contacts: {
+                                    type: string;
+                                    value: string;
+                                    label?: string;
+                                }[];
+                                location?: string | null;
+                                summary: {
+                                    text: string;
+                                    factIds: string[];
+                                } | null;
+                                experience: {
+                                    factId: string;
+                                    title: string;
+                                    company: string | null;
+                                    period: string | null;
+                                    location?: string | null;
+                                    url?: string | null;
+                                    bullets: {
+                                        text: string;
+                                        factIds: string[];
+                                    }[];
+                                }[];
+                                education: {
+                                    text: string;
+                                    factIds: string[];
+                                    title?: string;
+                                    institution?: string | null;
+                                    period?: string | null;
+                                    details?: string[];
+                                }[];
+                                projects?: {
+                                    factId: string;
+                                    title: string;
+                                    company: string | null;
+                                    period: string | null;
+                                    location?: string | null;
+                                    url?: string | null;
+                                    bullets: {
+                                        text: string;
+                                        factIds: string[];
+                                    }[];
+                                }[];
+                                volunteering?: {
+                                    factId: string;
+                                    title: string;
+                                    company: string | null;
+                                    period: string | null;
+                                    location?: string | null;
+                                    url?: string | null;
+                                    bullets: {
+                                        text: string;
+                                        factIds: string[];
+                                    }[];
+                                }[];
+                                achievements?: {
+                                    text: string;
+                                    factIds: string[];
+                                }[];
+                                skills: {
+                                    text: string;
+                                    factIds: string[];
+                                    category?: string;
+                                }[];
+                                languages: {
+                                    text: string;
+                                    factIds: string[];
+                                }[];
+                                certificates: {
+                                    text: string;
+                                    factIds: string[];
+                                }[];
+                            };
+                            /** @enum {string} */
+                            language: "uz" | "ru" | "en";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profile/cv.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Download a CV from all confirmed profile facts, using the standard CV template. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profile/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Save the contact details and professional links included in newly generated CVs. Does not change login credentials. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        contacts: {
+                            /** Format: uuid */
+                            id?: string;
+                            /** @enum {string} */
+                            type: "email" | "phone" | "linkedin" | "github" | "website" | "telegram" | "other";
+                            value: string;
+                            label?: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            facts: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "experience" | "project" | "volunteering" | "education" | "skill" | "language" | "certificate" | "achievement" | "summary" | "headline" | "location" | "contact" | "other";
+                                text: string;
+                                data: {
+                                    [key: string]: unknown;
+                                };
+                                /** @enum {string} */
+                                source: "cv" | "candidate" | "answer";
+                                /** @enum {string} */
+                                status: "suggested" | "confirmed" | "rejected";
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profile/review": {
         parameters: {
             query?: never;
@@ -1481,7 +1693,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "experience" | "education" | "skill" | "language" | "certificate" | "achievement" | "summary" | "headline" | "location" | "contact" | "other";
+                                kind: "experience" | "project" | "volunteering" | "education" | "skill" | "language" | "certificate" | "achievement" | "summary" | "headline" | "location" | "contact" | "other";
                                 text: string;
                                 data: {
                                     [key: string]: unknown;
@@ -1706,7 +1918,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        kind: "experience" | "education" | "skill" | "language" | "certificate" | "achievement" | "summary" | "headline" | "location" | "contact" | "other";
+                        kind: "experience" | "project" | "volunteering" | "education" | "skill" | "language" | "certificate" | "achievement" | "summary" | "headline" | "location" | "contact" | "other";
                         text: string;
                         data?: {
                             [key: string]: unknown;
@@ -1726,7 +1938,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "experience" | "education" | "skill" | "language" | "certificate" | "achievement" | "summary" | "headline" | "location" | "contact" | "other";
+                                kind: "experience" | "project" | "volunteering" | "education" | "skill" | "language" | "certificate" | "achievement" | "summary" | "headline" | "location" | "contact" | "other";
                                 text: string;
                                 data: {
                                     [key: string]: unknown;
@@ -1813,7 +2025,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "experience" | "education" | "skill" | "language" | "certificate" | "achievement" | "summary" | "headline" | "location" | "contact" | "other";
+                                kind: "experience" | "project" | "volunteering" | "education" | "skill" | "language" | "certificate" | "achievement" | "summary" | "headline" | "location" | "contact" | "other";
                                 text: string;
                                 data: {
                                     [key: string]: unknown;
@@ -2543,7 +2755,9 @@ export interface paths {
                                         contacts: {
                                             type: string;
                                             value: string;
+                                            label?: string;
                                         }[];
+                                        location?: string | null;
                                         summary: {
                                             text: string;
                                             factIds: string[];
@@ -2553,6 +2767,8 @@ export interface paths {
                                             title: string;
                                             company: string | null;
                                             period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
                                             bullets: {
                                                 text: string;
                                                 factIds: string[];
@@ -2561,10 +2777,43 @@ export interface paths {
                                         education: {
                                             text: string;
                                             factIds: string[];
+                                            title?: string;
+                                            institution?: string | null;
+                                            period?: string | null;
+                                            details?: string[];
+                                        }[];
+                                        projects?: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        volunteering?: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        achievements?: {
+                                            text: string;
+                                            factIds: string[];
                                         }[];
                                         skills: {
                                             text: string;
                                             factIds: string[];
+                                            category?: string;
                                         }[];
                                         languages: {
                                             text: string;
@@ -2664,7 +2913,9 @@ export interface paths {
                                         contacts: {
                                             type: string;
                                             value: string;
+                                            label?: string;
                                         }[];
+                                        location?: string | null;
                                         summary: {
                                             text: string;
                                             factIds: string[];
@@ -2674,6 +2925,8 @@ export interface paths {
                                             title: string;
                                             company: string | null;
                                             period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
                                             bullets: {
                                                 text: string;
                                                 factIds: string[];
@@ -2682,10 +2935,43 @@ export interface paths {
                                         education: {
                                             text: string;
                                             factIds: string[];
+                                            title?: string;
+                                            institution?: string | null;
+                                            period?: string | null;
+                                            details?: string[];
+                                        }[];
+                                        projects?: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        volunteering?: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        achievements?: {
+                                            text: string;
+                                            factIds: string[];
                                         }[];
                                         skills: {
                                             text: string;
                                             factIds: string[];
+                                            category?: string;
                                         }[];
                                         languages: {
                                             text: string;
@@ -2873,7 +3159,9 @@ export interface paths {
                                         contacts: {
                                             type: string;
                                             value: string;
+                                            label?: string;
                                         }[];
+                                        location?: string | null;
                                         summary: {
                                             text: string;
                                             factIds: string[];
@@ -2883,6 +3171,8 @@ export interface paths {
                                             title: string;
                                             company: string | null;
                                             period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
                                             bullets: {
                                                 text: string;
                                                 factIds: string[];
@@ -2891,10 +3181,43 @@ export interface paths {
                                         education: {
                                             text: string;
                                             factIds: string[];
+                                            title?: string;
+                                            institution?: string | null;
+                                            period?: string | null;
+                                            details?: string[];
+                                        }[];
+                                        projects?: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        volunteering?: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        achievements?: {
+                                            text: string;
+                                            factIds: string[];
                                         }[];
                                         skills: {
                                             text: string;
                                             factIds: string[];
+                                            category?: string;
                                         }[];
                                         languages: {
                                             text: string;
@@ -2995,7 +3318,9 @@ export interface paths {
                             contacts: {
                                 type: string;
                                 value: string;
+                                label?: string;
                             }[];
+                            location?: string | null;
                             summary: {
                                 text: string;
                                 factIds: string[];
@@ -3005,6 +3330,8 @@ export interface paths {
                                 title: string;
                                 company: string | null;
                                 period: string | null;
+                                location?: string | null;
+                                url?: string | null;
                                 bullets: {
                                     text: string;
                                     factIds: string[];
@@ -3013,10 +3340,43 @@ export interface paths {
                             education: {
                                 text: string;
                                 factIds: string[];
+                                title?: string;
+                                institution?: string | null;
+                                period?: string | null;
+                                details?: string[];
+                            }[];
+                            projects?: {
+                                factId: string;
+                                title: string;
+                                company: string | null;
+                                period: string | null;
+                                location?: string | null;
+                                url?: string | null;
+                                bullets: {
+                                    text: string;
+                                    factIds: string[];
+                                }[];
+                            }[];
+                            volunteering?: {
+                                factId: string;
+                                title: string;
+                                company: string | null;
+                                period: string | null;
+                                location?: string | null;
+                                url?: string | null;
+                                bullets: {
+                                    text: string;
+                                    factIds: string[];
+                                }[];
+                            }[];
+                            achievements?: {
+                                text: string;
+                                factIds: string[];
                             }[];
                             skills: {
                                 text: string;
                                 factIds: string[];
+                                category?: string;
                             }[];
                             languages: {
                                 text: string;
@@ -3059,7 +3419,9 @@ export interface paths {
                                         contacts: {
                                             type: string;
                                             value: string;
+                                            label?: string;
                                         }[];
+                                        location?: string | null;
                                         summary: {
                                             text: string;
                                             factIds: string[];
@@ -3069,6 +3431,8 @@ export interface paths {
                                             title: string;
                                             company: string | null;
                                             period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
                                             bullets: {
                                                 text: string;
                                                 factIds: string[];
@@ -3077,10 +3441,43 @@ export interface paths {
                                         education: {
                                             text: string;
                                             factIds: string[];
+                                            title?: string;
+                                            institution?: string | null;
+                                            period?: string | null;
+                                            details?: string[];
+                                        }[];
+                                        projects?: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        volunteering?: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        achievements?: {
+                                            text: string;
+                                            factIds: string[];
                                         }[];
                                         skills: {
                                             text: string;
                                             factIds: string[];
+                                            category?: string;
                                         }[];
                                         languages: {
                                             text: string;
@@ -3204,7 +3601,9 @@ export interface paths {
                                         contacts: {
                                             type: string;
                                             value: string;
+                                            label?: string;
                                         }[];
+                                        location?: string | null;
                                         summary: {
                                             text: string;
                                             factIds: string[];
@@ -3214,6 +3613,8 @@ export interface paths {
                                             title: string;
                                             company: string | null;
                                             period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
                                             bullets: {
                                                 text: string;
                                                 factIds: string[];
@@ -3222,10 +3623,43 @@ export interface paths {
                                         education: {
                                             text: string;
                                             factIds: string[];
+                                            title?: string;
+                                            institution?: string | null;
+                                            period?: string | null;
+                                            details?: string[];
+                                        }[];
+                                        projects?: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        volunteering?: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        achievements?: {
+                                            text: string;
+                                            factIds: string[];
                                         }[];
                                         skills: {
                                             text: string;
                                             factIds: string[];
+                                            category?: string;
                                         }[];
                                         languages: {
                                             text: string;
@@ -3353,7 +3787,9 @@ export interface paths {
                                         contacts: {
                                             type: string;
                                             value: string;
+                                            label?: string;
                                         }[];
+                                        location?: string | null;
                                         summary: {
                                             text: string;
                                             factIds: string[];
@@ -3363,6 +3799,8 @@ export interface paths {
                                             title: string;
                                             company: string | null;
                                             period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
                                             bullets: {
                                                 text: string;
                                                 factIds: string[];
@@ -3371,10 +3809,43 @@ export interface paths {
                                         education: {
                                             text: string;
                                             factIds: string[];
+                                            title?: string;
+                                            institution?: string | null;
+                                            period?: string | null;
+                                            details?: string[];
+                                        }[];
+                                        projects?: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        volunteering?: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        achievements?: {
+                                            text: string;
+                                            factIds: string[];
                                         }[];
                                         skills: {
                                             text: string;
                                             factIds: string[];
+                                            category?: string;
                                         }[];
                                         languages: {
                                             text: string;
@@ -3502,7 +3973,9 @@ export interface paths {
                                         contacts: {
                                             type: string;
                                             value: string;
+                                            label?: string;
                                         }[];
+                                        location?: string | null;
                                         summary: {
                                             text: string;
                                             factIds: string[];
@@ -3512,6 +3985,8 @@ export interface paths {
                                             title: string;
                                             company: string | null;
                                             period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
                                             bullets: {
                                                 text: string;
                                                 factIds: string[];
@@ -3520,10 +3995,43 @@ export interface paths {
                                         education: {
                                             text: string;
                                             factIds: string[];
+                                            title?: string;
+                                            institution?: string | null;
+                                            period?: string | null;
+                                            details?: string[];
+                                        }[];
+                                        projects?: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        volunteering?: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        achievements?: {
+                                            text: string;
+                                            factIds: string[];
                                         }[];
                                         skills: {
                                             text: string;
                                             factIds: string[];
+                                            category?: string;
                                         }[];
                                         languages: {
                                             text: string;
@@ -3650,7 +4158,9 @@ export interface paths {
                                         contacts: {
                                             type: string;
                                             value: string;
+                                            label?: string;
                                         }[];
+                                        location?: string | null;
                                         summary: {
                                             text: string;
                                             factIds: string[];
@@ -3660,6 +4170,8 @@ export interface paths {
                                             title: string;
                                             company: string | null;
                                             period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
                                             bullets: {
                                                 text: string;
                                                 factIds: string[];
@@ -3668,10 +4180,43 @@ export interface paths {
                                         education: {
                                             text: string;
                                             factIds: string[];
+                                            title?: string;
+                                            institution?: string | null;
+                                            period?: string | null;
+                                            details?: string[];
+                                        }[];
+                                        projects?: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        volunteering?: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        achievements?: {
+                                            text: string;
+                                            factIds: string[];
                                         }[];
                                         skills: {
                                             text: string;
                                             factIds: string[];
+                                            category?: string;
                                         }[];
                                         languages: {
                                             text: string;
@@ -3799,7 +4344,9 @@ export interface paths {
                                         contacts: {
                                             type: string;
                                             value: string;
+                                            label?: string;
                                         }[];
+                                        location?: string | null;
                                         summary: {
                                             text: string;
                                             factIds: string[];
@@ -3809,6 +4356,8 @@ export interface paths {
                                             title: string;
                                             company: string | null;
                                             period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
                                             bullets: {
                                                 text: string;
                                                 factIds: string[];
@@ -3817,10 +4366,43 @@ export interface paths {
                                         education: {
                                             text: string;
                                             factIds: string[];
+                                            title?: string;
+                                            institution?: string | null;
+                                            period?: string | null;
+                                            details?: string[];
+                                        }[];
+                                        projects?: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        volunteering?: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        achievements?: {
+                                            text: string;
+                                            factIds: string[];
                                         }[];
                                         skills: {
                                             text: string;
                                             factIds: string[];
+                                            category?: string;
                                         }[];
                                         languages: {
                                             text: string;
@@ -3956,7 +4538,9 @@ export interface paths {
                                         contacts: {
                                             type: string;
                                             value: string;
+                                            label?: string;
                                         }[];
+                                        location?: string | null;
                                         summary: {
                                             text: string;
                                             factIds: string[];
@@ -3966,6 +4550,8 @@ export interface paths {
                                             title: string;
                                             company: string | null;
                                             period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
                                             bullets: {
                                                 text: string;
                                                 factIds: string[];
@@ -3974,10 +4560,43 @@ export interface paths {
                                         education: {
                                             text: string;
                                             factIds: string[];
+                                            title?: string;
+                                            institution?: string | null;
+                                            period?: string | null;
+                                            details?: string[];
+                                        }[];
+                                        projects?: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        volunteering?: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        achievements?: {
+                                            text: string;
+                                            factIds: string[];
                                         }[];
                                         skills: {
                                             text: string;
                                             factIds: string[];
+                                            category?: string;
                                         }[];
                                         languages: {
                                             text: string;

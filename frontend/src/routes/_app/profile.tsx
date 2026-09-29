@@ -1,5 +1,6 @@
 import { PersonalDetails } from "@/features/settings/account/PersonalDetails";
 import { Languages } from "@/features/profile/Languages";
+import { ContactDetails } from "@/features/profile/ContactDetails";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -102,6 +103,9 @@ function ProfileView({ data }: { data: Profile }) {
       } else if (kind === "skill") {
         document.getElementById("profile-add-skill")?.click();
         document.getElementById("skills-section")?.scrollIntoView({ behavior: "smooth" });
+      } else if (kind === "contact") {
+        document.getElementById("contacts-section")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        document.querySelector<HTMLButtonElement>("#contacts-section button")?.click();
       } else {
         setAddKind(kind);
         requestAnimationFrame(() =>
@@ -128,7 +132,9 @@ function ProfileView({ data }: { data: Profile }) {
               title: t("profile.links.cv"),
               detail: latestDoc
                 ? `${documentName(latestDoc, t("onboarding.cv.yourAnswers"))} · ${t("profile.updated", { day: formatDay(latestDoc.createdAt, locale) })}`
-                : t("profile.links.noCv"),
+                : data.facts.some((fact) => fact.status === "confirmed")
+                  ? t("cv.fromProfile")
+                  : t("profile.links.noCv"),
             },
             {
               to: "/applications" as const,
@@ -170,6 +176,9 @@ function ProfileView({ data }: { data: Profile }) {
       <div id="profile-facts" className="min-w-0">
         <h1 className="font-display text-display-md font-medium lg:text-display-lg">{t("profile.title")}</h1>
         <p className="mt-3 text-lg leading-relaxed text-ink-2">{t("profile.lead")}</p>
+        <div className="mt-8">
+          <ContactDetails facts={data.facts} />
+        </div>
         {suggested.length > 0 && (
           <section id="suggested-facts" className="mt-8 rounded-card bg-apricot-soft p-6 sm:p-8">
             <h2 className="font-semibold text-apricot-ink">{t("profile.suggested", { count: suggested.length })}</h2>
@@ -355,18 +364,29 @@ function ProfileView({ data }: { data: Profile }) {
                     value={addKind}
                     onChange={(event) => setAddKind(event.target.value as Fact["kind"])}
                   >
-                    {(["headline", "summary", "location", "education", "certificate", "achievement", "contact", "other"] as const).map(
-                      (kind) => (
-                        <option key={kind} value={kind}>
-                          {t(`onboarding.facts.kinds.${kind === "other" ? "misc" : kind}`)}
-                        </option>
-                      ),
-                    )}
+                    {(
+                      [
+                        "headline",
+                        "summary",
+                        "location",
+                        "education",
+                        "project",
+                        "volunteering",
+                        "certificate",
+                        "achievement",
+                        "other",
+                      ] as const
+                    ).map((kind) => (
+                      <option key={kind} value={kind}>
+                        {t(`onboarding.facts.kinds.${kind === "other" ? "misc" : kind}`)}
+                      </option>
+                    ))}
                   </select>
                 </label>
                 <label className="block text-sm font-semibold" htmlFor="new-fact">
                   {t("profile.addFact")}
                 </label>
+                {(addKind === "project" || addKind === "volunteering") && <p className="mt-2 text-sm text-ink-3">{t("cv.entryHint")}</p>}
                 <textarea
                   id="new-fact"
                   maxLength={4000}
@@ -386,11 +406,13 @@ function ProfileView({ data }: { data: Profile }) {
                 </div>
               </form>
             )}
-            {groups.other.map((fact) => (
-              <div id={`fact-${fact.id}`} key={fact.id}>
-                <OtherRow key={`${fact.id}-${editId === fact.id}`} fact={fact} source={source(fact)} startEditing={editId === fact.id} />
-              </div>
-            ))}
+            {groups.other
+              .filter((fact) => fact.kind !== "contact")
+              .map((fact) => (
+                <div id={`fact-${fact.id}`} key={fact.id}>
+                  <OtherRow key={`${fact.id}-${editId === fact.id}`} fact={fact} source={source(fact)} startEditing={editId === fact.id} />
+                </div>
+              ))}
           </div>
         </section>
         {(add.error || edit.error) && (

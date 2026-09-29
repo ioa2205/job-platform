@@ -45,3 +45,7 @@ export function useRefreshReview() {
       client.invalidateQueries({ queryKey: profileKeys.profile }),
     ]);
 }
+export const profileCvOptions = queryOptions({
+  queryKey: ["profile", "cv-preview"] as const,
+  queryFn: () => unwrap(api.GET("/api/v1/profile/cv-preview")),
+});

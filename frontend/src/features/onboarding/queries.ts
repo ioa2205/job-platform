@@ -79,6 +79,7 @@ function patchFacts(queryClient: ReturnType<typeof useQueryClient>, update: (fac
 function refreshFactDependents(queryClient: ReturnType<typeof useQueryClient>) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: ["profile", "review"] }),
+    queryClient.invalidateQueries({ queryKey: ["profile", "cv-preview"] }),
     queryClient.invalidateQueries({ queryKey: ["insights", "skill-gaps"] }),
     queryClient.invalidateQueries({ queryKey: profileKeys.today }),
     queryClient.invalidateQueries({ queryKey: ["feed"] }),

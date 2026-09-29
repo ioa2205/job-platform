@@ -1,4 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { ContactDetails } from "@/features/profile/ContactDetails";
 import type { Profile } from "@/api/types";
 import { buttonClass } from "@/components/buttonStyles";
 import { EmptyState, Skeleton, QueryState } from "@/components/States";
@@ -46,6 +48,7 @@ function Facts({ profile }: { profile: Profile }) {
   const navigate = useNavigate();
   const add = useAddFact();
   const confirm = useConfirmFacts();
+  const [contactsDirty, setContactsDirty] = useState(false);
   const groups = groupFacts(profile.facts);
   const questions = openQuestions(latestDocument(profile)?.questions ?? [], profile.facts);
   const empty = !groups.experience.length && !groups.skills.length && !groups.languages.length && !groups.other.length;
@@ -89,13 +92,17 @@ function Facts({ profile }: { profile: Profile }) {
             onAdd={(language) => add.mutate({ kind: "language", text: language, data: { language, level: null } })}
           />
         </div>
-        {groups.other.length > 0 && <OtherCard facts={groups.other} />}
+        {groups.other.some((fact) => fact.kind !== "contact") && (
+          <OtherCard facts={groups.other.filter((fact) => fact.kind !== "contact")} />
+        )}
+        <ContactDetails facts={profile.facts} setup onDirtyChange={setContactsDirty} />
         {questions.length > 0 && <MissingCard questions={questions} />}
         {confirm.isError && <FieldError id="confirm-error">{errorMessage(i18n, confirm.error)}</FieldError>}
       </div>
       <StepFooter back={<BackStep to="/onboarding/cv" />}>
         <NextButton
           busy={confirm.isPending}
+          disabled={contactsDirty}
           onClick={() => confirm.mutate(undefined, { onSuccess: () => void navigate({ to: "/onboarding/preferences" }) })}
         >
           {t("onboarding.facts.looksRight")}

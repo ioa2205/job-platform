@@ -13,6 +13,8 @@ import {
 } from "../src/modules/applications/materials.js";
 import { chooseChannel, instructionsFor, TRANSITIONS } from "../src/modules/applications/service.js";
 import { renderCvPdf } from "../src/modules/applications/pdf.js";
+import { extractText, getDocumentProxy } from "unpdf";
+import { factsFromCv, heuristicCv } from "../src/modules/profile/cv.js";
 
 type Fact = Parameters<typeof buildCheckContext>[0][number];
 let n = 0;
@@ -133,6 +135,72 @@ describe("claim checker", () => {
 });
 
 describe("materials without AI", () => {
+  it("preserves projects, volunteering, education details, skill categories and independent achievements", () => {
+    const extracted = factsFromCv({
+      ...heuristicCv("Engineer with Python and SQL experience"),
+      projects: [
+        { title: "Learning tools", url: "https://example.com/project", description: "Built a study planner.", start: "2024", end: "2025" },
+      ],
+      volunteering: [
+        {
+          title: "Mentor",
+          company: "Community",
+          location: "Tashkent",
+          start: "2024",
+          end: null,
+          current: true,
+          description: "Taught programming.",
+        },
+      ],
+      education: [
+        { degree: "BSc", institution: "University", field: "Engineering", start: "2020", end: "2024", details: ["Graduated with honours"] },
+      ],
+      skill_groups: [{ category: "Programming", skills: ["Python", "SQL"] }],
+    });
+    const rows = extracted.map((item) => fact(item.kind, item.text, item.data));
+    rows.push(fact("achievement", "Won a community award"));
+    const cv = cvFromFacts(rows, { name: "Aziza", locale: "en" }, vacancy, "en");
+    expect(cv.projects?.[0]).toMatchObject({ title: "Learning tools", url: "https://example.com/project", period: "2024 – 2025" });
+    expect(cv.volunteering?.[0]).toMatchObject({ title: "Mentor", company: "Community", location: "Tashkent", period: "2024 – present" });
+    expect(cv.education[0]).toMatchObject({ title: "BSc, Engineering", details: ["Graduated with honours"] });
+    expect(cv.skills.find((skill) => skill.text === "Python")?.category).toBe("Programming");
+    expect(cv.achievements?.[0]?.text).toBe("Won a community award");
+  });
+
+  it("paginates long CVs without clipping text or leaving section headings alone", async () => {
+    const rows = Array.from({ length: 18 }, (_, i) =>
+      fact("experience", `Role ${i}`, {
+        title: `Role ${i}`,
+        company: "Company",
+        start: "2020-01",
+        end: "2024-01",
+        description: `Unique-entry-${i}. ${"Designed reliable services and helped colleagues deliver useful software. ".repeat(5)}`,
+      }),
+    );
+    const cv = cvFromFacts([...rows, edu, skill1C, lang], { name: "Азиза Ғуломова", locale: "ru" }, vacancy, "ru");
+    const buffer = await renderCvPdf(cv, "ru");
+    const pdf = await getDocumentProxy(new Uint8Array(buffer));
+    expect(pdf.numPages).toBeGreaterThan(1);
+    expect(pdf.numPages).toBeLessThan(10);
+    const { text } = await extractText(pdf, { mergePages: true });
+    for (let i = 0; i < 18; i++) expect(text).toContain(`Unique-entry-${i}`);
+    expect(text).toContain("Азиза Ғуломова");
+    for (let n = 1; n <= pdf.numPages; n++) {
+      const page = await pdf.getPage(n);
+      const content = await page.getTextContent();
+      const items = content.items.filter(
+        (item): item is typeof item & { str: string; transform: number[]; width: number } => "str" in item && !!item.str.trim(),
+      );
+      expect(["ОПЫТ РАБОТЫ", "ОБРАЗОВАНИЕ", "НАВЫКИ"]).not.toContain(items.at(-1)?.str);
+      for (const item of items) {
+        expect(item.transform[4]).toBeGreaterThanOrEqual(31);
+        expect(item.transform[4]! + item.width).toBeLessThan(565);
+        expect(item.transform[5]).toBeGreaterThan(25);
+      }
+    }
+    await pdf.loadingTask.destroy();
+  });
+
   it("builds the CV from facts with the vacancy's skills first and titles verbatim", () => {
     const cv = cvFromFacts(FACTS, { name: "Dilnoza", locale: "uz" }, { ...vacancy, skills: ["Excel"] }, "ru");
     expect(cv.experience.map((e) => e.title)).toEqual(["Buxgalter", "Buxgalter yordamchisi"]);

@@ -9,6 +9,7 @@ import { enqueue } from "../../jobs/queue.js";
 import { channelState } from "../assistant/service.js";
 import { describeChanges } from "./changes.js";
 import { confirmedFacts } from "./materials.js";
+import { Cv } from "./cv-schema.js";
 import { renderCvPdf } from "./pdf.js";
 import { approveApplication, cvFileName, needsCandidate, retryApplication, SendingError, undoApplication } from "./sending.js";
 import {
@@ -42,28 +43,6 @@ const Status = z.enum([
   "no_response",
   "withdrawn",
 ]);
-const Sourced = z.object({ text: z.string().max(2000), factIds: z.array(z.string()).max(20) });
-const Cv = z.object({
-  fullName: z.string().max(200).nullable(),
-  headline: z.string().max(300).nullable(),
-  contacts: z.array(z.object({ type: z.string().max(30), value: z.string().max(300) })).max(10),
-  summary: Sourced.nullable(),
-  experience: z
-    .array(
-      z.object({
-        factId: z.string(),
-        title: z.string().max(200),
-        company: z.string().max(200).nullable(),
-        period: z.string().max(100).nullable(),
-        bullets: z.array(Sourced).max(12),
-      }),
-    )
-    .max(15),
-  education: z.array(Sourced).max(10),
-  skills: z.array(Sourced).max(40),
-  languages: z.array(Sourced).max(10),
-  certificates: z.array(Sourced).max(20),
-});
 const Message = z.object({ subject: z.string().max(300).nullable(), body: z.string().max(5000) });
 const Materials = z.object({
   cv: Cv,

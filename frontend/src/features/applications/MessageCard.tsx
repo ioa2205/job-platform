@@ -136,7 +136,7 @@ export function MessageCard({
           <span className="truncate">{fileName}</span>
           <span className="rounded-full bg-lime-soft px-2 py-1 text-xs text-lime-ink">{t("applications.tailored")}</span>
         </DownloadLink>
-        <CvPreview cv={materials.cv} />
+        <CvPreview cv={materials.cv} language={application.language} />
       </div>
     </section>
   );
