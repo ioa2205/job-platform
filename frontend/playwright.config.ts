@@ -6,9 +6,11 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./e2e",
-  // The dev server compiles each route on first visit; give assertions room for that.
-  expect: { timeout: 10_000 },
+  // Route compilation and real API/background jobs share local resources (responses can take 13s).
+  expect: { timeout: 20_000 },
   fullyParallel: false,
+  // Real API workers and AI preparation share local resources; avoid server contention.
+  workers: 1,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
   use: {
@@ -16,7 +18,7 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+    { name: "desktop", testIgnore: "**/mini-app.spec.ts", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
     { name: "phone", use: { ...devices["Pixel 7"] } },
   ],
   webServer: {

@@ -1,3 +1,4 @@
+import { isMiniApp } from "@/features/telegram/webApp";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
@@ -97,7 +98,7 @@ export function CvOptions({ onFile, allowQuestions = true }: { onFile: (file: Fi
             <OptionText title={t("onboarding.cv.questions")} body={t("onboarding.cv.questionsBody")} />
           </Link>
         )}
-        <label htmlFor={photoId} className={cn(optionClass, "sm:hidden")}>
+        <label htmlFor={photoId} className={cn(optionClass, !isMiniApp() && "sm:hidden")}>
           <input
             id={photoId}
             type="file"
@@ -112,7 +113,7 @@ export function CvOptions({ onFile, allowQuestions = true }: { onFile: (file: Fi
           />
           <OptionText title={t("onboarding.cv.photo")} body={t("onboarding.cv.photoBody")} />
         </label>
-        {allowQuestions && (
+        {allowQuestions && !isMiniApp() && (
           <div className="hidden sm:block">
             <button type="button" aria-expanded={qr} onClick={() => setQr((open) => !open)} className={optionClass}>
               <OptionText title={t("onboarding.cv.onPhone")} body={t("onboarding.cv.onPhoneBody")} />

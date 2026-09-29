@@ -66,7 +66,7 @@ function InterviewList({ upcoming, past }: { upcoming: Interview[]; past: Interv
     <>
       {first && (
         <>
-          <InterviewHorizon interview={first} />
+          <InterviewHorizon interview={first} headingLevel={2} />
           <div className="mt-12 grid gap-10 lg:grid-cols-[26rem_minmax(0,1fr)] lg:gap-16">
             <div className="order-2 lg:order-1">
               <Brief interview={first} />

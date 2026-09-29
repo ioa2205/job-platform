@@ -1,16 +1,28 @@
+import { GmailNote } from "@/features/telegram/GmailNote";
+import { DownloadLink } from "@/features/telegram/DownloadLink";
 import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import type { Application } from "@/api/types";
 import { Button } from "@/components/Button";
 import { buttonClass } from "@/components/buttonStyles";
 import { useConnectGmail } from "@/features/onboarding/queries";
-import { rememberConnectReturn } from "@/features/onboarding/connect";
+import { openGmailConsent } from "@/features/onboarding/connect";
 import { useI18n } from "@/i18n";
 import { announce } from "@/lib/announce";
 import { errorMessage } from "@/lib/errorMessage";
 import { cvHref } from "./links";
 
-export function SendYourself({ application, busy, onSent }: { application: Application; busy: boolean; onSent: () => void }) {
+export function SendYourself({
+  application,
+  busy,
+  onSent,
+  hideActionOnPhone = false,
+}: {
+  application: Application;
+  busy: boolean;
+  onSent: () => void;
+  hideActionOnPhone?: boolean;
+}) {
   const i18n = useI18n();
   const { t } = i18n;
   const connect = useConnectGmail();
@@ -64,6 +76,7 @@ export function SendYourself({ application, busy, onSent }: { application: Appli
           {t("applications.lock.changeLevel")}
         </Link>
       )}
+      {application.automatic?.reason === "connect_mailbox" && <GmailNote />}
       {application.automatic?.reason === "connect_mailbox" && (
         <Button
           variant="secondary"
@@ -71,8 +84,7 @@ export function SendYourself({ application, busy, onSent }: { application: Appli
           onClick={() =>
             connect.mutate(undefined, {
               onSuccess: ({ url }) => {
-                rememberConnectReturn(location.pathname + location.search);
-                window.location.assign(url);
+                openGmailConsent(url, location.pathname + location.search);
               },
             })
           }
@@ -91,9 +103,14 @@ export function SendYourself({ application, busy, onSent }: { application: Appli
         <Button variant="secondary" onClick={() => void copy()}>
           {t("applications.copyMessage")}
         </Button>
-        <a href={cvHref(application.id)} target="_blank" rel="noopener noreferrer" className={buttonClass({ variant: "secondary" })}>
+        <DownloadLink
+          href={cvHref(application.id)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={buttonClass({ variant: "secondary" })}
+        >
           {t("applications.downloadCv")}
-        </a>
+        </DownloadLink>
         {actionHref && (
           <a
             href={actionHref}
@@ -105,9 +122,11 @@ export function SendYourself({ application, busy, onSent }: { application: Appli
           </a>
         )}
       </div>
-      <Button size="xl" className="w-full" busy={busy} onClick={onSent}>
-        {t("applications.sentIt")}
-      </Button>
+      <div className={hideActionOnPhone ? "hidden lg:block" : undefined}>
+        <Button size="xl" className="w-full" busy={busy} onClick={onSent}>
+          {t("applications.sentIt")}
+        </Button>
+      </div>
       {connect.error && (
         <p role="alert" className="text-sm text-danger">
           {errorMessage(i18n, connect.error)}

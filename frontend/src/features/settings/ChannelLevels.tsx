@@ -5,7 +5,8 @@ import type { AssistantChannel, AssistantLevel, AssistantView, Connections } fro
 import { Button } from "@/components/Button";
 import { Icon, type IconName } from "@/components/Icon";
 import { useSaveAssistant } from "@/features/assistant/queries";
-import { rememberConnectReturn } from "@/features/onboarding/connect";
+import { openGmailConsent } from "@/features/onboarding/connect";
+import { GmailNote } from "@/features/telegram/GmailNote";
 import { connectionsQueryOptions, useConnectGmail } from "@/features/onboarding/queries";
 import { useI18n } from "@/i18n";
 import { announce } from "@/lib/announce";
@@ -77,14 +78,14 @@ function ChannelRow({ channel, view, connections }: { channel: AssistantChannel;
   const startGmail = () =>
     connect.mutate(undefined, {
       onSuccess: ({ url }) => {
-        rememberConnectReturn("/settings/assistant");
-        window.location.assign(url);
+        openGmailConsent(url, "/settings/assistant");
       },
     });
   const rules = view.autopilot.rules;
   const salary = rules.salaryMin === null ? t("settings.assistant.salarySearch") : i18n.formatNumber(rules.salaryMin);
   return (
     <div className="rounded-card bg-surface px-5 py-5 sm:px-6">
+      {channel.channel === "email" && !gmail && <GmailNote />}
       <div className="grid gap-4 lg:grid-cols-[minmax(15rem,1.25fr)_minmax(0,4fr)] lg:items-center lg:gap-5">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-tile bg-canvas">
@@ -123,7 +124,7 @@ function ChannelRow({ channel, view, connections }: { channel: AssistantChannel;
                 <label
                   key={option.level}
                   className={cn(
-                    "flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-full px-4 py-2 text-sm transition-colors lg:justify-center lg:px-2",
+                    "flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-full px-4 py-2 text-sm transition-colors has-[:focus-visible]:shadow-[0_0_0_3px_var(--d09-lime)] lg:justify-center lg:px-2",
                     option.level === channel.chosen
                       ? "bg-ink font-semibold text-white"
                       : locked

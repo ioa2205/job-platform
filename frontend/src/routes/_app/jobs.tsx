@@ -38,7 +38,7 @@ function Page() {
             {today.prepared.length > 0 && ` ${t("jobs.prepared", { count: today.prepared.length })}`}
           </p>
         )}
-        <nav aria-label={t("nav.jobs")} className="mt-7 mb-8 flex gap-2 overflow-x-auto pb-2">
+        <nav aria-label={t("nav.jobs")} className="mt-7 mb-8 flex flex-wrap gap-2 pb-2">
           {feedTabs.map((value) => (
             <Link
               key={value}

@@ -1,3 +1,5 @@
+import { isMiniApp } from "@/features/telegram/webApp";
+import { openExternal } from "@/features/telegram/links";
 import { isSafeNext } from "@/features/auth/session";
 
 const RETURN_KEY = "connect.return";
@@ -21,5 +23,14 @@ export function takeConnectReturn(): string | null {
     return isSafeNext(path) ? path : null;
   } catch {
     return null;
+  }
+}
+
+export function openGmailConsent(url: string, returnPath: string): void {
+  if (isMiniApp()) {
+    if (!openExternal(url, true)) window.open(url, "_blank", "noopener,noreferrer");
+  } else {
+    rememberConnectReturn(returnPath);
+    window.location.assign(url);
   }
 }

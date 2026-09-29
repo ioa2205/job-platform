@@ -1,3 +1,4 @@
+import { DownloadLink } from "@/features/telegram/DownloadLink";
 import type { Interview } from "@/api/types";
 import { buttonClass } from "@/components/buttonStyles";
 import { Icon } from "@/components/Icon";
@@ -7,7 +8,8 @@ import { dayLabel, formatTime } from "@/lib/dates";
 import { useNow } from "@/lib/useNow";
 import { practisedCount } from "./interviews";
 
-export function InterviewHorizon({ interview }: { interview: Interview }) {
+export function InterviewHorizon({ interview, headingLevel = 1 }: { interview: Interview; headingLevel?: 1 | 2 }) {
+  const Heading = headingLevel === 1 ? "h1" : "h2";
   const { t, locale } = useI18n();
   const now = useNow(60_000);
   const prep = interview.prep;
@@ -26,19 +28,22 @@ export function InterviewHorizon({ interview }: { interview: Interview }) {
         <p className="mt-3 text-on-night-2">{date}</p>
       </div>
       <div className="min-w-0">
-        <h1 className="text-[2rem] leading-tight font-semibold wrap-break-word">
+        <Heading className="text-[2rem] leading-tight font-semibold wrap-break-word">
           {interview.company ? t("interviews.withCompany", { company: interview.company }) : interview.title}
-        </h1>
+        </Heading>
         <p className="mt-3 text-on-night-2">
           {interview.title} · {t(`interviews.format.${interview.format}`)} · {t("interviews.minutes", { count: interview.durationMinutes })}
         </p>
         {interview.contactName && <p className="mt-2 text-on-night-2">{t("interviews.withContact", { name: interview.contactName })}</p>}
         {interview.format === "in_person" && interview.location && <p className="mt-2 text-on-night-2">{interview.location}</p>}
         <div className="mt-6 flex flex-wrap gap-3">
-          <a className={buttonClass({ variant: "night" })} href={`${config.apiUrl}/api/v1/interviews/${interview.id}/calendar.ics`}>
+          <DownloadLink
+            className={buttonClass({ variant: "night" })}
+            href={`${config.apiUrl}/api/v1/interviews/${interview.id}/calendar.ics`}
+          >
             <Icon name="document" />
             {t("interviews.calendar")}
-          </a>
+          </DownloadLink>
           {interview.meetingUrl && (
             <a className={buttonClass({ variant: "lime" })} href={interview.meetingUrl} target="_blank" rel="noopener noreferrer">
               {t("interviews.join")}

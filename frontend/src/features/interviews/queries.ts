@@ -1,3 +1,4 @@
+import { haptic } from "@/features/telegram/haptics";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "@/api/client";
 import type { Interview } from "@/api/types";
@@ -79,7 +80,9 @@ export function usePracticeInterview(id: string) {
   return useMutation({
     mutationFn: (body: { questionId: string; answer: string }) =>
       unwrap(api.POST("/api/v1/interviews/{id}/practice", { params: { path: { id } }, body })),
+    onError: () => haptic("error"),
     onSuccess: (result, body) => {
+      haptic("success");
       const patch = (item: Interview): Interview =>
         item.id === id && item.prep
           ? {

@@ -20,8 +20,8 @@ export const pageGutter = "px-4 sm:px-6 lg:px-10 xl:px-18";
 export function TopBar({ user }: { user: User }) {
   const { t } = useI18n();
   return (
-    <header className="relative z-20">
-      <div className={`mx-auto flex h-16 max-w-[90rem] items-center justify-between gap-3 lg:h-22 ${pageGutter}`}>
+    <header className="app-top-bar relative z-20">
+      <div className={`app-top-bar-content mx-auto flex h-16 max-w-[90rem] items-center justify-between gap-3 lg:h-22 ${pageGutter}`}>
         <div className="flex shrink-0 items-center gap-10 xl:gap-16">
           <Link to="/today" aria-label={t("app.home", { app: config.appName })} className="rounded-lg">
             <Wordmark className="text-[1.5rem] lg:text-[1.75rem]" />
@@ -73,7 +73,7 @@ export function TabBar() {
   return (
     <nav
       aria-label={t("nav.main")}
-      className="fixed inset-x-0 bottom-0 z-30 px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] min-[22.5rem]:px-3 lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 px-2 pb-[max(0.75rem,var(--safe-bottom))] min-[22.5rem]:px-3 lg:hidden"
     >
       <ul className="mx-auto flex h-16 max-w-md items-center gap-0.5 rounded-full bg-surface p-1.5 shadow-menu min-[22.5rem]:gap-1">
         {navItems.map((item) => (

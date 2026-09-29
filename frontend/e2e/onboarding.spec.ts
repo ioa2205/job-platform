@@ -16,9 +16,8 @@ test.afterEach(async ({ page }) => {
   await page.request.delete("/api/v1/auth/me", { headers: csrf, data: { confirm: "DELETE", password } });
 });
 
-// The whole setup once, on desktop: it waits for the real CV reader (AI), so it is slow by nature.
-test("setup: language, answers instead of a CV, check facts, preferences, level, done", async ({ page, isMobile }) => {
-  test.skip(isMobile, "One run is enough; the phone layout is covered by the shell test.");
+// The real CV reader (AI) is exercised on desktop and phone in the final regression suite.
+test("setup: language, answers instead of a CV, check facts, preferences, level, done", async ({ page }) => {
   test.setTimeout(180_000);
 
   await page.goto("/onboarding");

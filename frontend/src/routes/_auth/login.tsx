@@ -1,3 +1,4 @@
+import { isMiniApp } from "@/features/telegram/webApp";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AuthHeading, MethodButtons, PhoneForm } from "@/features/auth/parts";
 import { isSafeNext, rememberNext } from "@/features/auth/session";
@@ -18,6 +19,11 @@ function LogIn() {
   return (
     <>
       <AuthHeading title={t("auth.login.title")} lead={t("auth.login.lead")} />
+      {isMiniApp() && (
+        <p role="status" className="mt-6 rounded-panel bg-apricot-soft p-4 text-apricot-ink">
+          {t("telegram.signInFailed")}
+        </p>
+      )}
       <div className="mt-10">
         <MethodButtons
           mode="login"

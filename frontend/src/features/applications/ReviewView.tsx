@@ -21,7 +21,7 @@ export function ReviewView({
   const gmail = connections.data?.items.find((item) => item.provider === "google" && item.status === "active")?.email;
   const preparing = application.status === "preparing";
   return (
-    <div className="grid min-w-0 items-start gap-9 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-x-12">
+    <div className="grid min-w-0 items-start gap-9 pb-20 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-x-12 lg:pb-0">
       <div className="min-w-0">
         <h1 className="font-display text-display-md font-medium lg:text-display-lg">
           {company ? t("applications.reviewTitle", { company }) : t("applications.reviewTitlePlain")}

@@ -1,3 +1,4 @@
+import { isMiniApp } from "@/features/telegram/webApp";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import type { AuthConfig, User } from "@/api/types";
@@ -102,7 +103,7 @@ export function LoginMethods({ user, config }: { user: User; config: AuthConfig 
   };
   return (
     <Section title={t("settings.account.login")}>
-      {config.telegramEnabled && (
+      {config.telegramEnabled && !isMiniApp() && (
         <Row
           title={
             user.telegram.linked

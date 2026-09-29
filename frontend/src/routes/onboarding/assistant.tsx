@@ -1,3 +1,4 @@
+import { GmailNote } from "@/features/telegram/GmailNote";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -7,7 +8,7 @@ import { Icon } from "@/components/Icon";
 import { Skeleton, QueryState } from "@/components/States";
 import { useAssistant } from "@/features/assistant/queries";
 import { FieldError } from "@/features/auth/parts";
-import { rememberConnectReturn } from "@/features/onboarding/connect";
+import { openGmailConsent } from "@/features/onboarding/connect";
 import { StepFooter, StepHeading, StepPage } from "@/features/onboarding/OnboardingLayout";
 import { BackStep, NextButton } from "@/features/onboarding/parts";
 import { connectionsQueryOptions, useConnectGmail, useSetStartingLevel } from "@/features/onboarding/queries";
@@ -142,8 +143,7 @@ function GmailCard() {
   const start = () =>
     connect.mutate(undefined, {
       onSuccess: ({ url }) => {
-        rememberConnectReturn("/onboarding/assistant");
-        window.location.assign(url);
+        openGmailConsent(url, "/onboarding/assistant");
       },
     });
 
@@ -162,6 +162,7 @@ function GmailCard() {
         >
           {gmail ? t("onboarding.level.gmailConnected", { email: gmail.email }) : (failed ?? t("onboarding.level.gmailBody"))}
         </p>
+        {!gmail && <GmailNote />}
         {connect.isError && <p className="mt-1 text-sm text-danger">{errorMessage(i18n, connect.error)}</p>}
       </div>
       {gmail ? (

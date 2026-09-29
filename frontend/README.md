@@ -36,7 +36,8 @@ src/
                 jobs (infinite feed, decisions, salary/note formatting, rules, manual entry, application start),
                 applications (review, tailored CV, sending and undo, tracker, follow-up, offers),
                 interviews (schedule, calendar, brief, practice), profile (facts, CV review, answers, preferences, weekly report, skill gaps),
-                settings (channel levels, Autopilot rules and limits, account controls), notifications (bell, inbox, text and links)
+                settings (channel levels, Autopilot rules and limits, account controls), notifications (bell, inbox, text and links),
+                telegram (bounded boot, native back navigation, browser links, safe downloads and haptics)
   i18n/         typed catalogs (en source; uz-Latn, uz-Cyrl, ru), plurals, rich text (<link>…</link>), locale model
   lib/          config, storage guard, announcements, online state, local dates, motion hooks (reduced motion, in view, count up)
   routes/       file-based routes; _app.tsx guards everything behind sign-in (→ /login?next=…),
@@ -50,16 +51,16 @@ src/
 
 - **Design**: D09 "Morning stack" (`track_design.md`, `dashboard-concepts/D09-*.png`; tokens in `src/styles/index.css`, summary in `.superdesign/design-system.md`). Lime = the assistant, apricot = time and "needs you", forest = the candidate. No border lines. Tailwind's default palette is removed; only D09 colours exist.
 - **Languages**: every string goes through `t()`; keys and `{placeholders}` are checked at compile time against `i18n/messages/en.ts`. Add a key to all four catalogs (tests check keys, placeholders, plural categories, and that Uzbek Cyrillic has no Latin left). The API returns codes; translate them with `tCode(namespace, code)` and choose a fallback when it returns null. The Uzbek script is remembered on the device; the API stores `uz`.
-- **Auth and security**: the session is an httpOnly cookie (`credentials: "include"`); the app never sees or stores tokens. The client adds `X-Requested-With: fetch` to every non-GET request (the API's CSRF check). Browser storage holds only the language choice. Sign-out clears every cached query.
+- **Auth and security**: the session is an httpOnly cookie (`credentials: "include"`); the app never sees or stores session tokens. The client adds `X-Requested-With: fetch` to every non-GET request (the API's CSRF check). Browser storage holds the language choice, the per-tab Gmail return path and the Mini App flag; Telegram launch data is never stored. Sign-out clears every cached query.
 - **Every screen** renders through `QueryState` (or equivalent) so loading, empty, error and offline states exist. Errors show translated codes, never the API's English message.
 - **Accessibility**: real buttons and links, visible focus, a skip link, focus moves to the page after navigation, a polite live region for changes such as pause, accessible names that contain the visible label, 44 px targets where possible, reduced motion respected.
 - **Safety controls are not optimistic**: Pause, levels, Autopilot rules, limits, test mode, account disconnections and deletion change on screen only after the API confirms them. Raising a channel to Autopilot and destructive account actions require a dialog.
 - **Assistant settings**: each channel keeps its saved choice even when a disconnected mailbox or degraded channel lowers its effective level. Autopilot unlocks after reviewed applications; its rules, daily limit, undo window and repeat-employer interval come from `/assistant`. The Never list comes from profile preferences.
-- **Account and inbox**: sign-in methods and sessions use `/auth/me`; Gmail sending is a separate connection. Data export is a direct JSON link. The inbox pages with `before`, renders backend snapshot kinds through translated text, and refreshes the unread bell every minute and on focus.
+- **Account and inbox**: sign-in methods and sessions use `/auth/me`; Gmail sending is a separate connection. Data export is a direct JSON link on the website, with a browser handoff note in the Mini App. The inbox pages with `before`, renders backend snapshot kinds through translated text, and refreshes the unread bell every minute and on focus.
 - **Jobs and Today**: share the `feed` cache and `profileKeys.today`. Decisions patch the vacancy detail from the server and invalidate all feed tabs and Today. Adding a vacancy sends one HTTP(S) URL or at least 30 characters of text. Detail routes use the trailing underscore (`jobs_.$vacancyId.tsx`) so the list is not their layout.
 - **Applications from jobs**: start through the idempotent application endpoint, never decision `apply`. Repeat-employer and scam refusals each need explicit confirmation; confirmations carry forward if both are required. Poll preparation every 3 seconds for at most 40 attempts, stopping on any final status. Retry resets that budget. Ready applications open the review screen. Preparation does not approve or send.
 - **Review and tracker**: Today’s prepared cards open the application review. The message is editable before sending, while the tailored CV is shown read-only. Approval, Undo, manual confirmation, withdrawal and later status changes appear only after the API confirms them. The detail polls while preparing, approved or sending; the tracker polls while any row is in one of those states. Follow-up drafts are created by the backend on first GET, so the app requests them only when the candidate opens that card.
-- **Interviews and Profile**: interview creation and status changes wait for the API; calendar files use direct links. Preparing again replaces prior practice after confirmation. Profile facts are edited through the shared onboarding components; only confirmed facts are used. Preferences, CV replacement and saved answers share the same API and query cache as onboarding and application review.
+- **Interviews and Profile**: interview creation and status changes wait for the API; calendar files use direct links on the website and a browser handoff note in the Mini App. Preparing again replaces prior practice after confirmation. Profile facts are edited through the shared onboarding components; only confirmed facts are used. Preferences, CV replacement and saved answers share the same API and query cache as onboarding and application review.
 - **Vacancy text and codes**: descriptions and source names are content from the API. Match notes, warning signs, exclusion labels, work formats and errors use translated catalogs with calm fallbacks. Salary formatting never assumes a missing currency, period or tax basis. Source links open in a new tab with `noopener noreferrer`.
 - **Motion** is calm and optional: CSS animations defined as tokens in `index.css` (`animate-rise`, `animate-pop`, `animate-glow`, `animate-scan`, …), `useInView` for scroll reveals, and all of it off under `prefers-reduced-motion` (hooks return the end state).
 - **Onboarding**: unfinished accounts start at `/onboarding` (`homeFor()`); the server moves the step on (CV read → facts, preferences saved → done), so the app reads `me.onboardingStep` rather than keeping its own. "Finish later" is allowed; app pages then show a setup banner. Nothing from the CV is used until "Looks right". Gmail's return always lands on `/settings/connections`, which forwards to the page that started the connection (kept for this tab only).
@@ -68,4 +69,32 @@ src/
 ## Deployment notes
 
 - Serve the app and the API on the same site (for example `app.example.uz` and `api.example.uz`, or the API under `/api`), so the session cookie stays first-party in browsers and the Telegram webview. The app's origin must be in the API's `CORS_ORIGINS`.
-- Set a Content-Security-Policy at the host (the app needs `script-src 'self'`, `style-src 'self' 'unsafe-inline'`, `font-src 'self'`, `connect-src 'self'` plus the API origin, and `https://telegram.org` once the Mini App script is added).
+- Set a Content-Security-Policy at the host (the app needs `script-src 'self' https://telegram.org`, `style-src 'self' 'unsafe-inline'`, `font-src 'self'`, `connect-src 'self'` plus the API origin).
+
+## Telegram Mini App
+
+The bot menu or a `web_app` button opens the same HTTPS frontend URL. Telegram supplies `tgWebAppData` in the launch hash. Boot remembers only the `tg.miniApp` per-tab flag through guarded storage and loads `https://telegram.org/js/telegram-web-app.js` once. The normal website never requests this script. No SRI is pinned because Telegram changes its unversioned script; restrict the host CSP to `script-src 'self' https://telegram.org`.
+
+Before React renders, boot calls ready/expand, applies D09 light chrome, disables vertical swipes where supported, and exchanges `initData` at `/api/v1/auth/telegram` for the ordinary httpOnly cookie. A different Telegram user clears the previous account's query cache. Script loading stops after three seconds and the entire boot is bounded at four seconds, including aborting a slow sign-in request. Failures reach normal login with a translated retry note; the Mini App never shows the marketing landing page. Version guards follow the [Telegram reference](https://core.telegram.org/bots/webapps): custom header colours 6.9, background/back/links/haptics 6.1, bottom bar 7.10, vertical swipes 7.7, activation 8.0.
+
+Mini App differences:
+
+- Native BackButton on inner pages, using app history or the owning tab when opened directly. In-page back links remain available.
+- Compact light top bar, Telegram and device safe-area padding, and no overscroll gesture. Theme changes keep the chrome light.
+- External HTTP(S) links use Telegram's browser opener; `t.me` links open in Telegram. Same-origin navigation, `mailto:` and `tel:` keep their normal behaviour.
+- CV PDF, calendar and account-export controls explain that downloads need a browser login, then offer to open the current page without its launch hash. Signed download URLs need a later backend change.
+- The onboarding QR shortcut and Account's Telegram connection row are hidden. Photo upload remains available.
+- Gmail shows a browser handoff note before consent. Its consent URL opens externally; connections refetch on Telegram activation (8.0+) or page visibility. Real Google consent requires the owner's OAuth setup.
+- Haptics follow confirmed Send, I sent it, Undo and answer saves (or failures), plus advancing a card stack.
+
+Run the real-backend checks with the API already on port 4000:
+
+```bash
+pnpm e2e e2e/journey.spec.ts
+pnpm e2e e2e/mini-app.spec.ts --project=phone
+pnpm e2e
+```
+
+Playwright runs one worker across desktop and phone. The Mini App spec is phone-only: it reads the bot token from the environment or `backend/.env`, signs fresh launch data with Node HMAC, and intercepts only Telegram's script with an instrumented stub. It skips with an explicit reason only if no local token exists; it never logs the token. Authentication, preferences and cleanup use the real API. The journey includes phone keyboard, offline and overflow checks at 390 × 844 and 360 × 844.
+
+A stub cannot verify Telegram's actual webview. Before release, open the bot's menu on iOS and Android and check sign-in, native back, top/bottom safe areas, links and downloads, and Gmail consent followed by returning to the Mini App. Dark-theme behaviour is an owner decision; D09 is light only today.

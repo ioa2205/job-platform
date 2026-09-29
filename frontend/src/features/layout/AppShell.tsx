@@ -1,3 +1,4 @@
+import { useBackButton } from "@/features/telegram/useBackButton";
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, type ReactNode } from "react";
 import type { User } from "@/api/types";
@@ -13,6 +14,7 @@ export function AppShell({ user, children }: { user: User; children: ReactNode }
   const main = useRef<HTMLElement>(null);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const firstRender = useRef(true);
+  useBackButton();
 
   useLocaleSync(user);
 
@@ -39,7 +41,7 @@ export function AppShell({ user, children }: { user: User; children: ReactNode }
         id="main"
         ref={main}
         tabIndex={-1}
-        className={`mx-auto w-full max-w-[90rem] flex-1 pt-4 pb-32 outline-none lg:pt-8 lg:pb-16 ${pageGutter}`}
+        className={`mx-auto w-full max-w-[90rem] min-w-0 flex-1 pt-4 pb-[calc(8rem+var(--safe-bottom))] outline-none lg:pt-8 lg:pb-16 ${pageGutter}`}
       >
         {user.onboardingStep !== "done" && <SetupBanner />}
         {children}

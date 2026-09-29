@@ -1,8 +1,9 @@
+import { GmailNote } from "@/features/telegram/GmailNote";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { QueryState, Skeleton } from "@/components/States";
 import { ConfirmAction } from "@/features/interviews/ConfirmAction";
-import { rememberConnectReturn } from "@/features/onboarding/connect";
+import { openGmailConsent } from "@/features/onboarding/connect";
 import { connectionsQueryOptions, profileKeys, useConnectGmail } from "@/features/onboarding/queries";
 import { useI18n } from "@/i18n";
 import { errorMessage } from "@/lib/errorMessage";
@@ -27,8 +28,7 @@ export function Connections() {
     setFailure(null);
     connect.mutate(undefined, {
       onSuccess: ({ url }) => {
-        rememberConnectReturn("/settings/account");
-        window.location.assign(url);
+        openGmailConsent(url, "/settings/account");
       },
       onError: (error) => setFailure(errorMessage(i18n, error)),
     });
@@ -40,38 +40,41 @@ export function Connections() {
           const gmail = data.items.find((item) => item.provider === "google");
           if (!gmail && !data.available.google) return null;
           return (
-            <Row
-              title={gmail ? t("settings.account.gmailLinked", { email: gmail.email }) : t("settings.account.gmail")}
-              detail={
-                gmail?.status === "needs_reconnect" ? (
-                  <span className="text-apricot-deep">{t("settings.account.gmailBroken")}</span>
-                ) : gmail ? (
-                  t("settings.account.gmailHelp")
-                ) : (
-                  t("settings.account.gmailConnectHelp")
-                )
-              }
-              action={
-                gmail?.status === "active" ? (
-                  <ConfirmAction
-                    trigger={
-                      <button type="button" className={dangerAction}>
-                        {t("settings.account.disconnect")}
-                      </button>
-                    }
-                    title={t("settings.account.disconnectTitle")}
-                    body={t("settings.account.disconnectBody")}
-                    action={t("settings.account.disconnect")}
-                    busy={remove.isPending}
-                    onConfirm={() => remove.mutate()}
-                  />
-                ) : (
-                  <button type="button" className={quietAction} disabled={connect.isPending} onClick={start}>
-                    {gmail ? t("settings.account.reconnect") : t("settings.account.connect")}
-                  </button>
-                )
-              }
-            />
+            <>
+              {gmail?.status !== "active" && <GmailNote />}
+              <Row
+                title={gmail ? t("settings.account.gmailLinked", { email: gmail.email }) : t("settings.account.gmail")}
+                detail={
+                  gmail?.status === "needs_reconnect" ? (
+                    <span className="text-apricot-deep">{t("settings.account.gmailBroken")}</span>
+                  ) : gmail ? (
+                    t("settings.account.gmailHelp")
+                  ) : (
+                    t("settings.account.gmailConnectHelp")
+                  )
+                }
+                action={
+                  gmail?.status === "active" ? (
+                    <ConfirmAction
+                      trigger={
+                        <button type="button" className={dangerAction}>
+                          {t("settings.account.disconnect")}
+                        </button>
+                      }
+                      title={t("settings.account.disconnectTitle")}
+                      body={t("settings.account.disconnectBody")}
+                      action={t("settings.account.disconnect")}
+                      busy={remove.isPending}
+                      onConfirm={() => remove.mutate()}
+                    />
+                  ) : (
+                    <button type="button" className={quietAction} disabled={connect.isPending} onClick={start}>
+                      {gmail ? t("settings.account.reconnect") : t("settings.account.connect")}
+                    </button>
+                  )
+                }
+              />
+            </>
           );
         }}
       </QueryState>

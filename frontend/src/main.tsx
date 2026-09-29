@@ -6,8 +6,10 @@ import { createRoot } from "react-dom/client";
 import { createQueryClient } from "@/app/queryClient";
 import { createAppRouter } from "@/app/router";
 import { I18nProvider, initialLocale } from "@/i18n";
+import { bootWithTimeout } from "@/features/telegram/boot";
 
 const queryClient = createQueryClient();
+await bootWithTimeout(queryClient);
 const router = createAppRouter(queryClient);
 
 const root = document.getElementById("root");

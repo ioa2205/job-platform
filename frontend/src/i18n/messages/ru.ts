@@ -1,3 +1,4 @@
+import { telegramRu } from "./telegram";
 import type { Messages } from "../catalog";
 import { appRu, channelsRu } from "./applications";
 import { interviewsRu, profileRu, weeklyRu } from "./step6a";
@@ -5,6 +6,7 @@ import { notificationsRu, settingsRu } from "./step6b";
 
 /** Russian. Plurals need one, few, many and other. */
 export const ru: Messages = {
+  telegram: telegramRu,
   applications: { ...appRu, weekly: weeklyRu },
   profile: profileRu,
   channels: channelsRu,

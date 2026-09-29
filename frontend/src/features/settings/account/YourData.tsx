@@ -1,3 +1,4 @@
+import { DownloadLink } from "@/features/telegram/DownloadLink";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { AlertDialog } from "radix-ui";
@@ -37,9 +38,9 @@ export function YourData({ user }: { user: User }) {
         title={t("settings.account.export")}
         detail={t("settings.account.exportHelp")}
         action={
-          <a className={quietAction} href={`${config.apiUrl}/api/v1/auth/me/export`} download>
+          <DownloadLink className={quietAction} href={`${config.apiUrl}/api/v1/auth/me/export`} download>
             {t("settings.account.download")}
-          </a>
+          </DownloadLink>
         }
       />
       <Row

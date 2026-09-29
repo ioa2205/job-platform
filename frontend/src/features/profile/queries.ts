@@ -1,3 +1,4 @@
+import { haptic } from "@/features/telegram/haptics";
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "@/api/client";
 import { profileAnswersOptions } from "@/features/applications/queries";
@@ -22,7 +23,11 @@ export function useSaveAnswer() {
   return useMutation({
     mutationFn: ({ key, question, answer }: { key: string; question?: string; answer: string }) =>
       unwrap(api.PUT("/api/v1/profile/answers/{key}", { params: { path: { key } }, body: { question, answer } })),
-    onSuccess: () => client.invalidateQueries({ queryKey: answersOptions.queryKey }),
+    onSuccess: () => {
+      haptic("success");
+      return client.invalidateQueries({ queryKey: answersOptions.queryKey });
+    },
+    onError: () => haptic("error"),
   });
 }
 export function useDeleteAnswer() {

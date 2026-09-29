@@ -1,6 +1,6 @@
 # Progress and handoff
 
-Last updated: 29 September 2026 (frontend step 6b)
+Last updated: 29 September 2026 (frontend step 7)
 
 This file is the engineering tracker. [PLAN.md](PLAN.md) is the product plan (milestones M0–M6); this file says what is built, how to verify it, and what to do next. Update both after every meaningful change, and commit with a clear message; `git log` is the detailed history.
 
@@ -20,7 +20,7 @@ This file is the engineering tracker. [PLAN.md](PLAN.md) is the product plan (mi
 | Notifications: in-app inbox + delivery channels (Telegram today; push/email can be added) | Done, tested |
 | Expansion readiness: API v1, native-app bearer tokens, markets (countries) on sources and vacancies, pluggable senders, SMS and delivery channels | Done (see backend/README.md → Extending) |
 | Evaluation set (M0) | Tooling done; 140 anonymized posts labeled by Gemini Flash, **not reviewed** by a person; CVs and matches not started |
-| Frontend (web app + Telegram Mini App) | **Steps 1–6b done** (foundation; landing and sign-in; onboarding; Today, Jobs and Job detail; review, send and Applications tracker; Interviews, Profile and Your week; Assistant and Account settings, notification inbox). Step 7 next ([FRONTEND_PROMPT.md](FRONTEND_PROMPT.md)). See [frontend/README.md](frontend/README.md) |
+| Frontend (web app + Telegram Mini App) | **Frontend steps 1–7 done** (foundation; landing and sign-in; onboarding; Today, Jobs and Job detail; review, send and Applications tracker; Interviews, Profile and Your week; Assistant and Account settings, notification inbox; Telegram Mini App integration and the main journey). Real Telegram owner checks remain below. See [frontend/README.md](frontend/README.md) |
 | M5 payments, M6 launch | Not started (payments need Click/Payme merchant accounts) |
 
 Verification on 28 Sep 2026: backend 171 automated tests pass (typecheck, lint and format clean); live Gemini extraction and live HeadHunter collection checked earlier the same day. Frontend: 34 unit tests and the end-to-end runs (landing page; signed-in journey with sign-out and log back in, desktop and phone; on 29 Sep the whole onboarding on desktop, with the live Gemini CV reader) pass; typecheck, lint, format and build clean; no horizontal overflow at 320 px.
@@ -32,6 +32,8 @@ Step 5 verification on 29 Sep 2026: backend `pnpm check` (171 tests), frontend `
 Step 6a verification on 29 Sep 2026: frontend `pnpm check` (64 tests) and `pnpm format` pass; the desktop Interviews/Profile and onboarding regression end-to-end specs pass. Interview and Profile layouts were checked at 1440×900 and 390×844 with no horizontal page overflow.
 
 Step 6b verification on 29 Sep 2026: frontend `pnpm check` (69 tests), `pnpm format`, production build, and all seven desktop end-to-end specs pass on the production preview with one worker. Assistant settings, Account, and inbox layouts were checked at 1440×900 and 390×844, plus 360 px overflow checks. A parallel run against the development server caused local server contention; the sequential production-preview run passed.
+
+Step 7 verification on 29 Sep 2026: backend `pnpm check` (171 tests, no backend changes), frontend `pnpm check` (102 tests), `pnpm format` and the production build pass. The main journey passes on desktop and phone; the signed Mini App launch passes against the real API with a Telegram script stub. The final full Playwright run passes all 17 tests, with no skips. Phone checks at 390 × 844 and 360 × 844 cover keyboard focus, footer overlap, offline cached data, page overflow and long Latin/Cyrillic content. Fixed wrapping download notes, keyboard access to Jobs filters and channel choices, overlapping send controls, and the Interviews heading hierarchy. No real Telegram client was opened; its manual checks are below.
 
 ## Needs the owner
 
@@ -46,6 +48,8 @@ These block full use. Everything else continues without them.
    - **Privacy policy and terms of use** texts: `/privacy` and `/terms` exist and say the documents are being prepared; sign-up links to them. Part of the legal review (item 4).
    - **Pricing**: the landing page leaves out "How much does it cost?" until a price is decided.
 7. **Payments** (M5, after the pilot): Click and Payme merchant accounts; Telegram Stars inside Telegram.
+8. **Real Telegram check**: automated checks use a stub of Telegram’s script; no real Telegram client was opened. Open the bot’s menu button on iOS and Android, sign in, check the native back button (including a directly opened inner page), top/bottom safe areas and phone keyboard, external links and download notes, then connect Gmail in the browser and return to confirm its status refreshes.
+9. **Should the Mini App follow Telegram's dark theme? D09 is light only today.**
 
 ## How to run and verify
 
@@ -80,6 +84,7 @@ Grant yourself admin: register through the API, then `pnpm admin:grant you@examp
 | Review and send: editable message, read-only tailored CV, fact changes and saved answers, personal questions, manual channel handover, Send on approval with countdown and Undo. Applications: honest statuses, evidence, manual updates, follow-up drafts and sending, offer details and comparisons, grouped tracker and funnel | `frontend/src/features/applications`, `frontend/src/routes/_app/applications*.tsx` |
 | Interviews: date and application linking, calendar download, brief and practice with feedback, outcomes. Profile: confirmed and suggested facts, CV replacement and review, saved answers, preferences and skill gaps. Applications: weekly report and suggestions | `frontend/src/features/interviews`, `frontend/src/features/profile`, `frontend/src/routes/_app/interviews*.tsx`, `frontend/src/routes/_app/profile*.tsx` |
 | Assistant settings: levels by channel with current locks and effective level, Autopilot unlock and rules, daily/undo/repeat limits, Never list, pause and test mode. Account: sign-in methods, sessions, language and alerts, Gmail, export and deletion. Notification inbox with bell, unread count and day groups | `frontend/src/features/settings`, `frontend/src/features/notifications`, `frontend/src/routes/_app/settings*.tsx`, `frontend/src/routes/_app/notifications.tsx` |
+| Telegram Mini App: hash/session detection, bounded script/auth boot, Telegram account cache replacement, light chrome, native back button, safe areas, external links, browser handoff for downloads/Gmail, limited haptics and four-language fallback notes. Real-backend journey on desktop/phone and signed Telegram launch stub | `frontend/src/features/telegram`, `frontend/e2e/journey.spec.ts`, `frontend/e2e/mini-app.spec.ts` |
 
 ## What exists (backend)
 
@@ -115,7 +120,8 @@ Code map — see [backend/README.md](backend/README.md) for detail.
 
 ## Next steps (in order)
 
-1. **Frontend** — continue [FRONTEND_PROMPT.md](FRONTEND_PROMPT.md) at step 7: Telegram Mini App polish and final checks. Detailed prompts for steps 4–7 are in [prompts/frontend/](prompts/frontend/README.md). `/settings/connections` now forwards Google's Gmail return to the page that started the connection, or Account by default. The Safety and privacy page (D09 L03) is not built yet; "Safety" links go to the control section of the landing page.
+1. **Frontend** — steps 1–7 are implemented. Complete the real Telegram owner checks above; automated Mini App checks use a stub, not a real client. Pricing, the final name and the support handle remain owner items. `/settings/connections` now forwards Google's Gmail return to the page that started the connection, or Account by default. The Safety and privacy page (D09 L03) is not built yet; "Safety" links go to the control section of the landing page.
+   - Mini App downloads need short-lived signed links from the backend (CV PDF, calendar file, export).
    - Step 6b handoff: controls update from confirmed API responses; Gmail and Google linking need the owner's Google app for a live check, and phone linking needs Eskiz. The inbox shows all notification kinds from backend snapshots, with translated fallbacks for future kinds. Test mode and pause are independent.
    - Step 6a handoff: Interview preparation uses the real AI endpoint and may take 10–40 seconds; the browser test deliberately avoids that call. Profile fact edits and preferences now live outside onboarding. The tracker uses the first 100 applications; pagination is a future enhancement for larger histories.
    - Designs omitted where the API has no data: company logos/industry/size, sources/times on Today cards, feed-card sources, portfolio-reply claims, weekly top-three claims, and post translation. Exclusion bars count matched jobs removed by rules, not every vacancy read. Removed vacancies currently return 404 from the API. The optional stack overlap and phone sticky apply bar were omitted to keep content clear at narrow widths.
@@ -172,6 +178,7 @@ Rule-based extraction limitations worth knowing: titles can be long or odd for f
 
 | Date | What happened |
 | --- | --- |
+| 29 Sep 2026 | Frontend step 7: Telegram Mini App sign-in before rendering, bounded script/auth loading, account cache replacement, native back navigation, light chrome and safe areas, external links, browser handoffs for downloads/Gmail, and limited haptics. Added four-language fallback notes and real-backend journey/Telegram-stub tests; all 17 desktop/phone end-to-end tests pass. Phone keyboard, offline and narrow-layout fixes verified. Backend unchanged. Real iOS/Android checks, dark-theme choice, signed downloads, Safety L03 and owner launch decisions remain. |
 | 29 Sep 2026 | Frontend step 6b: channel levels and Autopilot rules/limits with confirmation and server-confirmed state; Account sign-in methods, sessions, messages, Gmail, data export and deletion; notification bell and inbox. Four language catalogs, pure helper tests and desktop settings browser test added. |
 | 29 Sep 2026 | Frontend step 6a: interview scheduling, calendar links, brief and practice; Profile fact editing, CV replacement/review, preferences, saved answers and skill gaps; weekly report in Applications. Four language catalogs updated. Frontend checks and both desktop end-to-end specs passed. |
 | 29 Sep 2026 | Frontend step 5: review and send, scheduled undo, evidence and failure states, manual sending guidance, follow-ups, offers and grouped Applications tracker in four languages. Added the list response schema and regenerated types; backend and frontend checks passed (171 and 60 tests), and the desktop review → edit → send → reply journey passed. |

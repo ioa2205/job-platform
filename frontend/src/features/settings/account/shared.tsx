@@ -16,7 +16,7 @@ export function Row({ title, detail, action }: { title: ReactNode; detail?: Reac
         <p className="font-semibold">{title}</p>
         {detail && <p className="mt-1 text-sm leading-relaxed text-ink-3">{detail}</p>}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className="max-w-full shrink-0">{action}</div>}
     </div>
   );
 }

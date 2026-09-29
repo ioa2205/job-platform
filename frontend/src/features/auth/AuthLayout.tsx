@@ -75,7 +75,7 @@ export function AuthLayout({ panel, foot, children }: { panel: AuthPanel; foot: 
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   return (
     <div className="flex min-h-dvh gap-4 lg:p-4">
-      <div className="flex min-h-dvh flex-1 flex-col px-4 pt-4 pb-8 sm:px-10 lg:min-h-0 lg:px-14 lg:pt-6 xl:px-24">
+      <div className="auth-page-content flex min-h-dvh flex-1 flex-col px-4 pt-4 pb-8 sm:px-10 lg:min-h-0 lg:px-14 lg:pt-6 xl:px-24">
         <div className="flex h-12 items-center justify-between">
           <Link to="/" aria-label={t("app.home", { app: config.appName })}>
             <Wordmark className="text-[1.625rem]" />

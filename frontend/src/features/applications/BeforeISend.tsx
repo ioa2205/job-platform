@@ -239,7 +239,7 @@ export function BeforeISend({
       <div className="space-y-3">
         {mode === "assistant" ? (
           <>
-            {sendButton}
+            <div className="hidden lg:block">{sendButton}</div>
             <p className="text-sm leading-relaxed text-ink-3">
               {t("applications.sendHint", { minutes: assistant.data?.limits.undoMinutes ?? 0 })}
             </p>
@@ -253,7 +253,7 @@ export function BeforeISend({
             )}
           </>
         ) : (
-          <SendYourself application={application} busy={sent.isPending} onSent={onSent} />
+          <SendYourself application={application} busy={sent.isPending} onSent={onSent} hideActionOnPhone />
         )}
         {(approve.error || sent.error || withdraw.error || regenerate.error || resume.error) && (
           <p role="alert" className="text-sm text-danger">
@@ -269,7 +269,12 @@ export function BeforeISend({
           </Button>
         </div>
       </div>
-      <div className="fixed right-0 bottom-16 left-0 z-20 bg-canvas/95 p-3 shadow-soft backdrop-blur-sm lg:hidden">{sendButton}</div>
+      <div
+        data-send-footer
+        className="fixed right-0 bottom-[calc(4rem+max(0.75rem,var(--safe-bottom)))] left-0 z-20 bg-canvas/95 p-3 shadow-soft backdrop-blur-sm lg:hidden"
+      >
+        {sendButton}
+      </div>
       <AlertDialog.Root open={withdrawOpen} onOpenChange={setWithdrawOpen}>
         <AlertDialog.Portal>
           <AlertDialog.Overlay className="fixed inset-0 z-40 bg-ink/60" />

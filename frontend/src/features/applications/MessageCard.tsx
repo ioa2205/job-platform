@@ -1,3 +1,4 @@
+import { DownloadLink } from "@/features/telegram/DownloadLink";
 import { useState } from "react";
 import type { Application } from "@/api/types";
 import { Button } from "@/components/Button";
@@ -125,7 +126,7 @@ export function MessageCard({
         </p>
       )}
       <div className="mt-8 flex flex-wrap gap-3">
-        <a
+        <DownloadLink
           href={cvHref(application.id)}
           target="_blank"
           rel="noopener noreferrer"
@@ -134,7 +135,7 @@ export function MessageCard({
           <Icon name="document" />
           <span className="truncate">{fileName}</span>
           <span className="rounded-full bg-lime-soft px-2 py-1 text-xs text-lime-ink">{t("applications.tailored")}</span>
-        </a>
+        </DownloadLink>
         <CvPreview cv={materials.cv} />
       </div>
     </section>

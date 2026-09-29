@@ -1,3 +1,4 @@
+import { haptic } from "@/features/telegram/haptics";
 import { useState, type FormEvent } from "react";
 import type { Interview, PracticeFeedback } from "@/api/types";
 import { Button } from "@/components/Button";
@@ -26,6 +27,7 @@ export function PracticeStack({ interview }: { interview: Interview }) {
   const last = current.practice.at(-1);
   const shownFeedback = feedback ?? last?.feedback ?? null;
   const next = () => {
+    if (questions.length > 1) haptic("selection");
     setIndex((n) => (n + 1) % questions.length);
     setWriting(false);
     setAnswer("");

@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+import { haptic } from "@/features/telegram/haptics";
 import { Link } from "@tanstack/react-router";
 import { AlertDialog } from "radix-ui";
 import { useState } from "react";
@@ -17,6 +19,11 @@ export function TodayStack({ items }: { items: TodayItem[] }) {
   const i18n = useI18n();
   const { t } = i18n;
   const [front, ...rest] = items;
+  const previous = useRef(front?.vacancy.id);
+  useEffect(() => {
+    if (previous.current && front && previous.current !== front.vacancy.id) haptic("selection");
+    previous.current = front?.vacancy.id;
+  }, [front]);
   if (!front) return null;
   const salary = formatSalary(front.vacancy, i18n);
   const language = front.kind === "prepared" ? (i18n.tCode("languages", front.language) ?? t("languages.fallback")) : "";

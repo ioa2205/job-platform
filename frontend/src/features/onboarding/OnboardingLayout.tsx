@@ -1,3 +1,4 @@
+import { useBackButton } from "@/features/telegram/useBackButton";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, type ReactNode } from "react";
 import type { SetupStep } from "@/app/router";
@@ -55,6 +56,7 @@ export function OnboardingLayout({ step, children }: { step: SetupStep; children
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const main = useRef<HTMLElement>(null);
   const firstRender = useRef(true);
+  useBackButton();
 
   // Each step is a new page for keyboard and screen-reader users: start them at its top.
   useEffect(() => {
@@ -76,7 +78,7 @@ export function OnboardingLayout({ step, children }: { step: SetupStep; children
       </a>
       <header
         className={cn(
-          "grid h-16 grid-cols-[auto_1fr_auto] items-center gap-4 px-4 sm:h-20 sm:px-10 lg:px-[4.5rem]",
+          "onboarding-top-bar grid min-h-16 grid-cols-[auto_1fr_auto] items-center gap-4 px-4 sm:h-20 sm:px-10 lg:px-[4.5rem]",
           step === "done" && "lg:w-1/2",
         )}
       >
@@ -130,7 +132,7 @@ export function StepHeading({ eyebrow, title, lead }: { eyebrow: string; title: 
  */
 export function StepFooter({ back, children }: { back?: ReactNode; children?: ReactNode }) {
   return (
-    <div className="sticky bottom-0 z-10 -mx-4 mt-auto flex items-center justify-between gap-4 bg-linear-to-t from-canvas from-70% to-transparent px-4 pt-8 pb-[max(1rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:bg-none sm:px-0 sm:pt-14 sm:pb-12">
+    <div className="sticky bottom-0 z-10 -mx-4 mt-auto flex items-center justify-between gap-4 bg-linear-to-t from-canvas from-70% to-transparent px-4 pt-8 pb-[max(1rem,var(--safe-bottom))] sm:static sm:mx-0 sm:bg-none sm:px-0 sm:pt-14 sm:pb-12">
       <div>{back}</div>
       {children}
     </div>

@@ -1,3 +1,4 @@
+import { haptic } from "@/features/telegram/haptics";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "@/api/client";
 import type { Application, ApplicationStatus, Materials } from "@/api/types";
@@ -40,15 +41,23 @@ export function useSaveProfileAnswer() {
   return useMutation({
     mutationFn: ({ key, question, answer }: { key: string; question: string; answer: string }) =>
       unwrap(api.PUT("/api/v1/profile/answers/{key}", { params: { path: { key } }, body: { question, answer } })),
-    onSuccess: () => client.invalidateQueries({ queryKey: profileAnswersOptions.queryKey }),
+    onSuccess: () => {
+      haptic("success");
+      return client.invalidateQueries({ queryKey: profileAnswersOptions.queryKey });
+    },
+    onError: () => haptic("error"),
   });
 }
 
-function useApplicationMutation<T>(id: string, mutationFn: (input: T) => Promise<{ application: Application }>) {
+function useApplicationMutation<T>(id: string, mutationFn: (input: T) => Promise<{ application: Application }>, feedback = false) {
   const client = useQueryClient();
   return useMutation({
     mutationFn,
+    onError: () => {
+      if (feedback) haptic("error");
+    },
     onSuccess: async ({ application }) => {
+      if (feedback) haptic("success");
       client.setQueryData<Application>(applicationsKeys.one(id), (previous) =>
         previous
           ? {
@@ -75,10 +84,10 @@ export function usePatchApplication(id: string) {
   );
 }
 export function useApproveApplication(id: string) {
-  return useApplicationMutation(id, () => unwrap(api.POST("/api/v1/applications/{id}/approve", { params: { path: { id } } })));
+  return useApplicationMutation(id, () => unwrap(api.POST("/api/v1/applications/{id}/approve", { params: { path: { id } } })), true);
 }
 export function useUndoApplication(id: string) {
-  return useApplicationMutation(id, () => unwrap(api.POST("/api/v1/applications/{id}/undo", { params: { path: { id } } })));
+  return useApplicationMutation(id, () => unwrap(api.POST("/api/v1/applications/{id}/undo", { params: { path: { id } } })), true);
 }
 export function useRetryApplication(id: string) {
   return useApplicationMutation(id, () => unwrap(api.POST("/api/v1/applications/{id}/retry", { params: { path: { id } } })));
@@ -87,7 +96,7 @@ export function useRegenerateApplication(id: string) {
   return useApplicationMutation(id, () => unwrap(api.POST("/api/v1/applications/{id}/regenerate", { params: { path: { id } } })));
 }
 export function useMarkSent(id: string) {
-  return useApplicationMutation(id, () => unwrap(api.POST("/api/v1/applications/{id}/sent", { params: { path: { id } } })));
+  return useApplicationMutation(id, () => unwrap(api.POST("/api/v1/applications/{id}/sent", { params: { path: { id } } })), true);
 }
 export function useSetApplicationStatus(id: string) {
   return useApplicationMutation(
@@ -118,14 +127,22 @@ export function useSendFollowUp(id: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: () => unwrap(api.POST("/api/v1/applications/{id}/follow-up/send", { params: { path: { id } } })),
-    onSuccess: (view) => client.setQueryData(applicationsKeys.followUp(id), view),
+    onSuccess: (view) => {
+      haptic("success");
+      client.setQueryData(applicationsKeys.followUp(id), view);
+    },
+    onError: () => haptic("error"),
   });
 }
 export function useMarkFollowUpSent(id: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: () => unwrap(api.POST("/api/v1/applications/{id}/follow-up/sent", { params: { path: { id } } })),
-    onSuccess: (view) => client.setQueryData(applicationsKeys.followUp(id), view),
+    onSuccess: (view) => {
+      haptic("success");
+      client.setQueryData(applicationsKeys.followUp(id), view);
+    },
+    onError: () => haptic("error"),
   });
 }
 export const offersOptions = queryOptions({ queryKey: applicationsKeys.offers, queryFn: () => unwrap(api.GET("/api/v1/offers")) });
