@@ -85,11 +85,13 @@ export function Chip({
 
 /** "+ Add a role": opens a small field; Enter adds, Escape closes. */
 export function AddChip({
+  buttonId,
   label,
   placeholder,
   onAdd,
   maxLength = 100,
 }: {
+  buttonId?: string;
   label: string;
   placeholder: string;
   onAdd: (value: string) => void;
@@ -123,6 +125,7 @@ export function AddChip({
   if (!open) {
     return (
       <button
+        id={buttonId}
         type="button"
         onClick={() => setOpen(true)}
         className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-surface px-4 text-[0.9375rem] font-semibold text-ink-2 transition-colors hover:bg-lime-soft hover:text-ink"

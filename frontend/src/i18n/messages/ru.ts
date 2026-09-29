@@ -1,9 +1,11 @@
 import type { Messages } from "../catalog";
 import { appRu, channelsRu } from "./applications";
+import { interviewsRu, profileRu, weeklyRu } from "./step6a";
 
 /** Russian. Plurals need one, few, many and other. */
 export const ru: Messages = {
-  applications: appRu,
+  applications: { ...appRu, weekly: weeklyRu },
+  profile: profileRu,
   channels: channelsRu,
   today: {
     day: {
@@ -330,6 +332,7 @@ export const ru: Messages = {
     },
   },
   interviews: {
+    ...interviewsRu,
     format: {
       online: "онлайн",
       in_person: "очно",
@@ -878,6 +881,7 @@ export const ru: Messages = {
     comingSoon: "Этот экран в разработке.",
   },
   errors: {
+    title_required: "Укажите должность или выберите отклик.",
     too_late: "Поздно: отклик уже отправляется.",
     paused: "Я на паузе. Возобновите меня для отправки или отправьте сами.",
     daily_limit: "Дневной лимит отправки достигнут. Можно отправить завтра или самостоятельно.",

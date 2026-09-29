@@ -1,9 +1,11 @@
 import type { Messages } from "../catalog";
 import { appUz, channelsUz } from "./applications";
+import { interviewsUz, profileUz, weeklyUz } from "./step6a";
 
 /** Uzbek, Latin script — the default language. O‘ and g‘ use U+2018, the tutuq belgisi uses U+2019. */
 export const uzLatn: Messages = {
-  applications: appUz,
+  applications: { ...appUz, weekly: weeklyUz },
+  profile: profileUz,
   channels: channelsUz,
   today: {
     day: {
@@ -317,6 +319,7 @@ export const uzLatn: Messages = {
     },
   },
   interviews: {
+    ...interviewsUz,
     format: {
       online: "onlayn",
       in_person: "yuzma-yuz",
@@ -838,6 +841,7 @@ export const uzLatn: Messages = {
     comingSoon: "Bu sahifa tayyorlanmoqda.",
   },
   errors: {
+    title_required: "Lavozim nomini kiriting yoki arizani tanlang.",
     too_late: "Kech bo‘ldi: ariza allaqachon yuborilmoqda.",
     paused: "Men to‘xtatilganman. Yuborish uchun davom ettiring yoki o‘zingiz yuboring.",
     daily_limit: "Bugungi yuborish chegarasiga yetildi. Ertaga yuboriladi yoki o‘zingiz yuboring.",

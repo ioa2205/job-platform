@@ -92,7 +92,7 @@ export function ApplyFlow({
         <div role="alert" className="mt-4 text-sm text-apricot">
           <p>{errorMessage(i18n, start.error)}</p>
           {isApiError(start.error) && start.error.code === "blocked_company" && (
-            <Link to="/onboarding/preferences" className="inline-flex min-h-11 items-center font-semibold text-lime">
+            <Link to="/profile/preferences" className="inline-flex min-h-11 items-center font-semibold text-lime">
               {t("jobs.flow.editList")}
             </Link>
           )}

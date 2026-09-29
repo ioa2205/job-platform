@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import type { Application } from "@/api/types";
 import { Button } from "@/components/Button";
 import { CompanyTile } from "@/components/CompanyTile";
@@ -120,7 +121,14 @@ export function DetailView({
               </Button>
             ))}
           </div>
-          {interviewNote && <p className="mt-4 text-sm text-ink-3">{t("applications.interviewNote")}</p>}
+          {interviewNote && (
+            <p className="mt-4 text-sm text-ink-3">
+              {t("applications.interviewNote")}{" "}
+              <Link to="/interviews/new" search={{ applicationId: application.id }} className="font-semibold underline">
+                {t("interviews.addDate")}
+              </Link>
+            </p>
+          )}
         </section>
       )}
       <FollowUpCard application={application} />

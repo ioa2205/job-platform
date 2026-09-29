@@ -13,6 +13,7 @@ import { useI18n } from "@/i18n";
 import { formatDay } from "@/lib/dates";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { useNow } from "@/lib/useNow";
+import { WeeklyReportCard } from "@/features/profile/WeeklyReport";
 
 export const Route = createFileRoute("/_app/applications")({ component: Page });
 
@@ -149,6 +150,7 @@ function Tracker({ data }: { data: ApplicationList }) {
           </div>
         </section>
       )}
+      <WeeklyReportCard applications={data.items} />
     </div>
   );
 }

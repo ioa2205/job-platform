@@ -579,7 +579,7 @@ function toCyrillic(s: string): string {
     })
     .replace(/\uE000(\d+)\uE001/g, (_, index: string) => protectedWords[Number(index)] ?? "");
 }
-function transliterate<T>(value: T): T {
+export function transliterate<T>(value: T): T {
   if (typeof value === "string") return toCyrillic(value) as T;
   if (value && typeof value === "object")
     return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, transliterate(child)])) as T;

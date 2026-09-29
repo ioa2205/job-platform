@@ -1,9 +1,11 @@
 import type { Messages } from "../catalog";
 import { appUzCyrl, channelsUzCyrl } from "./applications";
+import { interviewsUzCyrl, profileUzCyrl, weeklyUzCyrl } from "./step6a";
 
 /** Uzbek, Cyrillic script. Written by hand rather than transliterated: loanwords keep their Cyrillic spelling (меню, сентябрь). */
 export const uzCyrl: Messages = {
-  applications: appUzCyrl,
+  applications: { ...appUzCyrl, weekly: weeklyUzCyrl },
+  profile: profileUzCyrl,
   channels: channelsUzCyrl,
   today: {
     day: {
@@ -316,6 +318,7 @@ export const uzCyrl: Messages = {
     },
   },
   interviews: {
+    ...interviewsUzCyrl,
     format: {
       online: "онлайн",
       in_person: "юзма-юз",
@@ -836,6 +839,7 @@ export const uzCyrl: Messages = {
     comingSoon: "Бу саҳифа тайёрланмоқда.",
   },
   errors: {
+    title_required: "Лавозим номини киритинг ёки аризани танланг.",
     too_late: "Кеч бўлди: ариза аллақачон юборилмоқда.",
     paused: "Мен тўхтатилганман. Юбориш учун давом эттиринг ёки ўзингиз юборинг.",
     daily_limit: "Бугунги юбориш чегарасига етилди. Эртага юборилади ёки ўзингиз юборинг.",

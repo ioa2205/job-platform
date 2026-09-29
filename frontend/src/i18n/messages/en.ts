@@ -1,4 +1,5 @@
 import { appEn, channelsEn } from "./applications";
+import { interviewsEn, profileEn, weeklyEn } from "./step6a";
 
 /**
  * English source catalog. Its keys and {placeholders} are the contract for every other language:
@@ -6,7 +7,8 @@ import { appEn, channelsEn } from "./applications";
  * message must list the categories its language uses (a test checks).
  */
 export const en = {
-  applications: appEn,
+  applications: { ...appEn, weekly: weeklyEn },
+  profile: profileEn,
   channels: channelsEn,
   today: {
     day: {
@@ -318,6 +320,7 @@ export const en = {
     },
   },
   interviews: {
+    ...interviewsEn,
     format: {
       online: "online",
       in_person: "in person",
@@ -839,6 +842,7 @@ export const en = {
     comingSoon: "This screen is being built.",
   },
   errors: {
+    title_required: "Add the job title or choose the application.",
     too_late: "Too late: it’s already being sent.",
     paused: "I’m paused. Resume me to send, or send it yourself.",
     daily_limit: "Today’s sending limit is reached. It can go tomorrow, or you can send it yourself.",

@@ -96,7 +96,7 @@ function Today({ today }: { today: TodayView }) {
           </p>
           {state === "nothing" && (
             <div className="mt-5 flex flex-wrap gap-x-6 gap-y-1 text-sm font-semibold">
-              <Link to="/onboarding/preferences" className="inline-flex min-h-11 items-center">
+              <Link to="/profile/preferences" className="inline-flex min-h-11 items-center">
                 {t("today.checkRules")}
               </Link>
               <Link to="/jobs" search={{ tab: "new" }} hash="add" className="inline-flex min-h-11 items-center">

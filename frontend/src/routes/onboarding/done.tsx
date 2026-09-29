@@ -1,17 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useId, useRef, useState } from "react";
-import type { Preferences } from "@/api/types";
+
 import { DotField } from "@/components/DotField";
 import { Icon } from "@/components/Icon";
 import { MatchStack } from "@/features/onboarding/MatchStack";
+import { MorningTime } from "@/features/onboarding/MorningTime";
 import { NextLink } from "@/features/onboarding/parts";
-import { useProfile, useSavePreferences, useToday } from "@/features/onboarding/queries";
+import { useProfile, useToday } from "@/features/onboarding/queries";
 import { stackItems } from "@/features/onboarding/stack";
 import { useMe } from "@/features/session/queries";
 import { useI18n } from "@/i18n";
-import { announce } from "@/lib/announce";
+
 import { cn } from "@/lib/cn";
-import { errorMessage } from "@/lib/errorMessage";
+
 import { useCountUp } from "@/lib/motion";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 
@@ -123,58 +123,5 @@ function Stats({ today, className }: { today: ReturnType<typeof useToday>["data"
         ))}
       </dl>
     </div>
-  );
-}
-
-/** "Change the morning time": when the daily shortlist arrives (on the hour; the API stores hours). */
-function MorningTime({ preferences }: { preferences: Preferences }) {
-  const i18n = useI18n();
-  const { t } = i18n;
-  const [open, setOpen] = useState(false);
-  const save = useSavePreferences();
-  const id = useId();
-  const select = useRef<HTMLSelectElement>(null);
-
-  // Opening the picker is the person's own action, so the picker takes focus.
-  useEffect(() => {
-    if (open) select.current?.focus();
-  }, [open]);
-
-  if (!open) {
-    return (
-      <button type="button" onClick={() => setOpen(true)} className="min-h-11 cursor-pointer font-semibold text-ink-2 hover:text-ink">
-        {t("onboarding.done.changeTime")}
-      </button>
-    );
-  }
-  return (
-    <span className="flex animate-fade-in items-center gap-3">
-      <label htmlFor={id} className="font-semibold text-ink-2">
-        {t("onboarding.done.timeLabel")}
-      </label>
-      <select
-        id={id}
-        ref={select}
-        value={preferences.digestHour ?? 9}
-        disabled={save.isPending}
-        onChange={(event) => {
-          const digestHour = Number(event.target.value);
-          save.mutate(
-            { ...preferences, digestHour },
-            {
-              onSuccess: () => announce(t("onboarding.done.timeSaved", { time: hour(digestHour) })),
-              onError: (error) => announce(errorMessage(i18n, error)),
-            },
-          );
-        }}
-        className="h-11 cursor-pointer rounded-full bg-surface px-4 font-semibold text-ink tabular-nums outline-none focus-visible:shadow-[0_0_0_3px_var(--d09-lime)]"
-      >
-        {Array.from({ length: 24 }, (_, value) => (
-          <option key={value} value={value}>
-            {hour(value)}
-          </option>
-        ))}
-      </select>
-    </span>
   );
 }

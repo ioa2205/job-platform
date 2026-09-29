@@ -50,13 +50,24 @@ function useRemove(name: string) {
 }
 
 /** One job: role, then company and years. Edit opens the fields in place. */
-function JobRow({ fact }: { fact: Fact }) {
+export function JobRow({
+  fact,
+  source,
+  startEditing = false,
+  onAdded,
+}: {
+  fact?: Fact;
+  source?: ReactNode;
+  startEditing?: boolean;
+  onAdded?: () => void;
+}) {
   const i18n = useI18n();
   const { t } = i18n;
-  const job = jobOf(fact);
-  const [editing, setEditing] = useState(false);
+  const job = fact ? jobOf(fact) : { title: "", company: null, start: null, end: null, current: false };
+  const [editing, setEditing] = useState(startEditing || !fact);
   const { remove, busy } = useRemove(job.title);
   const edit = useEditFact();
+  const add = useAddFact();
   const [draft, setDraft] = useState<Job>(job);
   const id = useId();
 
@@ -64,11 +75,17 @@ function JobRow({ fact }: { fact: Fact }) {
     event.preventDefault();
     if (!draft.title.trim()) return;
     const next = { ...draft, title: draft.title.trim(), company: draft.company?.trim() || null };
-    const description = typeof fact.data.description === "string" ? fact.data.description : null;
-    edit.mutate(
-      { id: fact.id, text: jobText(next, description), data: { ...fact.data, ...next, end: next.current ? null : next.end } },
-      { onSuccess: () => setEditing(false) },
-    );
+    const description = fact && typeof fact.data.description === "string" ? fact.data.description : null;
+    if (fact)
+      edit.mutate(
+        { id: fact.id, text: jobText(next, description), data: { ...fact.data, ...next, end: next.current ? null : next.end } },
+        { onSuccess: () => setEditing(false) },
+      );
+    else
+      add.mutate(
+        { kind: "experience", text: jobText(next, null), data: { ...next, end: next.current ? null : next.end } },
+        { onSuccess: onAdded },
+      );
   };
 
   if (editing) {
@@ -130,9 +147,9 @@ function JobRow({ fact }: { fact: Fact }) {
           />
           {t("onboarding.facts.current")}
         </label>
-        {edit.isError && <FieldError id={`${id}-error`}>{errorMessage(i18n, edit.error)}</FieldError>}
+        {(edit.isError || add.isError) && <FieldError id={`${id}-error`}>{errorMessage(i18n, edit.error ?? add.error)}</FieldError>}
         <div className="flex gap-2">
-          <Button type="submit" busy={edit.isPending}>
+          <Button type="submit" busy={edit.isPending || add.isPending}>
             {t("onboarding.facts.save")}
           </Button>
           <Button
@@ -140,6 +157,7 @@ function JobRow({ fact }: { fact: Fact }) {
             onClick={() => {
               setDraft(job);
               setEditing(false);
+              onAdded?.();
             }}
           >
             {t("onboarding.facts.cancel")}
@@ -156,7 +174,10 @@ function JobRow({ fact }: { fact: Fact }) {
         <p className="text-[1.0625rem] font-semibold text-ink">{job.title}</p>
         <p className="mt-0.5 text-[0.9375rem] text-ink-3">{[job.company, period].filter(Boolean).join(" · ")}</p>
       </div>
-      <RowActions name={job.title} onEdit={() => setEditing(true)} onRemove={() => remove(fact.id)} busy={busy} />
+      <div className="flex flex-wrap items-center gap-2">
+        {source}
+        <RowActions name={job.title} onEdit={() => setEditing(true)} onRemove={() => fact && remove(fact.id)} busy={busy} />
+      </div>
     </div>
   );
 }
@@ -225,10 +246,10 @@ const KIND_KEYS = {
   other: "misc",
 } as const;
 
-function OtherRow({ fact }: { fact: Fact }) {
+export function OtherRow({ fact, source, startEditing = false }: { fact: Fact; source?: ReactNode; startEditing?: boolean }) {
   const i18n = useI18n();
   const { t } = i18n;
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(startEditing);
   const [text, setText] = useState(fact.text);
   const edit = useEditFact();
   const kind = fact.kind in KIND_KEYS ? KIND_KEYS[fact.kind as keyof typeof KIND_KEYS] : "misc";
@@ -274,12 +295,15 @@ function OtherRow({ fact }: { fact: Fact }) {
         <p className="text-sm font-semibold text-ink-3">{t(`onboarding.facts.kinds.${kind}`)}</p>
         <p className="mt-1 line-clamp-3 text-[0.9375rem] leading-relaxed whitespace-pre-line text-ink">{shown}</p>
       </div>
-      <RowActions
-        name={shown.slice(0, 40)}
-        onEdit={fact.text.trim() ? () => setEditing(true) : undefined}
-        onRemove={() => remove(fact.id)}
-        busy={busy}
-      />
+      <div className="flex flex-wrap items-center gap-2">
+        {source}
+        <RowActions
+          name={shown.slice(0, 40)}
+          onEdit={fact.text.trim() ? () => setEditing(true) : undefined}
+          onRemove={() => remove(fact.id)}
+          busy={busy}
+        />
+      </div>
     </div>
   );
 }

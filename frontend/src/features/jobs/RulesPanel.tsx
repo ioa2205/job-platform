@@ -59,7 +59,7 @@ function Rules({ preferences: p }: { preferences: Preferences }) {
     <div>
       <div className="mb-4 flex items-center justify-between gap-4">
         <h2 className="text-[0.9375rem] font-semibold text-ink-3">{t("jobs.rules.title")}</h2>
-        <Link to="/onboarding/preferences" className="inline-flex min-h-11 items-center text-sm font-semibold">
+        <Link to="/profile/preferences" className="inline-flex min-h-11 items-center text-sm font-semibold">
           {t("jobs.rules.edit")}
         </Link>
       </div>

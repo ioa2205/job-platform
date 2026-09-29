@@ -179,8 +179,8 @@ Ready when: scope, targets, channel limits, and legal constraints are written do
 Account and profile
 - [ ] Sign up through Telegram in one tap or on the web; support sign-in, recovery, and private access to each candidate's own information. *(Backend done and tested; web screens built 28 Sep 2026: landing, sign up, log in, Confirm in Telegram with QR, phone + SMS code, "Can't get in?". Pending: Mini App sign-in (step 7) and a live run of Telegram confirm, Google and SMS with the owner's accounts)*
 - [ ] Onboarding: upload a CV (PDF, Word, or photo) or build one by answering questions; confirm the extracted information; answer only missing questions. *(Backend: upload, reading and confirmation done. Web screens built 29 Sep 2026: file, phone photo, or answers to questions (sent to the same reader), check and edit what was found, answer what the CV lacked; tested end to end with the live reader. Pending: Mini App polish (step 7) and watching real candidates use it)*
-- [ ] Store confirmed information as a fact bank the candidate can edit. *(Backend done and tested; screens pending)*
-- [ ] Preferences: roles, salary floor and period, location, work format, schedule, languages, deal-breakers, blocked companies, and notification settings. *(Backend done; screens pending)*
+- [ ] Store confirmed information as a fact bank the candidate can edit. *(Backend done and tested; web Profile editor built 29 Sep 2026; pilot checks pending)*
+- [ ] Preferences: roles, salary floor and period, location, work format, schedule, languages, deal-breakers, blocked companies, and notification settings. *(Backend done; web preferences editor built 29 Sep 2026; account notification settings are step 6b)*
 
 Vacancies
 - [ ] Collect vacancies from the selected Telegram channels every few minutes, including vacancies posted as images. *(Text posts done and verified on live channels; image-only posts need an AI key)*
@@ -209,9 +209,9 @@ Ready when: pilot candidates get a relevant shortlist every day and no longer ne
 Materials
 - [ ] Tailor the CV for each approved job using only confirmed facts, in the vacancy's language by default. *(Backend done and tested with templates and a fake AI provider; needs a real AI key for tailored wording)*
 - [ ] Write the right message for the channel: a short Telegram message or a formal email. *(Backend done: templates in uz, uz-Cyrillic, ru, en; AI wording per channel)*
-- [ ] Answer screening questions from saved answers. Ask the candidate when an answer is missing, and remember it once confirmed. *(Saved-answers library and common questions done; reading a form's own questions comes with the browser assistant)*
+- [ ] Answer screening questions from saved answers. Ask the candidate when an answer is missing, and remember it once confirmed. *(Saved-answers library, common questions and web editor built 29 Sep 2026; reading a form's own questions comes with the browser assistant)*
 - [x] Check every generated claim against the fact bank before the candidate sees it, and block anything unsupported.
-- [ ] Review the CV's overall quality and suggest improvements for the candidate to confirm. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Review the CV's overall quality and suggest improvements for the candidate to confirm. *(Backend done and tested 28 Sep 2026; web review card and actions built 29 Sep 2026; pilot checks pending)*
 - [ ] Preview: show what changed from the base CV, without asking the candidate to re-approve known facts. *(Backend done and tested 28 Sep 2026; web review and changes dialog built 29 Sep 2026; pilot checks pending)*
 
 Applying
@@ -243,14 +243,14 @@ Ready when: automatic submissions complete real journeys, the reliability and du
 
 ### M4 — Tracking, follow-up, and interview help
 
-- [ ] Show application history, next actions, interviews, rejections, and offers in one place. *(Backend done and tested 28 Sep 2026; web Applications tracker built 29 Sep 2026; interview screen pending)*
+- [ ] Show application history, next actions, interviews, rejections, and offers in one place. *(Backend done and tested 28 Sep 2026; web Applications tracker and Interviews screen built 29 Sep 2026; pilot checks pending)*
 - [ ] Read employer responses where available: HH.uz statuses and, if approved, replies in the connected mailbox.
 - [ ] Ask about silent applications in Telegram ("Any reply from …?"), and allow quick manual status updates. *(Backend done and tested 28 Sep 2026; screens pending)*
 - [ ] Suggest and draft a follow-up after a set number of days without a reply. *(Backend done and tested 28 Sep 2026; web follow-up editor built 29 Sep 2026; live Gmail check pending)*
-- [ ] Interviews: add them to the calendar, send reminders, brief the candidate on the company and role, and practice likely questions with feedback. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Interviews: add them to the calendar, send reminders, brief the candidate on the company and role, and practice likely questions with feedback. *(Backend done and tested 28 Sep 2026; web scheduling, calendar, brief and practice screens built 29 Sep 2026; live AI and reminder checks pending)*
 - [ ] Offers: compare offers with the candidate's preferences and with salaries seen in collected vacancies, and suggest negotiation points. *(Backend done and tested 28 Sep 2026; web offer form and comparison built 29 Sep 2026; pilot checks pending)*
-- [ ] Weekly report: matched → applied → responses → interviews, with specific suggestions, for example roles with low response or a weak CV section. *(Backend done and tested 28 Sep 2026; screens pending)*
-- [ ] Skill gaps: show the skills target jobs most often require that the candidate lacks, with learning suggestions. *(Backend done and tested 28 Sep 2026; screens pending)*
+- [ ] Weekly report: matched → applied → responses → interviews, with specific suggestions, for example roles with low response or a weak CV section. *(Backend done and tested 28 Sep 2026; web Your week section built 29 Sep 2026; pilot checks pending)*
+- [ ] Skill gaps: show the skills target jobs most often require that the candidate lacks, with learning suggestions. *(Backend done and tested 28 Sep 2026; web Profile card built 29 Sep 2026; learning suggestions and pilot checks pending)*
 - [ ] Keep notifications focused: send instantly only strong matches, personal actions, deadlines, and confirmed employer responses. *(Backend done and tested 28 Sep 2026; screens pending)*
 
 Ready when: candidates can follow progress without checking every job source, and unavailable employer activity never appears as confirmed.

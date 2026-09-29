@@ -85,16 +85,18 @@ function OptionText({ title, body }: { title: string; body: ReactNode }) {
 }
 
 /** The other ways in: answer questions; on a phone, photograph a paper CV; on a computer, continue on the phone. */
-export function CvOptions({ onFile }: { onFile: (file: File) => void }) {
+export function CvOptions({ onFile, allowQuestions = true }: { onFile: (file: File) => void; allowQuestions?: boolean }) {
   const { t } = useI18n();
   const [qr, setQr] = useState(false);
   const photoId = useId();
   return (
     <>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <Link to="/onboarding/questions" className={optionClass}>
-          <OptionText title={t("onboarding.cv.questions")} body={t("onboarding.cv.questionsBody")} />
-        </Link>
+        {allowQuestions && (
+          <Link to="/onboarding/questions" className={optionClass}>
+            <OptionText title={t("onboarding.cv.questions")} body={t("onboarding.cv.questionsBody")} />
+          </Link>
+        )}
         <label htmlFor={photoId} className={cn(optionClass, "sm:hidden")}>
           <input
             id={photoId}
@@ -110,11 +112,13 @@ export function CvOptions({ onFile }: { onFile: (file: File) => void }) {
           />
           <OptionText title={t("onboarding.cv.photo")} body={t("onboarding.cv.photoBody")} />
         </label>
-        <div className="hidden sm:block">
-          <button type="button" aria-expanded={qr} onClick={() => setQr((open) => !open)} className={optionClass}>
-            <OptionText title={t("onboarding.cv.onPhone")} body={t("onboarding.cv.onPhoneBody")} />
-          </button>
-        </div>
+        {allowQuestions && (
+          <div className="hidden sm:block">
+            <button type="button" aria-expanded={qr} onClick={() => setQr((open) => !open)} className={optionClass}>
+              <OptionText title={t("onboarding.cv.onPhone")} body={t("onboarding.cv.onPhoneBody")} />
+            </button>
+          </div>
+        )}
       </div>
       {qr && (
         <div className="mt-3 hidden animate-fade-in items-center gap-8 rounded-card bg-surface p-6 sm:flex">
@@ -206,7 +210,15 @@ export function ReadCard({ name, count, onReplace }: { name: string; count: numb
   );
 }
 
-export function FailedCard({ message, onRetry }: { message: string; onRetry: () => void }) {
+export function FailedCard({
+  message,
+  onRetry,
+  allowQuestions = true,
+}: {
+  message: string;
+  onRetry: () => void;
+  allowQuestions?: boolean;
+}) {
   const { t } = useI18n();
   return (
     <div role="alert" className="flex flex-col items-start gap-5 rounded-card bg-apricot-soft p-6 text-apricot-ink sm:p-10">
@@ -219,9 +231,11 @@ export function FailedCard({ message, onRetry }: { message: string; onRetry: () 
           <Icon name="upload" />
           {t("onboarding.cv.tryAgain")}
         </Button>
-        <Link to="/onboarding/questions" className="inline-flex min-h-11 items-center px-2 font-semibold hover:underline">
-          {t("onboarding.cv.questions")}
-        </Link>
+        {allowQuestions && (
+          <Link to="/onboarding/questions" className="inline-flex min-h-11 items-center px-2 font-semibold hover:underline">
+            {t("onboarding.cv.questions")}
+          </Link>
+        )}
       </div>
     </div>
   );

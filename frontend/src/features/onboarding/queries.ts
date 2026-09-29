@@ -76,12 +76,24 @@ function patchFacts(queryClient: ReturnType<typeof useQueryClient>, update: (fac
   queryClient.setQueryData<Profile>(profileKeys.profile, (profile) => (profile ? { ...profile, facts: update(profile.facts) } : profile));
 }
 
+function refreshFactDependents(queryClient: ReturnType<typeof useQueryClient>) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["profile", "review"] }),
+    queryClient.invalidateQueries({ queryKey: ["insights", "skill-gaps"] }),
+    queryClient.invalidateQueries({ queryKey: profileKeys.today }),
+    queryClient.invalidateQueries({ queryKey: ["feed"] }),
+  ]);
+}
+
 export function useAddFact() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (body: { kind: FactKind; text: string; data?: Record<string, unknown> }) =>
       (await unwrap(api.POST("/api/v1/profile/facts", { body }))).fact,
-    onSuccess: (fact) => patchFacts(queryClient, (facts) => [...facts, fact]),
+    onSuccess: (fact) => {
+      patchFacts(queryClient, (facts) => [...facts, fact]);
+      return refreshFactDependents(queryClient);
+    },
   });
 }
 
@@ -90,7 +102,10 @@ export function useEditFact() {
   return useMutation({
     mutationFn: async ({ id, ...body }: { id: string; text?: string; data?: Record<string, unknown>; status?: "confirmed" | "rejected" }) =>
       (await unwrap(api.PATCH("/api/v1/profile/facts/{id}", { params: { path: { id } }, body }))).fact,
-    onSuccess: (fact) => patchFacts(queryClient, (facts) => facts.map((item) => (item.id === fact.id ? fact : item))),
+    onSuccess: (fact) => {
+      patchFacts(queryClient, (facts) => facts.map((item) => (item.id === fact.id ? fact : item)));
+      return refreshFactDependents(queryClient);
+    },
   });
 }
 
@@ -98,9 +113,13 @@ export function useConfirmFacts() {
   const refreshMe = useRefreshMe();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => unwrap(api.POST("/api/v1/profile/facts/confirm", { body: {} })),
+    mutationFn: (ids?: string[]) => unwrap(api.POST("/api/v1/profile/facts/confirm", { body: ids ? { ids } : {} })),
     onSuccess: async () => {
-      await Promise.all([refreshMe(), queryClient.invalidateQueries({ queryKey: profileKeys.profile })]);
+      await Promise.all([
+        refreshMe(),
+        queryClient.invalidateQueries({ queryKey: profileKeys.profile }),
+        refreshFactDependents(queryClient),
+      ]);
     },
   });
 }
@@ -114,6 +133,10 @@ export function useSavePreferences() {
       queryClient.setQueryData<User | null>(sessionKeys.me, (user) =>
         user ? { ...user, onboardingStep: onboardingStep as User["onboardingStep"] } : user,
       );
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: profileKeys.today }),
+        queryClient.invalidateQueries({ queryKey: ["feed"] }),
+      ]);
     },
   });
 }
