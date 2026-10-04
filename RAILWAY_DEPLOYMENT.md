@@ -5,6 +5,7 @@ Deployed to the **Job Platform** project on September 30, 2026.
 - [Web app](https://frontend-production-af1a.up.railway.app)
 - [Backend readiness](https://backend-production-4ff5.up.railway.app/health/ready)
 - [Railway project](https://railway.com/project/714fe3b5-29e7-4073-be29-ed298f5b99c4)
+- [Private GitHub repository](https://github.com/ioa2205/job-platform)
 
 ## Services
 
@@ -136,3 +137,11 @@ Frontend deployment `4ea51198-aa7a-48ab-824d-58c6d9ff4d6f` succeeded. Live check
 A synthetic production evaluation issued exactly one Flash-Lite request (500 input and 388 output tokens), then reused the persistent extraction cache. Its allowance settled to 707 microdollars with no outstanding reservation. No jobs were published or messages sent; the temporary cache entry was removed, while the evaluation usage and budget accounting were retained.
 
 Local verification passed 210 backend tests, 21 frontend unit tests, six desktop/mobile browser tests, production builds, type checks and focused lint checks. The multilingual 22-case extraction gate and a separate image extraction check also passed. Human-reviewed real-world accuracy and steady-state production savings remain to be measured.
+
+### CV release verification — October 4, 2026
+
+Created the private `ioa2205/job-platform` repository and pushed `main`. Commit `f8579b8` contains the CV redesign; `69d04da` separately captures the existing production application and deployment configuration.
+
+Backend deployment `577ae8df-473d-47b0-b588-8a059bfb0f95` and frontend deployment `80294aab-8113-4ad9-b7b1-0dbee278f263` succeeded. Live checks returned HTTP 200 for frontend health, proxied backend readiness, the CV route and the Noto Sans font. A read-only export check inside the deployed backend produced a one-page PDF and confirmed extractable profile addresses and exact clickable project URLs including queries and fragments; no accounts were created or messages sent.
+
+The release uses the existing Railway CLI upload workflow above. GitHub is the source repository; Railway GitHub autodeploy is not connected. The first GitHub Actions run did not start because GitHub reported failed account payments or a spending limit. Resolve the account billing issue before relying on CI results. Local database-backed tests were omitted at the owner's request; do not start Docker or the local backend for this release.
