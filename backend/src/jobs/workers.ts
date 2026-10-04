@@ -7,6 +7,7 @@ import { sendApplication } from "../modules/applications/sending.js";
 import { markPreparationFailed, prepareApplication } from "../modules/applications/service.js";
 import { afterAutopilotPrepared, considerAutopilot } from "../modules/assistant/autopilot.js";
 import { purgePhoneCodes } from "../modules/auth/phone.js";
+import { purgeOldTraffic } from "../modules/admin/traffic.js";
 import { purgeExpired } from "../modules/auth/service.js";
 import { purgeLoginRequests } from "../modules/auth/telegram-confirm.js";
 import { sendWeeklyReports } from "../modules/insights/service.js";
@@ -30,10 +31,12 @@ const handlers: { [N in JobName]: Handler<N> } = {
   "collect-source": async ({ sourceId }) => {
     await collectSource(sourceId);
   },
-  "process-listing": async ({ listingId }, meta) => {
+  "process-listing": async ({ listingId, force }, meta) => {
     try {
-      const result = await processListing(listingId);
-      for (const vacancyId of result.newVacancyIds) await enqueue("match-vacancy", { vacancyId });
+      const result = await processListing(listingId, { force });
+      // Includes recovered listings whose paid extraction committed before a worker restart.
+      for (const vacancyId of result.vacancyIds)
+        await enqueue("match-vacancy", { vacancyId }, { singletonKey: vacancyId, singletonSeconds: 60 });
     } catch (err) {
       if (meta.lastAttempt) await markListingFailed(listingId, err instanceof Error ? err.message : String(err));
       throw err;
@@ -57,6 +60,7 @@ const handlers: { [N in JobName]: Handler<N> } = {
     await expireVacancies();
     await purgeExpired();
     await purgePhoneCodes();
+    await purgeOldTraffic();
     await purgeLoginRequests();
     await purgeOldNotifications();
   },

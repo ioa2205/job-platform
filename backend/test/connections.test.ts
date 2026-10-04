@@ -99,6 +99,7 @@ async function connect(c: TestClient): Promise<string> {
   expect(url.origin + url.pathname).toBe("https://accounts.google.com/o/oauth2/v2/auth");
   expect(url.searchParams.get("scope")).toBe("openid email https://www.googleapis.com/auth/gmail.send");
   expect(url.searchParams.get("access_type")).toBe("offline");
+  expect(url.searchParams.get("prompt")?.split(" ")).toEqual(expect.arrayContaining(["consent", "select_account"]));
   expect(url.searchParams.get("code_challenge_method")).toBe("S256");
   google.challenge = url.searchParams.get("code_challenge")!;
   const state = url.searchParams.get("state")!;

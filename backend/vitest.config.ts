@@ -6,6 +6,7 @@ export default defineConfig({
       NODE_ENV: "test",
       DATABASE_URL: "postgres://jobassistant:jobassistant@localhost:5433/jobassistant_test",
       AI_PROVIDER: "none",
+      AI_BUDGET_ENFORCED: "false",
       TELEGRAM_BOT_TOKEN: "",
       UPLOAD_DIR: "./.test-uploads",
       CORS_ORIGINS: "http://localhost:5173",

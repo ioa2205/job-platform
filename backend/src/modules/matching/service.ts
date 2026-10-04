@@ -3,7 +3,7 @@
  * Matching uses confirmed and suggested facts (not rejected ones); application materials (M2)
  * will use confirmed facts only.
  */
-import { and, desc, eq, gt, inArray, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, ne, lte, sql, getTableColumns } from "drizzle-orm";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
 import { assistantSettings, facts, matches, preferences, users, vacancies } from "../../db/schema.js";
@@ -206,23 +206,40 @@ export async function matchVacancy(vacancyId: string): Promise<{ alerts: string[
 export async function matchUser(userId: string, days = 30): Promise<number> {
   invalidateProfile(userId);
   const profile = await cachedProfile(userId);
-  const since = new Date(Date.now() - days * 86_400_000);
-  const recent: VacancyRow[] = await db
-    .select()
-    .from(vacancies)
-    .where(and(eq(vacancies.status, "active"), gt(vacancies.lastSeenAt, since)))
-    .orderBy(desc(vacancies.lastSeenAt))
-    .limit(2000);
+  const until = new Date();
+  const since = new Date(until.getTime() - days * 86_400_000);
   let stored = 0;
-  for (const v of recent) {
-    const result = scoreMatch(profile, v, config.USD_UZS_RATE);
-    if (result.excludedBy === null && result.level === "low") {
-      // Remove a stale undecided match that no longer qualifies.
-      await db.delete(matches).where(and(eq(matches.userId, userId), eq(matches.vacancyId, v.id), eq(matches.decision, "none")));
-      continue;
+  // Keyset batches preserve coverage beyond the old newest-2,000 cutoff without loading the catalogue at once.
+  let cursor: { id: string; at: string } | undefined;
+  while (true) {
+    const recent: (VacancyRow & { pageCursor: string })[] = await db
+      // Preserve PostgreSQL microseconds in the cursor; JavaScript Date truncates them.
+      .select({ ...getTableColumns(vacancies), pageCursor: sql<string>`${vacancies.lastSeenAt}::text` })
+      .from(vacancies)
+      .where(
+        and(
+          eq(vacancies.status, "active"),
+          gt(vacancies.lastSeenAt, since),
+          lte(vacancies.lastSeenAt, until),
+          cursor ? sql`(${vacancies.lastSeenAt},${vacancies.id}) < (${cursor.at}::timestamptz,${cursor.id}::uuid)` : undefined,
+        ),
+      )
+      .orderBy(desc(vacancies.lastSeenAt), desc(vacancies.id))
+      .limit(250);
+    if (!recent.length) break;
+    for (const v of recent) {
+      const result = scoreMatch(profile, v, config.USD_UZS_RATE);
+      if (result.excludedBy === null && result.level === "low") {
+        // Remove a stale undecided match that no longer qualifies.
+        await db.delete(matches).where(and(eq(matches.userId, userId), eq(matches.vacancyId, v.id), eq(matches.decision, "none")));
+        continue;
+      }
+      await saveMatch(userId, v.id, result);
+      stored++;
     }
-    await saveMatch(userId, v.id, result);
-    stored++;
+    const last = recent[recent.length - 1]!;
+    cursor = { id: last.id, at: last.pageCursor };
+    if (recent.length < 250) break;
   }
   return stored;
 }

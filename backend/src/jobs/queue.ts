@@ -9,7 +9,7 @@ import { logger } from "../logger.js";
 export type JobPayloads = {
   "collect-due-sources": Record<string, never>;
   "collect-source": { sourceId: string };
-  "process-listing": { listingId: string };
+  "process-listing": { listingId: string; force?: boolean };
   "match-vacancy": { vacancyId: string };
   "match-user": { userId: string };
   "notify-match": { matchId: string };

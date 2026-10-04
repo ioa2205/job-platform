@@ -102,9 +102,15 @@ One image serves every role; `PROCESS_ROLES` (`api`, `worker`, `bot`) chooses wh
 
 ## AI providers
 
-Set `AI_PROVIDER` (`auto` follows the `AI_MODEL` name, else the first configured): `anthropic`, `openai`, `gemini`, `custom` (any OpenAI-compatible endpoint such as OpenRouter, DeepSeek, Groq or a local Ollama), or `none`. The owner's rule: Gemini Flash models only. `AI_MODEL` overrides the default model; `AI_MODEL_FAST` sets a separate model for high-volume extraction. All calls go through `generateObject` in `src/ai/index.ts`, which validates output against a Zod schema, retries once on invalid output, and records usage in `ai_usage` (see `/api/v1/admin/ai-usage`, with cost estimates from `src/ai/pricing.ts`). Every AI feature has a rule-based or template fallback.
+Set `AI_PROVIDER` (`auto` follows the `AI_MODEL` name, else the first configured): `anthropic`, `openai`, `gemini`, `custom` (any OpenAI-compatible endpoint such as OpenRouter, DeepSeek, Groq or a local Ollama), or `none`. The owner's rule: Gemini Flash models only. `AI_MODEL` selects the main model. For Gemini, routine extraction defaults independently to `gemini-3.1-flash-lite`; `AI_MODEL_FAST` overrides it. CVs and application writing retain the main model. Complex/image vacancies go directly to the main model; multi-job or invalid/truncated Lite responses receive at most one main-model review. Unreadable results are retained for review instead of silently replacing them with rules.
+
+All calls go through `generateObject` in `src/ai/index.ts`, which reserves a daily allowance, validates output, and records available usage even on failed responses. Defaults: `AI_INGESTION_DAILY_USD=2`, `AI_CANDIDATE_DAILY_USD=5`, `AI_USER_DAILY_USD=0.5`, `AI_EVALUATION_DAILY_USD=2`. Allowances reset at 00:00 UTC; ingestion waits automatically when exhausted. With `AI_BUDGET_ENFORCED=true`, unknown-price models need an entry in `src/ai/pricing.ts` and media requests need provider token counting. The `/admin` AI usage tab shows budgets, source attribution and reuse. See `../AI_COST_PLAN.md` for evidence and limitations.
 
 Posts and CVs are untrusted input: prompts tell the model to ignore instructions inside them, there are no tools the model can call, and output must match a schema. Emails, phone numbers and ID numbers are removed from CV text before it leaves the server. Generated CVs, messages and interview answer points must cite confirmed facts; unsupported claims are removed.
+
+## Google credentials
+
+See [Google sign-in and Gmail setup](GOOGLE_OAUTH_SETUP.md) for creating this app's OAuth client, both local callback URLs, replacing credentials from another platform, and troubleshooting. Google OAuth credentials are separate from the Gemini API key.
 
 ## Testing
 

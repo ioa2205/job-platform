@@ -12,6 +12,7 @@ import { toMonthlyUzs } from "../../lib/salary.js";
 import { SCAM_HIDE_THRESHOLD } from "../../lib/scam.js";
 import { canonicalSkill } from "../../lib/skills.js";
 import { normalize, tokens, trigramSimilarity } from "../../lib/text.js";
+import { canonicalRole } from "../../lib/roles.js";
 
 export type CandidateProfile = {
   targetRoles: string[];
@@ -74,9 +75,11 @@ export function levelFor(score: number): MatchLevel {
 }
 
 function roleSimilarity(title: string, role: string): number {
-  const tri = trigramSimilarity(title, role);
-  const a = new Set(tokens(title));
-  const b = tokens(role);
+  const aTitle = canonicalRole(title);
+  const bRole = canonicalRole(role);
+  const tri = Math.max(trigramSimilarity(title, role), trigramSimilarity(aTitle, bRole));
+  const a = new Set(tokens(aTitle));
+  const b = tokens(bRole);
   const overlap = b.length ? b.filter((t) => a.has(t)).length / b.length : 0;
   return Math.max(tri, overlap);
 }

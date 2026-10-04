@@ -18,12 +18,37 @@ export type GenerateObjectRequest<T> = {
   parts: AiPart[];
   tier: ModelTier;
   maxOutputTokens?: number;
+  /** Use main-model extraction with low thinking, independently of the model tier. */
+  reasoning?: "low" | "medium";
+  /** One attempt for staged extraction; other tasks retain the validated-output retry. */
+  attempts?: 1 | 2;
+  validate?: (data: T) => void;
+};
+
+export type AiUsage = {
+  inputTokens: number;
+  outputTokens: number;
+  visibleOutputTokens?: number;
+  thinkingTokens?: number;
+  cachedInputTokens?: number;
+};
+
+export type CallContext = {
+  task: string;
+  userId?: string | null;
+  listingId?: string;
+  sourceId?: string;
+  operationId?: string;
+  scope?: "ingestion" | "candidate" | "evaluation";
+  reason?: string;
+  version?: string;
 };
 
 export type GenerateObjectResult<T> = {
   data: T;
   model: string;
-  usage: { inputTokens: number; outputTokens: number };
+  usage: AiUsage;
+  usageKnown?: boolean;
 };
 
 export interface AiProvider {
@@ -32,12 +57,22 @@ export interface AiProvider {
   readonly supportsPdf: boolean;
   modelFor(tier: ModelTier): string;
   generateObject<T>(request: GenerateObjectRequest<T>): Promise<GenerateObjectResult<T>>;
+  countInputTokens?<T>(request: GenerateObjectRequest<T>): Promise<number>;
 }
 
 export type AiErrorKind =
-  "not_configured" | "unsupported_input" | "refused" | "truncated" | "invalid_output" | "rate_limited" | "auth" | "provider_error";
+  | "not_configured"
+  | "unsupported_input"
+  | "refused"
+  | "truncated"
+  | "invalid_output"
+  | "rate_limited"
+  | "auth"
+  | "provider_error"
+  | "budget_exceeded";
 
 export class AiError extends Error {
+  usage?: AiUsage;
   constructor(
     readonly kind: AiErrorKind,
     message: string,

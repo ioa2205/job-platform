@@ -15,6 +15,7 @@ import { enqueue } from "../../jobs/queue.js";
 import { listChannelHealth, resetChannel } from "../assistant/health.js";
 import { recordEvent } from "../events/service.js";
 import { parseChannelHandle } from "../sources/telegram.js";
+import { analyticsRoutes } from "./analytics.js";
 
 const SourceOut = z.object({
   id: z.uuid(),
@@ -42,7 +43,11 @@ const sourceOut = (s: SourceRow) => ({
 });
 
 export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
+  app.addHook("onRequest", async (_request, reply) => {
+    reply.header("cache-control", "no-store");
+  });
   app.addHook("preHandler", requireAdmin);
+  await app.register(analyticsRoutes);
 
   app.get("/overview", { schema: { tags: ["admin"] } }, async () => {
     const day = new Date(Date.now() - 86_400_000);
@@ -164,7 +169,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags: ["admin"],
         querystring: z.object({
-          status: z.enum(["new", "failed", "not_vacancy", "extracted"]).default("failed"),
+          status: z.enum(["new", "failed", "not_vacancy", "extracted", "deferred"]).default("failed"),
           limit: z.coerce.number().int().min(1).max(100).default(50),
         }),
       },
@@ -177,6 +182,8 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
           status: listings.status,
           error: listings.error,
           attempts: listings.attempts,
+          processingReason: listings.processingReason,
+          retryAfter: listings.retryAfter,
           collectedAt: listings.collectedAt,
           source: sources.handle,
           preview: sql<string>`left(${listings.rawText}, 300)`,
@@ -197,7 +204,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
       .where(eq(listings.id, request.params.id))
       .returning({ id: listings.id });
     if (!row) throw notFound("Listing");
-    await enqueue("process-listing", { listingId: row.id });
+    await enqueue("process-listing", { listingId: row.id, force: true });
     return reply.status(202).send();
   });
 

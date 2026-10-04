@@ -58,7 +58,8 @@ export function authorizationUrl(opts: {
   });
   if (opts.offline) {
     q.set("access_type", "offline");
-    q.set("prompt", "consent");
+    // A sending mailbox may differ from the account used to sign in to the platform.
+    q.set("prompt", "consent select_account");
   } else {
     q.set("prompt", "select_account");
   }

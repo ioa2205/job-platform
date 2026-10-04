@@ -7,7 +7,10 @@ import { interviewsUz, profileUz, weeklyUz } from "./step6a";
 import { notificationsUz, settingsUz } from "./step6b";
 
 /** Uzbek, Latin script — the default language. O‘ and g‘ use U+2018, the tutuq belgisi uses U+2019. */
+import { adminUzLatn } from "./admin";
+
 export const uzLatn: Messages = {
+  admin: adminUzLatn,
   cv: cvUzLatn,
   personal: personalUz,
   telegram: telegramUz,

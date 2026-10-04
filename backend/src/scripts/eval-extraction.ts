@@ -9,6 +9,7 @@
  * Every AI change must pass this before release (PLAN.md → Quality bar).
  */
 import path from "node:path";
+import { randomUUID } from "node:crypto";
 import { parseArgs } from "node:util";
 import { and, eq, gte, sql } from "drizzle-orm";
 import { aiStatus, createProvider, setAiProvider } from "../ai/index.js";
@@ -46,11 +47,14 @@ const channels = new Set(SEED_CHANNELS.map((c) => c.handle.toLowerCase()));
 const started = new Date();
 const scores: CaseScore[] = [];
 const latencies: number[] = [];
+const operationId = randomUUID();
+let errors = 0;
 
 async function run(c: EvalCase) {
   const t0 = Date.now();
   const images = c.images.length ? await loadImages(c.images) : [];
-  const result = await extractVacancies({ text: c.text, images, url: c.url }, null);
+  const result = await extractVacancies({ text: c.text, images, url: c.url }, null, { scope: "evaluation", operationId });
+  if (!args.rules && result.extractedBy === "heuristic") throw new Error("AI evaluation fell back to rules; check provider configuration");
   latencies.push(Date.now() - t0);
   const own = new Set([...channels, c.channel.toLowerCase()]);
   scores.push(scoreCase(c, { kind: result.kind, vacancies: result.vacancies.map((v) => toEvalVacancy(v, own)) }));
@@ -61,7 +65,13 @@ const queue = [...cases];
 await Promise.all(
   Array.from({ length: 4 }, async () => {
     for (let c = queue.shift(); c; c = queue.shift()) {
-      await run(c).catch((err) => console.log(`${c!.id}: ${(err as Error).message}`));
+      await run(c).catch((err) => {
+        errors++;
+        const failed = scoreCase(c!, { kind: "other", vacancies: [] });
+        failed.kindOk = false;
+        scores.push(failed);
+        console.log(`${c!.id}: ${(err as Error).message}`);
+      });
     }
   }),
 );
@@ -93,7 +103,7 @@ const usage = await db
     output: sql<number>`coalesce(sum(${aiUsage.outputTokens}),0)::int`,
   })
   .from(aiUsage)
-  .where(and(eq(aiUsage.task, "vacancy_extract"), gte(aiUsage.createdAt, started)))
+  .where(and(eq(aiUsage.operationId, operationId), gte(aiUsage.createdAt, started)))
   .groupBy(aiUsage.model);
 const sorted = [...latencies].sort((a, b) => a - b);
 const at = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] ?? 0;
@@ -118,3 +128,7 @@ if (failing.length) {
   process.exitCode = 1;
 }
 await sqlClient.end();
+if (errors) {
+  console.log(`${errors} failed cases counted in the evaluation.`);
+  process.exitCode = 1;
+}

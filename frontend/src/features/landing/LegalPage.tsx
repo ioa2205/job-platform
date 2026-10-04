@@ -35,6 +35,12 @@ export function LegalPage({ doc }: { doc: "privacy" | "terms" }) {
               ),
             })}
           </p>
+          {doc === "privacy" && (
+            <section className="mt-10 rounded-card bg-surface p-6">
+              <h2 className="text-xl font-semibold">{t("admin.privacyTitle")}</h2>
+              <p className="mt-3 leading-relaxed text-ink-2">{t("admin.privacyBody")}</p>
+            </section>
+          )}
         </div>
       </main>
     </div>

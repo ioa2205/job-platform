@@ -34,8 +34,16 @@ const schema = z.object({
   AI_PROVIDER: z.enum(["auto", "anthropic", "openai", "gemini", "custom", "none"]).default("auto"),
   // Main model (writing, explanations). Empty = provider default.
   AI_MODEL: z.string().default(""),
-  // Model for high-volume extraction and classification. Empty = AI_MODEL.
+  // Model for high-volume extraction. Empty = provider's inexpensive default.
   AI_MODEL_FAST: z.string().default(""),
+  AI_BUDGET_ENFORCED: bool.default(true),
+  // Independent UTC-day budgets. Candidate limit also applies per account.
+  AI_INGESTION_DAILY_USD: z.coerce.number().positive().default(2),
+  AI_CANDIDATE_DAILY_USD: z.coerce.number().positive().default(5),
+  AI_USER_DAILY_USD: z.coerce.number().positive().default(0.5),
+  AI_EVALUATION_DAILY_USD: z.coerce.number().positive().default(2),
+  VACANCY_MAX_AGE_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+  VACANCY_EXTRACTION_CACHE: bool.default(true),
   ANTHROPIC_API_KEY: z.string().default(""),
   OPENAI_API_KEY: z.string().default(""),
   OPENAI_BASE_URL: z.string().default(""),

@@ -6297,6 +6297,203 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    days?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            costControls?: {
+                                enabled: boolean;
+                                mainModel: string | null;
+                                fastModel: string | null;
+                                resetAt: string;
+                                userDailyUsd: number;
+                                budgets: {
+                                    scope: string;
+                                    limitUsd: number;
+                                    chargedUsd: number;
+                                    reservedUsd: number;
+                                    remainingUsd: number;
+                                }[];
+                                scopes: {
+                                    scope: string;
+                                    calls: number;
+                                    estimatedCostUsd: number;
+                                    unknownUsage: number;
+                                }[];
+                                processing: {
+                                    reason: string;
+                                    count: number;
+                                }[];
+                                sources: {
+                                    id: string;
+                                    name: string;
+                                    posts: number;
+                                    extracted: number;
+                                    cacheHits: number;
+                                    estimatedCostUsd: number;
+                                }[];
+                                escalations: number;
+                                deferred: number;
+                                stale: number;
+                                cacheHits: number;
+                                avoidedCalls: number;
+                            };
+                            generatedAt: string;
+                            timezone: string;
+                            from: string;
+                            to: string;
+                            collectionStartedAt: string | null;
+                            current: {
+                                users: number;
+                                onboarded: number;
+                                paused: number;
+                                gmailActive: number;
+                                gmailReconnect: number;
+                                activeVacancies: number;
+                                queuedListings: number;
+                                failedListings: number;
+                            };
+                            period: {
+                                visits: number;
+                                pageViews: number;
+                                activeAccounts: number;
+                                registrations: number;
+                                cohortComplete: number;
+                                applications: number;
+                                submitted: number;
+                                matches: number;
+                                interviews: number;
+                            };
+                            daily: {
+                                date: string;
+                                visits: number | null;
+                                pageViews: number | null;
+                                registrations: number;
+                                calls: number;
+                                failures: number;
+                                inputTokens: number;
+                                outputTokens: number;
+                            }[];
+                            pages: {
+                                name: string;
+                                count: number;
+                            }[];
+                            applicationStatuses: {
+                                name: string;
+                                count: number;
+                            }[];
+                            onboarding: {
+                                name: string;
+                                count: number;
+                            }[];
+                            ai: {
+                                task: string;
+                                provider: string;
+                                model: string;
+                                calls: number;
+                                failures: number;
+                                inputTokens: number;
+                                outputTokens: number;
+                                estimatedCostUsd: number | null;
+                            }[];
+                            estimatedCostUsd: number;
+                            unpricedModels: string[];
+                            channels: {
+                                channel: string;
+                                failures: number;
+                                degradedUntil: string | null;
+                                lastSuccessAt: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    page?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                email: string | null;
+                                displayName: string | null;
+                                telegramUsername: string | null;
+                                /** @enum {string} */
+                                role: "candidate" | "admin";
+                                onboardingStep: string;
+                                paused: boolean;
+                                createdAt: string;
+                                lastSeenAt: string | null;
+                                tokens: number;
+                            }[];
+                            total: number;
+                            page: number;
+                            pageSize: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/overview": {
         parameters: {
             query?: never;
@@ -6534,7 +6731,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    status?: "new" | "failed" | "not_vacancy" | "extracted";
+                    status?: "new" | "failed" | "not_vacancy" | "extracted" | "deferred";
                     limit?: number;
                 };
                 header?: never;
@@ -6727,6 +6924,54 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/page-view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        sessionId: string;
+                        /** @enum {string} */
+                        page: "home" | "pricing" | "privacy" | "signup" | "login" | "onboarding" | "today" | "jobs" | "applications" | "interviews" | "profile" | "settings" | "other";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            accepted: boolean;
+                        };
+                    };
                 };
             };
         };

@@ -40,7 +40,8 @@ const labeler: AiProvider = {
   supportsImages: base.supportsImages,
   supportsPdf: base.supportsPdf,
   modelFor: (tier) => base.modelFor(tier),
-  generateObject: (req) => base.generateObject({ ...req, tier: "main" }),
+  countInputTokens: base.countInputTokens ? (req) => base.countInputTokens!({ ...req, tier: "main" }) : undefined,
+  generateObject: (req) => base.generateObject({ ...req, tier: "main", reasoning: "medium" }),
 };
 setAiProvider(labeler);
 
@@ -70,7 +71,7 @@ for (const { handle } of SEED_CHANNELS) {
     const needsImages = text.trim().length < 300 && post.imageUrls.length > 0;
     const images = needsImages ? await loadImages(post.imageUrls) : [];
     try {
-      const result = await extractVacancies({ text, images, url: post.url }, null);
+      const result = await extractVacancies({ text, images, url: post.url }, null, { scope: "evaluation", reason: "evaluation_label" });
       const own = new Set([...channels, handle.toLowerCase()]);
       cases.push({
         id,

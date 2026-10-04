@@ -42,6 +42,14 @@ export function AccountMenu({ user, withLanguages, className }: { user: User; wi
             {t("account.profile")}
           </Link>
         </MenuItem>
+        {user.role === "admin" && (
+          <MenuItem asChild>
+            <Link to="/admin">
+              <Icon name="shield" className="text-ink-3" />
+              {t("admin.admin")}
+            </Link>
+          </MenuItem>
+        )}
         <MenuItem asChild>
           <Link to="/settings/assistant">
             <Icon name="form" className="text-ink-3" />

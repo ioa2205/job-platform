@@ -10,7 +10,10 @@ import { notificationsEn, settingsEn } from "./step6b";
  * uz-latn.ts, uz-cyrl.ts and ru.ts must provide the same keys (the compiler checks), and each plural
  * message must list the categories its language uses (a test checks).
  */
+import { adminEn } from "./admin";
+
 export const en = {
+  admin: adminEn,
   cv: cvEn,
   personal: personalEn,
   telegram: telegramEn,

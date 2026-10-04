@@ -7,7 +7,10 @@ import { interviewsUzCyrl, profileUzCyrl, weeklyUzCyrl } from "./step6a";
 import { notificationsUzCyrl, settingsUzCyrl } from "./step6b";
 
 /** Uzbek, Cyrillic script. Written by hand rather than transliterated: loanwords keep their Cyrillic spelling (меню, сентябрь). */
+import { adminUzCyrl } from "./admin";
+
 export const uzCyrl: Messages = {
+  admin: adminUzCyrl,
   cv: cvUzCyrl,
   personal: personalCyrl,
   telegram: telegramCyrl,

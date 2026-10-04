@@ -7,7 +7,10 @@ import { interviewsRu, profileRu, weeklyRu } from "./step6a";
 import { notificationsRu, settingsRu } from "./step6b";
 
 /** Russian. Plurals need one, few, many and other. */
+import { adminRu } from "./admin";
+
 export const ru: Messages = {
+  admin: adminRu,
   cv: cvRu,
   personal: personalRu,
   telegram: telegramRu,

@@ -23,6 +23,7 @@ import { config, corsOrigins } from "../config.js";
 import { sqlClient } from "../db/client.js";
 import { logger } from "../logger.js";
 import { adminRoutes } from "../modules/admin/routes.js";
+import { trafficRoutes } from "../modules/admin/traffic.js";
 import { applicationRoutes } from "../modules/applications/routes.js";
 import { assistantRoutes } from "../modules/assistant/routes.js";
 import { signInMethodRoutes } from "../modules/auth/methods.js";
@@ -108,6 +109,9 @@ export async function buildServer() {
         requestId,
       });
     }
+    if (error.name === "AiError" && "kind" in error && error.kind === "budget_exceeded") {
+      return reply.status(429).send({ error: { code: "ai_allowance_reached", message: error.message }, requestId });
+    }
     if (error instanceof ApiError) {
       return reply.status(error.status).send({ error: { code: error.code, message: error.message, details: error.details }, requestId });
     }
@@ -159,6 +163,7 @@ export async function buildServer() {
   await app.register(interviewRoutes, { prefix: API_V1 });
   await app.register(insightRoutes, { prefix: API_V1 });
   await app.register(adminRoutes, { prefix: `${API_V1}/admin` });
+  await app.register(trafficRoutes, { prefix: `${API_V1}/analytics` });
 
   return app;
 }

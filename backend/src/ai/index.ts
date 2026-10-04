@@ -7,13 +7,24 @@
  *   none      → no AI; features fall back to rule-based logic where one exists
  */
 import { config, type Config } from "../config.js";
+import { randomUUID } from "node:crypto";
+import { reserveRequest, scopeOf, settleCost } from "./budget.js";
+import { estimateCostUsd } from "./pricing.js";
 import { db } from "../db/client.js";
 import { aiUsage } from "../db/schema.js";
 import { logger } from "../logger.js";
 import { ANTHROPIC_DEFAULT_MODEL, AnthropicProvider } from "./providers/anthropic.js";
 import { GEMINI_DEFAULT_FAST_MODEL, GEMINI_DEFAULT_MODEL, GeminiProvider } from "./providers/gemini.js";
 import { OPENAI_DEFAULT_MODEL, OpenAiCompatibleProvider } from "./providers/openai.js";
-import { AiError, type AiProvider, type GenerateObjectRequest, type GenerateObjectResult, type ProviderName } from "./types.js";
+import {
+  AiError,
+  type AiProvider,
+  type AiUsage,
+  type CallContext,
+  type GenerateObjectRequest,
+  type GenerateObjectResult,
+  type ProviderName,
+} from "./types.js";
 
 export { AiError } from "./types.js";
 export type { AiPart, AiProvider } from "./types.js";
@@ -47,7 +58,7 @@ export function pickProvider(cfg: Config): ProviderName | null {
 
 export function createProvider(cfg: Config): AiProvider | null {
   const name = pickProvider(cfg);
-  const models = (main: string, fast = main) => ({ main: cfg.AI_MODEL || main, fast: cfg.AI_MODEL_FAST || cfg.AI_MODEL || fast });
+  const models = (main: string, fast?: string) => ({ main: cfg.AI_MODEL || main, fast: cfg.AI_MODEL_FAST || fast || cfg.AI_MODEL || main });
   switch (name) {
     case null:
       return null;
@@ -98,28 +109,56 @@ export function aiStatus() {
     : { enabled: false as const, provider: null, mainModel: null, fastModel: null };
 }
 
-type CallContext = { task: string; userId?: string | null };
-
 export async function generateObject<T>(ctx: CallContext, req: GenerateObjectRequest<T>): Promise<GenerateObjectResult<T>> {
   const p = provider;
   if (!p) throw new AiError("not_configured", "No AI provider is configured");
   if (req.parts.some((x) => x.type === "pdf") && !p.supportsPdf) {
     throw new AiError("unsupported_input", `${p.name} provider cannot read PDF files directly`);
   }
+  const context = { ...ctx, operationId: ctx.operationId ?? randomUUID() };
   let lastError: unknown;
-  for (let attempt = 1; attempt <= 2; attempt++) {
+  const attempts = req.attempts ?? 2;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    const reservation = await reserveRequest(context, req, p);
+    const started = Date.now();
+    let result: GenerateObjectResult<T> | undefined;
     try {
-      const result = await p.generateObject(req);
-      await recordUsage(ctx, p.name, result.model, result.usage.inputTokens, result.usage.outputTokens, true, null);
-      return result;
+      result = await p.generateObject(req);
+      req.validate?.(result.data);
     } catch (err) {
       lastError = err;
       const aiErr = err instanceof AiError ? err : new AiError("provider_error", String(err), true);
-      await recordUsage(ctx, p.name, p.modelFor(req.tier), 0, 0, false, `${aiErr.kind}: ${aiErr.message}`.slice(0, 500));
-      // The SDKs already retry transport errors; retry here only for bad model output.
-      if (aiErr.kind !== "invalid_output" || attempt === 2) throw aiErr;
+      const usage = aiErr.usage ?? (result?.usageKnown === false ? undefined : result?.usage);
+      await recordUsage(
+        context,
+        p.name,
+        p.modelFor(req.tier),
+        usage,
+        false,
+        `${aiErr.kind}: ${aiErr.message}`.slice(0, 500),
+        Date.now() - started,
+      );
+      await settleCost(reservation, usage ? estimateCostUsd(p.modelFor(req.tier), usage.inputTokens, usage.outputTokens) : null);
+      // Queue workers handle transport retries; retry here only for bad model output.
+      if (aiErr.kind !== "invalid_output" || attempt === attempts) throw aiErr;
       logger.warn({ task: ctx.task, err: aiErr.message }, "AI output invalid, retrying once");
+      continue;
     }
+    await recordUsage(
+      context,
+      p.name,
+      result.model,
+      result.usageKnown === false ? undefined : result.usage,
+      true,
+      null,
+      Date.now() - started,
+    );
+    // A ledger outage must not discard a paid, valid response. The outstanding reservation remains conservative.
+    await settleCost(
+      reservation,
+      result.usageKnown === false ? null : estimateCostUsd(result.model, result.usage.inputTokens, result.usage.outputTokens),
+    ).catch((err) => logger.error({ err }, "AI budget settlement failed"));
+    return result;
   }
   throw lastError;
 }
@@ -128,15 +167,35 @@ async function recordUsage(
   ctx: CallContext,
   providerName: string,
   model: string,
-  inputTokens: number,
-  outputTokens: number,
+  usage: AiUsage | undefined,
   ok: boolean,
   error: string | null,
+  latencyMs: number,
 ) {
   try {
     await db
       .insert(aiUsage)
-      .values({ task: ctx.task, userId: ctx.userId ?? null, provider: providerName, model, inputTokens, outputTokens, ok, error });
+      .values({
+        task: ctx.task,
+        userId: ctx.userId ?? null,
+        scope: scopeOf(ctx),
+        listingId: ctx.listingId,
+        sourceId: ctx.sourceId,
+        operationId: ctx.operationId,
+        reason: ctx.reason,
+        version: ctx.version,
+        latencyMs,
+        usageKnown: !!usage,
+        provider: providerName,
+        model,
+        inputTokens: usage?.inputTokens ?? 0,
+        outputTokens: usage?.outputTokens ?? 0,
+        visibleOutputTokens: usage?.visibleOutputTokens,
+        thinkingTokens: usage?.thinkingTokens,
+        cachedInputTokens: usage?.cachedInputTokens,
+        ok,
+        error,
+      });
   } catch (err) {
     logger.error({ err }, "Failed to record AI usage");
   }

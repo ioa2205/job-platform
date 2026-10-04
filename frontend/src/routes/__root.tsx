@@ -5,9 +5,15 @@ import { ErrorState } from "@/components/States";
 import { Wordmark } from "@/components/Wordmark";
 import { useI18n } from "@/i18n";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
+import { TrafficTracker } from "@/features/admin/TrafficTracker";
 
 export const Route = createRootRouteWithContext<RouterContext>()({
-  component: Outlet,
+  component: () => (
+    <>
+      <TrafficTracker />
+      <Outlet />
+    </>
+  ),
   notFoundComponent: NotFound,
   errorComponent: RootError,
 });

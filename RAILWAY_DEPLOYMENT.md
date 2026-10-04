@@ -1,0 +1,138 @@
+# Railway deployment
+
+Deployed to the **Job Platform** project on September 30, 2026.
+
+- [Web app](https://frontend-production-af1a.up.railway.app)
+- [Backend readiness](https://backend-production-4ff5.up.railway.app/health/ready)
+- [Railway project](https://railway.com/project/714fe3b5-29e7-4073-be29-ed298f5b99c4)
+
+## Services
+
+The frontend builds the Vite app and serves it with Nginx on port 8080. `/api/`, `/telegram/webhook`, and `/health/ready` are forwarded to `http://backend.railway.internal:4000`. Nginx uses the container's DNS resolver and refreshes the backend address. The browser uses the frontend origin for API calls, session cookies, and OAuth callbacks.
+
+The backend runs the API, workers, and Telegram bot on port 4000, with `HOST=::` for Railway private networking. Its Railway pre-deploy command applies migrations and seeds sources. PostgreSQL is a separate service with its own persistent volume. The backend has a volume mounted at `/app/uploads` for encrypted CVs and photos; its entrypoint prepares that directory and runs Node as the unprivileged `node` user.
+
+This deployment starts with a new Railway database. Existing local accounts, uploads, and Gmail connections are not copied.
+
+## Configuration
+
+Backend production settings:
+
+```dotenv
+NODE_ENV=production
+PROCESS_ROLES=api,worker,bot
+PORT=4000
+HOST=::
+DATABASE_URL=${{Postgres.DATABASE_URL}}
+AUTO_MIGRATE=false
+COOKIE_SECURE=true
+TRUST_PROXY_HOPS=2
+UPLOAD_DIR=/app/uploads
+WEB_APP_URL=https://frontend-production-af1a.up.railway.app
+CORS_ORIGINS=https://frontend-production-af1a.up.railway.app
+GOOGLE_REDIRECT_URL=https://frontend-production-af1a.up.railway.app/api/v1/connections/google/callback
+GOOGLE_LOGIN_REDIRECT_URL=https://frontend-production-af1a.up.railway.app/api/v1/auth/google/callback
+TELEGRAM_WEBHOOK_URL=https://frontend-production-af1a.up.railway.app/telegram/webhook
+```
+
+`DATA_ENCRYPTION_KEY` and `TELEGRAM_WEBHOOK_SECRET` are generated for Railway and stored only in its backend variables. Keep the encryption key stable across deploys: changing it makes existing encrypted files and connected-account tokens unreadable.
+
+With the owner's approval, existing Gemini, Google OAuth, Telegram, and HeadHunter credentials are copied from the local backend configuration into Railway's backend variables. They are not bundled into the frontend. SMS remains off because no SMS provider is configured.
+
+The frontend has `PORT=8080`, `API_UPSTREAM=http://backend.railway.internal:4000`, `VITE_APP_NAME=ish`, and `VITE_SUPPORT_TELEGRAM=ish_support`. `NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE=1` limits Nginx workers to the container's CPU allocation. Its production API URL is empty to use the same origin. The support username is a placeholder and should be replaced with the real support account.
+
+## Google changes required
+
+In the Google Cloud project that owns the current `GOOGLE_CLIENT_ID`:
+
+1. Open [Google Auth Platform → Clients](https://console.cloud.google.com/auth/clients), select the Web application client, and add these **Authorized redirect URIs** exactly:
+
+   ```text
+   https://frontend-production-af1a.up.railway.app/api/v1/connections/google/callback
+   https://frontend-production-af1a.up.railway.app/api/v1/auth/google/callback
+   ```
+
+   The first is for connecting Gmail to an existing platform account. The second is for Google sign-in. Keep localhost redirects if you still use local development. Do not substitute the separate backend domain: the Gmail callback must receive the session cookie issued on the frontend origin. Authorized JavaScript origins are not used by this server-side redirect flow.
+
+2. [Enable Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) in that same project.
+3. Under [Data Access](https://console.cloud.google.com/auth/scopes), declare `openid`, `userinfo.email`, and `https://www.googleapis.com/auth/gmail.send`. Google sign-in separately requests `userinfo.profile`.
+4. Open [Audience](https://console.cloud.google.com/auth/audience). Personal Gmail accounts require **External** audience. While the publishing status is **Testing**, add the exact Gmail address being connected to **Test users**. Adding only the platform account's email is insufficient if the sending mailbox is different.
+5. Reconnect Gmail from the deployed app's Settings → Account. The consent flow asks the user to choose the sending account. Currently there is one connected Google mailbox per platform profile; connecting another replaces that profile's previous Google mailbox.
+
+Testing supports up to 100 listed test users. Gmail authorizations and refresh tokens issued in Testing expire after seven days, so users must reconnect. This restriction does not apply to a flow requesting only basic Google identity scopes; successful Google sign-in does not establish Gmail sending permission.
+
+For new Gmail accounts to connect without adding each as a tester, change the audience publishing status to **In production** and complete verification of the sensitive `gmail.send` scope. Publishing alone can still show an unverified-app warning and leave the lifetime OAuth user cap in place. `gmail.send` permits sending mail, not inbox reading, and is classified as sensitive rather than restricted. A new user authorizes their own mailbox; the developer does not create new OAuth credentials for each user. Workspace administrators or account security policies can still block authorization.
+
+Public verification also needs branding, a homepage, privacy policy, terms, and a domain you own and can verify. Set up an owned custom domain before applying for public verification; Railway's generated URL is suitable for this initial tester deployment. The current `/privacy` and `/terms` pages only say the documents are being prepared: replace them with actual policies, including accurate Gmail access and storage disclosures, before submitting for verification.
+
+Official references: [Google Audience rules](https://support.google.com/cloud/answer/15549945), [Gmail scopes](https://developers.google.com/workspace/gmail/api/auth/scopes), [Branding and verified domains](https://support.google.com/cloud/answer/15549049), [OAuth redirect matching](https://developers.google.com/identity/protocols/oauth2/web-server).
+
+## Telegram changes
+
+The production backend registers the HTTPS webhook automatically. In [BotFather](https://t.me/BotFather), set the bot's menu/Mini App URL to the deployed frontend URL. If using Telegram's website Login Widget, set its domain there as well. The local `backend/.env` now uses `PROCESS_ROLES=api` while the same bot token is used in production, so the local process does not poll or overwrite the production webhook. Railway runs workers and the Telegram bot.
+
+## Deploy changes
+
+The initial deployment uses Railway CLI uploads, not GitHub autodeploy. From this repository root:
+
+```powershell
+railway link --project 714fe3b5-29e7-4073-be29-ed298f5b99c4 --environment production
+railway up ./backend --path-as-root --service backend --detach
+railway up ./frontend --path-as-root --service frontend --detach
+railway service status --all
+```
+
+Each app has a Dockerfile. Deployment settings are saved directly on the Railway services: the backend pre-deploy command is `node dist/db/release.js`, which applies migrations and seeds sources in sequence; the backend health check is `/health/ready`, and the frontend health check is `/health`. Both have a 120-second health-check timeout and an `ON_FAILURE` restart policy with five retries. Railway's API rejects the deprecated `railway.toml`/`railway.json` configuration path, so those files are not used.
+
+The current CLI uploads each app as the archive root. If adding GitHub autodeploy later, configure service root directories as `/backend` and `/frontend` respectively. Preserve the saved migration and health-check settings. The backend pre-deploy step must succeed before its new version starts.
+
+Keep the PostgreSQL and upload volumes, protect the encryption key, and configure volume backups in Railway. Only one backend replica is configured because uploads use a local persistent volume.
+
+## Verification
+
+Both production builds passed. All eight focused Gmail connection tests passed. Live checks verified the app routes, database readiness, registration, password login, secure session cookies, authenticated API requests, Gmail consent URL and callback session handling, CSRF rejection, and encrypted photo upload/read. Temporary test accounts and uploaded photos were deleted after the checks.
+
+Real Google mailbox authorization is still dependent on the Google Cloud settings above. The deployment checks do not grant Gmail permission or send email.
+
+## Admin analytics
+
+The admin dashboard is at `/admin`. Access is controlled by the backend `users.role`, and the owner is `ioa22052005@gmail.com`. Role changes use the audited command `railway ssh --service backend -- node dist/scripts/admin-grant.js <email>` (append `--revoke` to remove access).
+
+Migration `0013_even_gambit` adds minimal traffic records, a collection-start marker and an AI usage index. The existing daily maintenance job removes raw page views older than 90 days. No new environment variables or third-party analytics credentials are needed. The reporting timezone is the existing `TIMEZONE`, defaulting to Asia/Tashkent.
+
+See [ADMIN_PLAN.md](ADMIN_PLAN.md) for scope, metric definitions and verification. Historical visitor data is unavailable before the migration; historical registrations and AI usage use the existing database records. AI cost remains an estimate based on the code's pricing table.
+
+## AI cost controls
+
+The cost release adds migrations `0014_mighty_expediter` and `0015_brief_jamie_braddock`. They add the budget ledger, extraction cache, usage attribution, listing deferral fields and matching index; existing accounts and job records remain intact.
+
+Backend variables for this release:
+
+```dotenv
+AI_PROVIDER=gemini
+AI_MODEL=gemini-3.8-flash
+AI_MODEL_FAST=gemini-3.1-flash-lite
+AI_BUDGET_ENFORCED=true
+AI_INGESTION_DAILY_USD=2
+AI_CANDIDATE_DAILY_USD=5
+AI_USER_DAILY_USD=0.5
+AI_EVALUATION_DAILY_USD=2
+VACANCY_MAX_AGE_DAYS=30
+VACANCY_EXTRACTION_CACHE=true
+```
+
+All allowances reset at midnight UTC (05:00 Asia/Tashkent). The `/admin` AI usage tab distinguishes estimated provider usage from charged/reserved allowance and separates shared ingestion from candidate actions. Cache and source attribution begin at this release. Historical rows lack source IDs and separate thinking-token counts. The daily ledger starts on activation rather than back-charging earlier calls.
+
+Deploy backend first so migrations/API are present before deploying the frontend. Set variables using `railway variable set --service backend --skip-deploys`, then upload the backend. To revert model routing while retaining cost protection, set `AI_MODEL_FAST=gemini-3.8-flash` and redeploy. `VACANCY_EXTRACTION_CACHE=false` disables extraction reuse if diagnosis requires it. Deferred old imports remain reviewable through the admin listing retry API, whose explicit retry bypasses the age gate. Do not delete the budget or cache tables to roll back a model change.
+
+See [AI_COST_PLAN.md](AI_COST_PLAN.md) for evaluation evidence, safeguards and remaining roadmap items.
+
+### Release verification — October 1, 2026
+
+Backend deployment `f6198566-6b02-4e71-bdc3-51ac3e5cd987` succeeded. Production has all 16 migrations, extractor version `vacancy-v4-lite-2026-09-30`, Flash-Lite as the fast model, 3.8 Flash as the main model, and budget enforcement enabled. Aggregate checks found the same three accounts, with the catalogue growing from 1,444 to 1,489 vacancies and from 1,347 to 1,394 source posts. The owner retains admin access.
+
+Frontend deployment `4ea51198-aa7a-48ab-824d-58c6d9ff4d6f` succeeded. Live checks returned HTTP 200 for frontend health, backend readiness through the frontend proxy, and the admin page; anonymous access to admin analytics returned HTTP 401. The served `admin-DTNRqllC.js` bundle contains the new spending controls and source-yield dashboard.
+
+A synthetic production evaluation issued exactly one Flash-Lite request (500 input and 388 output tokens), then reused the persistent extraction cache. Its allowance settled to 707 microdollars with no outstanding reservation. No jobs were published or messages sent; the temporary cache entry was removed, while the evaluation usage and budget accounting were retained.
+
+Local verification passed 210 backend tests, 21 frontend unit tests, six desktop/mobile browser tests, production builds, type checks and focused lint checks. The multilingual 22-case extraction gate and a separate image extraction check also passed. Human-reviewed real-world accuracy and steady-state production savings remain to be measured.

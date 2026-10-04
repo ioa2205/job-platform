@@ -19,6 +19,10 @@ import {
   type PostLanguage,
 } from "../../lib/text.js";
 import { logger } from "../../logger.js";
+import { randomUUID } from "node:crypto";
+import type { CallContext, ModelTier } from "../../ai/types.js";
+
+export const EXTRACTION_VERSION = "vacancy-v4-lite-2026-09-30";
 
 // ── Output shape ────────────────────────────────────────────────────────────
 
@@ -107,22 +111,73 @@ Rules:
 - One post may list several vacancies; return each separately. Return an empty list unless kind is vacancy.
 - Copy facts from the post. Never guess: anything not stated is null or an empty list.
 - Keep the title and text lists in the post's original language. Keep list items short.
+- Work format must be explicit. A city, address, employer office, or the title "Office Manager" does not establish office-based work. Leave work_format null when it is not stated.
 - Salary: amounts as plain numbers (5 mln → 5000000). "kelishilgan", "договорная", "по итогам собеседования" mean negotiable with no amount. Monthly unless stated otherwise.
 - apply_methods: only the contacts the post gives for applying, copied exactly: Telegram usernames without "@", emails, phone numbers in +998 format, Google Forms as "form", hh.uz links as "hh", other application links as "url". When a post lists several vacancies, give each one only its own contacts plus contacts shared by all. Never include the channel's own username or link (usually a signature or "subscribe" line at the end), and never a company website unless the post says to apply there.
 - red_flags: requests for payment, card or passport details before hiring, unrealistic pay, work abroad without a licensed agency, crypto or betting schemes.`;
 
-async function extractWithAi(input: ListingInput, userId: string | null): Promise<ExtractionResult | null> {
+async function extractWithAi(input: ListingInput, userId: string | null, context: Partial<CallContext>): Promise<ExtractionResult | null> {
   const provider = aiProvider();
   if (!provider) return null;
   const parts: AiPart[] = [];
   // Image-only posts: send the images so the model can read the vacancy from them.
   if (input.images.length && input.text.trim().length < 300 && provider.supportsImages) parts.push(...input.images.slice(0, 3));
-  parts.push({ type: "text", text: `<post url="${input.url ?? ""}">\n${input.text.slice(0, 12000)}\n</post>` });
-
-  const { data, model } = await generateObject(
-    { task: "vacancy_extract", userId },
-    { schema: ExtractionSchema, schemaName: "vacancy_extraction", system: SYSTEM_PROMPT, parts, tier: "fast", maxOutputTokens: 8000 },
-  );
+  // Source URL is not an application contact or a fact about the vacancy. Excluding it enables safe content reuse.
+  parts.push({ type: "text", text: `<post>\n${input.text.slice(0, 12000)}\n</post>` });
+  const complex =
+    parts.some((p) => p.type === "image") ||
+    input.text.length > 7000 ||
+    (input.text.match(/(?:^|\n)[^\p{L}\d\n]*(?:lavozim|должность|position|role|vazifalar|talablar|обязанности|требования)\s*:/giu)
+      ?.length ?? 0) >= 3 ||
+    (/texnologiya\s*:/i.test(input.text) && !/(lavozim|должность|position)\s*:/i.test(input.text));
+  const ctx: CallContext = {
+    ...context,
+    task: "vacancy_extract",
+    userId,
+    operationId: context.operationId ?? randomUUID(),
+    version: EXTRACTION_VERSION,
+  };
+  let mainAttempted = false;
+  const run = async (tier: ModelTier, reason: string) => {
+    if (tier === "main") mainAttempted = true;
+    const result = await generateObject(ctx.reason ? ctx : { ...ctx, reason }, {
+      schema: ExtractionSchema,
+      schemaName: "vacancy_extraction",
+      system: SYSTEM_PROMPT,
+      parts,
+      tier,
+      reasoning: "low",
+      attempts: 1,
+      maxOutputTokens: 8000,
+      validate: (data) => {
+        const problem = extractionProblem(
+          data,
+          input,
+          parts.some((p) => p.type === "image"),
+        );
+        if (problem) throw new AiError("invalid_output", problem, false);
+      },
+    });
+    return result;
+  };
+  let response;
+  try {
+    response = await run(complex ? "main" : "fast", complex ? "complex_post" : "routine_post");
+    // Digests need careful separation of roles and contacts. Only one escalation is allowed.
+    if (!complex && response.data.vacancies.length > 1 && provider.modelFor("main") !== provider.modelFor("fast"))
+      response = await run("main", "multi_job_review");
+  } catch (err) {
+    // Quality problems can benefit from the stronger model; transport/auth/allowance errors cannot.
+    if (
+      mainAttempted ||
+      provider.modelFor("main") === provider.modelFor("fast") ||
+      !(err instanceof AiError) ||
+      !["invalid_output", "truncated"].includes(err.kind)
+    )
+      throw err;
+    response = await run("main", "quality_escalation");
+  }
+  const { data, model } = response;
   const lang = detectLanguage(input.text);
   const localContacts = extractContacts(input.text);
   // Contacts read from images cannot be checked against the text.
@@ -132,6 +187,36 @@ async function extractWithAi(input: ListingInput, userId: string | null): Promis
     vacancies: data.kind === "vacancy" ? data.vacancies.map((v) => fromAi(v, lang, localContacts, input.text, readImages)) : [],
     extractedBy: `${provider.name}:${model}`,
   };
+}
+
+/** Objective validation triggers escalation; a model's self-reported confidence is not a gate. */
+export function extractionProblem(data: z.infer<typeof ExtractionSchema>, input: ListingInput, readImages: boolean): string | null {
+  if (data.kind === "vacancy" && !data.vacancies.length) return "Vacancy classified without any extracted jobs";
+  if (data.kind !== "vacancy" && data.vacancies.length) return "Non-vacancy classification contains jobs";
+  const contacts = extractContacts(input.text);
+  for (const v of data.vacancies) {
+    if (!v.title.trim()) return "Missing vacancy title";
+    if (
+      (v.salary_min !== null && v.salary_min < 0) ||
+      (v.salary_max !== null && v.salary_max < 0) ||
+      (v.salary_min !== null && v.salary_max !== null && v.salary_min > v.salary_max)
+    )
+      return "Inconsistent salary range";
+    if (
+      !readImages &&
+      v.apply_methods.some((m) => {
+        // Short call-centre codes cannot be represented as +998 phone contacts; the existing mapper drops them.
+        if (m.type === "phone" && m.value.replace(/\D/g, "").length < 7 && input.text.includes(m.value)) return false;
+        return !contactInPost(m, input.text, contacts);
+      })
+    )
+      return "Application contact is not present in the source";
+    if (v.deadline && !parseDate(v.deadline)) return "Invalid application deadline";
+  }
+  // Explicit employer template headers should not silently become a seeker or an advert.
+  if (data.kind !== "vacancy" && /^(?:xodim(?:lar)? kerak|ishga taklif|требуется|вакансия|we are hiring)\s*[:!\n]/i.test(input.text.trim()))
+    return "Explicit hiring header classified as a non-vacancy";
+  return null;
 }
 
 /** A contact from the model must appear in the post; an invented one would send the candidate to a stranger. */
@@ -144,7 +229,7 @@ export function contactInPost(m: ApplyMethod, text: string, contacts: Contacts):
       ? contacts.phones.includes(phone)
       : value.replace(/\D/g, "").length >= 7 && text.replace(/\D/g, "").includes(value.replace(/\D/g, ""));
   }
-  if (m.type === "telegram") return text.toLowerCase().includes(value.replace(/^@/, ""));
+  if (m.type === "telegram") return contacts.telegram.some((handle) => handle.toLowerCase() === value.replace(/^@/, ""));
   return text.toLowerCase().includes(value.replace(/\/$/, ""));
 }
 
@@ -165,7 +250,7 @@ function fromAi(v: AiVacancy, lang: PostLanguage, contacts: Contacts, text: stri
     salaryText: v.salary_text,
     city: canonicalCity(v.city) ?? detectCity(text),
     locationText: v.location_text,
-    workFormat: v.work_format,
+    workFormat: v.work_format === "office" && !readImages && !explicitOfficeFormat(text, v.title) ? null : v.work_format,
     schedule: v.schedule,
     experienceYearsMin: v.experience_years_min,
     requirements: v.requirements.slice(0, 20),
@@ -181,6 +266,13 @@ function fromAi(v: AiVacancy, lang: PostLanguage, contacts: Contacts, text: stri
     postLanguage: lang,
     redFlags: v.red_flags,
   };
+}
+
+export function explicitOfficeFormat(text: string, title: string): boolean {
+  const withoutTitle = transliterate(text).replaceAll(transliterate(title), "");
+  return /(?:work\s*format|format(?:\s*raboti)?|ish\s*formati)\s*[:\-–]?\s*(?:office|ofis)|(?:work(?:ing)?\s+(?:in|from|at)\s+(?:the\s+)?office|office[- ]based|on[- ]?site|ofisda|ofisdan|v\s+ofise|ofisniy|ofisnaya)/i.test(
+    withoutTitle,
+  );
 }
 
 // ── Rule-based extraction ───────────────────────────────────────────────────
@@ -362,6 +454,8 @@ function unique<T>(items: T[]): T[] {
 
 function parseDate(value: string | null): Date | null {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const calendar = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(calendar.getTime()) || calendar.toISOString().slice(0, 10) !== value) return null;
   const d = new Date(`${value}T23:59:59+05:00`);
   return Number.isNaN(d.getTime()) ? null : d;
 }
@@ -397,13 +491,17 @@ export function mergeApplyMethods(fromModel: ApplyMethod[], contacts: Contacts):
   return out.slice(0, 10);
 }
 
-export async function extractVacancies(input: ListingInput, userId: string | null = null): Promise<ExtractionResult> {
+export async function extractVacancies(
+  input: ListingInput,
+  userId: string | null = null,
+  context: Partial<CallContext> = {},
+): Promise<ExtractionResult> {
   try {
-    const result = await extractWithAi(input, userId);
+    const result = await extractWithAi(input, userId, context);
     if (result) return result;
   } catch (err) {
     // Temporary failures are retried by the job queue; permanent ones fall back to rules.
-    if (err instanceof AiError && err.retryable) throw err;
+    if (err instanceof AiError && (err.retryable || ["invalid_output", "truncated", "budget_exceeded"].includes(err.kind))) throw err;
     logger.warn({ err: err instanceof Error ? err.message : err }, "AI extraction failed; using rule-based extraction");
   }
   return heuristicExtract(input);

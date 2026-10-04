@@ -1,11 +1,14 @@
 /**
  * Listing → vacancy pipeline: extract, check warning signs, merge duplicates, store.
  */
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, eq, gt, or, isNull, lt, sql } from "drizzle-orm";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
 import { listings, sources, vacancies, vacancyListings, type ApplyMethod, type Market } from "../../db/schema.js";
-import type { AiPart } from "../../ai/index.js";
+import { AiError, type AiPart } from "../../ai/index.js";
+import { nextBudgetDay } from "../../ai/budget.js";
+import { cachedExtraction, ExtractionBusy } from "./cache.js";
+import { obviousSeeker, staleAutomaticPost } from "./policy.js";
 import { sha256 } from "../../lib/crypto.js";
 import { fetchTrusted, HttpError } from "../../lib/http.js";
 import { toMonthlyUzs } from "../../lib/salary.js";
@@ -230,7 +233,11 @@ export async function loadImages(urls: string[], extraParts: AiPart[] = []): Pro
   return parts;
 }
 
-export type ProcessResult = { status: "extracted" | "not_vacancy" | "skipped"; vacancyIds: string[]; newVacancyIds: string[] };
+export type ProcessResult = {
+  status: "extracted" | "not_vacancy" | "skipped" | "deferred" | "failed";
+  vacancyIds: string[];
+  newVacancyIds: string[];
+};
 
 /**
  * Processes one listing. `extraImages` carries images that arrived directly (e.g. a screenshot sent to the bot).
@@ -238,28 +245,66 @@ export type ProcessResult = { status: "extracted" | "not_vacancy" | "skipped"; v
 export async function processListing(listingId: string, opts: { extraImages?: AiPart[]; force?: boolean } = {}): Promise<ProcessResult> {
   const listing = await db.query.listings.findFirst({ where: eq(listings.id, listingId) });
   if (!listing) return { status: "skipped", vacancyIds: [], newVacancyIds: [] };
-  if (listing.status !== "new" && !opts.force) {
+  if (listing.status !== "new" && listing.status !== "deferred" && !opts.force) {
     const linked = await db.select({ id: vacancyListings.vacancyId }).from(vacancyListings).where(eq(vacancyListings.listingId, listingId));
     return { status: "skipped", vacancyIds: linked.map((l) => l.id), newVacancyIds: [] };
   }
-  await db
+  if (listing.status === "deferred" && !opts.force && (!listing.retryAfter || listing.retryAfter > new Date()))
+    return { status: "deferred", vacancyIds: [], newVacancyIds: [] };
+  const claimedAt = new Date();
+  const claimed = await db
     .update(listings)
-    .set({ attempts: sql`${listings.attempts} + 1` })
-    .where(eq(listings.id, listingId));
+    .set({ processingStartedAt: claimedAt })
+    .where(
+      and(
+        eq(listings.id, listingId),
+        or(isNull(listings.processingStartedAt), lt(listings.processingStartedAt, new Date(Date.now() - 10 * 60_000))),
+      ),
+    )
+    .returning({ id: listings.id });
+  if (!claimed.length) return { status: "deferred", vacancyIds: [], newVacancyIds: [] };
 
   try {
     const source = await db.query.sources.findFirst({ where: eq(sources.id, listing.sourceId), columns: { kind: true, market: true } });
+    if (source?.kind === "telegram_channel" && !opts.force && staleAutomaticPost(listing)) {
+      await db
+        .update(listings)
+        .set({ status: "deferred", processingReason: "stale_post", retryAfter: null, error: null })
+        .where(eq(listings.id, listingId));
+      return { status: "deferred", vacancyIds: [], newVacancyIds: [] };
+    }
+    if (source?.kind === "telegram_channel" && obviousSeeker(listing.rawText, listing.imageUrls.length > 0 || !!opts.extraImages?.length)) {
+      await db
+        .update(listings)
+        .set({ status: "not_vacancy", processingReason: "explicit_seeker", retryAfter: null, error: null })
+        .where(eq(listings.id, listingId));
+      return { status: "not_vacancy", vacancyIds: [], newVacancyIds: [] };
+    }
+    await db
+      .update(listings)
+      .set({ attempts: sql`${listings.attempts}+1`, retryAfter: null })
+      .where(eq(listings.id, listingId));
     let rawText = listing.rawText;
     let result: ExtractionResult;
+    let processingReason = "structured_source";
     if (source?.kind === "hh") {
       ({ result, text: rawText } = await readHhListing(listing.id, listing.externalId, rawText));
     } else {
       const needsImages = rawText.trim().length < 300 && (listing.imageUrls.length > 0 || (opts.extraImages?.length ?? 0) > 0);
       const images = needsImages ? await loadImages(listing.imageUrls, opts.extraImages ?? []) : [];
-      result = await extractVacancies({ text: rawText, images, url: listing.url }, listing.addedByUserId);
+      if (needsImages && !images.length) throw new AiError("provider_error", "Post images could not be loaded", true);
+      const input = { text: rawText, images, url: listing.url };
+      const extracted = await cachedExtraction(input, () =>
+        extractVacancies(input, listing.addedByUserId, { listingId, sourceId: listing.sourceId }),
+      );
+      result = extracted.result;
+      processingReason = extracted.hit ? "cache_hit" : result.extractedBy === "heuristic" ? "rules" : "ai_extracted";
     }
     if (result.kind !== "vacancy" || result.vacancies.length === 0) {
-      await db.update(listings).set({ status: "not_vacancy", error: null }).where(eq(listings.id, listingId));
+      await db
+        .update(listings)
+        .set({ status: "not_vacancy", error: null, processingReason, retryAfter: null })
+        .where(eq(listings.id, listingId));
       return { status: "not_vacancy", vacancyIds: [], newVacancyIds: [] };
     }
     const vacancyIds: string[] = [];
@@ -277,14 +322,42 @@ export async function processListing(listingId: string, opts: { extraImages?: Ai
       vacancyIds.push(id);
       if (isNew) newVacancyIds.push(id);
     }
-    await db.update(listings).set({ status: "extracted", error: null }).where(eq(listings.id, listingId));
+    await db
+      .update(listings)
+      .set({ status: "extracted", error: null, processingReason, retryAfter: null })
+      .where(eq(listings.id, listingId));
     return { status: "extracted", vacancyIds, newVacancyIds };
   } catch (err) {
+    if (err instanceof ExtractionBusy || (err instanceof AiError && err.kind === "budget_exceeded")) {
+      const budget = err instanceof AiError;
+      await db
+        .update(listings)
+        .set({
+          status: "deferred",
+          processingReason: budget ? "budget_exceeded" : "extraction_busy",
+          retryAfter: budget ? nextBudgetDay() : new Date(Date.now() + 60_000),
+          error: null,
+        })
+        .where(eq(listings.id, listingId));
+      return { status: "deferred", vacancyIds: [], newVacancyIds: [] };
+    }
+    if (err instanceof AiError && ["invalid_output", "truncated"].includes(err.kind)) {
+      await db
+        .update(listings)
+        .set({ status: "failed", processingReason: "quality_review", error: err.message.slice(0, 500) })
+        .where(eq(listings.id, listingId));
+      return { status: "failed", vacancyIds: [], newVacancyIds: [] };
+    }
     await db
       .update(listings)
       .set({ error: (err instanceof Error ? err.message : String(err)).slice(0, 500) })
       .where(eq(listings.id, listingId));
     throw err;
+  } finally {
+    await db
+      .update(listings)
+      .set({ processingStartedAt: null })
+      .where(and(eq(listings.id, listingId), eq(listings.processingStartedAt, claimedAt)));
   }
 }
 

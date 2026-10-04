@@ -91,6 +91,19 @@ export async function collectSource(sourceId: string): Promise<number> {
  * the wait doubles, up to 6 hours, so a broken channel does not hammer anyone.
  */
 export async function collectDueSources(now = new Date()): Promise<number> {
+  const nowIso = now.toISOString();
+  // Recover delayed budgets, contested cache claims and jobs interrupted between collection and enqueue.
+  const pending = await db
+    .select({ id: listings.id })
+    .from(listings)
+    .where(
+      sql`
+    (${listings.status}='deferred' and ${listings.retryAfter} <= ${nowIso}::timestamptz) or
+    (${listings.status}='new' and ${listings.collectedAt}<${nowIso}::timestamptz-interval '2 minutes' and
+      (${listings.processingStartedAt} is null or ${listings.processingStartedAt}<${nowIso}::timestamptz-interval '10 minutes'))`,
+    )
+    .limit(100);
+  for (const row of pending) await enqueue("process-listing", { listingId: row.id }, { singletonKey: row.id, singletonSeconds: 60 });
   const all = await db
     .select()
     .from(sources)

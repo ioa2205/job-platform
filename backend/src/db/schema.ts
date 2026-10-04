@@ -297,12 +297,28 @@ export const listings = pgTable(
     collectedAt: timestamp("collected_at", { withTimezone: true }).notNull().defaultNow(),
     // Who added it, for candidate-added listings.
     addedByUserId: uuid("added_by_user_id").references(() => users.id, { onDelete: "set null" }),
-    status: text("status").$type<"new" | "extracted" | "not_vacancy" | "failed">().notNull().default("new"),
+    status: text("status").$type<"new" | "extracted" | "not_vacancy" | "failed" | "deferred">().notNull().default("new"),
+    processingReason: text("processing_reason"),
+    retryAfter: timestamp("retry_after", { withTimezone: true }),
+    processingStartedAt: timestamp("processing_started_at", { withTimezone: true }),
     error: text("error"),
     attempts: integer("attempts").notNull().default(0),
   },
-  (t) => [uniqueIndex("listings_source_external_idx").on(t.sourceId, t.externalId), index("listings_status_idx").on(t.status)],
+  (t) => [
+    uniqueIndex("listings_source_external_idx").on(t.sourceId, t.externalId),
+    index("listings_status_idx").on(t.status),
+    index("listings_retry_idx").on(t.retryAfter),
+  ],
 );
+
+/** Validated results only. Leases prevent simultaneous workers paying for identical content. */
+export const extractionCache = pgTable("extraction_cache", {
+  key: text("key").primaryKey(),
+  result: jsonb("result").$type<Record<string, unknown>>(),
+  owner: uuid("owner"),
+  leaseUntil: timestamp("lease_until", { withTimezone: true }),
+  createdAt: createdAt(),
+});
 
 export type ApplyMethod = {
   type: "telegram" | "email" | "phone" | "url" | "form" | "hh";
@@ -375,6 +391,7 @@ export const vacancies = pgTable(
   (t) => [
     index("vacancies_fingerprint_idx").on(t.fingerprint),
     index("vacancies_status_seen_idx").on(t.status, t.lastSeenAt),
+    index("vacancies_match_scan_idx").on(t.status, t.lastSeenAt, t.id),
     index("vacancies_search_trgm_idx").using("gin", sql`${t.searchText} gin_trgm_ops`),
   ],
 );
@@ -453,6 +470,17 @@ export const aiUsage = pgTable(
     id: id(),
     userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
     task: text("task").notNull(),
+    scope: text("scope").notNull().default("candidate"),
+    listingId: uuid("listing_id").references(() => listings.id, { onDelete: "set null" }),
+    sourceId: uuid("source_id").references(() => sources.id, { onDelete: "set null" }),
+    operationId: uuid("operation_id"),
+    reason: text("reason"),
+    version: text("version"),
+    latencyMs: integer("latency_ms"),
+    visibleOutputTokens: integer("visible_output_tokens"),
+    thinkingTokens: integer("thinking_tokens"),
+    cachedInputTokens: integer("cached_input_tokens"),
+    usageKnown: boolean("usage_known").notNull().default(false),
     provider: text("provider").notNull(),
     model: text("model").notNull(),
     inputTokens: integer("input_tokens").notNull().default(0),
@@ -461,8 +489,44 @@ export const aiUsage = pgTable(
     error: text("error"),
     createdAt: createdAt(),
   },
-  (t) => [index("ai_usage_created_idx").on(t.createdAt)],
+  (t) => [index("ai_usage_created_idx").on(t.createdAt), index("ai_usage_user_created_idx").on(t.userId, t.createdAt)],
 );
+
+/** Dollar values are integer microdollars to keep reservations exact. */
+export const aiBudgetDays = pgTable("ai_budget_days", {
+  key: text("key").primaryKey(),
+  day: text("day").notNull(),
+  scope: text("scope").notNull(),
+  reservedMicros: bigint("reserved_micros", { mode: "number" }).notNull().default(0),
+  chargedMicros: bigint("charged_micros", { mode: "number" }).notNull().default(0),
+});
+
+export const aiReservations = pgTable("ai_reservations", {
+  id: id(),
+  keys: text("keys").array().notNull(),
+  amountMicros: bigint("amount_micros", { mode: "number" }).notNull(),
+  chargedMicros: bigint("charged_micros", { mode: "number" }),
+  settledAt: timestamp("settled_at", { withTimezone: true }),
+  createdAt: createdAt(),
+});
+
+/** Minimal first-party traffic. Route categories only; never URLs, query strings or IPs. */
+export const pageViews = pgTable(
+  "page_views",
+  {
+    id: uuid("id").primaryKey(),
+    sessionId: uuid("session_id").notNull(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    page: text("page").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("page_views_created_idx").on(t.createdAt), index("page_views_session_idx").on(t.sessionId)],
+);
+
+export const analyticsMeta = pgTable("analytics_meta", {
+  key: text("key").primaryKey(),
+  startedAt: createdAt(),
+});
 
 /**
  * Failed sign-in attempts, keyed by a hash of the email (also for emails with no account, so throttling

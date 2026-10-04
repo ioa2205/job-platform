@@ -80,6 +80,10 @@ export async function addVacancyFromCandidate(userId: string, input: ManualInput
     (await db.query.listings.findFirst({ where: and(eq(listings.sourceId, sourceId), eq(listings.externalId, externalId)) }))!.id;
 
   const result = await processListing(listingId, { extraImages: input.images });
+  if (result.status === "deferred")
+    return { status: "unreadable", reason: "Processing is temporarily unavailable. Please try again later." };
+  if (result.status === "failed")
+    return { status: "unreadable", reason: "This post needs a review. Try pasting its text or the original job link." };
   const vacancyId = result.vacancyIds[0];
   if (!vacancyId) return { status: "not_vacancy" };
 

@@ -1,0 +1,1 @@
+CREATE INDEX "vacancies_match_scan_idx" ON "vacancies" USING btree ("status","last_seen_at","id");

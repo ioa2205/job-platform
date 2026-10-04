@@ -28,3 +28,5 @@ cd backend && cp .env.example .env && pnpm install && pnpm dev
 ```
 
 See [PROGRESS.md](PROGRESS.md) for the keys that unlock AI, the Telegram bot and HeadHunter.
+
+The deployed frontend and backend, production settings, redeploy commands, and required Google OAuth changes are documented in [RAILWAY_DEPLOYMENT.md](RAILWAY_DEPLOYMENT.md).
