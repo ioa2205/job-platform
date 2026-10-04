@@ -90,8 +90,11 @@ test("professional links persist and appear in the CV preview and PDF", async ({
   await expect(contacts.getByText("https://github.com/aziza", { exact: true })).toBeVisible();
   await page.goto("/profile/cv");
   const cv = page.locator(".cv-document");
-  await expect(cv.getByRole("link", { name: "LinkedIn", exact: true })).toHaveAttribute("href", "https://linkedin.com/in/aziza-karimova");
-  await expect(cv.getByRole("link", { name: "GitHub", exact: true })).toHaveAttribute("href", "https://github.com/aziza");
+  await expect(cv.getByRole("link", { name: "linkedin.com/in/aziza-karimova", exact: true })).toHaveAttribute(
+    "href",
+    "https://linkedin.com/in/aziza-karimova",
+  );
+  await expect(cv.getByRole("link", { name: "github.com/aziza", exact: true })).toHaveAttribute("href", "https://github.com/aziza");
   await expect(cv.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
   await expect(cv.getByText("Graduated with honours", { exact: true })).toBeVisible();
   await expect(cv.getByRole("heading", { name: "Volunteering", exact: true })).toBeVisible();
@@ -113,7 +116,7 @@ test("professional links persist and appear in the CV preview and PDF", async ({
   await contacts.getByRole("button", { name: "Save contact details", exact: true }).click();
   await expect(contacts.getByRole("status")).toHaveText("Contact details saved");
   await page.goto("/profile/cv");
-  await expect(cv.getByRole("link", { name: "GitHub", exact: true })).toHaveCount(0);
+  await expect(cv.getByRole("link", { name: "github.com/aziza", exact: true })).toHaveCount(0);
 });
 
 test("setup asks for professional links and protects unsaved contact edits", async ({ page }) => {

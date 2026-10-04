@@ -1,12 +1,12 @@
 /** Reference CV layout: centered identity, compact contact rows and a single readable A4 column. */
-import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 import PDFDocument from "pdfkit";
 import type { ApplicationMaterials, CvEntry, MaterialLanguage, SourcedText } from "../../db/schema.js";
-import { webLink } from "../profile/contacts.js";
+import { contactDisplay, visibleWebLink, webLink } from "../../lib/cv-links.js";
+export { contactDisplay as cvContact } from "../../lib/cv-links.js";
 
-const require = createRequire(import.meta.url);
-const FONT_REGULAR = require.resolve("dejavu-fonts-ttf/ttf/DejaVuSans.ttf");
-const FONT_BOLD = require.resolve("dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf");
+const FONT_REGULAR = fileURLToPath(new URL("../../assets/fonts/NotoSans-Regular.ttf", import.meta.url));
+const FONT_BOLD = fileURLToPath(new URL("../../assets/fonts/NotoSans-Bold.ttf", import.meta.url));
 
 export const CV_TITLES = {
   en: {
@@ -55,36 +55,6 @@ export const CV_TITLES = {
   },
 } satisfies Record<MaterialLanguage, Record<string, string>>;
 
-const INK = "#2D3748";
-const TEXT = "#4A5568";
-const MUTED = "#718096";
-const BLUE = "#3182CE";
-const RULE = "#E2E8F0";
-const BODY = 9.5;
-const GAP = 0.7;
-
-export function cvContact(contact: ApplicationMaterials["cv"]["contacts"][number]): { text: string; href: string | null } {
-  const value = contact.value.trim();
-  if (contact.type === "email" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return { text: value, href: `mailto:${value}` };
-  if (contact.type === "phone") return { text: value, href: /^\+?[\d\s().-]+$/.test(value) ? `tel:${value.replace(/[^+\d]/g, "")}` : null };
-  if (contact.type === "telegram" && /^@?[a-z\d_]{5,32}$/i.test(value))
-    return { text: `@${value.replace(/^@/, "")}`, href: `https://t.me/${value.replace(/^@/, "")}` };
-  const href = webLink(value);
-  const host = href ? new URL(href).hostname.replace(/^www\./, "") : "";
-  return {
-    text:
-      contact.label ||
-      (host === "linkedin.com"
-        ? "LinkedIn"
-        : host === "github.com"
-          ? "GitHub"
-          : href
-            ? value.replace(/^https?:\/\/(?:www\.)?/, "").replace(/\/$/, "")
-            : value),
-    href,
-  };
-}
-
 /** Dates are formatted for display only; the stored facts stay verbatim. */
 export function cvPeriod(period: string | null | undefined, lang: MaterialLanguage): string {
   const locale = lang === "uz_cyrl" ? "uz-Cyrl" : lang;
@@ -95,10 +65,19 @@ export function cvPeriod(period: string | null | undefined, lang: MaterialLangua
   );
 }
 
+const INK = "#2D3748";
+const TEXT = "#354052";
+const MUTED = "#586579";
+const BLUE = "#2563A6";
+const RULE = "#D7DFE8";
+const BODY = 10;
+const GAP = 0.25;
+
 export async function renderCvPdf(cv: ApplicationMaterials["cv"], lang: MaterialLanguage): Promise<Buffer> {
   const doc = new PDFDocument({
     size: "A4",
-    margins: { top: 24, bottom: 28, left: 32, right: 32 },
+    margins: { top: 28, bottom: 34, left: 34, right: 34 },
+    lang: lang === "uz_cyrl" ? "uz-Cyrl" : lang,
     info: { Title: cv.fullName ? `CV — ${cv.fullName}` : "CV", Author: cv.fullName ?? "" },
   });
   doc.registerFont("Regular", FONT_REGULAR).registerFont("Bold", FONT_BOLD);
@@ -111,26 +90,28 @@ export async function renderCvPdf(cv: ApplicationMaterials["cv"], lang: Material
   const left = doc.page.margins.left;
   const width = doc.page.width - left - doc.page.margins.right;
   const bottom = () => doc.page.height - doc.page.margins.bottom;
+  const capacity = bottom() - doc.page.margins.top;
   const height = (text: string, size = BODY, bold = false, available = width) =>
-    doc
-      .font(bold ? "Bold" : "Regular")
-      .fontSize(size)
-      .heightOfString(text, { width: available, lineGap: GAP });
+    text
+      ? doc
+          .font(bold ? "Bold" : "Regular")
+          .fontSize(size)
+          .heightOfString(text, { width: available, lineGap: GAP })
+      : 0;
   const ensure = (needed: number) => {
-    if (doc.y + Math.min(needed, bottom() - doc.page.margins.top) > bottom()) doc.addPage();
+    if (doc.y > doc.page.margins.top && doc.y + Math.min(needed, capacity) > bottom()) doc.addPage();
   };
-  const write = (
-    text: string,
-    options: {
-      size?: number;
-      bold?: boolean;
-      color?: string;
-      x?: number;
-      width?: number;
-      align?: "left" | "center" | "right";
-      href?: string | null;
-    } = {},
-  ) => {
+  type TextOptions = {
+    size?: number;
+    bold?: boolean;
+    color?: string;
+    x?: number;
+    width?: number;
+    align?: "left" | "center" | "right";
+    href?: string | null;
+  };
+  const write = (text: string, options: TextOptions = {}) => {
+    if (!text) return;
     doc
       .font(options.bold ? "Bold" : "Regular")
       .fontSize(options.size ?? BODY)
@@ -139,8 +120,22 @@ export async function renderCvPdf(cv: ApplicationMaterials["cv"], lang: Material
         width: options.width ?? width,
         lineGap: GAP,
         align: options.align ?? "left",
-        ...(options.href ? { link: options.href } : {}),
+        // Reset on EVERY run: PDFKit otherwise retains links from continued text.
+        link: options.href ?? null,
       });
+  };
+  const richLine = (lead: string, rest: string, options: TextOptions = {}) => {
+    doc
+      .font("Bold")
+      .fontSize(options.size ?? BODY)
+      .fillColor(options.color ?? INK)
+      .text(lead, left, doc.y, {
+        width: options.width ?? width,
+        lineGap: GAP,
+        continued: !!rest,
+        link: options.href ?? null,
+      });
+    if (rest) doc.font("Regular").fillColor(TEXT).text(rest, { continued: false, link: null });
   };
   const rule = (weight = 0.6) =>
     doc
@@ -153,116 +148,147 @@ export async function renderCvPdf(cv: ApplicationMaterials["cv"], lang: Material
   if (cv.fullName) write(cv.fullName, { size: 24, bold: true, color: INK, align: "center" });
   if (cv.headline) {
     doc.y += 2;
-    write(cv.headline.toUpperCase(), { size: 11, color: BLUE, align: "center" });
+    write(cv.headline, { size: 11, color: BLUE, align: "center" });
   }
-  doc.y += 6;
+  doc.y += 7;
   type Contact = { text: string; href: string | null };
   const contactRows = (items: Contact[]) => {
-    const rows: Contact[][] = [[]];
+    const rows: Contact[][] = [];
+    let row: Contact[] = [];
     let used = 0;
-    doc.font("Regular").fontSize(9);
+    const gap = 16;
+    const size = 8.8;
+    const itemWidth = (item: Contact) => Math.min(width, doc.font("Regular").fontSize(size).widthOfString(item.text) + 1);
     for (const item of items.filter((item) => item.text)) {
-      const size = doc.widthOfString(item.text);
-      if (used && used + size + 18 > width) {
-        rows.push([]);
+      const measured = itemWidth(item);
+      if (row.length && used + gap + measured > width) {
+        rows.push(row);
+        row = [];
         used = 0;
       }
-      rows[rows.length - 1]!.push(item);
-      used += size + (used ? 18 : 0);
+      used += (row.length ? gap : 0) + measured;
+      row.push(item);
     }
-    for (const row of rows.filter((row) => row.length)) {
-      const total = row.reduce((sum, item) => sum + doc.widthOfString(item.text), 0) + (row.length - 1) * 18;
-      let x = left + Math.max(0, (width - total) / 2);
+    if (row.length) rows.push(row);
+    for (const row of rows) {
+      const widths = row.map(itemWidth);
+      const rowHeight = Math.max(...row.map((item, index) => height(item.text, size, false, widths[index]!)));
+      ensure(rowHeight + 4);
       const y = doc.y;
-      let rowHeight = 0;
-      for (const item of row) {
-        const itemWidth = Math.min(width, doc.widthOfString(item.text) + 1);
+      let x = left + (width - widths.reduce((sum, value) => sum + value, 0) - (row.length - 1) * gap) / 2;
+      for (const [index, item] of row.entries()) {
         doc.y = y;
-        write(item.text, { x, width: itemWidth, size: 9, href: item.href });
-        rowHeight = Math.max(rowHeight, doc.y - y);
-        x += itemWidth + 18;
+        write(item.text, { x, width: widths[index], size, href: item.href, color: item.href ? BLUE : TEXT });
+        x += widths[index]! + gap;
       }
-      doc.y = y + rowHeight + 3;
+      doc.y = y + rowHeight + 4;
     }
   };
   contactRows([
     ...(cv.location ? [{ text: cv.location, href: null }] : []),
-    ...cv.contacts.filter((c) => ["email", "phone"].includes(c.type)).map(cvContact),
+    ...cv.contacts.filter((c) => ["email", "phone"].includes(c.type)).map(contactDisplay),
   ]);
-  contactRows(cv.contacts.filter((c) => !["email", "phone"].includes(c.type)).map(cvContact));
-  doc.y += 5;
-  rule(1.2);
-  doc.y += 5;
+  contactRows(cv.contacts.filter((c) => !["email", "phone"].includes(c.type)).map(contactDisplay));
+  doc.y += 6;
+  rule(1);
+  doc.y += 2;
 
-  const section = (title: string, firstHeight = 25) => {
-    ensure(30 + (firstHeight < 360 ? firstHeight : 70));
-    doc.y += 8;
+  const keepHeight = (total: number, start: number) => (total <= capacity * 0.75 ? total : start);
+  const section = (title: string, following: number) => {
+    ensure(32 + following);
+    doc.y += 10;
     write(title.toUpperCase(), { size: 11.2, bold: true, color: INK });
-    doc.y += 1;
+    doc.y += 2;
     rule();
     doc.y += 6;
   };
+  const cleanBullet = (text: string) => text.trim().replace(/^[•*-]\s+/, "");
+  const bulletHeight = (text: string) => height(cleanBullet(text), BODY, false, width - 12) + 2;
   const bullet = (text: string) => {
-    const clean = text.replace(/^[•*-]\s+/, "");
-    ensure(Math.min(height(clean, BODY, false, width - 13), 36));
+    const clean = cleanBullet(text);
+    if (!clean) return;
+    ensure(keepHeight(bulletHeight(clean), 30));
     const y = doc.y;
-    write("•", { x: left + 2, width: 9 });
+    write("•", { x: left + 1, width: 9 });
     doc.y = y;
-    write(clean, { x: left + 13, width: width - 13 });
-    doc.y += 1;
+    write(clean, { x: left + 12, width: width - 12 });
+    doc.y += 2;
   };
-  const entryHeight = (entry: CvEntry) =>
-    height([entry.title, entry.company].filter(Boolean).join(" | "), 10.5, true, width * 0.64) +
-    height([cvPeriod(entry.period, lang), entry.location].filter(Boolean).join(" | "), 8.5, false, width * 0.34) +
-    entry.bullets.reduce((sum, item) => sum + height(item.text, BODY, false, width - 13) + 1, 0) +
-    9;
-  const heading = (title: string, meta: string, href?: string | null) => {
-    const rightWidth = meta ? Math.min(195, width * 0.38) : 0;
+  const headingLayout = (title: string, company: string | null, meta: string) => {
+    const label = [title, company].filter(Boolean).join(" | ");
+    const rightWidth = meta ? width * 0.37 : 0;
     const titleWidth = width - rightWidth - (meta ? 12 : 0);
+    const stacked = height(label, 10.8, true, titleWidth) > 60;
+    return {
+      rightWidth,
+      titleWidth: stacked ? width : titleWidth,
+      stacked,
+      height: stacked
+        ? height(label, 10.8, true) + height(meta, 8.8) + 3
+        : Math.max(height(label, 10.8, true, titleWidth), height(meta, 8.8, false, rightWidth)) + 3,
+    };
+  };
+  const heading = (title: string, company: string | null, meta: string) => {
+    const layout = headingLayout(title, company, meta);
     const y = doc.y;
-    write(title, { bold: true, size: 10.5, color: INK, width: titleWidth, href });
+    richLine(title, company ? ` | ${company}` : "", { size: 10.8, width: layout.titleWidth });
     const titleBottom = doc.y;
     if (meta) {
-      doc.y = y + 1;
-      write(meta, { size: 8.5, color: MUTED, x: left + width - rightWidth, width: rightWidth, align: "right" });
+      if (!layout.stacked) doc.y = y + 1;
+      write(meta, {
+        size: 8.8,
+        color: MUTED,
+        x: layout.stacked ? left : left + width - layout.rightWidth,
+        width: layout.stacked ? width : layout.rightWidth,
+        align: layout.stacked ? "left" : "right",
+      });
     }
-    doc.y = Math.max(titleBottom, doc.y) + 2;
+    // A very long legacy title can flow to another page: don't restore an earlier page's y coordinate.
+    doc.y = (layout.stacked ? doc.y : Math.max(titleBottom, doc.y)) + 3;
   };
+  const entryMeta = (entry: CvEntry) => [cvPeriod(entry.period, lang), entry.location].filter(Boolean).join(" | ");
+  const entryHeight = (entry: CvEntry) =>
+    headingLayout(entry.title, entry.company, entryMeta(entry)).height +
+    (entry.url && webLink(entry.url) ? height(visibleWebLink(webLink(entry.url)!), 8.8) + 3 : 0) +
+    entry.bullets.reduce((sum, item) => sum + bulletHeight(item.text), 0);
+  const entryStart = (entry: CvEntry) =>
+    Math.min(headingLayout(entry.title, entry.company, entryMeta(entry)).height, 60) +
+    (entry.url && webLink(entry.url) ? height(visibleWebLink(webLink(entry.url)!), 8.8) + 3 : 0) +
+    (entry.bullets[0] ? Math.min(bulletHeight(entry.bullets[0].text), 40) : 0);
   const entries = (items: CvEntry[], title: string) => {
     if (!items.length) return;
-    section(title, entryHeight(items[0]!));
+    section(title, keepHeight(entryHeight(items[0]!), entryStart(items[0]!)));
     for (const [index, entry] of items.entries()) {
-      // Keep ordinary entries together; exceptionally long entries flow by paragraph across pages.
-      const needed = entryHeight(entry);
-      ensure(needed < 360 ? needed : 70);
-      if (index) doc.y += 6;
-      heading(
-        [entry.title, entry.company].filter(Boolean).join(" | "),
-        [cvPeriod(entry.period, lang), entry.location].filter(Boolean).join(" | "),
-        entry.url ? webLink(entry.url) : null,
-      );
+      ensure((index ? 7 : 0) + keepHeight(entryHeight(entry), entryStart(entry)));
+      if (index && doc.y > doc.page.margins.top) doc.y += 7;
+      heading(entry.title, entry.company, entryMeta(entry));
+      const href = entry.url ? webLink(entry.url) : null;
+      if (href) {
+        write(visibleWebLink(href), { size: 8.8, color: BLUE, href });
+        doc.y += 3;
+      }
       for (const item of entry.bullets) bullet(item.text);
     }
   };
   const t = CV_TITLES[lang];
   if (cv.summary?.text) {
-    section(t.summary, height(cv.summary.text));
+    section(t.summary, keepHeight(height(cv.summary.text), 30));
     write(cv.summary.text);
   }
   entries(cv.experience, t.experience);
   if (cv.education.length) {
     const educationHeight = (item: ApplicationMaterials["cv"]["education"][number]) =>
-      height(item.title ?? item.text, 10.5, true, width * 0.6) +
-      (item.institution ? height(item.institution) : 0) +
-      (item.details ?? []).reduce((sum, detail) => sum + height(detail, BODY, false, width - 13) + 1, 0) +
-      20;
-    section(t.education, educationHeight(cv.education[0]!));
+      item.title
+        ? headingLayout(item.title, null, cvPeriod(item.period, lang)).height +
+          (item.institution ? height(item.institution) : 0) +
+          (item.details ?? []).reduce((sum, detail) => sum + bulletHeight(detail), 0)
+        : height(item.text);
+    section(t.education, keepHeight(educationHeight(cv.education[0]!), 60));
     for (const [index, item] of cv.education.entries()) {
-      const needed = educationHeight(item);
-      ensure(needed < 360 ? needed : 70);
-      if (index) doc.y += 5;
+      ensure((index ? 7 : 0) + keepHeight(educationHeight(item), 60));
+      if (index && doc.y > doc.page.margins.top) doc.y += 7;
       if (item.title) {
-        heading(item.title, cvPeriod(item.period, lang));
+        heading(item.title, null, cvPeriod(item.period, lang));
         if (item.institution) write(item.institution);
         for (const detail of item.details ?? []) bullet(detail);
       } else write(item.text);
@@ -270,24 +296,23 @@ export async function renderCvPdf(cv: ApplicationMaterials["cv"], lang: Material
   }
   entries(cv.projects ?? [], t.projects);
   if (cv.skills.length || cv.languages.length) {
-    section(t.skills);
     const groups = new Map<string, string[]>();
     for (const skill of cv.skills) groups.set(skill.category ?? "", [...(groups.get(skill.category ?? "") ?? []), skill.text]);
-    for (const [category, values] of groups) {
-      const line = `${category ? `${category}: ` : ""}${values.join(", ")}`;
-      ensure(Math.min(height(line), 36));
-      write(line);
-      doc.y += 3;
-    }
-    if (cv.languages.length) {
+    const lines = [...groups].map(([label, values]) => ({ label, text: values.join(", ") }));
+    if (cv.languages.length) lines.push({ label: t.languages, text: cv.languages.map((item) => item.text).join(", ") });
+    section(t.skills, Math.min(height(lines[0]!.text), 40));
+    for (const { label, text } of lines) {
+      ensure(keepHeight(height(`${label}: ${text}`, BODY, true), 30));
+      if (label) richLine(`${label}: `, text);
+      else write(text);
       doc.y += 4;
-      ensure(25);
-      write(`${t.languages}: ${cv.languages.map((item) => item.text).join(" · ")}`);
     }
   }
   const bullets = (title: string, items: SourcedText[]) => {
     if (!items.length) return;
-    section(title, height(items[0]!.text, BODY, false, width - 13));
+    const total = items.reduce((sum, item) => sum + bulletHeight(item.text), 0);
+    // Short lists belong together; a final certification should not open a new page alone.
+    section(title, total <= capacity / 4 ? total : keepHeight(bulletHeight(items[0]!.text), 30));
     for (const item of items) bullet(item.text);
   };
   bullets(t.certificates, cv.certificates);

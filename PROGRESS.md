@@ -1,6 +1,6 @@
 # Progress and handoff
 
-Last updated: 30 September 2026 (CV layout and professional contacts)
+Last updated: 4 October 2026 (CV typography, accurate links and export pagination)
 
 This file is the engineering tracker. [PLAN.md](PLAN.md) is the product plan (milestones M0–M6); this file says what is built, how to verify it, and what to do next. Update both after every meaningful change, and commit with a clear message; `git log` is the detailed history.
 
@@ -50,6 +50,13 @@ Step 7 verification on 29 Sep 2026: backend `pnpm check` (171 tests, no backend 
 - `/profile/cv-preview` and `/profile/cv.pdf` build a base CV from confirmed facts without an AI call. Projects, volunteering, separate achievements, education details and skill groups survive import, assembly, preview and export. PDF/DOCX hyperlink targets are read even when the visible text is only “LinkedIn” or “GitHub”. Text edits to imported facts take precedence over old structured values.
 - Existing prepared applications retain their content snapshot; regenerate them to include newly edited facts or contacts. Downloading them uses the new layout immediately. No data migration is required; the expanded materials shape accepts older saved CVs.
 - Verification: backend typecheck, lint and all 183 tests; frontend typecheck, lint, all 106 unit tests (one worker), and production build pass. Four real-API browser cases pass across desktop and phone, covering contact validation, persistence/removal, onboarding save guards, preview and PDF download. Checks include cross-account isolation, private exports, clickable links surviving re-import, long Cyrillic pagination and 360/390 px overflow. Both pages of a PDF made from the owner's reference content and the desktop/phone previews were visually inspected. Private sample PDFs and render scratch files are git-ignored. Live AI extraction and real Telegram webview checks remain outside this verification.
+
+## CV export refinement — 4 October 2026
+
+- Refined the shared CV preview and PDF around the supplied ATS reference: centered identity, restrained blue links, lighter company text, readable Noto Sans, clear section rules and consistent A4 spacing. The font is bundled with its SIL Open Font License and copied into backend production builds; Latin and Uzbek/Russian Cyrillic stay selectable and extractable.
+- Profile and project links now show their actual destinations, including account/repository paths, queries and fragments, rather than only generic platform labels. PDF annotations preserve exact targets; malformed contacts and mismatched professional-profile hosts remain plain text. Email and phone targets are normalized without guessing accounts.
+- Pagination measures heading columns by their maximum height and keeps ordinary entries, section headings and short certification lists together. Long addresses wrap inside the page margins. Existing application snapshots retain their saved facts and receive the updated layout on download; regenerate to incorporate edited profile details.
+- Verification: frontend unit suite passed (108 tests before the final additional link regression; all 4 contact tests pass afterward), desktop and phone CV browser cases passed including 320/360/390 px overflow checks, backend CV export tests passed (3 cases) without a database, both production builds and type checks passed. Reference PDF pages and browser screenshots were visually inspected. Database-backed backend tests were not run at the owner's request; do not start Docker or the backend for this work.
 
 ## Needs the owner
 

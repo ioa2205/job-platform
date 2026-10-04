@@ -1,21 +1,10 @@
+import { webLink } from "../../lib/cv-links.js";
+export { webLink } from "../../lib/cv-links.js";
 import { and, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../../db/client.js";
 import { facts, users } from "../../db/schema.js";
 import { badRequest } from "../../http/errors.js";
-
-/** Only web links can become clickable CV links. Never follow a candidate's URL on the server. */
-export function webLink(value: string): string | null {
-  const text = value.trim();
-  if (!text || /\s/.test(text)) return null;
-  try {
-    const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(text) ? text : `https://${text}`);
-    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || !url.hostname.includes(".")) return null;
-    return url.href;
-  } catch {
-    return null;
-  }
-}
 
 export function linkType(value: string): "linkedin" | "github" | "website" {
   const url = webLink(value);

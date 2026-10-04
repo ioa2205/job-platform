@@ -1,19 +1,10 @@
+import { webLink } from "@/lib/cv-links";
+export { webLink } from "@/lib/cv-links";
 import type { Fact } from "@/api/types";
 
 export type ContactType = "email" | "phone" | "linkedin" | "github" | "website" | "telegram" | "other";
 export type ContactDraft = { id?: string; type: ContactType; value: string; label?: string };
 export const CONTACT_FIELDS = ["email", "phone", "linkedin", "github", "website"] as const;
-
-export function webLink(value: string): string | null {
-  const text = value.trim();
-  if (!text || /\s/.test(text)) return null;
-  try {
-    const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(text) ? text : `https://${text}`);
-    return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password && url.hostname.includes(".") ? url.href : null;
-  } catch {
-    return null;
-  }
-}
 
 export function contactDrafts(facts: Fact[]): ContactDraft[] {
   const contacts = facts

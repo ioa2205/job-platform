@@ -4,7 +4,7 @@ import { useI18n } from "@/i18n";
 import { createTranslator } from "@/i18n/catalog";
 import { fromApiLocale } from "@/i18n/locales";
 import { webLink } from "@/features/profile/contacts";
-import { contactDisplay, periodDisplay } from "./cv";
+import { contactDisplay, periodDisplay, visibleWebLink } from "./cv";
 import "./cv-document.css";
 
 type Entry = TailoredCv["experience"][number];
@@ -21,17 +21,18 @@ const Entries = ({ entries, title, locale }: { entries: Entry[]; title: string; 
         <div className="cv-entry" key={`${entry.factId}-${index}`}>
           <div className="cv-entry-heading">
             <h4>
-              {entry.url && webLink(entry.url) ? (
-                <a href={webLink(entry.url)!} target="_blank" rel="noopener noreferrer">
-                  {entry.title}
-                </a>
-              ) : (
-                entry.title
-              )}
+              {entry.title}
               {entry.company && <span className="cv-company"> | {entry.company}</span>}
             </h4>
             <span className="cv-date">{[periodDisplay(entry.period, locale), entry.location].filter(Boolean).join(" | ")}</span>
           </div>
+          {entry.url && webLink(entry.url) && (
+            <p className="cv-entry-link">
+              <a href={webLink(entry.url)!} target="_blank" rel="noopener noreferrer">
+                {visibleWebLink(webLink(entry.url)!)}
+              </a>
+            </p>
+          )}
           {entry.bullets.length > 0 && (
             <ul>
               {entry.bullets.map((item, n) => (
@@ -46,7 +47,7 @@ const Entries = ({ entries, title, locale }: { entries: Entry[]; title: string; 
 const Contact = ({ contact }: { contact: TailoredCv["contacts"][number] }) => {
   const item = contactDisplay(contact);
   return item.href ? (
-    <a href={item.href} target="_blank" rel="noopener noreferrer">
+    <a href={item.href} title={item.href} target="_blank" rel="noopener noreferrer">
       {item.text}
     </a>
   ) : (
@@ -85,7 +86,7 @@ export function CvDocument({ cv, language }: { cv: TailoredCv; language?: "en" |
       </header>
       {cv.summary && (
         <Section title={t("cv.summary")}>
-          <p>{cv.summary.text}</p>
+          <p className="cv-summary">{cv.summary.text}</p>
         </Section>
       )}
       <Entries locale={locale} entries={cv.experience} title={t("cv.experience")} />
