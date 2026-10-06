@@ -93,12 +93,17 @@ export function entitiesIn(text: string): string[] {
     .filter((w) => w.length >= 2 && ((w.match(/\p{Lu}/gu)?.length ?? 0) >= 2 || (/\p{L}/u.test(w) && /\p{N}/u.test(w))));
 }
 
+// Conventional translated academic acronym; compare it to its cited source, not to an arbitrary allowance.
+const ENTITY_TRANSLATIONS: Record<string, string> = { odu: "ode" };
+const entityKey = (text: string) => ENTITY_TRANSLATIONS[normalize(text)] ?? normalize(canonicalSkill(text));
+
 export type CheckContext = {
   factsById: Map<string, FactRow>;
   corpus: string; // normalized text of all confirmed facts
   candidateSkills: Set<string>; // normalized canonical names
   globalNumbers: Set<string>; // numbers anywhere in confirmed facts, plus computed totals
   proseSkills: Set<string>; // extra skill names prose may mention without claiming them (the job title)
+  candidateEntities: Set<string>;
 };
 
 // Words that are also everyday words ("Dear HR team", "in a word", "let's go", "the rest") — never treated as claims.
@@ -124,7 +129,8 @@ export function buildCheckContext(confirmed: FactRow[], vacancyTitle = ""): Chec
   const proseSkills = new Set(findSkills(vacancyTitle).map(normalize));
   const corpus = ` ${normalize(confirmed.map(factCorpus).join(" "))} `;
   for (const e of entitiesIn(vacancyTitle)) proseSkills.add(normalize(e));
-  return { factsById, candidateSkills, globalNumbers, proseSkills, corpus };
+  const candidateEntities = new Set(confirmed.flatMap((fact) => entitiesIn(factCorpus(fact)).map(entityKey)));
+  return { factsById, candidateSkills, globalNumbers, proseSkills, corpus, candidateEntities };
 }
 
 type Violation = MaterialsCheck["removed"][number]["reason"];
@@ -141,9 +147,11 @@ export function unsupported(text: string, factIds: string[], ctx: CheckContext, 
     if (!ctx.candidateSkills.has(normalize(skill))) return "skill_not_in_facts";
   }
   const sourceText = ` ${normalize(sources.map(factCorpus).join(" "))} `;
+  const sourceEntities = new Set(sources.flatMap((fact) => entitiesIn(factCorpus(fact)).map(entityKey)));
   for (const entity of entitiesIn(text)) {
     const n = normalize(entity);
-    if (!sourceText.includes(` ${n} `) && !ctx.candidateSkills.has(n)) return "skill_not_in_facts";
+    if (!sourceText.includes(` ${n} `) && !sourceEntities.has(entityKey(entity)) && !ctx.candidateSkills.has(n))
+      return "skill_not_in_facts";
   }
   return null;
 }
@@ -171,7 +179,13 @@ function checkProse(text: string, ctx: CheckContext, removed: MaterialsCheck["re
     }
     for (const entity of entitiesIn(sentence)) {
       const n = normalize(entity);
-      if (!ctx.corpus.includes(` ${n} `) && !ctx.candidateSkills.has(n) && !ctx.proseSkills.has(n)) reason = "skill_not_in_facts";
+      if (
+        !ctx.corpus.includes(` ${n} `) &&
+        !ctx.candidateEntities.has(entityKey(entity)) &&
+        !ctx.candidateSkills.has(n) &&
+        !ctx.proseSkills.has(n)
+      )
+        reason = "skill_not_in_facts";
     }
     if (reason) removed.push({ section, text: sentence, reason });
     else kept.push(sentence);
@@ -483,9 +497,9 @@ Each fact has an ID such as F3.
 Rules:
 - Never add skills, employers, job titles, dates, numbers, achievements or responsibilities that are not in the facts.
 - You may choose, reorder, shorten, rephrase and translate facts. Prefer what is relevant to the vacancy.
-- Translate ALL prose into the requested language: summary, role titles, locations, work and project bullets, education titles and details, volunteering, skill category labels, language names and proficiency, certificates, achievements and message.
-- Preserve proper names of people, employers, institutions, products, certifications and technologies. Translate descriptive titles without changing the original role or seniority.
-- Include EVERY entry from the source CV, with at least one translated bullet whenever its source has bullets. Never leave a job as an empty heading. Include every education, language, certificate and achievement item. Empty arrays are allowed only for empty source sections.
+- Translate ALL prose into the requested language: headline, summary, role titles, locations, work and project bullets, education titles and details, volunteering, skill category labels, language names and proficiency, certificates, achievements and message. A headline such as "Full-Stack AI Engineer" must use the requested language's role name.
+- Preserve proper names of people, employers, institutions, products, certifications and technologies, including technical acronyms. Translate descriptive titles without changing the original role or seniority.
+- Include EVERY entry from the source CV, with at least one translated bullet whenever its source has bullets. Never leave a job as an empty heading. Include every education, skill, language, certificate and achievement item, ordering skills by relevance. Empty arrays are allowed only for empty source sections.
 - Do not translate or generate URLs, email addresses, phone numbers or dates: the application copies those locally.
 - Every summary, bullet and skill must list the IDs of the facts that support it.
 - Plain text only: no markdown, no placeholders such as [Name]. Sign the message with the candidate's name when it is given.
@@ -499,6 +513,7 @@ async function generateWithAi(
   channel: ApplicationChannel,
   base: ApplicationMaterials["cv"],
   userId: string,
+  ctx: CheckContext,
 ): Promise<{ cv: ApplicationMaterials["cv"]; message: ApplicationMaterials["message"]; model: string } | null> {
   const provider = aiProvider();
   if (!provider) return null;
@@ -534,7 +549,14 @@ async function generateWithAi(
       system: SYSTEM_PROMPT,
       tier: "main",
       maxOutputTokens: 16000,
-      validate: (result) => validateCvCoverage(base, result, longIds, lang),
+      validate: (result) => {
+        validateCvCoverage(base, result, longIds, lang);
+        const checked = checkMaterials(
+          { cv: translatedCv(base, result, longIds), message: result.message, answers: [], editedByCandidate: false },
+          ctx,
+        );
+        validateCheckedCvCoverage(base, checked.materials.cv);
+      },
       parts: [
         {
           type: "text",
@@ -572,7 +594,7 @@ export function validateCvCoverage(base: ApplicationMaterials["cv"], data: Gener
     if (!result?.text.trim() || (item.title && !result.title?.trim()) || (result?.details.length ?? 0) < (item.details?.length ?? 0))
       fail();
   }
-  for (const section of ["languages", "certificates", "achievements"] as const)
+  for (const section of ["skills", "languages", "certificates", "achievements"] as const)
     for (const item of base[section] ?? [])
       if (!data[section].some((result) => result.text.trim() && result.facts.some((id) => item.factIds.includes(ids.get(id) ?? ""))))
         fail();
@@ -589,6 +611,37 @@ export function validateCvCoverage(base: ApplicationMaterials["cv"], data: Gener
     throw new AiError("invalid_output", "CV translation left English prose untranslated");
   if ((lang === "en" || lang === "uz") && prose.some((text) => russianProse.test(text.trim())))
     throw new AiError("invalid_output", "CV translation left Russian prose untranslated");
+  if (
+    lang &&
+    lang !== "en" &&
+    data.headline &&
+    !/[а-яёўқғҳ]/i.test(data.headline) &&
+    /\b(?:engineer|developer|analyst|scientist|founder|manager|intern|assistant|consultant)\b/i.test(data.headline)
+  )
+    throw new AiError("invalid_output", "CV translation left the English headline untranslated");
+}
+
+/** Claim checking must not silently turn a complete translation into a partial CV. */
+export function validateCheckedCvCoverage(base: ApplicationMaterials["cv"], checked: ApplicationMaterials["cv"]) {
+  const fail = () => {
+    throw new AiError("invalid_output", "No supported translated content remained for a CV entry", true);
+  };
+  if (base.summary && !checked.summary?.text.trim()) fail();
+  for (const section of ["experience", "projects", "volunteering"] as const)
+    for (const entry of base[section] ?? []) {
+      const result = checked[section]?.find((item) => item.factId === entry.factId);
+      if (!result || (entry.bullets.length && !result.bullets.length)) fail();
+    }
+  for (const section of ["education", "skills", "languages", "certificates", "achievements"] as const)
+    for (const entry of base[section] ?? []) {
+      const result = checked[section]?.find((item) => item.text.trim() && item.factIds.some((id) => entry.factIds.includes(id)));
+      if (!result) fail();
+      if (section === "education") {
+        const original = entry as ApplicationMaterials["cv"]["education"][number];
+        const education = result as typeof original;
+        if ((education.details?.length ?? 0) < (original.details?.length ?? 0)) fail();
+      }
+    }
 }
 
 export function translatedCv(base: ApplicationMaterials["cv"], data: GeneratedCv, ids: Map<string, string>): ApplicationMaterials["cv"] {
@@ -661,19 +714,12 @@ export async function buildMaterials(args: {
     editedByCandidate: false,
   };
   // A failed translation must be visible/retryable, never disguised as a mixed-language template.
-  const ai = await generateWithAi(confirmed, args.candidate, args.vacancy, args.lang, args.channel, base, args.userId);
+  const ai = await generateWithAi(confirmed, args.candidate, args.vacancy, args.lang, args.channel, base, args.userId, ctx);
   if (ai) {
     draft = { ...draft, cv: ai.cv, message: ai.message };
     generatedBy = `${aiProvider()!.name}:${ai.model}`;
   }
   const { materials, check } = checkMaterials(draft, ctx);
-  if (ai) {
-    for (const section of ["experience", "projects", "volunteering"] as const)
-      for (const entry of base[section] ?? []) {
-        const checked = materials.cv[section]?.find((item) => item.factId === entry.factId);
-        if (!checked || (entry.bullets.length && !checked.bullets.length))
-          throw new AiError("invalid_output", "No supported translated content remained for a CV entry", true);
-      }
-  }
+  if (ai) validateCheckedCvCoverage(base, materials.cv);
   return { materials, check, generatedBy };
 }

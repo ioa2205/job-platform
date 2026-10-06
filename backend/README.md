@@ -55,6 +55,10 @@ One image serves every role; `PROCESS_ROLES` (`api`, `worker`, `bot`) chooses wh
 
 `prepared` → (candidate taps Send, or Autopilot) → `approved` with `sendAt` = now + undo window → worker → `sending` → `submitted` (with evidence) · `submission_unconfirmed` · `failed`. Assisted channels (Telegram recruiter, forms, phone) stay at `prepared` until the candidate marks them sent. `sending` is written before the channel is called, so a crash can never cause a second send. Test mode records `test_recorded` instead of sending. Level per channel and its locks: `modules/assistant`; senders: `modules/applications/senders.ts` (email via Gmail today).
 
+Application creation and regeneration accept `language: auto | en | ru | uz | uz_cyrl`. Automatic prioritizes an explicit employer CV-language instruction, then the job language, source CV and account locale; a candidate's explicit choice wins. CV writing uses the main tier (`gemini-3.8-flash` in production). Every section is translated, while original employers, institutions, dates and exact URLs are copied locally. Coverage is checked both before and after claim checking, so valid translations cannot silently lose education or skills. Incomplete output is retried once within the normal AI budget, then reported as a preparation failure. Existing saved applications need regeneration for new wording.
+
+The single-column A4 PDF and browser preview share bundled Inter fonts and a black/white layout. Header contacts are compact, project titles carry their exact confirmed URLs, and unassociated repositories appear under Additional links. Original PDF/DOCX anchor labels restore older confirmed project destinations without guessing. `pnpm test:cv` verifies generation, claim checking and PDFs without a database or running API.
+
 ### Modules
 
 | Path                        | Responsibility                                                                            |

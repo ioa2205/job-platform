@@ -82,6 +82,40 @@ describe("claim checker", () => {
     expect(unsupported("Работа в SAP и 1C", [exp1.id], ctx)).toBe("skill_not_in_facts");
   });
 
+  it("retains translated confirmed soft skills and academic acronyms without allowing new claims", () => {
+    const leadership = fact("skill", "Leadership", { name: "Leadership" });
+    const thinking = fact("skill", "Critical Thinking", { name: "Critical Thinking" });
+    const solving = fact("skill", "Problem Solving", { name: "Problem Solving" });
+    const communication = fact("skill", "Communication", { name: "Communication" });
+    const education = fact("education", "Coursework: Calculus, ODE", { details: "Coursework: Calculus, ODE" });
+    const rows = [leadership, thinking, solving, communication, education];
+    const translatedCtx = buildCheckContext(rows);
+    const draft: ApplicationMaterials = {
+      cv: {
+        ...cvFromFacts(rows, { name: "Aziza", locale: "en" }, vacancy, "ru"),
+        skills: [
+          { text: "Лидерство", factIds: [leadership.id] },
+          { text: "Критическое мышление", factIds: [thinking.id] },
+          { text: "Решение проблем", factIds: [solving.id] },
+          { text: "Коммуникация", factIds: [communication.id] },
+          { text: "Tanqidiy fikrlash", factIds: [thinking.id] },
+          { text: "Муаммоларни ҳал қилиш", factIds: [solving.id] },
+        ],
+        education: [{ text: "Дисциплины: математический анализ, ОДУ", factIds: [education.id] }],
+      },
+      message: { subject: null, body: "" },
+      answers: [],
+      editedByCandidate: false,
+    };
+    const result = checkMaterials(draft, translatedCtx);
+    expect(result.check.removed).toEqual([]);
+    expect(result.materials.cv.skills).toHaveLength(6);
+    expect(result.materials.cv.education).toHaveLength(1);
+    expect(unsupported("Работа с SAP", [education.id], translatedCtx)).toBe("skill_not_in_facts");
+    expect(unsupported("Дисциплины: ОДУ", [edu.id], ctx)).toBe("skill_not_in_facts");
+    expect(unsupported("Лидерство", [solving.id], buildCheckContext([solving]))).toBe("skill_not_in_facts");
+  });
+
   it("removes unsupported CV bullets and message sentences, keeps the rest", () => {
     const draft: ApplicationMaterials = {
       cv: {

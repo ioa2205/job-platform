@@ -3,7 +3,7 @@ import { attachProjectLinks, cvLayout } from "../src/lib/cv-layout.js";
 import { requiredCvLanguage, selectMaterialLanguage } from "../src/lib/material-language.js";
 import { readDocument } from "../src/modules/profile/cv.js";
 import { renderCvPdf } from "../src/modules/applications/pdf.js";
-import { translatedCv, validateCvCoverage } from "../src/modules/applications/materials.js";
+import { translatedCv, validateCvCoverage, validateCheckedCvCoverage } from "../src/modules/applications/materials.js";
 import type { ApplicationMaterials } from "../src/db/schema.js";
 
 const base: ApplicationMaterials["cv"] = {
@@ -114,6 +114,7 @@ describe("CV language and complete translation", () => {
       { ...translated, projects: [] },
       { ...translated, languages: [] },
       { ...translated, certificates: [] },
+      { ...translated, skills: [] },
       { ...translated, experience: [{ ...translated.experience[0]!, bullets: [] }] },
       { ...translated, education: [{ ...translated.education[0]!, details: [] }] },
     ])
@@ -126,6 +127,22 @@ describe("CV language and complete translation", () => {
         "ru",
       ),
     ).toThrow("English prose untranslated");
+    expect(() => validateCvCoverage(base, { ...translated, headline: "Full-Stack AI Engineer" }, ids, "ru")).toThrow(
+      "English headline untranslated",
+    );
+    expect(() => validateCvCoverage(base, { ...translated, headline: "Full-Stack AI-инженер" }, ids, "ru")).not.toThrow();
+  });
+  it("rejects sections or education details lost during claim checking", () => {
+    const complete = translatedCv(base, translated, ids);
+    expect(() => validateCheckedCvCoverage(base, complete)).not.toThrow();
+    for (const checked of [
+      { ...complete, education: [] },
+      { ...complete, skills: [] },
+      { ...complete, languages: [] },
+      { ...complete, certificates: [] },
+      { ...complete, education: [{ ...complete.education[0]!, details: [] }] },
+    ])
+      expect(() => validateCheckedCvCoverage(base, checked)).toThrow("No supported translated content");
   });
 });
 

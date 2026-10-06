@@ -74,18 +74,20 @@ The production backend registers the HTTPS webhook automatically. In [BotFather]
 
 ## Deploy changes
 
-The initial deployment uses Railway CLI uploads, not GitHub autodeploy. From this repository root:
+The services now deploy automatically from the private `ioa2205/job-platform` repository's `main` branch. Backend changes under `/backend/**` deploy the backend; frontend changes under `/frontend/**` deploy the frontend. Each service has its own root directory. Root documentation changes alone do not redeploy. GitHub Actions waiting is disabled because account billing currently prevents those jobs from starting; run the documented checks before pushing.
+
+For an emergency CLI upload, run from this repository root so the archive includes each configured app directory:
 
 ```powershell
 railway link --project 714fe3b5-29e7-4073-be29-ed298f5b99c4 --environment production
-railway up ./backend --path-as-root --service backend --detach
-railway up ./frontend --path-as-root --service frontend --detach
+railway up --service backend --detach
+railway up --service frontend --detach
 railway service status --all
 ```
 
 Each app has a Dockerfile. Deployment settings are saved directly on the Railway services: the backend pre-deploy command is `node dist/db/release.js`, which applies migrations and seeds sources in sequence; the backend health check is `/health/ready`, and the frontend health check is `/health`. Both have a 120-second health-check timeout and an `ON_FAILURE` restart policy with five retries. Railway's API rejects the deprecated `railway.toml`/`railway.json` configuration path, so those files are not used.
 
-The current CLI uploads each app as the archive root. If adding GitHub autodeploy later, configure service root directories as `/backend` and `/frontend` respectively. Preserve the saved migration and health-check settings. The backend pre-deploy step must succeed before its new version starts.
+The original CLI deployment uploaded each app as the archive root. GitHub deployments now use `/backend` and `/frontend` respectively, with automatically detected Dockerfiles. Preserve the saved migration and health-check settings. The backend pre-deploy step must succeed before its new version starts.
 
 Keep the PostgreSQL and upload volumes, protect the encryption key, and configure volume backups in Railway. Only one backend replica is configured because uploads use a local persistent volume.
 
@@ -155,3 +157,7 @@ Application creation and regeneration accept an optional `language` (`auto`, `en
 A read-only check inside the existing production service confirmed Gemini main model `gemini-3.8-flash` and fast extraction model `gemini-3.1-flash-lite`. No local backend or Docker was started. Isolated CV/materials tests, both builds/type checks/lint and desktop/phone CV browser checks pass; all reference-content PDF pages were visually inspected.
 
 At the start of this release, both service sources were CLI uploads and Railway's GitHub repository listing did not include the newly created private `ioa2205/job-platform` repository. Connection and deployment verification will be recorded below after release.
+
+The owner enabled repository access. Both services are connected to `ioa2205/job-platform`, branch `main`, with their app root/watch paths. Backend deployment `277f337c-03ae-4a24-8ac9-03b6f2de1354` and frontend deployment `d37cbf1d-5d11-4729-b471-f874c81854f3` successfully built commit `2ed4a6a` from GitHub; metadata confirms the repository, branch, commit, Dockerfiles and preserved health/migration/volume settings. Both GitHub deployment triggers have `checkSuites=false`.
+
+Live checks returned HTTP 200 for frontend health, backend readiness directly and through the frontend proxy, the CV route and the new Inter font. One owner-authorized diagnostic used `gemini:gemini-3.8-flash` and selected Russian from an explicit CV-language instruction in an English vacancy. No application was saved or sent. This exposed translated soft skills and an education acronym being falsely rejected, plus an English headline. The follow-up fix recognizes supported equivalents and validates coverage after claim checking within the existing retry/budget flow. Replaying the paid response locally retained all 31 skills and both education entries without another AI request. The prompt and validation now require translated headlines. Isolated tests cover the fix and rejection of invented claims.
