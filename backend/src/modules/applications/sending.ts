@@ -20,6 +20,7 @@ import { automaticToday, channelState, getSettings, type Settings } from "../ass
 import { recordEvent } from "../events/service.js";
 import { notify } from "../notifications/service.js";
 import { renderCvPdf } from "./pdf.js";
+import { restoreSourceProjectLinks } from "../profile/cv-source-links.js";
 import { senderFor } from "./senders.js";
 import { ApplicationError, getApplication, transition, type ApplicationRow } from "./service.js";
 
@@ -206,7 +207,7 @@ export async function sendApplication(applicationId: string, now = new Date()): 
   let result;
   try {
     if (!sender) throw new Error(`No sender for ${app.channel}`);
-    const cvPdf = await renderCvPdf(materials.cv, app.language);
+    const cvPdf = await renderCvPdf(await restoreSourceProjectLinks(app.userId, materials.cv), app.language);
     result = await sender.send(app, { user, vacancy, cvPdf, cvFilename: cvFileName(materials.cv.fullName) });
   } catch (err) {
     // An exception from our side (rendering, a bug): nothing reached the channel.

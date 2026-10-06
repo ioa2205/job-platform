@@ -42,15 +42,16 @@ const cv: ApplicationMaterials["cv"] = {
 };
 
 describe("CV exports", () => {
-  it("keeps exact addresses as extractable text and clickable PDF destinations", async () => {
+  it("uses compact contact labels and clickable project titles with exact PDF destinations", async () => {
     const pdf = await getDocumentProxy(new Uint8Array(await renderCvPdf(cv, "en")));
     try {
       expect(pdf.numPages).toBe(1);
       const { text } = await extractText(pdf, { mergePages: true });
       expect(text).toContain("Aziza Ғуломова");
       expect(text).toContain("Ўзбек тили");
-      expect(text).toContain("linkedin.com/in/aziza/?trk=cv#about");
-      expect(text).toContain("github.com/Aziza/Planner?tab=readme#setup");
+      expect(text).toContain("LinkedIn");
+      expect(text).toContain("Community planner");
+      expect(text).not.toContain("github.com/Aziza/Planner");
       const annotations = await (await pdf.getPage(1)).getAnnotations();
       const targets = annotations.map((item) => item.url ?? item.unsafeUrl);
       for (const target of [
@@ -138,14 +139,14 @@ describe("CV exports", () => {
         expect(items.length).toBeGreaterThan(0);
         expect(["ОПЫТ РАБОТЫ", "ОБРАЗОВАНИЕ", "ПРОЕКТЫ", "НАВЫКИ"]).not.toContain(items.at(-1)?.str);
         for (const item of items) {
-          expect(item.transform[4]).toBeGreaterThanOrEqual(33);
-          expect(item.transform[4]! + item.width).toBeLessThan(563);
-          expect(item.transform[5]).toBeGreaterThan(33);
+          expect(item.transform[4]).toBeGreaterThanOrEqual(31);
+          expect(item.transform[4]! + item.width).toBeLessThan(565);
+          expect(item.transform[5]).toBeGreaterThan(31);
           expect(item.transform[5]).toBeLessThan(820);
         }
         for (const annotation of await page.getAnnotations()) {
-          expect(annotation.rect[0]).toBeGreaterThanOrEqual(33);
-          expect(annotation.rect[2]).toBeLessThan(563);
+          expect(annotation.rect[0]).toBeGreaterThanOrEqual(31);
+          expect(annotation.rect[2]).toBeLessThan(565);
         }
       }
     } finally {

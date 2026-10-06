@@ -105,6 +105,21 @@ async function mount() {
   return { user: userEvent.setup(), button: await screen.findByRole("button", { name: "Apply" }) };
 }
 describe("application guardrails", () => {
+  it("passes the candidate's language choice before any materials are generated", async () => {
+    const bodies: unknown[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
+        bodies.push(await (input as Request).json());
+        return Response.json({ application: { ...application, language: "ru" }, created: true }, { status: 202 });
+      }),
+    );
+    const { user, button } = await mount();
+    await user.selectOptions(screen.getByRole("combobox", { name: "CV & message language" }), "ru");
+    await user.click(button);
+    expect(await screen.findByRole("status")).toHaveTextContent("Your application is ready to review.");
+    expect(bodies).toEqual([{ language: "ru" }]);
+  });
   it("does not retry a repeat-employer refusal until confirmed and restores focus on cancel", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(refused("recent_application_to_employer"));
     vi.stubGlobal("fetch", fetch);

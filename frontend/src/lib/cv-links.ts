@@ -40,7 +40,9 @@ export function contactDisplay(contact: Contact): { text: string; href: string |
     return { text: value, href: null };
   const address = href ? visibleWebLink(href) : value;
   const label = contact.label?.trim();
-  // Platform labels add no information; an actual username is more useful on paper and to parsers.
-  const generic = /^(linkedin|github|website|portfolio|telegram)$/i.test(label ?? "");
-  return { text: href && label && !generic && label !== address && label !== value ? `${label}: ${address}` : address, href };
+  if (!href) return { text: value, href: null };
+  if (label) return { text: label, href };
+  if (host === "linkedin.com") return { text: "LinkedIn", href };
+  if (host === "github.com" && new URL(href).pathname.split("/").filter(Boolean).length === 1) return { text: "GitHub", href };
+  return { text: address, href };
 }

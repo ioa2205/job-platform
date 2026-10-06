@@ -51,17 +51,17 @@ describe("professional contacts", () => {
   });
   it("displays exact destinations with real link targets and localized date ranges", () => {
     expect(contactDisplay({ type: "link", value: "https://github.com/aziza" })).toEqual({
-      text: "github.com/aziza",
+      text: "GitHub",
       href: "https://github.com/aziza",
     });
-    expect(contactDisplay({ type: "website", value: "https://work.example.com", label: "My work" }).text).toBe("My work: work.example.com");
+    expect(contactDisplay({ type: "website", value: "https://work.example.com", label: "My work" }).text).toBe("My work");
     expect(contactDisplay({ type: "other", value: "javascript:alert(1)" }).href).toBeNull();
     expect(periodDisplay("2024-03 – present", "en")).toBe("Mar 2024 – present");
     expect(periodDisplay(null, "ru")).toBe("");
   });
   it("keeps repository paths and query strings, without making malformed contacts clickable", () => {
     expect(contactDisplay({ type: "github", value: "https://github.com/Aziza/Planner?tab=readme#setup", label: "GitHub" })).toEqual({
-      text: "github.com/Aziza/Planner?tab=readme#setup",
+      text: "GitHub",
       href: "https://github.com/Aziza/Planner?tab=readme#setup",
     });
     for (const contact of [

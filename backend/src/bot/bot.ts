@@ -14,6 +14,7 @@ import { fetchTrusted } from "../lib/http.js";
 import { logger } from "../logger.js";
 import { AuthError, consumeOneTimeCode, createOneTimeCode, linkTelegram, userForTelegram, type User } from "../modules/auth/service.js";
 import { renderCvPdf } from "../modules/applications/pdf.js";
+import { restoreSourceProjectLinks } from "../modules/profile/cv-source-links.js";
 import {
   ApplicationError,
   createApplication,
@@ -128,7 +129,7 @@ async function sendApplicationKit(ctx: Context, user: User, app: ApplicationRow)
   );
   // The message on its own, so it can be copied or forwarded as is.
   await ctx.reply(m.message.body, { link_preview_options: { is_disabled: true } });
-  const pdf = await renderCvPdf(m.cv, app.language);
+  const pdf = await renderCvPdf(await restoreSourceProjectLinks(app.userId, m.cv), app.language);
   const fileName = `CV_${
     (m.cv.fullName ?? "CV")
       .replace(/[^\p{L}\p{N} _-]/gu, "")

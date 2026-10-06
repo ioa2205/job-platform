@@ -145,3 +145,13 @@ Created the private `ioa2205/job-platform` repository and pushed `main`. Commit 
 Backend deployment `577ae8df-473d-47b0-b588-8a059bfb0f95` and frontend deployment `80294aab-8113-4ad9-b7b1-0dbee278f263` succeeded. Live checks returned HTTP 200 for frontend health, proxied backend readiness, the CV route and the Noto Sans font. A read-only export check inside the deployed backend produced a one-page PDF and confirmed extractable profile addresses and exact clickable project URLs including queries and fragments; no accounts were created or messages sent.
 
 The release uses the existing Railway CLI upload workflow above. GitHub is the source repository; Railway GitHub autodeploy is not connected. The first GitHub Actions run did not start because GitHub reported failed account payments or a spending limit. Resolve the account billing issue before relying on CI results. Local database-backed tests were omitted at the owner's request; do not start Docker or the local backend for this release.
+
+### CV release — October 6, 2026
+
+The new CV template uses the original PDF's Inter fonts and black text, compact header labels and clickable project titles. PDF/DOCX import retains anchor labels; older confirmed project destinations can be recovered from the user's original document. All export/attachment paths use the same layout and recovery logic.
+
+Application creation and regeneration accept an optional `language` (`auto`, `en`, `ru`, `uz`, `uz_cyrl`). Automatic prioritizes an explicit CV-language instruction over vacancy language, with source-CV/account-language fallbacks. The candidate's explicit choice overrides Automatic. Generation uses the main model and translates every CV section; incomplete output is retried or shown as a failed preparation rather than silently replaced with untranslated text. Existing saved prose needs regeneration to benefit from the complete translation.
+
+A read-only check inside the existing production service confirmed Gemini main model `gemini-3.8-flash` and fast extraction model `gemini-3.1-flash-lite`. No local backend or Docker was started. Isolated CV/materials tests, both builds/type checks/lint and desktop/phone CV browser checks pass; all reference-content PDF pages were visually inspected.
+
+At the start of this release, both service sources were CLI uploads and Railway's GitHub repository listing did not include the newly created private `ioa2205/job-platform` repository. Connection and deployment verification will be recorded below after release.

@@ -19,6 +19,8 @@ import {
   useSetApplicationStatus,
 } from "./queries";
 import { SendYourself } from "./SendYourself";
+import { CvLanguageControl } from "./CvLanguageControl";
+import type { LanguageChoice } from "@/lib/material-language";
 
 export function BeforeISend({
   application,
@@ -45,6 +47,7 @@ export function BeforeISend({
   const [hideQuestion, setHideQuestion] = useState(false);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [regenerateOpen, setRegenerateOpen] = useState(false);
+  const [language, setLanguage] = useState<LanguageChoice>(application.language);
   const [manualFallback, setManualFallback] = useState(false);
   const materials = application.materials;
   const suggested =
@@ -59,12 +62,15 @@ export function BeforeISend({
       },
     });
   const onRegenerate = () =>
-    regenerate.mutate(undefined, {
-      onSuccess: () => {
-        setRegenerateOpen(false);
-        setAnswerSaved(false);
+    regenerate.mutate(
+      { language },
+      {
+        onSuccess: () => {
+          setRegenerateOpen(false);
+          setAnswerSaved(false);
+        },
       },
-    });
+    );
   const changeLine = changesSummary(application.changes)
     .map((part) =>
       part.key === "summary"
@@ -260,6 +266,7 @@ export function BeforeISend({
             {errorMessage(i18n, approve.error ?? sent.error ?? withdraw.error ?? regenerate.error ?? resume.error)}
           </p>
         )}
+        <CvLanguageControl value={language} onChange={setLanguage} disabled={regenerate.isPending} />
         <div className="flex flex-wrap gap-3">
           <Button variant="quiet" onClick={() => setWithdrawOpen(true)}>
             {t("applications.dontSend")}

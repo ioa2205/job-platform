@@ -17,6 +17,7 @@ import { getFile } from "../../lib/storage.js";
 import { extractContacts, redactPersonalData } from "../../lib/text.js";
 import { recordEvent } from "../events/service.js";
 import { linkType, webLink } from "./contacts.js";
+import type { SourceLink } from "../../lib/cv-layout.js";
 
 const CvSchema = z.object({
   full_name: z.string().nullable(),
@@ -91,7 +92,7 @@ Copy only what the CV states. Never add skills, employers, dates or achievements
 Unknown values are null. Keep job titles, company names and descriptions in the CV's original language.
 Personal contact details were replaced with placeholders such as [email]; ignore them.`;
 
-export type ReadResult = { text: string; parts: AiPart[]; links?: string[] };
+export type ReadResult = { text: string; parts: AiPart[]; links?: string[]; linkTargets?: SourceLink[] };
 
 /** Gets text (and, for scans and photos, the file itself for AI vision) out of an uploaded document. */
 export async function readDocument(data: Buffer, mimeType: string): Promise<ReadResult> {
@@ -102,15 +103,29 @@ export async function readDocument(data: Buffer, mimeType: string): Promise<Read
       .replace(/[ \t]+\n/g, "\n")
       .trim();
     const links: string[] = [];
+    const linkTargets: SourceLink[] = [];
     for (let n = 1; n <= pdf.numPages; n++) {
       const page = await pdf.getPage(n);
+      const content = await page.getTextContent();
       for (const annotation of await page.getAnnotations()) {
-        if (typeof annotation.url === "string" && webLink(annotation.url)) links.push(annotation.url);
+        if (typeof annotation.url !== "string" || !webLink(annotation.url)) continue;
+        links.push(annotation.url);
+        const [x1, y1, x2, y2] = annotation.rect as number[];
+        const label = content.items
+          .flatMap((item) => {
+            if (!("str" in item)) return [];
+            const x = item.transform[4] as number;
+            const y = item.transform[5] as number;
+            return x < x2! + 1 && x + item.width > x1! - 1 && y >= y1! - 2 && y <= y2! + 2 ? [item.str] : [];
+          })
+          .join(" ")
+          .trim();
+        if (label) linkTargets.push({ label, url: annotation.url });
       }
     }
     await pdf.loadingTask.destroy();
     // Hyperlink targets often aren't visible text (e.g. a link labelled "LinkedIn"). Keep them locally.
-    return { text: clean, links, parts: clean.length < 200 ? [{ type: "pdf", data: data.toString("base64") }] : [] };
+    return { text: clean, links, linkTargets, parts: clean.length < 200 ? [{ type: "pdf", data: data.toString("base64") }] : [] };
   }
   if (mimeType.includes("wordprocessingml")) {
     const { value } = await mammoth.extractRawText({ buffer: data });
@@ -119,7 +134,10 @@ export async function readDocument(data: Buffer, mimeType: string): Promise<Read
     const links = $("a[href]")
       .map((_, element) => $(element).attr("href"))
       .get();
-    return { text: value.trim(), links, parts: [] };
+    const linkTargets = $("a[href]")
+      .map((_, element) => ({ label: $(element).text().trim(), url: $(element).attr("href")! }))
+      .get();
+    return { text: value.trim(), links, linkTargets, parts: [] };
   }
   if (mimeType === "image/jpeg" || mimeType === "image/png" || mimeType === "image/webp") {
     return { text: "", parts: [{ type: "image", mediaType: mimeType, data: data.toString("base64") }] };
@@ -307,14 +325,25 @@ export async function processDocument(documentId: string): Promise<void> {
     const { cv, extractedBy } = await analyse(read, doc.userId);
     const contacts = extractContacts(read.text);
     const newFacts = factsFromCv(cv);
+    const projectUrls = new Set<string>();
+    for (const project of newFacts.filter((f) => f.kind === "project")) {
+      const normalized = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+      const matches = (read.linkTargets ?? []).filter((link) => normalized(link.label) === normalized(String(project.data.title)));
+      const urls = [...new Set(matches.map((link) => webLink(link.url)).filter(Boolean))];
+      if (urls.length === 1) project.data.url = urls[0];
+      const href = typeof project.data.url === "string" ? webLink(project.data.url) : null;
+      if (href) projectUrls.add(href.replace(/\/$/, ""));
+    }
     for (const e of contacts.emails.slice(0, 2)) newFacts.push({ kind: "contact", text: e, data: { type: "email", value: e } });
     for (const p of contacts.phones.slice(0, 2)) newFacts.push({ kind: "contact", text: p, data: { type: "phone", value: p } });
     for (const tg of contacts.telegram.slice(0, 1))
       newFacts.push({ kind: "contact", text: `@${tg}`, data: { type: "telegram", value: tg } });
     for (const u of [...new Set([...contacts.urls, ...(read.links ?? [])].map(webLink).filter((url): url is string => !!url))]
       .filter((url) => !/^https?:\/\/(?:www\.)?t\.me\//i.test(url))
-      .slice(0, 10)) {
-      newFacts.push({ kind: "contact", text: u, data: { type: linkType(u), value: u } });
+      .filter((url) => !projectUrls.has(url.replace(/\/$/, "")))
+      .slice(0, 30)) {
+      const label = read.linkTargets?.find((link) => webLink(link.url) === u)?.label;
+      newFacts.push({ kind: "contact", text: u, data: { type: linkType(u), value: u, ...(label ? { label } : {}) } });
     }
 
     await db.transaction(async (tx) => {

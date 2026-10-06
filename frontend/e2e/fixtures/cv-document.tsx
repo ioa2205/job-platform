@@ -12,6 +12,7 @@ const cv: TailoredCv = {
     { type: "phone", value: "+998 90 123 45 67" },
     { type: "linkedin", value: "https://www.linkedin.com/in/aziza-karimova/" },
     { type: "github", value: "github.com/aziza" },
+    { type: "github", value: "https://github.com/aziza/community-planner?tab=readme#setup" },
     { type: "website", label: "Selected work", value: "https://portfolio.example.com/projects/community-planner?source=cv#demo" },
   ],
   summary: {

@@ -50,7 +50,7 @@ export function useDecision(matchId: string, vacancyId: string) {
     },
   });
 }
-export type Confirmations = { confirmRepeat?: boolean; confirmRisk?: boolean };
+export type Confirmations = { confirmRepeat?: boolean; confirmRisk?: boolean; language?: "auto" | "en" | "ru" | "uz" | "uz_cyrl" };
 export function useStartApplication(matchId: string, vacancyId: string) {
   const client = useQueryClient();
   const refresh = useRefreshJobs();

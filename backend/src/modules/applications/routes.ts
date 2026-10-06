@@ -11,6 +11,7 @@ import { describeChanges } from "./changes.js";
 import { confirmedFacts } from "./materials.js";
 import { Cv } from "./cv-schema.js";
 import { renderCvPdf } from "./pdf.js";
+import { restoreSourceProjectLinks } from "../profile/cv-source-links.js";
 import { approveApplication, cvFileName, needsCandidate, retryApplication, SendingError, undoApplication } from "./sending.js";
 import {
   ApplicationError,
@@ -26,6 +27,7 @@ import {
 } from "./service.js";
 
 const Channel = z.enum(["telegram", "email", "phone", "url", "form", "hh"]);
+const LanguageChoice = z.enum(["auto", "en", "ru", "uz", "uz_cyrl"]);
 const Status = z.enum([
   "preparing",
   "prepared",
@@ -147,6 +149,7 @@ async function detailed(a: ApplicationRow) {
   ]);
   return {
     ...out(a),
+    ...(a.materials ? { materials: { ...a.materials, cv: await restoreSourceProjectLinks(a.userId, a.materials.cv) } } : {}),
     automatic: { available: state.effective >= 2, reason: state.effective >= 2 ? null : (state.lock ?? "level") },
     needsCandidate: vacancy ? needsCandidate(vacancy) : [],
     changes: a.materials ? describeChanges(a.materials, confirmed, a.check) : null,
@@ -173,7 +176,12 @@ export const applicationRoutes: FastifyPluginAsyncZod = async (app) => {
           "Start an application for a match: records Apply and prepares a tailored CV and message. Idempotent: returns the existing application for this job.",
         params: z.object({ id: z.uuid() }),
         body: z
-          .object({ channel: Channel.optional(), confirmRepeat: z.boolean().optional(), confirmRisk: z.boolean().optional() })
+          .object({
+            channel: Channel.optional(),
+            confirmRepeat: z.boolean().optional(),
+            confirmRisk: z.boolean().optional(),
+            language: LanguageChoice.optional(),
+          })
           .default({}),
         response: {
           200: z.object({ application: ApplicationOut, created: z.boolean() }),
@@ -333,10 +341,15 @@ export const applicationRoutes: FastifyPluginAsyncZod = async (app) => {
     "/applications/:id/regenerate",
     {
       config: { rateLimit: { max: 20, timeWindow: "1 hour" } },
-      schema: { tags: ["applications"], params: z.object({ id: z.uuid() }), response: { 202: z.object({ application: ApplicationOut }) } },
+      schema: {
+        tags: ["applications"],
+        params: z.object({ id: z.uuid() }),
+        body: z.object({ language: LanguageChoice.optional() }).default({}),
+        response: { 202: z.object({ application: ApplicationOut }) },
+      },
     },
     async (request, reply) => {
-      const updated = await regenerate(currentUser(request).id, request.params.id).catch(fail);
+      const updated = await regenerate(currentUser(request).id, request.params.id, request.body.language).catch(fail);
       await enqueue("prepare-application", { applicationId: updated.id });
       return reply.status(202).send({ application: out(updated) });
     },
@@ -377,7 +390,7 @@ export const applicationRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request, reply) => {
       const a = await getApplication(currentUser(request).id, request.params.id).catch(fail);
       if (!a.materials) throw badRequest("The CV is not ready yet", "not_ready");
-      const pdf = await renderCvPdf(a.materials.cv, a.language);
+      const pdf = await renderCvPdf(await restoreSourceProjectLinks(a.userId, a.materials.cv), a.language);
       const name = encodeURIComponent(cvFileName(a.materials.cv.fullName));
       reply
         .header("content-type", "application/pdf")

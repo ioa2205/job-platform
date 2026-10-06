@@ -1,4 +1,4 @@
-/* Shared document typography: Noto Sans is embedded in the PDF and self-hosted here. */
+/* Inter matches the supplied CV; the same full Latin/Cyrillic fonts are embedded in PDFs. */
 @font-face {
   font-family: "CvSans";
   src: url("/fonts/cv-regular.ttf") format("truetype");
@@ -8,7 +8,13 @@
 @font-face {
   font-family: "CvSans";
   src: url("/fonts/cv-bold.ttf") format("truetype");
-  font-weight: 600 800;
+  font-weight: 700 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "CvSans";
+  src: url("/fonts/cv-semibold.ttf") format("truetype");
+  font-weight: 600;
   font-display: swap;
 }
 .cv-document {
@@ -17,13 +23,13 @@
   max-width: 210mm;
   min-height: 297mm;
   margin-inline: auto;
-  padding: 28pt 34pt 34pt;
+  padding: 24pt 32pt 32pt;
   background: #fff;
-  color: #354052;
+  color: #171717;
   border: 1px solid #e2e8f0;
   box-shadow: 0 4px 24px rgb(45 55 72 / 6%);
   font:
-    10pt/1.4 "CvSans",
+    10.5pt/1.35 "CvSans",
     Arial,
     sans-serif;
   overflow-wrap: anywhere;
@@ -31,12 +37,12 @@
 }
 .cv-document .cv-header {
   text-align: center;
-  border-bottom: 1pt solid #d7dfe8;
+  border-bottom: 1pt solid #d4d4d4;
   padding-bottom: 10pt;
   margin-bottom: 2pt;
 }
 .cv-document .cv-header h2 {
-  color: #2d3748;
+  color: #111;
   font-size: 24pt;
   font-weight: 700;
   line-height: 1.3;
@@ -44,8 +50,8 @@
   margin: 0 0 4pt;
 }
 .cv-document .cv-headline {
-  color: #2563a6;
-  font-size: 11pt;
+  color: #111;
+  font-size: 10.5pt;
   line-height: 1.4;
   margin-bottom: 7pt;
 }
@@ -55,7 +61,7 @@
   justify-content: center;
   gap: 4pt 16pt;
   margin-top: 4pt;
-  font-size: 8.8pt;
+  font-size: 10pt;
 }
 .cv-document .cv-contacts > * {
   min-width: 0;
@@ -76,7 +82,11 @@
   outline-offset: 3px;
 }
 .cv-document h4 a {
-  color: inherit;
+  color: #2563a6;
+  text-decoration: underline;
+}
+.cv-document .cv-contacts a {
+  color: #171717;
   text-decoration: none;
 }
 .cv-document .cv-section {
@@ -84,11 +94,11 @@
 }
 .cv-document h3 {
   margin: 0 0 6pt;
-  border-bottom: 0.6pt solid #d7dfe8;
+  border-bottom: 0.6pt solid #d4d4d4;
   padding-bottom: 3pt;
-  font-size: 11.2pt;
+  font-size: 12pt;
   line-height: 1.4;
-  color: #2d3748;
+  color: #111;
   font-weight: 700;
   letter-spacing: 0.035em;
   text-transform: uppercase;
@@ -106,23 +116,24 @@
   break-after: avoid;
 }
 .cv-document h4 {
-  font-size: 10.8pt;
-  font-weight: 700;
+  font-size: 11.25pt;
+  font-weight: 600;
   line-height: 1.4;
-  color: #2d3748;
+  color: #111;
   margin: 0;
   flex: 1;
   min-width: 0;
 }
 .cv-document .cv-company {
   font-weight: 400;
-  color: #354052;
+  color: #171717;
 }
 .cv-document .cv-date {
-  flex: 0 1 37%;
-  color: #586579;
+  flex: 0 1 auto;
+  max-width: 47%;
+  color: #444;
   text-align: right;
-  font-size: 8.8pt;
+  font-size: 9.75pt;
 }
 .cv-document ul {
   list-style: disc;
@@ -140,17 +151,17 @@
   orphans: 2;
   widows: 2;
 }
-.cv-document .cv-entry-link {
-  font-size: 8.8pt;
-  margin-bottom: 3pt;
-  break-after: avoid;
+.cv-document .cv-additional-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4pt 16pt;
 }
 .cv-document .cv-skill-group + .cv-skill-group,
 .cv-document .cv-languages {
   margin-top: 4pt;
 }
 .cv-document strong {
-  color: #2d3748;
+  color: #111;
   font-weight: 700;
 }
 @media (max-width: 600px) {
@@ -167,6 +178,7 @@
   }
   .cv-document .cv-date {
     text-align: left;
+    max-width: 100%;
   }
 }
 @media print {

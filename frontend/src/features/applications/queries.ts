@@ -93,7 +93,9 @@ export function useRetryApplication(id: string) {
   return useApplicationMutation(id, () => unwrap(api.POST("/api/v1/applications/{id}/retry", { params: { path: { id } } })));
 }
 export function useRegenerateApplication(id: string) {
-  return useApplicationMutation(id, () => unwrap(api.POST("/api/v1/applications/{id}/regenerate", { params: { path: { id } } })));
+  return useApplicationMutation(id, (body: { language?: "auto" | "en" | "ru" | "uz" | "uz_cyrl" } | undefined) =>
+    unwrap(api.POST("/api/v1/applications/{id}/regenerate", { params: { path: { id } }, body: body ?? {} })),
+  );
 }
 export function useMarkSent(id: string) {
   return useApplicationMutation(id, () => unwrap(api.POST("/api/v1/applications/{id}/sent", { params: { path: { id } } })), true);

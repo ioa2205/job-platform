@@ -39,7 +39,13 @@ export const cvEn = {
   certificates: "Certifications",
   volunteering: "Volunteering",
   achievements: "Achievements",
-};
+  additionalLinks: "Additional links",
+  generationLanguage: "CV & message language",
+  languageAuto: "Automatic",
+  languageHint:
+    "Automatic follows an explicit CV-language request, then the job’s language, then your original CV. The website language is only a fallback. Your choice applies to the entire CV and message.",
+  languageRequired: "The employer asks for application materials in {language}. Automatic uses that language; you can override it.",
+} as const;
 export const cvRu = {
   fromProfile: "Из подтверждённых данных профиля",
   entryHint: "Начните с названия проекта или роли, затем укажите организацию, даты и несколько строк о своей работе.",
@@ -81,6 +87,13 @@ export const cvRu = {
   certificates: "Сертификаты",
   volunteering: "Волонтёрство",
   achievements: "Достижения",
+  additionalLinks: "Дополнительные ссылки",
+  generationLanguage: "Язык резюме и сообщения",
+  languageAuto: "Автоматически",
+  languageHint:
+    "Сначала учитывается требование к языку резюме, затем язык вакансии, затем исходного резюме. Язык сайта — запасной вариант. Ваш выбор применяется ко всему резюме и сообщению.",
+  languageRequired:
+    "Работодатель просит материалы на языке: {language}. Автоматический режим учитывает это; вы можете выбрать другой язык.",
 };
 export const cvUzLatn = {
   fromProfile: "Tasdiqlangan profil ma’lumotlaridan",
@@ -124,6 +137,13 @@ export const cvUzLatn = {
   certificates: "Sertifikatlar",
   volunteering: "Ko‘ngillilik",
   achievements: "Yutuqlar",
+  additionalLinks: "Qo‘shimcha havolalar",
+  generationLanguage: "Rezyume va xabar tili",
+  languageAuto: "Avtomatik",
+  languageHint:
+    "Avval rezyume tiliga qo‘yilgan talab, keyin vakansiya tili, keyin asl rezyume tili hisobga olinadi. Sayt tili — oxirgi variant. Tanlovingiz butun rezyume va xabarga qo‘llanadi.",
+  languageRequired:
+    "Ish beruvchi materiallarni {language} tilida so‘ragan. Avtomatik rejim shu tilni tanlaydi; siz boshqa tilni tanlashingiz mumkin.",
 };
 export const cvUzCyrl = {
   fromProfile: "Тасдиқланган профил маълумотларидан",
@@ -167,4 +187,11 @@ export const cvUzCyrl = {
   certificates: "Сертификатлар",
   volunteering: "Кўнгиллилик",
   achievements: "Ютуқлар",
+  additionalLinks: "Қўшимча ҳаволалар",
+  generationLanguage: "Резюме ва хабар тили",
+  languageAuto: "Автоматик",
+  languageHint:
+    "Аввал резюме тилига қўйилган талаб, кейин вакансия тили, кейин асл резюме тили ҳисобга олинади. Сайт тили — охирги вариант. Танловингиз бутун резюме ва хабарга қўлланади.",
+  languageRequired:
+    "Иш берувчи материалларни {language} тилида сўраган. Автоматик режим шу тилни танлайди; сиз бошқа тилни танлашингиз мумкин.",
 };

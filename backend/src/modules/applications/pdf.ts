@@ -2,11 +2,13 @@
 import { fileURLToPath } from "node:url";
 import PDFDocument from "pdfkit";
 import type { ApplicationMaterials, CvEntry, MaterialLanguage, SourcedText } from "../../db/schema.js";
-import { contactDisplay, visibleWebLink, webLink } from "../../lib/cv-links.js";
+import { contactDisplay, webLink } from "../../lib/cv-links.js";
+import { cvLayout } from "../../lib/cv-layout.js";
 export { contactDisplay as cvContact } from "../../lib/cv-links.js";
 
-const FONT_REGULAR = fileURLToPath(new URL("../../assets/fonts/NotoSans-Regular.ttf", import.meta.url));
-const FONT_BOLD = fileURLToPath(new URL("../../assets/fonts/NotoSans-Bold.ttf", import.meta.url));
+const FONT_REGULAR = fileURLToPath(new URL("../../assets/fonts/Inter-Regular.ttf", import.meta.url));
+const FONT_BOLD = fileURLToPath(new URL("../../assets/fonts/Inter-Bold.ttf", import.meta.url));
+const FONT_SEMIBOLD = fileURLToPath(new URL("../../assets/fonts/Inter-SemiBold.ttf", import.meta.url));
 
 export const CV_TITLES = {
   en: {
@@ -19,6 +21,7 @@ export const CV_TITLES = {
     certificates: "Certifications",
     volunteering: "Volunteering",
     achievements: "Achievements",
+    links: "Additional links",
   },
   ru: {
     summary: "О себе",
@@ -30,6 +33,7 @@ export const CV_TITLES = {
     certificates: "Сертификаты",
     volunteering: "Волонтёрство",
     achievements: "Достижения",
+    links: "Дополнительные ссылки",
   },
   uz: {
     summary: "Men haqimda",
@@ -41,6 +45,7 @@ export const CV_TITLES = {
     certificates: "Sertifikatlar",
     volunteering: "Ko‘ngillilik",
     achievements: "Yutuqlar",
+    links: "Qo‘shimcha havolalar",
   },
   uz_cyrl: {
     summary: "Мен ҳақимда",
@@ -52,6 +57,7 @@ export const CV_TITLES = {
     certificates: "Сертификатлар",
     volunteering: "Кўнгиллилик",
     achievements: "Ютуқлар",
+    links: "Қўшимча ҳаволалар",
   },
 } satisfies Record<MaterialLanguage, Record<string, string>>;
 
@@ -65,22 +71,23 @@ export function cvPeriod(period: string | null | undefined, lang: MaterialLangua
   );
 }
 
-const INK = "#2D3748";
-const TEXT = "#354052";
-const MUTED = "#586579";
+const INK = "#111111";
+const TEXT = "#171717";
+const MUTED = "#444444";
 const BLUE = "#2563A6";
-const RULE = "#D7DFE8";
-const BODY = 10;
-const GAP = 0.25;
+const RULE = "#D4D4D4";
+const BODY = 10.5;
+const GAP = 1.2;
 
-export async function renderCvPdf(cv: ApplicationMaterials["cv"], lang: MaterialLanguage): Promise<Buffer> {
+export async function renderCvPdf(input: ApplicationMaterials["cv"], lang: MaterialLanguage): Promise<Buffer> {
+  const { cv, headerContacts, additionalContacts } = cvLayout(input);
   const doc = new PDFDocument({
     size: "A4",
-    margins: { top: 28, bottom: 34, left: 34, right: 34 },
+    margins: { top: 24, bottom: 32, left: 32, right: 32 },
     lang: lang === "uz_cyrl" ? "uz-Cyrl" : lang,
     info: { Title: cv.fullName ? `CV — ${cv.fullName}` : "CV", Author: cv.fullName ?? "" },
   });
-  doc.registerFont("Regular", FONT_REGULAR).registerFont("Bold", FONT_BOLD);
+  doc.registerFont("Regular", FONT_REGULAR).registerFont("Bold", FONT_BOLD).registerFont("Semibold", FONT_SEMIBOLD);
   const chunks: Buffer[] = [];
   doc.on("data", (chunk: Buffer) => chunks.push(chunk));
   const done = new Promise<Buffer>((resolve, reject) => {
@@ -104,6 +111,7 @@ export async function renderCvPdf(cv: ApplicationMaterials["cv"], lang: Material
   type TextOptions = {
     size?: number;
     bold?: boolean;
+    semibold?: boolean;
     color?: string;
     x?: number;
     width?: number;
@@ -113,7 +121,7 @@ export async function renderCvPdf(cv: ApplicationMaterials["cv"], lang: Material
   const write = (text: string, options: TextOptions = {}) => {
     if (!text) return;
     doc
-      .font(options.bold ? "Bold" : "Regular")
+      .font(options.semibold ? "Semibold" : options.bold ? "Bold" : "Regular")
       .fontSize(options.size ?? BODY)
       .fillColor(options.color ?? TEXT)
       .text(text, options.x ?? left, doc.y, {
@@ -126,7 +134,7 @@ export async function renderCvPdf(cv: ApplicationMaterials["cv"], lang: Material
   };
   const richLine = (lead: string, rest: string, options: TextOptions = {}) => {
     doc
-      .font("Bold")
+      .font(options.semibold ? "Semibold" : "Bold")
       .fontSize(options.size ?? BODY)
       .fillColor(options.color ?? INK)
       .text(lead, left, doc.y, {
@@ -146,9 +154,9 @@ export async function renderCvPdf(cv: ApplicationMaterials["cv"], lang: Material
       .stroke();
 
   if (cv.fullName) write(cv.fullName, { size: 24, bold: true, color: INK, align: "center" });
-  if (cv.headline) {
+  if (cv.headline && cv.headline !== cv.experience[0]?.title) {
     doc.y += 2;
-    write(cv.headline, { size: 11, color: BLUE, align: "center" });
+    write(cv.headline, { size: 10.5, color: INK, align: "center" });
   }
   doc.y += 7;
   type Contact = { text: string; href: string | null };
@@ -157,7 +165,7 @@ export async function renderCvPdf(cv: ApplicationMaterials["cv"], lang: Material
     let row: Contact[] = [];
     let used = 0;
     const gap = 16;
-    const size = 8.8;
+    const size = 10;
     const itemWidth = (item: Contact) => Math.min(width, doc.font("Regular").fontSize(size).widthOfString(item.text) + 1);
     for (const item of items.filter((item) => item.text)) {
       const measured = itemWidth(item);
@@ -178,7 +186,7 @@ export async function renderCvPdf(cv: ApplicationMaterials["cv"], lang: Material
       let x = left + (width - widths.reduce((sum, value) => sum + value, 0) - (row.length - 1) * gap) / 2;
       for (const [index, item] of row.entries()) {
         doc.y = y;
-        write(item.text, { x, width: widths[index], size, href: item.href, color: item.href ? BLUE : TEXT });
+        write(item.text, { x, width: widths[index], size, href: item.href, color: TEXT });
         x += widths[index]! + gap;
       }
       doc.y = y + rowHeight + 4;
@@ -186,9 +194,9 @@ export async function renderCvPdf(cv: ApplicationMaterials["cv"], lang: Material
   };
   contactRows([
     ...(cv.location ? [{ text: cv.location, href: null }] : []),
-    ...cv.contacts.filter((c) => ["email", "phone"].includes(c.type)).map(contactDisplay),
+    ...headerContacts.filter((c) => ["email", "phone"].includes(c.type)).map(contactDisplay),
   ]);
-  contactRows(cv.contacts.filter((c) => !["email", "phone"].includes(c.type)).map(contactDisplay));
+  contactRows(headerContacts.filter((c) => !["email", "phone"].includes(c.type)).map(contactDisplay));
   doc.y += 6;
   rule(1);
   doc.y += 2;
@@ -197,7 +205,7 @@ export async function renderCvPdf(cv: ApplicationMaterials["cv"], lang: Material
   const section = (title: string, following: number) => {
     ensure(32 + following);
     doc.y += 10;
-    write(title.toUpperCase(), { size: 11.2, bold: true, color: INK });
+    write(title.toUpperCase(), { size: 12, bold: true, color: INK });
     doc.y += 2;
     rule();
     doc.y += 6;
@@ -216,27 +224,33 @@ export async function renderCvPdf(cv: ApplicationMaterials["cv"], lang: Material
   };
   const headingLayout = (title: string, company: string | null, meta: string) => {
     const label = [title, company].filter(Boolean).join(" | ");
-    const rightWidth = meta ? width * 0.37 : 0;
+    const rightWidth = meta ? Math.min(width * 0.47, doc.font("Regular").fontSize(9.75).widthOfString(meta) + 2) : 0;
     const titleWidth = width - rightWidth - (meta ? 12 : 0);
-    const stacked = height(label, 10.8, true, titleWidth) > 60;
+    const stacked = height(label, 11.25, true, titleWidth) > 48;
     return {
       rightWidth,
       titleWidth: stacked ? width : titleWidth,
       stacked,
       height: stacked
-        ? height(label, 10.8, true) + height(meta, 8.8) + 3
-        : Math.max(height(label, 10.8, true, titleWidth), height(meta, 8.8, false, rightWidth)) + 3,
+        ? height(label, 11.25, true) + height(meta, 9.75) + 3
+        : Math.max(height(label, 11.25, true, titleWidth), height(meta, 9.75, false, rightWidth)) + 3,
     };
   };
-  const heading = (title: string, company: string | null, meta: string) => {
+  const heading = (title: string, company: string | null, meta: string, href: string | null = null) => {
     const layout = headingLayout(title, company, meta);
     const y = doc.y;
-    richLine(title, company ? ` | ${company}` : "", { size: 10.8, width: layout.titleWidth });
+    richLine(title, company ? ` | ${company}` : "", {
+      size: 11.25,
+      semibold: true,
+      width: layout.titleWidth,
+      href,
+      color: href ? BLUE : INK,
+    });
     const titleBottom = doc.y;
     if (meta) {
       if (!layout.stacked) doc.y = y + 1;
       write(meta, {
-        size: 8.8,
+        size: 9.75,
         color: MUTED,
         x: layout.stacked ? left : left + width - layout.rightWidth,
         width: layout.stacked ? width : layout.rightWidth,
@@ -249,11 +263,9 @@ export async function renderCvPdf(cv: ApplicationMaterials["cv"], lang: Material
   const entryMeta = (entry: CvEntry) => [cvPeriod(entry.period, lang), entry.location].filter(Boolean).join(" | ");
   const entryHeight = (entry: CvEntry) =>
     headingLayout(entry.title, entry.company, entryMeta(entry)).height +
-    (entry.url && webLink(entry.url) ? height(visibleWebLink(webLink(entry.url)!), 8.8) + 3 : 0) +
     entry.bullets.reduce((sum, item) => sum + bulletHeight(item.text), 0);
   const entryStart = (entry: CvEntry) =>
     Math.min(headingLayout(entry.title, entry.company, entryMeta(entry)).height, 60) +
-    (entry.url && webLink(entry.url) ? height(visibleWebLink(webLink(entry.url)!), 8.8) + 3 : 0) +
     (entry.bullets[0] ? Math.min(bulletHeight(entry.bullets[0].text), 40) : 0);
   const entries = (items: CvEntry[], title: string) => {
     if (!items.length) return;
@@ -261,12 +273,8 @@ export async function renderCvPdf(cv: ApplicationMaterials["cv"], lang: Material
     for (const [index, entry] of items.entries()) {
       ensure((index ? 7 : 0) + keepHeight(entryHeight(entry), entryStart(entry)));
       if (index && doc.y > doc.page.margins.top) doc.y += 7;
-      heading(entry.title, entry.company, entryMeta(entry));
       const href = entry.url ? webLink(entry.url) : null;
-      if (href) {
-        write(visibleWebLink(href), { size: 8.8, color: BLUE, href });
-        doc.y += 3;
-      }
+      heading(entry.title, entry.company, entryMeta(entry), href);
       for (const item of entry.bullets) bullet(item.text);
     }
   };
@@ -318,6 +326,14 @@ export async function renderCvPdf(cv: ApplicationMaterials["cv"], lang: Material
   bullets(t.certificates, cv.certificates);
   bullets(t.achievements, cv.achievements ?? []);
   entries(cv.volunteering ?? [], t.volunteering);
+  if (additionalContacts.length) {
+    section(t.links, 20);
+    for (const contact of additionalContacts) {
+      const item = contactDisplay(contact);
+      ensure(height(item.text));
+      write(item.text, { href: item.href, color: item.href ? BLUE : TEXT });
+    }
+  }
   doc.end();
   return done;
 }

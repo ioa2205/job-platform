@@ -1,6 +1,6 @@
 # Progress and handoff
 
-Last updated: 4 October 2026 (CV typography, accurate links and export pagination)
+Last updated: 6 October 2026 (reference CV styling, project anchors and complete translation)
 
 This file is the engineering tracker. [PLAN.md](PLAN.md) is the product plan (milestones M0–M6); this file says what is built, how to verify it, and what to do next. Update both after every meaningful change, and commit with a clear message; `git log` is the detailed history.
 
@@ -58,6 +58,14 @@ Step 7 verification on 29 Sep 2026: backend `pnpm check` (171 tests, no backend 
 - Pagination measures heading columns by their maximum height and keeps ordinary entries, section headings and short certification lists together. Long addresses wrap inside the page margins. Existing application snapshots retain their saved facts and receive the updated layout on download; regenerate to incorporate edited profile details.
 - Verification: frontend unit suite passed (108 tests before the final additional link regression; all 4 contact tests pass afterward), desktop and phone CV browser cases passed including 320/360/390 px overflow checks, backend CV export tests passed (3 cases) without a database, both production builds and type checks passed. Reference PDF pages and browser screenshots were visually inspected. Database-backed backend tests were not run at the owner's request; do not start Docker or the backend for this work.
 - Created and pushed the private `ioa2205/job-platform` repository; the CV update and existing production code are separate commits. Both Railway services deployed successfully, and a read-only production PDF check confirmed exact links and font availability. GitHub Actions startup is blocked by account billing/spending limits; Railway still deploys via CLI uploads. See [RAILWAY_DEPLOYMENT.md](RAILWAY_DEPLOYMENT.md) for deployment IDs and verification.
+
+## CV design, project anchors and language — 6 October 2026
+
+- Compared all three pages of the owner's original and tailored PDFs. The document now uses the original's Inter font family, embedded in PDF and self-hosted in previews, with black text, grayscale rules, compact personal contact labels and blue project-title links. Project URLs no longer appear under headings or flood the contact block. Exact destinations, including queries and fragments, remain in PDF annotations and browser hrefs.
+- PDF and Word import now retain visible anchor labels. Project links are attached by exact titles locally, and older imports recover anchors from the candidate's original document only when the destination is already confirmed. Unknown repository associations are preserved in an additional-links section rather than guessed. Downloads, previews, Telegram attachments and email attachments use the same behavior.
+- Candidates can choose English, Russian, Uzbek Latin/Cyrillic or Automatic before generation, and change that choice when regenerating an application. Automatic prioritizes an explicit CV-language instruction, then the vacancy language, then the source CV, then the account locale. Proficiency requirements alone do not change the CV language. Existing application languages stay unchanged unless the candidate chooses another language or Automatic when regenerating.
+- Gemini's main tier handles CV generation (production verified as `gemini-3.8-flash`; Flash Lite remains for routine vacancy extraction). Generation now translates all CV sections and labels, retains source employers/dates/URLs, rejects incomplete responses and obvious untranslated prose, and no longer silently produces a mixed-language template after an AI error. Every populated work/project/volunteering entry must retain supported translated content.
+- Verification: backend build, type checks, lint and 25 isolated CV/materials tests without a database; frontend build, type checks, lint, the 109-test unit run plus the updated five-case ApplyFlow run; desktop and phone CV browser checks, including 320/360/390 px overflow. All three reference-content PDF pages and both browser screenshots were inspected. No local backend or Docker was started. Production release and GitHub connection results are recorded in [RAILWAY_DEPLOYMENT.md](RAILWAY_DEPLOYMENT.md).
 
 ## Needs the owner
 

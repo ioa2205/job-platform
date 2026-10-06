@@ -2723,6 +2723,7 @@ export interface paths {
                         channel?: "telegram" | "email" | "phone" | "url" | "form" | "hh";
                         confirmRepeat?: boolean;
                         confirmRisk?: boolean;
+                        language?: "auto" | "en" | "ru" | "uz" | "uz_cyrl";
                     };
                 };
             };
@@ -4128,7 +4129,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": { language?: "auto" | "en" | "ru" | "uz" | "uz_cyrl" };
+                };
+            };
             responses: {
                 /** @description Default Response */
                 202: {

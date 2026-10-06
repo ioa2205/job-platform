@@ -14,6 +14,7 @@ import { ContactsBody, saveContacts } from "./contacts.js";
 import { Cv } from "../applications/cv-schema.js";
 import { confirmedFacts, cvFromFacts } from "../applications/materials.js";
 import { renderCvPdf } from "../applications/pdf.js";
+import { restoreSourceProjectLinks } from "./cv-source-links.js";
 
 const FactKind = z.enum([
   "experience",
@@ -130,11 +131,14 @@ export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
   app.addHook("preHandler", requireUser);
 
   const profileCv = async (user: ReturnType<typeof currentUser>) => ({
-    cv: cvFromFacts(
-      await confirmedFacts(user.id),
-      { name: user.displayName, locale: user.locale },
-      { title: "", company: null, skills: [], requirements: [], responsibilities: [], description: "", postLanguage: null },
-      user.locale,
+    cv: await restoreSourceProjectLinks(
+      user.id,
+      cvFromFacts(
+        await confirmedFacts(user.id),
+        { name: user.displayName, locale: user.locale },
+        { title: "", company: null, skills: [], requirements: [], responsibilities: [], description: "", postLanguage: null },
+        user.locale,
+      ),
     ),
     language: user.locale,
   });

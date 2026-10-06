@@ -20,7 +20,8 @@ import {
 import { normalize } from "../../lib/text.js";
 import { recordEvent } from "../events/service.js";
 import { getSettings } from "../assistant/service.js";
-import { buildMaterials, materialLanguage } from "./materials.js";
+import { buildMaterials, confirmedFacts } from "./materials.js";
+import { selectMaterialLanguage, type LanguageChoice } from "../../lib/material-language.js";
 
 export type ApplicationRow = typeof applications.$inferSelect;
 
@@ -142,6 +143,7 @@ export type CreateOptions = {
   confirmRepeat?: boolean;
   confirmRisk?: boolean;
   origin?: "candidate" | "autopilot";
+  language?: LanguageChoice;
 };
 
 /**
@@ -203,6 +205,13 @@ export async function createApplication(
     target = { channel: "url", target: link };
   }
   const user = (await db.query.users.findFirst({ where: eq(users.id, userId) }))!;
+  const language = selectMaterialLanguage({
+    choice: opts.language,
+    description: [vacancy.description, ...vacancy.requirements].join("\n"),
+    postLanguage: vacancy.postLanguage,
+    locale: user.locale,
+    sourceText: (await confirmedFacts(userId)).map((f) => f.text).join("\n"),
+  });
   const [created] = await db
     .insert(applications)
     .values({
@@ -211,7 +220,7 @@ export async function createApplication(
       matchId,
       channel: target.channel,
       target: target.target,
-      language: materialLanguage(vacancy.postLanguage, user.locale),
+      language,
       status: "preparing",
       origin: opts.origin ?? "candidate",
     })
@@ -303,9 +312,22 @@ export async function transition(
   return updated;
 }
 
-export async function regenerate(userId: string, id: string): Promise<ApplicationRow> {
+export async function regenerate(userId: string, id: string, choice?: LanguageChoice): Promise<ApplicationRow> {
   const app = await getApplication(userId, id);
-  const updated = await transition(app, "preparing", { error: null });
+  let language = app.language;
+  if (choice) {
+    const vacancy = await db.query.vacancies.findFirst({ where: eq(vacancies.id, app.vacancyId) });
+    const user = (await db.query.users.findFirst({ where: eq(users.id, userId) }))!;
+    if (vacancy)
+      language = selectMaterialLanguage({
+        choice,
+        description: [vacancy.description, ...vacancy.requirements].join("\n"),
+        postLanguage: vacancy.postLanguage,
+        locale: user.locale,
+        sourceText: (await confirmedFacts(userId)).map((f) => f.text).join("\n"),
+      });
+  }
+  const updated = await transition(app, "preparing", { error: null, language });
   await recordEvent({ userId, actor: "candidate", type: "application.regenerate", entityType: "application", entityId: id });
   return updated;
 }

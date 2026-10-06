@@ -11,6 +11,8 @@ import { useI18n } from "@/i18n";
 import { announce } from "@/lib/announce";
 import { errorMessage } from "@/lib/errorMessage";
 import { warningFlags } from "./format";
+import { CvLanguageControl } from "@/features/applications/CvLanguageControl";
+import type { LanguageChoice } from "@/lib/material-language";
 import { jobsKeys, useApplication, useRetryApplication, useStartApplication, type Confirmations } from "./queries";
 
 export function ApplyFlow({
@@ -32,6 +34,7 @@ export function ApplyFlow({
   const [application, setApplication] = useState<Application | null>(null);
   const [confirmation, setConfirmation] = useState<"repeat" | "risk" | null>(null);
   const [approved, setApproved] = useState<Confirmations>({});
+  const [language, setLanguage] = useState<LanguageChoice>("auto");
   const flags = warningFlags(vacancy.flags);
   const original = vacancy.sources.find((s) => s.url && /^https?:\/\//.test(s.url))?.url;
   function begin(body: Confirmations) {
@@ -59,6 +62,14 @@ export function ApplyFlow({
         if (!open && !start.isPending) setConfirmation(null);
       }}
     >
+      {vacancy.status === "active" && !existingApplicationId && (
+        <CvLanguageControl
+          value={language}
+          onChange={setLanguage}
+          disabled={start.isPending}
+          description={[vacancy.description, ...vacancy.requirements].join("\n")}
+        />
+      )}
       <div className="flex flex-wrap items-center gap-2">
         {match.decision === "apply" && existingApplicationId ? (
           <Link
@@ -78,7 +89,7 @@ export function ApplyFlow({
                 onClick={(event) => {
                   event.preventDefault();
                   setApproved({});
-                  begin({});
+                  begin(language === "auto" ? {} : { language });
                 }}
               >
                 {t(match.decision === "apply" ? "jobs.openApplication" : "jobs.apply")}

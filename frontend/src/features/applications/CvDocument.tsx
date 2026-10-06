@@ -4,7 +4,8 @@ import { useI18n } from "@/i18n";
 import { createTranslator } from "@/i18n/catalog";
 import { fromApiLocale } from "@/i18n/locales";
 import { webLink } from "@/features/profile/contacts";
-import { contactDisplay, periodDisplay, visibleWebLink } from "./cv";
+import { contactDisplay, periodDisplay } from "./cv";
+import { cvLayout } from "@/lib/cv-layout";
 import "./cv-document.css";
 
 type Entry = TailoredCv["experience"][number];
@@ -21,18 +22,17 @@ const Entries = ({ entries, title, locale }: { entries: Entry[]; title: string; 
         <div className="cv-entry" key={`${entry.factId}-${index}`}>
           <div className="cv-entry-heading">
             <h4>
-              {entry.title}
+              {entry.url && webLink(entry.url) ? (
+                <a href={webLink(entry.url)!} title={webLink(entry.url)!} target="_blank" rel="noopener noreferrer">
+                  {entry.title}
+                </a>
+              ) : (
+                entry.title
+              )}
               {entry.company && <span className="cv-company"> | {entry.company}</span>}
             </h4>
             <span className="cv-date">{[periodDisplay(entry.period, locale), entry.location].filter(Boolean).join(" | ")}</span>
           </div>
-          {entry.url && webLink(entry.url) && (
-            <p className="cv-entry-link">
-              <a href={webLink(entry.url)!} target="_blank" rel="noopener noreferrer">
-                {visibleWebLink(webLink(entry.url)!)}
-              </a>
-            </p>
-          )}
           {entry.bullets.length > 0 && (
             <ul>
               {entry.bullets.map((item, n) => (
@@ -55,19 +55,20 @@ const Contact = ({ contact }: { contact: TailoredCv["contacts"][number] }) => {
   );
 };
 
-export function CvDocument({ cv, language }: { cv: TailoredCv; language?: "en" | "ru" | "uz" | "uz_cyrl" }) {
+export function CvDocument({ cv: input, language }: { cv: TailoredCv; language?: "en" | "ru" | "uz" | "uz_cyrl" }) {
+  const { cv, headerContacts, additionalContacts } = cvLayout(input);
   const i18n = useI18n();
   const locale = language ? (language === "uz_cyrl" ? "uz-Cyrl" : fromApiLocale(language, "uz-Latn")) : i18n.locale;
   const { t } = createTranslator(locale);
   const skillGroups = new Map<string, string[]>();
   for (const skill of cv.skills) skillGroups.set(skill.category ?? "", [...(skillGroups.get(skill.category ?? "") ?? []), skill.text]);
-  const direct = cv.contacts.filter((contact) => ["email", "phone"].includes(contact.type));
-  const links = cv.contacts.filter((contact) => !["email", "phone"].includes(contact.type));
+  const direct = headerContacts.filter((contact) => ["email", "phone"].includes(contact.type));
+  const links = headerContacts.filter((contact) => !["email", "phone"].includes(contact.type));
   return (
     <article className="cv-document" lang={locale} aria-label={t("cv.preview")}>
       <header className="cv-header">
         {cv.fullName && <h2>{cv.fullName}</h2>}
-        {cv.headline && <p className="cv-headline">{cv.headline}</p>}
+        {cv.headline && cv.headline !== cv.experience[0]?.title && <p className="cv-headline">{cv.headline}</p>}
         {(cv.location || direct.length > 0) && (
           <div className="cv-contacts">
             {cv.location && <span>{cv.location}</span>}
@@ -151,6 +152,15 @@ export function CvDocument({ cv, language }: { cv: TailoredCv; language?: "en" |
           ),
       )}
       <Entries locale={locale} entries={cv.volunteering ?? []} title={t("cv.volunteering")} />
+      {additionalContacts.length > 0 && (
+        <Section title={t("cv.additionalLinks")}>
+          <div className="cv-additional-links">
+            {additionalContacts.map((contact, index) => (
+              <Contact key={index} contact={contact} />
+            ))}
+          </div>
+        </Section>
+      )}
     </article>
   );
 }
