@@ -15,6 +15,7 @@ import { Cv } from "../applications/cv-schema.js";
 import { confirmedFacts, cvFromFacts } from "../applications/materials.js";
 import { renderCvPdf } from "../applications/pdf.js";
 import { restoreSourceProjectLinks } from "./cv-source-links.js";
+import { applyCvUpdate, reviewCvUpdate } from "./cv-update.js";
 
 const FactKind = z.enum([
   "experience",
@@ -51,6 +52,29 @@ const DocumentOut = z.object({
   questions: z.array(z.string()),
   factCount: z.number().nullable(),
   createdAt: z.string(),
+});
+
+const CvUpdateResult = z.object({
+  added: z.number(),
+  updated: z.number(),
+  unchanged: z.number(),
+  skipped: z.number(),
+  appliedAt: z.string(),
+});
+const CvUpdateReview = z.object({
+  document: DocumentOut,
+  revision: z.string(),
+  applied: CvUpdateResult.nullable(),
+  retained: z.array(FactOut),
+  changes: z.array(
+    z.object({
+      incoming: FactOut,
+      current: FactOut.nullable(),
+      change: z.enum(["add", "update", "unchanged"]),
+      selected: z.boolean(),
+      ambiguous: z.boolean(),
+    }),
+  ),
 });
 
 const Short = z.string().trim().min(1).max(100);
@@ -291,6 +315,50 @@ export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
       });
       if (!doc) throw notFound("Document");
       return { document: docOut(doc) };
+    },
+  );
+
+  app.get(
+    "/profile/documents/:id/changes",
+    { schema: { tags: ["profile"], params: z.object({ id: z.uuid() }), response: { 200: CvUpdateReview } } },
+    async (request) => {
+      const review = await reviewCvUpdate(currentUser(request).id, request.params.id);
+      return {
+        document: docOut(review.doc),
+        revision: review.revision,
+        applied: review.applied,
+        retained: review.retained.map(factOut),
+        changes: review.changes.map((change) => ({
+          ...change,
+          incoming: factOut(change.incoming),
+          current: change.current ? factOut(change.current) : null,
+        })),
+      };
+    },
+  );
+  app.post(
+    "/profile/documents/:id/changes",
+    {
+      schema: {
+        tags: ["profile"],
+        params: z.object({ id: z.uuid() }),
+        body: z.object({ revision: z.string().regex(/^[a-f0-9]{64}$/), acceptedIds: z.array(z.uuid()).max(1000) }),
+        response: { 200: CvUpdateResult },
+      },
+    },
+    async (request) => {
+      const user = currentUser(request);
+      const result = await applyCvUpdate(user.id, request.params.id, request.body.revision, request.body.acceptedIds);
+      await recordEvent({
+        userId: user.id,
+        actor: "candidate",
+        type: "profile.cv_updated",
+        entityType: "document",
+        entityId: request.params.id,
+        data: { added: result.added, updated: result.updated, skipped: result.skipped },
+      });
+      await rematch(user.id);
+      return result;
     },
   );
 

@@ -1,4 +1,5 @@
 import { cvUzCyrl } from "./cv";
+import { cvUpdateCyrl } from "./cv-update";
 import { refinementCyrl } from "./refinement";
 import { candidateCyrl } from "./candidate";
 import { rulesCyrl } from "./candidate-rules";
@@ -13,6 +14,7 @@ import { notificationsUzCyrl, settingsUzCyrl } from "./step6b";
 import { adminUzCyrl } from "./admin";
 
 export const uzCyrl: Messages = {
+  cvUpdate: cvUpdateCyrl,
   refinement: refinementCyrl,
   candidate: candidateCyrl,
   candidateRules: rulesCyrl,

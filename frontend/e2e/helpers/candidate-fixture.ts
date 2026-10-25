@@ -360,5 +360,5 @@ export async function candidateFixture(page: Page, locale: Locale) {
     unexpected.push(`${method} ${path}`);
     return send({ error: { code: "fixture_unexpected" } }, 500);
   });
-  return { rows, requests, unexpected, searches, user };
+  return { rows, requests, unexpected, searches, user, profile };
 }

@@ -7,6 +7,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import type { CvReview, Fact, Profile } from "@/api/types";
 import { Button } from "@/components/Button";
+import { buttonClass } from "@/components/buttonStyles";
+import { Icon } from "@/components/Icon";
 import { QueryState, Skeleton } from "@/components/States";
 import { applicationsListOptions } from "@/features/applications/queries";
 import { JobRow, MissingCard, OtherRow } from "@/features/onboarding/FactsParts";
@@ -129,9 +131,15 @@ function ProfileView({ data }: { data: Profile }) {
   };
   return (
     <div className="min-w-0 pt-4">
-      <header className="mb-7">
-        <h1 className="font-display text-display-md font-medium lg:text-display-lg">{t("profile.title")}</h1>
-        <p className="mt-3 max-w-3xl text-lg leading-relaxed text-ink-2">{t("refinement.aboutHelp")}</p>
+      <header className="mb-7 flex flex-wrap items-start justify-between gap-5">
+        <div className="min-w-0 flex-1 basis-80">
+          <h1 className="font-display text-display-md font-medium lg:text-display-lg">{t("profile.title")}</h1>
+          <p className="mt-3 max-w-3xl text-lg leading-relaxed text-ink-2">{t("refinement.aboutHelp")}</p>
+        </div>
+        <Link to="/profile/update-cv" className={buttonClass()}>
+          <Icon name="upload" />
+          {t("cvUpdate.action")}
+        </Link>
       </header>
       {me && (
         <div className="mb-8 rounded-card bg-surface p-6 sm:p-8">
@@ -150,6 +158,11 @@ function ProfileView({ data }: { data: Profile }) {
           <nav aria-label={t("nav.profile")} className="mt-8 space-y-2 rounded-card bg-surface p-4">
             <h2 className="px-3 pt-2 pb-3 text-sm font-semibold text-ink-3">{t("refinement.profileTools")}</h2>
             {[
+              {
+                to: "/profile/update-cv" as const,
+                title: t("cvUpdate.action"),
+                detail: t("cvUpdate.lead"),
+              },
               {
                 to: "/profile/cv" as const,
                 title: t("profile.links.cv"),
@@ -221,25 +234,36 @@ function ProfileView({ data }: { data: Profile }) {
           {suggested.length > 0 && (
             <section id="suggested-facts" className="mt-8 rounded-card bg-apricot-soft p-6 sm:p-8">
               <h2 className="font-semibold text-apricot-ink">{t("profile.suggested", { count: suggested.length })}</h2>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {suggested.map((fact) => (
-                  <Chip
-                    key={fact.id}
-                    tone="apricot"
-                    removeLabel={t("onboarding.facts.removeLabel", { name: fact.text })}
-                    onRemove={() => edit.mutate({ id: fact.id, status: "rejected" })}
-                  >
-                    {fact.text}
-                  </Chip>
-                ))}
-              </div>
-              <Button className="mt-5" busy={confirm.isPending} onClick={() => confirm.mutate(suggested.map((fact) => fact.id))}>
-                {t("onboarding.facts.looksRight")}
-              </Button>
-              {confirm.error && (
-                <p role="alert" className="mt-2 text-sm text-danger">
-                  {errorMessage(i18n, confirm.error)}
-                </p>
+              {latestDoc && suggested.some((fact) => fact.source === "cv") ? (
+                <>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-2">{t("cvUpdate.pendingHelp")}</p>
+                  <Link to="/profile/update-cv" search={{ document: latestDoc.id }} className={`${buttonClass()} mt-4`}>
+                    {t("cvUpdate.resume")}
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {suggested.map((fact) => (
+                      <Chip
+                        key={fact.id}
+                        tone="apricot"
+                        removeLabel={t("onboarding.facts.removeLabel", { name: fact.text })}
+                        onRemove={() => edit.mutate({ id: fact.id, status: "rejected" })}
+                      >
+                        {fact.text}
+                      </Chip>
+                    ))}
+                  </div>
+                  <Button className="mt-5" busy={confirm.isPending} onClick={() => confirm.mutate(suggested.map((fact) => fact.id))}>
+                    {t("onboarding.facts.looksRight")}
+                  </Button>
+                  {confirm.error && (
+                    <p role="alert" className="mt-2 text-sm text-danger">
+                      {errorMessage(i18n, confirm.error)}
+                    </p>
+                  )}
+                </>
               )}
             </section>
           )}
