@@ -12,6 +12,7 @@ export const UserOut = z.object({
   role: z.enum(["candidate", "admin"]),
   paused: z.boolean(),
   onboardingStep: z.enum(["cv", "facts", "preferences", "done"]),
+  discoveryReady: z.boolean(),
   telegram: z.object({ linked: z.boolean(), username: z.string().nullable() }),
   google: z.object({ linked: z.boolean() }),
   hasPassword: z.boolean(),

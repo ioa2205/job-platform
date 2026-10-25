@@ -6,6 +6,7 @@ import { estimateCostUsd } from "../../ai/pricing.js";
 import { currentUser } from "../../http/security.js";
 import { recordEvent } from "../events/service.js";
 import { costControls, CostControls } from "./costs.js";
+import { assessmentCacheStats } from "../matching/assessment.js";
 
 const n = z.number().nonnegative();
 const Group = z.object({ name: z.string(), count: n });
@@ -30,6 +31,15 @@ const Ai = z.object({
   estimatedCostUsd: n.nullable(),
 });
 const Analytics = z.object({
+  candidateFirst: z
+    .object({
+      events: z.array(Group),
+      confidence: z.array(Group),
+      exclusions: z.array(Group),
+      cache: z.object({ candidateHits: n, vacancyHits: n, misses: n }),
+      matchingPlanningAiCalls: n,
+    })
+    .optional(),
   costControls: CostControls.optional(),
   generatedAt: z.string(),
   timezone: z.string(),
@@ -159,6 +169,24 @@ export async function analytics(days: number, now = new Date()) {
   const collectionStartedAt = meta[0] ? new Date(meta[0].startedAt).toISOString() : null;
   const collectionDate = meta[0]?.startDate ?? null;
   return {
+    candidateFirst: {
+      events: await sql<
+        z.infer<typeof Group>[]
+      >`select type as name, count(*)::int as count from events where created_at >= ${from}::timestamptz and created_at < ${to}::timestamptz and (type like 'candidate.%' or type like 'discovery.%' or type like 'plan.%' or type in ('match.save','match.apply','match.skip')) group by type order by type`,
+      confidence: await sql<
+        z.infer<typeof Group>[]
+      >`select assessment->>'confidence' as name, count(*)::int as count from matches where assessment is not null group by 1 order by 1`,
+      exclusions: await sql<
+        z.infer<typeof Group>[]
+      >`select conflict->>'code' as name, count(*)::int as count from matches cross join lateral jsonb_array_elements(assessment->'conflicts') conflict where assessment->>'eligibility' = 'excluded' group by 1 order by 1`,
+      cache: { ...assessmentCacheStats },
+      matchingPlanningAiCalls:
+        (
+          await sql<
+            { n: number }[]
+          >`select count(*)::int as n from ai_usage where task in ('matching','planning','rematching','comparison','daily_plan') and created_at >= ${from}::timestamptz and created_at < ${to}::timestamptz`
+        )[0]?.n ?? 0,
+    },
     costControls: await costControls(from, to),
     generatedAt: to,
     timezone,

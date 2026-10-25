@@ -3,6 +3,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { db } from "../../db/client.js";
 import { pageViews } from "../../db/schema.js";
+import { recordEvent } from "../events/service.js";
 
 export const PageCategory = z.enum([
   "home",
@@ -21,6 +22,35 @@ export const PageCategory = z.enum([
 ]);
 
 export const trafficRoutes: FastifyPluginAsyncZod = async (app) => {
+  app.post(
+    "/feature",
+    {
+      schema: {
+        tags: ["analytics"],
+        body: z
+          .object({
+            type: z.enum(["shortlist_viewed", "setup_started", "plan_opened", "comparison_opened"]),
+            hasEvidence: z.boolean().optional(),
+            count: z.number().int().min(0).max(1000).optional(),
+          })
+          .strict(),
+        response: { 202: z.object({ accepted: z.boolean() }) },
+      },
+      config: { rateLimit: { max: 30, timeWindow: "1 minute" } },
+    },
+    async (request, reply) => {
+      const ignored =
+        !request.auth || request.auth.user.role === "admin" || request.headers.dnt === "1" || request.headers["sec-gpc"] === "1";
+      if (!ignored)
+        await recordEvent({
+          userId: request.auth!.user.id,
+          actor: "candidate",
+          type: `candidate.${request.body.type}`,
+          data: { hasEvidence: request.body.hasEvidence ?? false, count: request.body.count ?? 0 },
+        });
+      return reply.status(202).send({ accepted: !ignored });
+    },
+  );
   app.post(
     "/page-view",
     {

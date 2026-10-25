@@ -6,12 +6,13 @@ import * as cheerio from "cheerio";
 import { and, eq } from "drizzle-orm";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
-import { listings, matches, type MatchNote } from "../../db/schema.js";
+import { listings, type MatchNote } from "../../db/schema.js";
 import type { AiPart } from "../../ai/index.js";
 import { sha256 } from "../../lib/crypto.js";
 import { fetchTrusted, fetchUntrusted, HttpError } from "../../lib/http.js";
 import { normalize } from "../../lib/text.js";
-import { buildProfile } from "../matching/service.js";
+import { buildProfile, saveMatch } from "../matching/service.js";
+import { assessCandidate } from "../matching/assessment.js";
 import { scoreMatch } from "../matching/score.js";
 import { recordEvent } from "../events/service.js";
 import { parseChannelPage, parsePostLink } from "../sources/telegram.js";
@@ -69,7 +70,7 @@ export async function addVacancyFromCandidate(userId: string, input: ManualInput
   if (!text && !input.images?.length) return { status: "unreadable", reason: "empty" };
 
   const sourceId = await manualSourceId();
-  const externalId = sha256(url ?? (normalize(text) || `image:${userId}:${Date.now()}`));
+  const externalId = sha256(`${userId}:${url ?? (normalize(text) || `image:${Date.now()}`)}`);
   const [inserted] = await db
     .insert(listings)
     .values({ sourceId, externalId, url, rawText: text.slice(0, 20000), addedByUserId: userId, postedAt: new Date() })
@@ -88,33 +89,14 @@ export async function addVacancyFromCandidate(userId: string, input: ManualInput
   if (!vacancyId) return { status: "not_vacancy" };
 
   const vacancy = (await db.query.vacancies.findFirst({ where: (v, { eq: e }) => e(v.id, vacancyId) }))!;
-  const score = scoreMatch(await buildProfile(userId), vacancy, config.USD_UZS_RATE);
-  const [match] = await db
-    .insert(matches)
-    .values({
-      userId,
-      vacancyId,
-      score: score.score,
-      level: score.level,
-      reasons: score.reasons,
-      gaps: score.gaps,
-      unknowns: score.unknowns,
-      excludedBy: score.excludedBy,
-      notifiedAt: new Date(),
-    })
-    .onConflictDoUpdate({
-      target: [matches.userId, matches.vacancyId],
-      set: {
-        score: score.score,
-        level: score.level,
-        reasons: score.reasons,
-        gaps: score.gaps,
-        unknowns: score.unknowns,
-        excludedBy: score.excludedBy,
-        updatedAt: new Date(),
-      },
-    })
-    .returning({ id: matches.id });
+  const profile = await buildProfile(userId);
+  const score = scoreMatch(profile, vacancy, config.USD_UZS_RATE);
+  const saved = await saveMatch(
+    userId,
+    vacancyId,
+    score,
+    config.CANDIDATE_ASSESSMENT_MODE === "legacy" ? null : assessCandidate(profile, vacancy),
+  );
   await recordEvent({
     userId,
     actor: "candidate",
@@ -123,5 +105,5 @@ export async function addVacancyFromCandidate(userId: string, input: ManualInput
     entityId: vacancyId,
     data: { via: url ? "link" : input.images?.length ? "image" : "text" },
   });
-  return { status: "ok", vacancyId, matchId: match!.id, excludedBy: score.excludedBy };
+  return { status: "ok", vacancyId, matchId: saved.id, excludedBy: score.excludedBy };
 }

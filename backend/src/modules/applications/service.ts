@@ -22,6 +22,10 @@ import { recordEvent } from "../events/service.js";
 import { getSettings } from "../assistant/service.js";
 import { buildMaterials, confirmedFacts } from "./materials.js";
 import { selectMaterialLanguage, type LanguageChoice } from "../../lib/material-language.js";
+import { visibleVacancy } from "../vacancies/visibility.js";
+import { assessCandidate } from "../matching/assessment.js";
+import { buildProfile } from "../matching/service.js";
+import { config } from "../../config.js";
 
 export type ApplicationRow = typeof applications.$inferSelect;
 
@@ -34,7 +38,8 @@ export class ApplicationError extends Error {
       | "blocked_company"
       | "recent_application_to_employer"
       | "invalid_transition"
-      | "not_editable",
+      | "not_editable"
+      | "candidate_clarification_required",
     message: string,
     readonly status = 409,
   ) {
@@ -160,10 +165,21 @@ export async function createApplication(
     .select({ match: matches, vacancy: vacancies })
     .from(matches)
     .innerJoin(vacancies, eq(vacancies.id, matches.vacancyId))
-    .where(and(eq(matches.id, matchId), eq(matches.userId, userId)))
+    .where(and(eq(matches.id, matchId), eq(matches.userId, userId), visibleVacancy(userId)))
     .limit(1);
   if (!row) throw new ApplicationError("not_found", "Match not found", 404);
   const { match, vacancy } = row;
+  if (
+    vacancy.status !== "active" ||
+    (vacancy.expiresAt && vacancy.expiresAt <= new Date()) ||
+    (vacancy.deadline && vacancy.deadline <= new Date())
+  )
+    throw new ApplicationError("candidate_clarification_required", "This vacancy is no longer active");
+  if (config.CANDIDATE_ASSESSMENT_MODE === "enabled") {
+    const assessment = assessCandidate(await buildProfile(userId), vacancy);
+    if (assessment.conflicts.some((c) => c.code !== "likely_scam"))
+      throw new ApplicationError("candidate_clarification_required", "Review your mandatory conditions before preparing an application");
+  }
 
   const existing = await db.query.applications.findFirst({
     where: and(eq(applications.userId, userId), eq(applications.vacancyId, vacancy.id)),

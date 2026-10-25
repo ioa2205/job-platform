@@ -163,3 +163,5 @@ export function canonicalSkill(name: string): string {
 }
 
 export const SPOKEN_LANGUAGES = new Set(["English", "Russian", "Uzbek", "Korean", "Turkish", "Chinese"]);
+/** Unknown labels remain discoverable, but are not classified as proven professional competencies. */
+export const KNOWN_SKILLS = new Set(Object.keys(SKILLS));

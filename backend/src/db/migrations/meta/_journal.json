@@ -113,6 +113,27 @@
       "when": 1790782214803,
       "tag": "0015_brief_jamie_braddock",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1792880244370,
+      "tag": "0016_candidate_first_next",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1792880359103,
+      "tag": "0017_discovery_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1792881406467,
+      "tag": "0018_discovery_draft",
+      "breakpoints": true
     }
   ]
 }

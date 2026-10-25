@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, or, sql } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { config } from "../../config.js";
@@ -9,8 +9,15 @@ import { currentUser, requireUser } from "../../http/security.js";
 import { enqueue } from "../../jobs/queue.js";
 import { ApplicationError, createApplication } from "../applications/service.js";
 import { recordEvent } from "../events/service.js";
-import { buildProfile } from "../matching/service.js";
+import { buildProfile, saveMatch } from "../matching/service.js";
+import { ensureCatalogue } from "../matching/catalogue.js";
 import { scoreMatch } from "../matching/score.js";
+import { assessCandidate } from "../matching/assessment.js";
+import { AssessmentOut } from "../matching/schema.js";
+import { visibleVacancy } from "../vacancies/visibility.js";
+import { FeedQuery } from "./filters.js";
+import { searchTerms } from "../matching/signals.js";
+import { canonicalCity } from "../../lib/geo.js";
 import { addVacancyFromCandidate } from "../vacancies/manual.js";
 
 const Note = z.object({ code: z.string(), params: z.record(z.string(), z.union([z.string(), z.number()])).optional() });
@@ -20,6 +27,7 @@ const SkipReason = z.enum(["role", "salary", "location", "company", "other"]);
 const MatchOut = z.object({
   id: z.uuid(),
   score: z.number(),
+  assessment: AssessmentOut.nullable(),
   level: z.enum(["strong", "good", "possible", "low"]),
   reasons: z.array(Note),
   gaps: z.array(Note),
@@ -42,6 +50,7 @@ const VacancySummary = z.object({
   salaryMax: z.number().nullable(),
   salaryCurrency: z.string().nullable(),
   salaryPeriod: z.string().nullable(),
+  salaryGross: z.boolean().nullable(),
   salaryNegotiable: z.boolean(),
   city: z.string().nullable(),
   workFormat: z.string().nullable(),
@@ -50,6 +59,9 @@ const VacancySummary = z.object({
   status: z.enum(["active", "expired", "removed"]),
   firstSeenAt: z.string(),
   lastCheckedAt: z.string(),
+  lastSeenAt: z.string(),
+  deadline: z.string().nullable(),
+  applyMethods: z.array(ApplyMethod),
 });
 
 const VacancyDetail = VacancySummary.extend({
@@ -75,6 +87,8 @@ const VacancyDetail = VacancySummary.extend({
 type VacancyRow = typeof vacancies.$inferSelect;
 type MatchRow = typeof matches.$inferSelect;
 
+const escapeLike = (s: string) => s.replace(/[\\%_]/g, "\\$&");
+
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
 
 const summary = (v: VacancyRow) => ({
@@ -85,6 +99,7 @@ const summary = (v: VacancyRow) => ({
   salaryMax: v.salaryMax,
   salaryCurrency: v.salaryCurrency,
   salaryPeriod: v.salaryPeriod,
+  salaryGross: v.salaryGross,
   salaryNegotiable: v.salaryNegotiable,
   city: v.city,
   workFormat: v.workFormat,
@@ -93,11 +108,15 @@ const summary = (v: VacancyRow) => ({
   status: v.status,
   firstSeenAt: v.firstSeenAt.toISOString(),
   lastCheckedAt: v.lastCheckedAt.toISOString(),
+  lastSeenAt: v.lastSeenAt.toISOString(),
+  deadline: iso(v.deadline),
+  applyMethods: v.applyMethods,
 });
 
 const matchOut = (m: MatchRow) => ({
   id: m.id,
   score: m.score,
+  assessment: config.CANDIDATE_ASSESSMENT_MODE === "enabled" ? m.assessment : null,
   level: m.level,
   reasons: m.reasons,
   gaps: m.gaps,
@@ -117,49 +136,124 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: ["feed"],
-        querystring: z.object({
-          tab: z.enum(["new", "saved", "applied", "skipped"]).default("new"),
-          limit: z.coerce.number().int().min(1).max(50).default(20),
-          offset: z.coerce.number().int().min(0).max(5000).default(0),
-        }),
+        querystring: FeedQuery,
         response: {
           200: z.object({
             items: z.array(z.object({ match: MatchOut, vacancy: VacancySummary })),
-            counts: z.object({ new: z.number(), saved: z.number(), applied: z.number(), skipped: z.number() }),
+            counts: z.object({ new: z.number(), explore: z.number(), saved: z.number(), applied: z.number(), skipped: z.number() }),
+            total: z.number(),
+            broadened: z.boolean(),
+            state: z.enum(["results", "no_catalogue", "restricted", "searching"]),
           }),
         },
       },
     },
     async (request) => {
       const user = currentUser(request);
-      const { tab, limit, offset } = request.query;
-      const decision = tab === "new" ? "none" : tab === "applied" ? "apply" : tab === "saved" ? "save" : "skip";
-      const base = and(eq(matches.userId, user.id), isNull(matches.excludedBy), eq(matches.decision, decision));
-      const where = tab === "new" ? and(base, eq(vacancies.status, "active")) : base;
+      const { tab, limit, offset, q, location, workFormat, salaryMin, salaryCurrency, salaryPeriod, statedSalary, days, confidence, sort } =
+        request.query;
+      await ensureCatalogue(user.id);
+      const discovery = config.CANDIDATE_ASSESSMENT_MODE === "enabled";
+      const decision = tab === "new" || tab === "explore" ? "none" : tab === "applied" ? "apply" : tab === "saved" ? "save" : "skip";
+      const eligible = discovery ? sql`${matches.assessment}->>'eligibility' = 'eligible'` : isNull(matches.excludedBy);
+      const rank = discovery ? sql<number>`coalesce((${matches.assessment}->>'rank')::int, 0)` : matches.score;
+      const live = sql`${vacancies.status} = 'active' and (${vacancies.expiresAt} is null or ${vacancies.expiresAt} > now()) and (${vacancies.deadline} is null or ${vacancies.deadline} > now())`;
+      const shortlist = discovery
+        ? sql`(${rank} >= 20 or ${matches.assessment}->>'fit' in ('good','strong'))`
+        : sql`${matches.score} >= 45`;
+      const terms = q ? searchTerms(q) : [];
+      const textMatch = terms.length
+        ? or(
+            ...terms.map(
+              (term) =>
+                sql`(${vacancies.discoveryText} like ${`%${escapeLike(term)}%`} escape '\\' or word_similarity(${term}, ${vacancies.discoveryText}) >= 0.7)`,
+            ),
+          )
+        : undefined;
+      const filters = and(
+        textMatch,
+        location
+          ? sql`${vacancies.city} is not null and lower(${vacancies.city}) like ${`%${escapeLike((canonicalCity(location) ?? location).toLowerCase())}%`} escape '\\'`
+          : undefined,
+        workFormat === "any" ? undefined : eq(vacancies.workFormat, workFormat),
+        statedSalary === "true" ? sql`(${vacancies.salaryMin} is not null or ${vacancies.salaryMax} is not null)` : undefined,
+        salaryMin
+          ? sql`((${vacancies.salaryMin} is null and ${vacancies.salaryMax} is null) or ${vacancies.salaryCurrency} is distinct from ${salaryCurrency} or ${vacancies.salaryPeriod} is distinct from ${salaryPeriod} or ${vacancies.salaryMax} is null or ${vacancies.salaryMax} >= ${salaryMin})`
+          : undefined,
+        days ? sql`${vacancies.lastSeenAt} >= now() - ${days} * interval '1 day'` : undefined,
+        confidence === "any" ? undefined : sql`${matches.assessment}->>'confidence' = ${confidence}`,
+      );
+      const common = and(eq(matches.userId, user.id), visibleVacancy(user.id));
+      // Historical decisions remain reachable even after a preference or status change.
+      const where = and(
+        common,
+        eq(matches.decision, decision),
+        filters,
+        tab === "new" || tab === "explore" ? and(eligible, live, tab === "new" ? shortlist : undefined) : undefined,
+      );
       const rows = await db
         .select({ match: matches, vacancy: vacancies })
         .from(matches)
         .innerJoin(vacancies, eq(vacancies.id, matches.vacancyId))
         .where(where)
-        .orderBy(...(tab === "new" ? [desc(matches.score), desc(vacancies.firstSeenAt)] : [desc(matches.decidedAt)]))
+        .orderBy(
+          ...(sort === "newest"
+            ? [desc(vacancies.firstSeenAt)]
+            : sort === "salary"
+              ? [
+                  sql`case when ${vacancies.salaryCurrency} = ${salaryCurrency} and ${vacancies.salaryPeriod} = ${salaryPeriod} then coalesce(${vacancies.salaryMax}, ${vacancies.salaryMin}) end desc nulls last`,
+                ]
+              : [desc(rank)]),
+          desc(vacancies.firstSeenAt),
+          asc(vacancies.id),
+        )
         .limit(limit)
         .offset(offset);
       const countRows = await db
-        .select({ decision: matches.decision, n: sql<number>`count(*)::int` })
+        .select({
+          decision: matches.decision,
+          n: sql<number>`count(*)::int`,
+          shortlist: sql<number>`count(*) filter (where ${shortlist})::int`,
+        })
         .from(matches)
         .innerJoin(vacancies, eq(vacancies.id, matches.vacancyId))
-        .where(
-          and(
-            eq(matches.userId, user.id),
-            isNull(matches.excludedBy),
-            sql`(${matches.decision} <> 'none' or ${vacancies.status} = 'active')`,
-          ),
-        )
+        .where(and(common, sql`(${matches.decision} <> 'none' or (${live} and ${eligible}))`))
         .groupBy(matches.decision);
       const n = (d: string) => countRows.find((c) => c.decision === d)?.n ?? 0;
+      const [totalRow] = await db
+        .select({ total: sql<number>`count(*)::int` })
+        .from(matches)
+        .innerJoin(vacancies, eq(vacancies.id, matches.vacancyId))
+        .where(where);
+      const [catalogueRow] = await db
+        .select({
+          catalogue: sql<number>`count(*)::int`,
+          eligible: sql<number>`count(*) filter (where ${matches.id} is null or ${eligible})::int`,
+        })
+        .from(vacancies)
+        .leftJoin(matches, and(eq(matches.vacancyId, vacancies.id), eq(matches.userId, user.id)))
+        .where(and(visibleVacancy(user.id), live));
+      const total = totalRow?.total ?? 0;
+      const catalogue = catalogueRow?.catalogue ?? 0;
       return {
         items: rows.map((r) => ({ match: matchOut(r.match), vacancy: summary(r.vacancy) })),
-        counts: { new: n("none"), saved: n("save"), applied: n("apply"), skipped: n("skip") },
+        counts: {
+          new: countRows.find((c) => c.decision === "none")?.shortlist ?? 0,
+          explore: n("none"),
+          saved: n("save"),
+          applied: n("apply"),
+          skipped: n("skip"),
+        },
+        total,
+        broadened: terms.length > 1,
+        state:
+          total > 0
+            ? ("results" as const)
+            : catalogue === 0
+              ? ("no_catalogue" as const)
+              : (catalogueRow?.eligible ?? 0) === 0
+                ? ("restricted" as const)
+                : ("searching" as const),
       };
     },
   );
@@ -175,35 +269,28 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (request) => {
       const user = currentUser(request);
-      const v = await db.query.vacancies.findFirst({ where: eq(vacancies.id, request.params.id) });
+      const v = await db.query.vacancies.findFirst({ where: and(eq(vacancies.id, request.params.id), visibleVacancy(user.id)) });
       if (!v || v.status === "removed") throw notFound("Vacancy");
       let m = await db.query.matches.findFirst({ where: and(eq(matches.userId, user.id), eq(matches.vacancyId, v.id)) });
-      if (!m) {
+      if (!m || config.CANDIDATE_ASSESSMENT_MODE !== "legacy") {
         // Opened directly (e.g. a shared link): score it now so the candidate sees the fit and can decide.
-        const r = scoreMatch(await buildProfile(user.id), v, config.USD_UZS_RATE);
-        [m] = await db
-          .insert(matches)
-          .values({
-            userId: user.id,
-            vacancyId: v.id,
-            score: r.score,
-            level: r.level,
-            reasons: r.reasons,
-            gaps: r.gaps,
-            unknowns: r.unknowns,
-            excludedBy: r.excludedBy,
-            notifiedAt: new Date(),
-          })
-          .onConflictDoNothing()
-          .returning();
-        m ??= await db.query.matches.findFirst({ where: and(eq(matches.userId, user.id), eq(matches.vacancyId, v.id)) });
+        const profile = await buildProfile(user.id);
+        await saveMatch(
+          user.id,
+          v.id,
+          scoreMatch(profile, v, config.USD_UZS_RATE),
+          config.CANDIDATE_ASSESSMENT_MODE === "legacy" ? null : assessCandidate(profile, v),
+        );
+        m = await db.query.matches.findFirst({ where: and(eq(matches.userId, user.id), eq(matches.vacancyId, v.id)) });
       }
       const src = await db
         .select({ url: listings.url, postedAt: listings.postedAt, sourceTitle: sources.title, handle: sources.handle, kind: sources.kind })
         .from(vacancyListings)
         .innerJoin(listings, eq(listings.id, vacancyListings.listingId))
         .innerJoin(sources, eq(sources.id, listings.sourceId))
-        .where(eq(vacancyListings.vacancyId, v.id));
+        .where(
+          and(eq(vacancyListings.vacancyId, v.id), sql`(${sources.kind} <> 'manual' or ${listings.addedByUserId} = ${user.id}::uuid)`),
+        );
       return {
         vacancy: {
           ...summary(v),
@@ -254,6 +341,13 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request) => {
       const user = currentUser(request);
       const { decision, reason } = request.body;
+      const [visible] = await db
+        .select({ id: matches.id })
+        .from(matches)
+        .innerJoin(vacancies, eq(vacancies.id, matches.vacancyId))
+        .where(and(eq(matches.id, request.params.id), eq(matches.userId, user.id), visibleVacancy(user.id)))
+        .limit(1);
+      if (!visible) throw notFound("Match");
       const [m] = await db
         .update(matches)
         .set({

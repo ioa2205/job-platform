@@ -9,6 +9,10 @@
  * - Test mode records exactly what would have been sent, without sending.
  */
 import { and, eq } from "drizzle-orm";
+import { config } from "../../config.js";
+import { assessCandidate, withAutomationFloor } from "../matching/assessment.js";
+import { buildProfile } from "../matching/service.js";
+import { visibleVacancy } from "../vacancies/visibility.js";
 import { db } from "../../db/client.js";
 import { applications, users, vacancies, type ApplicationChannel } from "../../db/schema.js";
 import { enqueue } from "../../jobs/queue.js";
@@ -57,6 +61,18 @@ async function vacancyOf(app: ApplicationRow): Promise<VacancyRow> {
   return (await db.query.vacancies.findFirst({ where: eq(vacancies.id, app.vacancyId) }))!;
 }
 
+async function stillVisible(app: ApplicationRow): Promise<boolean> {
+  return (
+    (
+      await db
+        .select({ id: vacancies.id })
+        .from(vacancies)
+        .where(and(eq(vacancies.id, app.vacancyId), visibleVacancy(app.userId)))
+        .limit(1)
+    ).length > 0
+  );
+}
+
 async function checkDailyLimits(userId: string, channel: ApplicationChannel, settings: Settings): Promise<void> {
   const [all, onChannel] = await Promise.all([automaticToday(userId), automaticToday(userId, channel)]);
   if (all >= settings.dailyLimit || onChannel >= CHANNEL_LIMITS[channel].dailyCap) {
@@ -66,6 +82,16 @@ async function checkDailyLimits(userId: string, channel: ApplicationChannel, set
 
 /** Approved → waits out the undo window → sent by the worker. Used by the candidate (Send) and by Autopilot. */
 export async function scheduleSend(app: ApplicationRow, settings: Settings, actor: "candidate" | "assistant"): Promise<ApplicationRow> {
+  if (!(await stillVisible(app))) throw new ApplicationError("not_found", "Vacancy is no longer available to this account", 404);
+  if (config.CANDIDATE_ASSESSMENT_MODE === "enabled") {
+    const profile = await buildProfile(app.userId);
+    const assessment = assessCandidate(
+      app.origin === "autopilot" ? withAutomationFloor(profile, settings.autopilot.salaryMin) : profile,
+      await vacancyOf(app),
+    );
+    if (assessment.eligibility === "excluded" || (app.origin === "autopilot" && assessment.readiness !== "ready"))
+      throw new ApplicationError("candidate_clarification_required", "Review the vacancy conditions before sending");
+  }
   const sendAt = new Date(Date.now() + settings.undoMinutes * 60_000);
   const updated = await transition(app, "approved", { sendAt, error: null });
   await enqueue("send-application", { applicationId: app.id }, { startAfter: sendAt });
@@ -183,6 +209,23 @@ export async function sendApplication(applicationId: string, now = new Date()): 
     await backToPrepared(app, state.lock ?? "level_changed");
     await notify(app.userId, { kind: "application_needs_you", reasons: ["channel_unavailable"], ...ref });
     return "skipped";
+  }
+
+  if (!(await stillVisible(app))) {
+    await backToPrepared(app, "vacancy_unavailable");
+    return "skipped";
+  }
+  if (config.CANDIDATE_ASSESSMENT_MODE === "enabled") {
+    const profile = await buildProfile(app.userId);
+    const assessment = assessCandidate(
+      app.origin === "autopilot" ? withAutomationFloor(profile, settings.autopilot.salaryMin) : profile,
+      vacancy,
+      now,
+    );
+    if (assessment.eligibility !== "eligible" || (app.origin === "autopilot" && assessment.readiness !== "ready")) {
+      await backToPrepared(app, "candidate_clarification_required");
+      return "skipped";
+    }
   }
 
   app = await transition(app, "sending");

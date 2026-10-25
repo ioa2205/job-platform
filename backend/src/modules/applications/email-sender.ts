@@ -4,7 +4,7 @@
  * when Gmail may have accepted it (timeout or server error) — never retried automatically in that case.
  */
 import { isSingleEmail, buildMime } from "../../lib/mime.js";
-import { gmailSend } from "../connections/google.js";
+import { gmailSend, googleConfigured } from "../connections/google.js";
 import { googleAccess, mailboxStatus, markNeedsReconnect, touchConnection } from "../connections/service.js";
 import type { ChannelSender } from "./senders.js";
 
@@ -12,6 +12,7 @@ export const gmailSender: ChannelSender = {
   channel: "email",
 
   async available(userId) {
+    if (!googleConfigured()) return { ok: false, reason: "coming_later" };
     return (await mailboxStatus(userId)) === "active" ? { ok: true } : { ok: false, reason: "connect_mailbox" };
   },
 

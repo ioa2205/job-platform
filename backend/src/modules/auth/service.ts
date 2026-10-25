@@ -73,6 +73,7 @@ export function publicUser(u: User) {
     role: u.role,
     paused: u.paused,
     onboardingStep: u.onboardingStep,
+    discoveryReady: u.discoveryReady,
     telegram: u.telegramId ? { linked: true, username: u.telegramUsername } : { linked: false, username: null },
     google: { linked: !!u.googleSub },
     hasPassword: !!u.passwordHash,

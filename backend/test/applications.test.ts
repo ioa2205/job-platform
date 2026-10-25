@@ -203,22 +203,32 @@ describe("applications with an AI provider", () => {
         const exp = id("[experience]");
         const data = {
           headline: "Senior accountant, 15 years",
+          location: null,
           summary: { text: "Buxgalter, 1C va Excel bilan ishlayman.", facts: [exp, id("[skill] 1C"), id("[skill] Excel")] },
           experience: [
             {
               fact: exp,
+              title: "Buxgalter",
+              location: null,
               bullets: [
                 { text: "1C da hisob yuritish", facts: [exp] },
                 { text: "Kompaniya foydasini 40% ga oshirdim", facts: [exp] },
                 { text: "SAP tizimini joriy qildim", facts: [exp] },
+                { text: "Invented job", facts: ["F99"] },
               ],
             },
-            { fact: "F99", bullets: [{ text: "Invented job", facts: ["F99"] }] },
           ],
+          projects: [],
+          volunteering: [],
+          education: [],
           skills: [
-            { text: "1C", facts: [id("[skill] 1C")] },
-            { text: "Power BI", facts: [id("[skill] Excel")] },
+            { text: "1C", facts: [id("[skill] 1C")], category: null },
+            { text: "Excel", facts: [id("[skill] Excel")], category: null },
+            { text: "Power BI", facts: [id("[skill] Excel")], category: null },
           ],
+          languages: [],
+          certificates: [],
+          achievements: [],
           message: {
             subject: null,
             body: "Assalomu alaykum! Buxgalter vakansiyasi bo'yicha yozyapman. 1C bilan ishlayman. SAP bo'yicha 10 yillik tajribam bor.",
@@ -241,7 +251,7 @@ describe("applications with an AI provider", () => {
     expect(a.materials.cv.experience).toHaveLength(1);
     expect(a.materials.cv.experience[0].title).toBe("Buxgalter");
     expect(a.materials.cv.experience[0].bullets.map((b: { text: string }) => b.text)).toEqual(["1C da hisob yuritish"]);
-    expect(a.materials.cv.skills.map((s: { text: string }) => s.text)).toEqual(["1C"]);
+    expect(a.materials.cv.skills.map((s: { text: string }) => s.text)).toEqual(["1C", "Excel"]);
     expect(a.materials.message.body).not.toContain("SAP");
     expect(a.materials.message.body).toContain("1C bilan ishlayman");
     expect(a.check.removed.length).toBeGreaterThanOrEqual(5);
