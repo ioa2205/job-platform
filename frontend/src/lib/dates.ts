@@ -1,13 +1,15 @@
 import { localeInfo, type Locale, type Translator } from "@/i18n";
+import { formatDate } from "./date-format";
+export { formatDate } from "./date-format";
 
 export function formatDay(iso: string, locale: Locale, now = Date.now()): string {
   const date = new Date(iso);
-  return new Intl.DateTimeFormat(localeInfo[locale].tag, {
+  return formatDate(date, locale, {
     weekday: "short",
     day: "numeric",
     month: "short",
     ...(date.getFullYear() !== new Date(now).getFullYear() ? { year: "numeric" as const } : {}),
-  }).format(date);
+  });
 }
 
 export function formatAgo(iso: string, now: number, locale: Locale): string {

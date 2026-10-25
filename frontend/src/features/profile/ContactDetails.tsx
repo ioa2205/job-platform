@@ -8,20 +8,26 @@ import { useI18n } from "@/i18n";
 import { announce } from "@/lib/announce";
 import { errorMessage } from "@/lib/errorMessage";
 import { CONTACT_FIELDS, contactDrafts, contactProblem, type ContactDraft } from "./contacts";
+import { contactDisplay } from "@/lib/cv-links";
 
 export function ContactDetails({
   facts,
   setup = false,
   onDirtyChange,
+  displayFacts = facts,
+  compact = false,
 }: {
   facts: Fact[];
   setup?: boolean;
   onDirtyChange?: (dirty: boolean) => void;
+  displayFacts?: Fact[];
+  compact?: boolean;
 }) {
   const { t } = useI18n();
   const [editing, setEditing] = useState(setup);
   const [saved, setSaved] = useState(false);
-  const contacts = facts.filter((fact) => fact.kind === "contact" && fact.status !== "rejected");
+  const contacts = displayFacts.filter((fact) => fact.kind === "contact" && fact.status !== "rejected");
+  const projectLinks = facts.filter((fact) => fact.kind === "contact" && fact.status !== "rejected").length - contacts.length;
   return (
     <section id="contacts-section" aria-label={t("cv.contacts")} className="rounded-card bg-surface p-6 sm:p-8">
       <h2 className="text-xl font-semibold">{t("cv.contacts")}</h2>
@@ -29,6 +35,7 @@ export function ContactDetails({
       {editing ? (
         <ContactEditor
           facts={facts}
+          compact={compact}
           onDirtyChange={onDirtyChange}
           onClose={(didSave) => {
             setEditing(false);
@@ -40,15 +47,38 @@ export function ContactDetails({
         <>
           {contacts.length > 0 ? (
             <ul className="mt-4 space-y-2 text-sm text-ink-2">
-              {contacts.map((fact) => (
-                <li key={fact.id} className="break-words">
-                  {typeof fact.data.label === "string" && fact.data.label ? `${fact.data.label}: ` : ""}
-                  {String(fact.data.value ?? fact.text)}
-                </li>
-              ))}
+              {contacts.map((fact) => {
+                const display = contactDisplay({
+                  type: String(fact.data.type ?? "website"),
+                  value: String(fact.data.value ?? fact.text),
+                  label: typeof fact.data.label === "string" ? fact.data.label : undefined,
+                });
+                return (
+                  <li key={fact.id} className="min-w-0 wrap-anywhere">
+                    {display.href ? (
+                      <a
+                        href={display.href}
+                        title={display.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-9 items-center rounded font-medium hover:underline"
+                      >
+                        {display.text}
+                      </a>
+                    ) : (
+                      display.text
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="mt-4 text-sm text-ink-3">{t("cv.empty")}</p>
+          )}
+          {projectLinks > 0 && (
+            <a href="#projects-section" className="mt-3 block text-sm leading-relaxed text-lime-ink">
+              {t("refinement.projectLinks")}
+            </a>
           )}
           <Button
             variant="quiet"
@@ -75,10 +105,12 @@ function ContactEditor({
   facts,
   onClose,
   onDirtyChange,
+  compact,
 }: {
   facts: Fact[];
   onClose: (saved: boolean) => void;
   onDirtyChange?: (dirty: boolean) => void;
+  compact: boolean;
 }) {
   const i18n = useI18n();
   const { t } = i18n;
@@ -122,14 +154,17 @@ function ContactEditor({
       }}
       noValidate
     >
-      <fieldset disabled={save.isPending} className="grid min-w-0 gap-4 sm:grid-cols-2">
+      <fieldset disabled={save.isPending} className={`grid min-w-0 gap-4 ${compact ? "" : "sm:grid-cols-2"}`}>
         {drafts.map((draft, index) => {
           const fieldId = `${id}-${index}`;
           const problem = attempted ? contactProblem(draft) : null;
           const extra = index >= CONTACT_FIELDS.length;
           const key = draft.type === "other" ? "misc" : draft.type;
           return (
-            <div key={draft.id ?? index} className={extra ? "min-w-0 rounded-panel bg-canvas p-4 sm:col-span-2" : "min-w-0"}>
+            <div
+              key={draft.id ?? index}
+              className={extra ? `min-w-0 rounded-panel bg-canvas p-4 ${compact ? "" : "sm:col-span-2"}` : "min-w-0"}
+            >
               {extra && (
                 <label className="mb-3 block text-sm font-semibold">
                   {t("cv.label")}

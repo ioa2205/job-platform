@@ -17,11 +17,11 @@ export function PersonalDetails({ user, profile = false, summary }: { user: User
   const id = useId();
   return (
     <section aria-label={t("personal.title")} className={profile ? "" : "rounded-card bg-surface p-6 sm:p-8"}>
-      <div className={cn("flex gap-5", profile ? "flex-col items-start" : "flex-wrap items-center")}>
-        <Avatar user={user} className={profile ? "size-24 text-4xl sm:size-32" : "size-20 text-3xl"} />
+      <div className={cn("flex gap-5", profile ? "flex-wrap items-center sm:gap-7" : "flex-wrap items-center")}>
+        <Avatar user={user} className={profile ? "size-20 shrink-0 text-3xl sm:size-24" : "size-20 text-3xl"} />
         <div className="min-w-0 flex-1">
           {!profile && <p className="mb-2 text-sm font-semibold text-ink-3">{t("personal.title")}</p>}
-          <h2 className={profile ? "font-display text-display-md" : "text-2xl font-semibold"}>
+          <h2 className={profile ? "font-display text-2xl leading-snug wrap-anywhere sm:text-display-md" : "text-2xl font-semibold"}>
             {displayNameOf(user) || t("account.fallbackName")}
           </h2>
           <p className="mt-2 text-ink-2">{summary || t("personal.intro")}</p>

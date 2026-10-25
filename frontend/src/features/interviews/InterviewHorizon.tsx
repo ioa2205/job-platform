@@ -2,9 +2,9 @@ import { DownloadLink } from "@/features/telegram/DownloadLink";
 import type { Interview } from "@/api/types";
 import { buttonClass } from "@/components/buttonStyles";
 import { Icon } from "@/components/Icon";
-import { useI18n, localeInfo } from "@/i18n";
+import { useI18n } from "@/i18n";
 import { config } from "@/lib/config";
-import { dayLabel, formatTime } from "@/lib/dates";
+import { dayLabel, formatDate, formatTime } from "@/lib/dates";
 import { useNow } from "@/lib/useNow";
 import { practisedCount } from "./interviews";
 
@@ -15,9 +15,7 @@ export function InterviewHorizon({ interview, headingLevel = 1 }: { interview: I
   const prep = interview.prep;
   const total = prep?.questions.length ?? 0;
   const practised = practisedCount(prep);
-  const date = new Intl.DateTimeFormat(localeInfo[locale].tag, { weekday: "long", day: "numeric", month: "long" }).format(
-    new Date(interview.startsAt),
-  );
+  const date = formatDate(interview.startsAt, locale, { weekday: "long", day: "numeric", month: "long" });
   return (
     <section className="on-night grid gap-8 rounded-horizon bg-night p-8 text-on-night lg:grid-cols-[1fr_1.7fr_0.8fr] lg:gap-12 lg:p-12">
       <div>

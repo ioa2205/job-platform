@@ -17,7 +17,7 @@ import { getFile } from "../../lib/storage.js";
 import { extractContacts, redactPersonalData } from "../../lib/text.js";
 import { recordEvent } from "../events/service.js";
 import { linkType, webLink } from "./contacts.js";
-import type { SourceLink } from "../../lib/cv-layout.js";
+import { attachProjectLinks, type SourceLink } from "../../lib/cv-layout.js";
 
 const CvSchema = z.object({
   full_name: z.string().nullable(),
@@ -325,20 +325,32 @@ export async function processDocument(documentId: string): Promise<void> {
     const { cv, extractedBy } = await analyse(read, doc.userId);
     const contacts = extractContacts(read.text);
     const newFacts = factsFromCv(cv);
+    const documentUrls = [...new Set([...contacts.urls, ...(read.links ?? [])].map(webLink).filter((url): url is string => !!url))];
+    const linked = attachProjectLinks(
+      {
+        contacts: documentUrls.map((url) => ({ type: linkType(url), value: url })),
+        experience: [],
+        projects: newFacts
+          .filter((fact) => fact.kind === "project")
+          .map((fact) => ({
+            fact,
+            title: String(fact.data.title),
+            url: typeof fact.data.url === "string" ? webLink(fact.data.url) : null,
+          })),
+      },
+      read.linkTargets,
+    );
     const projectUrls = new Set<string>();
-    for (const project of newFacts.filter((f) => f.kind === "project")) {
-      const normalized = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-      const matches = (read.linkTargets ?? []).filter((link) => normalized(link.label) === normalized(String(project.data.title)));
-      const urls = [...new Set(matches.map((link) => webLink(link.url)).filter(Boolean))];
-      if (urls.length === 1) project.data.url = urls[0];
-      const href = typeof project.data.url === "string" ? webLink(project.data.url) : null;
-      if (href) projectUrls.add(href.replace(/\/$/, ""));
+    for (const project of linked.projects) {
+      if (!project.url) continue;
+      project.fact.data.url = project.url;
+      projectUrls.add(project.url.replace(/\/$/, ""));
     }
     for (const e of contacts.emails.slice(0, 2)) newFacts.push({ kind: "contact", text: e, data: { type: "email", value: e } });
     for (const p of contacts.phones.slice(0, 2)) newFacts.push({ kind: "contact", text: p, data: { type: "phone", value: p } });
     for (const tg of contacts.telegram.slice(0, 1))
       newFacts.push({ kind: "contact", text: `@${tg}`, data: { type: "telegram", value: tg } });
-    for (const u of [...new Set([...contacts.urls, ...(read.links ?? [])].map(webLink).filter((url): url is string => !!url))]
+    for (const u of documentUrls
       .filter((url) => !/^https?:\/\/(?:www\.)?t\.me\//i.test(url))
       .filter((url) => !projectUrls.has(url.replace(/\/$/, "")))
       .slice(0, 30)) {

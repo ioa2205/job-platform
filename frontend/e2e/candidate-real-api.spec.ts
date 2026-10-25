@@ -42,6 +42,7 @@ for (const locale of locales) {
       const before = await (await page.request.get("/api/v1/profile")).json();
       await page.goto("/jobs?tab=explore");
       await page.getByLabel(t("candidate.search"), { exact: true }).fill("Frontend");
+      await page.getByRole("button", { name: t("refinement.filters"), exact: true }).click();
       await page.getByLabel(t("candidate.minimum"), { exact: true }).fill("5000000");
       await page.getByRole("button", { name: t("candidate.search"), exact: true }).click();
       await expect(page).toHaveURL(/q=Frontend/);

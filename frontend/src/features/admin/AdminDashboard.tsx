@@ -14,6 +14,7 @@ import { OfflineBanner } from "@/features/layout/Status";
 import { useLocaleSync } from "@/features/session/locale";
 import { localeInfo, useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
+import { formatDate } from "@/lib/dates";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { Bars, DataTable, Panel, Stat, Trend } from "./components";
 import { type Analytics, useAnalytics, useDirectory, useSources } from "./queries";
@@ -149,11 +150,11 @@ function useFormats(timezone = "Asia/Tashkent") {
   return {
     date: (date: string | null, time = false) =>
       date
-        ? new Intl.DateTimeFormat(localeInfo[locale].tag, {
+        ? formatDate(date, locale, {
             dateStyle: "medium",
             ...(time ? { timeStyle: "short" as const } : {}),
             timeZone: timezone,
-          }).format(new Date(date))
+          })
         : t("admin.unknown"),
     usd: (value: number | null) =>
       value === null

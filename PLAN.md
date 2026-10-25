@@ -400,6 +400,7 @@ After the first release proves its value for the first group, in rough priority 
 
 | Date | Completed | Next focus |
 | --- | --- | --- |
+| 25 October 2026 | Jobs/Profile design follow-up: compact borderless search with optional filters; prominent project cards and associated CV links; structured project editing; consistent Uzbek month names across the UI and CV export. Automated acceptance is recorded in PROGRESS.md. | Owner review of the refreshed pages; existing pilot and provider/device checks remain separate. |
 | 19 September 2026 | Product direction agreed; three initial design concepts created; build plan added. | Finalize Stage 1 decisions, then complete the candidate experience. |
 | 27 September 2026 | Plan restructured into pilot milestones M0–M6. Added the capability map, application levels and guardrails, channel table, proposed targets, quality bar, technical foundation, risks, open decisions, and later expansion. | M0: decisions, research, source and legal checks, and foundation. |
 | 27 September 2026 | Backend foundation and M1 backend built: accounts and Telegram sign-in, CV reading, preferences, Telegram collection (7 live channels), extraction, duplicate merging, scam flags, matching, feed, bot, admin API, security hardening, CI. 68 tests pass. Frontend deferred until designs are final. | Owner: AI key, bot token, HH app, designs. Backend: evaluation set, then M2 application kit. |

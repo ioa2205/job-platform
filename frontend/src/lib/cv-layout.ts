@@ -18,9 +18,9 @@ export function attachProjectLinks<T extends Cv>(cv: T, sourceLinks: SourceLink[
     (link) => key(link.label) && allowed.has(destination(link.url)),
   );
   const projects = cv.projects?.map((entry) => {
+    if (entry.url && webLink(entry.url)) return entry;
     const exact = [...new Set(candidates.filter((link) => key(link.label) === key(entry.title)).map((link) => webLink(link.url)!))];
     if (exact.length === 1) return { ...entry, url: exact[0] };
-    if (entry.url && webLink(entry.url)) return entry;
     // Slugs may be matched exactly; never infer an account or a semantic project-to-URL association.
     const slugs = cv.contacts.flatMap((contact) => {
       const href = webLink(contact.value);

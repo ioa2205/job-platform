@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getDocumentProxy, extractText } from "unpdf";
-import { renderCvPdf, cvContact } from "../src/modules/applications/pdf.js";
+import { renderCvPdf, cvContact, cvPeriod } from "../src/modules/applications/pdf.js";
 import type { ApplicationMaterials } from "../src/db/schema.js";
 
 const cv: ApplicationMaterials["cv"] = {
@@ -42,6 +42,11 @@ const cv: ApplicationMaterials["cv"] = {
 };
 
 describe("CV exports", () => {
+  it("uses real Uzbek month names in both scripts in exported dates", () => {
+    expect(cvPeriod("2026-10 – 2026-12", "uz")).toBe("oktabr 2026 – dekabr 2026");
+    expect(cvPeriod("2026-10 – 2026-12", "uz_cyrl")).toBe("октябр 2026 – декабр 2026");
+    expect(cvPeriod(null, "en")).toBe("");
+  });
   it("uses compact contact labels and clickable project titles with exact PDF destinations", async () => {
     const pdf = await getDocumentProxy(new Uint8Array(await renderCvPdf(cv, "en")));
     try {

@@ -1,4 +1,5 @@
 import { cvUzLatn } from "./cv";
+import { refinementUz } from "./refinement";
 import { candidateUz } from "./candidate";
 import { rulesUz } from "./candidate-rules";
 import { personalUz } from "./personal";
@@ -12,6 +13,7 @@ import { notificationsUz, settingsUz } from "./step6b";
 import { adminUzLatn } from "./admin";
 
 export const uzLatn: Messages = {
+  refinement: refinementUz,
   candidate: candidateUz,
   candidateRules: rulesUz,
   admin: adminUzLatn,

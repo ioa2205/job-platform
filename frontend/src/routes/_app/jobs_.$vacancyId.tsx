@@ -16,7 +16,7 @@ import { NoteList } from "@/features/jobs/NoteList";
 import { useDecision, vacancyQueryOptions } from "@/features/jobs/queries";
 import { SkipMenu } from "@/features/jobs/SkipMenu";
 import { useI18n } from "@/i18n";
-import { formatAgo, formatDay } from "@/lib/dates";
+import { formatAgo, formatDate, formatDay } from "@/lib/dates";
 import { errorMessage } from "@/lib/errorMessage";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { useNow } from "@/lib/useNow";
@@ -109,7 +109,8 @@ function Detail({ data: { vacancy: v, match } }: { data: VacancyView }) {
       <div className="min-w-0 space-y-5 lg:col-start-1 lg:row-start-2">
         <Post key={v.id} vacancy={v} now={now} />
         <p className="text-sm text-ink-3">
-          {t("candidate.collected")}: {new Date(v.lastSeenAt).toLocaleString(locale)}. {t("candidate.availability")}
+          {t("candidate.collected")}: {formatDate(v.lastSeenAt, locale, { dateStyle: "medium", timeStyle: "short" })}.{" "}
+          {t("candidate.availability")}
         </p>
         {(v.skills.length > 0 ||
           v.languagesRequired.length > 0 ||

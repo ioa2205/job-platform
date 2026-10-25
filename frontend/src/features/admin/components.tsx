@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from "react";
-import { useI18n, localeInfo } from "@/i18n";
+import { useI18n } from "@/i18n";
+import { formatDate } from "@/lib/dates";
 import { cn } from "@/lib/cn";
 import type { Analytics } from "./queries";
 
@@ -93,8 +94,7 @@ export function Trend({ data, mode = "traffic" }: { data: Analytics; mode?: "tra
   const width = 780,
     height = 210,
     step = width / data.daily.length;
-  const date = (value: string) =>
-    new Intl.DateTimeFormat(localeInfo[locale].tag, { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(value));
+  const date = (value: string) => formatDate(value, locale, { month: "short", day: "numeric", timeZone: "UTC" });
   const hasData = data.daily.some((d) => d[series[0]] || d[series[1]]);
   return (
     <div>

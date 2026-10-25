@@ -5,6 +5,19 @@ import type { SVGProps } from "react";
  * the control that holds an icon provides the accessible name.
  */
 const paths = {
+  search: (
+    <>
+      <circle cx="6.8" cy="6.8" r="4.3" />
+      <path d="m10 10 3.5 3.5" />
+    </>
+  ),
+  filters: (
+    <>
+      <path d="M2 4h12M2 12h12" />
+      <circle cx="6" cy="4" r="2" fill="currentColor" strokeWidth="0" />
+      <circle cx="10" cy="12" r="2" fill="currentColor" strokeWidth="0" />
+    </>
+  ),
   bookmark: <path d="M4 2.5h8v11L8 11l-4 2.5z" />,
   shield: (
     <>

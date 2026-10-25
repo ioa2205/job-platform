@@ -1,4 +1,5 @@
 import { cvEn } from "./cv";
+import { refinementEn } from "./refinement";
 import { candidateEn } from "./candidate";
 import { rulesEn } from "./candidate-rules";
 import { personalEn } from "./personal";
@@ -15,6 +16,7 @@ import { notificationsEn, settingsEn } from "./step6b";
 import { adminEn } from "./admin";
 
 export const en = {
+  refinement: refinementEn,
   candidate: candidateEn,
   candidateRules: rulesEn,
   admin: adminEn,

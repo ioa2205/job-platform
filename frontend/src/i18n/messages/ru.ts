@@ -1,4 +1,5 @@
 import { cvRu } from "./cv";
+import { refinementRu } from "./refinement";
 import { candidateRu } from "./candidate";
 import { rulesRu } from "./candidate-rules";
 import { personalRu } from "./personal";
@@ -12,6 +13,7 @@ import { notificationsRu, settingsRu } from "./step6b";
 import { adminRu } from "./admin";
 
 export const ru: Messages = {
+  refinement: refinementRu,
   candidate: candidateRu,
   candidateRules: rulesRu,
   admin: adminRu,
