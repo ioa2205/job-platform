@@ -131,7 +131,7 @@ Candidate First + Next engineering extension (25 October 2026; detailed acceptan
 - [x] Verify enabled/shadow/legacy behavior, preserve legacy thresholds and keep a reversible configuration switch. Default remains shadow for review.
 - [ ] Enable the deployed assessment policy only in a separately authorized release, with owner/production checks as applicable. No production deploy is authorized by this batch.
 - [x] Obtain explicit final batch approval: user approved commit/push and main merge on 25 October 2026, after the required checks passed.
-- [ ] Complete approved Git delivery: push `codex/candidate-first-next`, merge to main and verify remote commits; preserve unrelated work. Existing main autodeploy is the intended publication path; no manual deployment-setting changes.
+- [x] Complete approved Git delivery: feature remote verified at `94db9d4`, PR #1 merged to main as `2e460b5`, and remote main verified. Unrelated work preserved. Existing Railway autodeploy started; last observed deployment status pending, no manual setting changes.
 
 Use `[ ]` for unfinished work and `[x]` only when the result exists and has been checked. After each meaningful milestone, update the relevant checkboxes, current focus, and progress log. Add a short blocker beside an item when needed. The milestone checklists are the detailed source of progress; update the overview above to match them. When an open decision is made, write the decision and its date beside it.
 

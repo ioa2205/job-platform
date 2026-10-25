@@ -1,6 +1,6 @@
 # Candidate First + Next progress tracker
 
-Updated: 25 October 2026. Plan: [CANDIDATE_FIRST_NEXT_PLAN.md](CANDIDATE_FIRST_NEXT_PLAN.md). Batch state: `approved`; Git delivery is in progress. All 18 engineering checkpoints are implemented and their feasible automated acceptance checks have passed. No engineering work remains blocked on Docker/PostgreSQL. Human relevance review remains deferred. The user explicitly approved commit, push and merge to main: “Let's commit and push, and merge it to the main, so i can see the result.” This supersedes the earlier feature-branch-only restriction. The user also requested no excessive verification; reuse the passing tests and limit this step to required Git/merge checks.
+Updated: 25 October 2026. Plan: [CANDIDATE_FIRST_NEXT_PLAN.md](CANDIDATE_FIRST_NEXT_PLAN.md). Batch state: `pushed`; the approved implementation is merged into main. All 18 engineering checkpoints are implemented and their feasible automated acceptance checks have passed. No engineering work remains blocked on Docker/PostgreSQL. Human relevance review remains deferred. The user explicitly approved commit, push and merge to main: “Let's commit and push, and merge it to the main, so i can see the result.” This supersedes the earlier feature-branch-only restriction. The user also requested no excessive verification; reuse the passing tests and limit this step to required Git/merge checks.
 
 The user initially deferred Docker, then returned with “docker is running, continue building.” That lifted the database deferral. Follow the actual results below; earlier statements that PostgreSQL checks were unrun are superseded by this resumed verification. App memory troubleshooting was stopped at the user's request.
 
@@ -57,7 +57,7 @@ See the [verification record](output/candidate-first-next-verification-2026-10-2
 
 No further engineering blocker is known from the executed checks. Human relevance labeling/pilots are deferred. Real Telegram iOS/Android, live sending/collection services, operator/support ownership, legal/retention/data-residency review, actual production legacy-data audit and production-scale performance are **unverified**. Generated migration fixtures are not an audit of production data. Runtime remains `CANDIDATE_ASSESSMENT_MODE=shadow`. Main merge is now authorized for the existing deployment path; service settings and runtime flags stay unchanged.
 
-Final batch approval was **granted on 25 October 2026**, including main merge to view the result. Before delivery, fetched remote main matched the reviewed baseline `f5c6ff91b55b89723f3ce6bfe05c2645d3ff75ae`; the feature branch did not yet exist remotely. Existing passing backend/frontend/browser evidence is reused, not claimed rerun. A remaining Dockerfile fallback for the unconfirmed support username was removed to match the approved privacy/configuration behavior. No manual Railway settings changes are authorized or attempted; repository-documented main autodeploy is the intended publication path. The local Railway CLI reports expired authorization, so it cannot establish deployment success; use actual GitHub/deployment evidence and public readiness where available.
+Final batch approval was **granted on 25 October 2026**, including main merge to view the result. At delivery start, fetched remote main matched the reviewed baseline `f5c6ff91b55b89723f3ce6bfe05c2645d3ff75ae`; the feature branch did not yet exist remotely. Existing passing backend/frontend/browser evidence is reused, not claimed rerun. A remaining Dockerfile fallback for the unconfirmed support username was removed to match the approved privacy/configuration behavior. No manual Railway settings changes are authorized or attempted; repository-documented main autodeploy is the intended publication path. The local Railway CLI reports expired authorization, so it cannot establish deployment success; use actual GitHub/deployment evidence and public readiness where available.
 
 Task-owned scope: implementation source/configuration, migrations/snapshots, actual API types, tests/scripts and dedicated Playwright config, required root/app docs, this plan/tracker, and only these new output files:
 
@@ -70,9 +70,16 @@ Preserve unrelated `frontend/e2e/jobs.spec.ts` (initial stat difference, no text
 
 ## Precise resume point
 
-1. Approval is granted. Commit the approved backend, frontend and documentation in logical commits with the required co-author trailer; preserve all exclusions. The required checks already passed on the reviewed implementation.
-2. Push `codex/candidate-first-next`, verify its remote SHA, then merge to main using ordinary GitHub permissions. No force push or bypass is authorized.
-3. Verify remote main and record actual commit/merge results. Main normally triggers the existing Railway deployment integration; do not claim a live release from a Git merge alone.
-4. Keep the approved runtime shadow default and existing service settings; changes to those require their own scope. Human/owner/device/production-data limits above remain unverified.
+1. Git delivery is complete: implementation commits are pushed and PR #1 is merged. No implementation/commit/merge approval remains pending.
+2. At the recorded observation, Railway deployments for implementation merge 2e460b5 were pending. This documentation-only follow-up records the verified merge and does not change app code or runtime settings. Do not claim deployment success from a pending status.
+3. Keep the approved runtime shadow default and existing service settings; changes to those require their own scope. Human/owner/device/production-data limits remain unverified.
 
 Historical shutdown: the previous one-time request was scheduled successfully for 300 seconds at the earlier handoff (2026-10-25T04:36:58+05:00); actual power-off was not observed. On this resumed run, cancellation reported no active countdown (1116). The user returned and requested continued work; no new shutdown timer was requested or scheduled.
+
+## Verified Git delivery — 25 October 2026
+
+- Backend commit: `7525acb` (62 files); frontend commit: `fb20173` (50 files); acceptance/approval docs: `94db9d4`. All include the required co-author trailer.
+- Feature branch remote verified at `94db9d4fb59067fd0e6cc6f040353a6bc09a5e79` before merging.
+- [PR #1](https://github.com/ioa2205/job-platform/pull/1) merged at 12:50:54 Asia/Tashkent; implementation merge `2e460b5a9429a21504185a95b5edbb2a7996600e` verified on remote main. No force push/admin bypass.
+- Railway GitHub contexts reported both frontend and backend deployments pending for that merge. Backend deployment ID: `2d29ea01-46f8-402e-a2da-f3c04498c2ec`; frontend: `e0550aa7-cc65-4da7-8f51-fd6227b1d70e`. CLI authorization is expired; no manual deployment/settings changes were attempted.
+- The final documentation-only follow-up records these observations. Existing green checks were reused as requested; no additional test rerun is claimed. Unrelated preview, prompt, review and Jobs test content remain excluded.
