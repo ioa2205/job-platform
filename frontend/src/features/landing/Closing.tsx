@@ -28,18 +28,20 @@ export function Questions() {
           {t("landing.faq.title")}
         </h2>
         <p className="mt-5 max-w-sm text-lg text-ink-2">
-          {rich(t("landing.faq.ask", { handle: config.supportTelegram }), {
-            link: (chunk) => (
-              <a
-                href={supportLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-ink underline-offset-4 hover:underline"
-              >
-                {chunk}
-              </a>
-            ),
-          })}
+          {config.supportTelegram
+            ? rich(t("landing.faq.ask", { handle: config.supportTelegram }), {
+                link: (chunk) => (
+                  <a
+                    href={supportLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-ink underline-offset-4 hover:underline"
+                  >
+                    {chunk}
+                  </a>
+                ),
+              })
+            : t("candidateRules.contactPending")}
         </p>
       </Reveal>
       <div className="flex flex-col gap-3">
@@ -83,6 +85,7 @@ function MorningMessage() {
   return (
     <figure ref={ref} className="w-full max-w-[28rem]">
       <div className="rounded-card bg-lime-soft p-4 sm:p-6">
+        <p className="mb-3 text-xs text-ink-3">{t("candidateRules.examples")}</p>
         <div className="rounded-panel bg-surface p-5 shadow-soft">
           <div className="flex items-center gap-3">
             <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-full bg-ink text-white">
@@ -195,12 +198,12 @@ export function LandingFooter() {
               <ul className="mt-3">
                 <li>
                   <a href={supportLink} target="_blank" rel="noopener noreferrer" className={link}>
-                    {t("landing.footer.support")}
+                    {config.supportTelegram ? t("landing.footer.support") : t("candidateRules.contactPending")}
                   </a>
                 </li>
                 <li>
                   <a href={supportLink} target="_blank" rel="noopener noreferrer" className={link}>
-                    {t("landing.footer.report")}
+                    {config.supportTelegram ? t("landing.footer.report") : t("candidateRules.contactPending")}
                   </a>
                 </li>
               </ul>

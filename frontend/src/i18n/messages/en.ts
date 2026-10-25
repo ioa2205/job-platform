@@ -1,4 +1,6 @@
 import { cvEn } from "./cv";
+import { candidateEn } from "./candidate";
+import { rulesEn } from "./candidate-rules";
 import { personalEn } from "./personal";
 import { telegramEn } from "./telegram";
 import { appEn, channelsEn } from "./applications";
@@ -13,6 +15,8 @@ import { notificationsEn, settingsEn } from "./step6b";
 import { adminEn } from "./admin";
 
 export const en = {
+  candidate: candidateEn,
+  candidateRules: rulesEn,
   admin: adminEn,
   cv: cvEn,
   personal: personalEn,

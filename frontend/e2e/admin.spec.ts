@@ -12,6 +12,7 @@ const owner: User = {
   role: "admin",
   paused: false,
   onboardingStep: "cv",
+  discoveryReady: false,
   telegram: { linked: false, username: null },
   google: { linked: false },
   hasPassword: true,

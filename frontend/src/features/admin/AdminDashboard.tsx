@@ -450,6 +450,36 @@ function Operations({ data }: { data: Analytics }) {
   const sources = useSources();
   return (
     <>
+      {data.candidateFirst && (
+        <Panel title={t("candidateRules.technical")}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Stat label={t("candidateRules.ai")} value={number(data.candidateFirst.matchingPlanningAiCalls)} note={t("admin.current")} />
+            <Stat
+              label={t("candidateRules.cache")}
+              value={number(data.candidateFirst.cache.candidateHits + data.candidateFirst.cache.vacancyHits)}
+              note={t("admin.current")}
+            />
+          </div>
+          <h3 className="mt-5 font-semibold">{t("candidateRules.metrics")}</h3>
+          <ul className="mt-3 space-y-2">
+            {data.candidateFirst.events.map((e) => (
+              <li key={e.name} className="flex flex-wrap justify-between gap-3 text-sm">
+                <span>{e.name}</span>
+                <span>{number(e.count)}</span>
+              </li>
+            ))}
+          </ul>
+          <h3 className="mt-5 font-semibold">{t("candidateRules.excluded")}</h3>
+          <ul className="mt-3 space-y-2">
+            {data.candidateFirst.exclusions.map((e) => (
+              <li key={e.name} className="flex flex-wrap justify-between gap-3 text-sm">
+                <span>{tCode("candidate.notes", e.name) ?? e.name}</span>
+                <span>{number(e.count)}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {(["activeVacancies", "queuedListings", "failedListings", "gmailReconnect"] as const).map((key) => (
           <Stat

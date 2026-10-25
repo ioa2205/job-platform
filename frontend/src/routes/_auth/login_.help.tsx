@@ -60,7 +60,12 @@ function CantGetIn() {
         </li>
         <li>
           <a href={supportLink} target="_blank" rel="noopener noreferrer" className={optionClass}>
-            <Option title={t("auth.help.neither")} body={t("auth.help.neitherBody", { handle: config.supportTelegram })} />
+            <Option
+              title={t("auth.help.neither")}
+              body={
+                config.supportTelegram ? t("auth.help.neitherBody", { handle: config.supportTelegram }) : t("candidateRules.contactPending")
+              }
+            />
           </a>
         </li>
       </ul>

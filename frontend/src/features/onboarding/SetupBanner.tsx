@@ -13,9 +13,9 @@ export function SetupBanner() {
     <aside className="mb-6 flex flex-col gap-4 rounded-card bg-apricot-soft p-5 text-apricot-ink sm:flex-row sm:items-center sm:justify-between sm:p-6 lg:mb-8">
       <div>
         <p className="font-semibold text-ink">{t("onboarding.banner.title")}</p>
-        <p className="mt-1 text-[0.9375rem]">{t("onboarding.banner.body")}</p>
+        <p className="mt-1 text-[0.9375rem]">{t("candidate.setupHelp")}</p>
       </div>
-      <Link to="/onboarding" className={`${buttonClass()} group`}>
+      <Link to="/onboarding/cv" className={`${buttonClass()} group`}>
         {t("onboarding.banner.action")}
         <Icon name="arrowRight" className="text-lime transition-transform duration-300 ease-settle group-hover:translate-x-1" />
       </Link>

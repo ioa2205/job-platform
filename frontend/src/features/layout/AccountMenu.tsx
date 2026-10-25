@@ -4,7 +4,7 @@ import type { User } from "@/api/types";
 import { Icon } from "@/components/Icon";
 import { Menu, MenuContent, MenuGap, MenuItem, MenuTrigger } from "@/components/Menu";
 import { useSignOut } from "@/features/session/queries";
-import { supportLink } from "@/lib/config";
+import { config, supportLink } from "@/lib/config";
 import { displayNameOf } from "@/features/session/user";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
@@ -72,7 +72,7 @@ export function AccountMenu({ user, withLanguages, className }: { user: User; wi
         <MenuItem asChild>
           <a href={supportLink} target="_blank" rel="noopener noreferrer">
             <Icon name="message" className="text-ink-3" />
-            {t("settings.account.help")}
+            {config.supportTelegram ? t("settings.account.help") : t("candidateRules.contactPending")}
           </a>
         </MenuItem>
         <MenuGap />

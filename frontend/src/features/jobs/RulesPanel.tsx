@@ -63,6 +63,8 @@ function Rules({ preferences: p }: { preferences: Preferences }) {
           {t("jobs.rules.edit")}
         </Link>
       </div>
+      <p className="mb-4 text-sm text-ink-3">{t("candidateRules.help")}</p>
+      {!p.hardRules && <p className="mb-4 text-sm text-apricot-ink">{t("candidate.notes.legacy_rules_clarify")}</p>}
       <div className="flex flex-wrap gap-2">
         {[
           ...p.targetRoles,

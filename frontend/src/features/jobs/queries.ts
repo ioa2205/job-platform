@@ -6,25 +6,25 @@ import { applicationsKeys } from "@/features/applications/queries";
 import { useI18n } from "@/i18n";
 import { announce } from "@/lib/announce";
 import { shouldPollApplication, type FeedTab } from "./format";
+import { serverFilters, type JobSearch } from "./search";
 
 export const jobsKeys = {
   feeds: ["feed"] as const,
-  feed: (tab: FeedTab) => ["feed", tab] as const,
+  feed: (tab: FeedTab, filters?: JobSearch) => ["feed", tab, filters ? serverFilters(filters) : {}] as const,
   vacancy: (id: string) => ["vacancy", id] as const,
   application: (id: string) => ["application", id] as const,
 };
-export const feedQueryOptions = (tab: FeedTab) =>
+export const feedQueryOptions = (tab: FeedTab, filters?: JobSearch) =>
   infiniteQueryOptions({
-    queryKey: jobsKeys.feed(tab),
+    queryKey: jobsKeys.feed(tab, filters),
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => unwrap(api.GET("/api/v1/feed", { params: { query: { tab, limit: 20, offset: pageParam } } })),
+    queryFn: ({ pageParam }) =>
+      unwrap(api.GET("/api/v1/feed", { params: { query: { ...serverFilters(filters ?? { tab }), tab, limit: 20, offset: pageParam } } })),
     getNextPageParam: (page, _pages, offset) =>
-      page.items.length && offset + page.items.length < page.counts[tab] && offset + page.items.length <= 5000
-        ? offset + page.items.length
-        : undefined,
+      page.items.length && offset + page.items.length < page.total ? offset + page.items.length : undefined,
   });
-export function useFeed(tab: FeedTab) {
-  return useInfiniteQuery(feedQueryOptions(tab));
+export function useFeed(tab: FeedTab, filters?: JobSearch) {
+  return useInfiniteQuery(feedQueryOptions(tab, filters));
 }
 export const vacancyQueryOptions = (id: string) =>
   queryOptions({ queryKey: jobsKeys.vacancy(id), queryFn: () => unwrap(api.GET("/api/v1/vacancies/{id}", { params: { path: { id } } })) });
@@ -32,7 +32,11 @@ export const vacancyQueryOptions = (id: string) =>
 function useRefreshJobs() {
   const client = useQueryClient();
   return () =>
-    Promise.all([client.invalidateQueries({ queryKey: jobsKeys.feeds }), client.invalidateQueries({ queryKey: profileKeys.today })]);
+    Promise.all([
+      client.invalidateQueries({ queryKey: jobsKeys.feeds }),
+      client.invalidateQueries({ queryKey: profileKeys.today }),
+      client.invalidateQueries({ queryKey: ["daily-plan"] }),
+    ]);
 }
 export type Decision = { decision: "save" | "skip" | "none"; reason?: "role" | "salary" | "location" | "company" | "other" };
 export function useDecision(matchId: string, vacancyId: string) {

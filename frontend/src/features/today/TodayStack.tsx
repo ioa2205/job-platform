@@ -10,6 +10,7 @@ import { Icon } from "@/components/Icon";
 import { formatSalary, noteText, placeLine } from "@/features/jobs/format";
 import { useDecision, useWithdrawApplication } from "@/features/jobs/queries";
 import { SkipMenu } from "@/features/jobs/SkipMenu";
+import { AssessmentView } from "@/features/jobs/Assessment";
 import { useI18n } from "@/i18n";
 import { announce } from "@/lib/announce";
 import { errorMessage } from "@/lib/errorMessage";
@@ -63,7 +64,11 @@ export function TodayStack({ items }: { items: TodayItem[] }) {
           {placeLine(front.vacancy, t)}
           {!salary && <span className="block text-ink-3">{t("money.notStated")}</span>}
         </p>
-        {front.reasons[0] && <p className="mt-6 leading-relaxed">{noteText(i18n, front.reasons[0], "reason")}</p>}
+        {front.assessment ? (
+          <AssessmentView assessment={front.assessment} />
+        ) : (
+          front.reasons[0] && <p className="mt-6 leading-relaxed">{noteText(i18n, front.reasons[0], "reason")}</p>
+        )}
         <div className="mt-auto pt-6">
           {front.kind === "prepared" && (
             <p className="mb-5 flex items-start gap-2.5 text-sm text-ink-2">

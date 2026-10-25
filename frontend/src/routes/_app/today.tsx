@@ -9,6 +9,7 @@ import { useToday } from "@/features/onboarding/queries";
 import { Horizon } from "@/features/today/Horizon";
 import { headlineState, stackItems } from "@/features/today/today";
 import { TodayStack } from "@/features/today/TodayStack";
+import { DailyPlan } from "@/features/today/DailyPlan";
 import { localeInfo, useI18n } from "@/i18n";
 import { announce } from "@/lib/announce";
 import { greetingFor } from "@/lib/dates";
@@ -60,11 +61,16 @@ function Today({ today }: { today: TodayView }) {
   const firstName = today.name?.trim().split(/\s+/)[0];
   const greeting = greetingFor(date.getHours());
   const title =
-    state === "nothing"
-      ? t("today.title.nothing")
-      : t(`today.title.${state}`, { count: state === "prepared" ? today.prepared.length : today.topMatches.length });
+    state === "matches" &&
+    today.topMatches.some((m) => m.assessment) &&
+    today.topMatches.every((m) => !m.assessment || m.assessment.confidence === "limited")
+      ? t("candidate.preliminary")
+      : state === "nothing"
+        ? t("today.title.nothing")
+        : t(`today.title.${state}`, { count: state === "prepared" ? today.prepared.length : today.topMatches.length });
   return (
     <div className="pt-5 lg:pt-9">
+      <DailyPlan />
       <div className="grid min-w-0 items-center gap-x-12 gap-y-7 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] xl:gap-x-20">
         <div className="min-w-0 lg:col-start-1 lg:row-start-1">
           <p className="mb-7 text-[0.9375rem] text-ink-3">

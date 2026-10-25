@@ -60,6 +60,7 @@ function HeroVisual() {
   const count = useCountUp(VACANCIES_READ, { duration: 2400 });
   return (
     <div aria-hidden="true" className="relative mx-auto flex w-full max-w-[29.5rem] flex-col lg:mx-0 lg:mt-18">
+      <p className="mb-3 text-xs text-on-night-3">{t("candidateRules.examples")}</p>
       <div className="flex animate-fade-in items-baseline justify-between gap-4 text-sm">
         <span className="text-apricot">{t("landing.hero.tonight")}</span>
         <span className="text-on-night-3 tabular-nums">{t("landing.hero.read", { count })}</span>

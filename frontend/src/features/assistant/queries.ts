@@ -34,6 +34,7 @@ export function useSaveAssistant() {
     onSuccess: (view) => {
       queryClient.setQueryData(assistantKeys.view, view);
       void queryClient.invalidateQueries({ queryKey: profileKeys.today });
+      void queryClient.invalidateQueries({ queryKey: ["daily-plan"] });
     },
   });
 }

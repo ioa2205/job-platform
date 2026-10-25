@@ -9,6 +9,7 @@ import { CompanyTile } from "@/components/CompanyTile";
 import { Icon } from "@/components/Icon";
 import { EmptyState, QueryState, Skeleton } from "@/components/States";
 import { ApplyFlow } from "@/features/jobs/ApplyFlow";
+import { AssessmentView } from "@/features/jobs/Assessment";
 import { useApplicationsList } from "@/features/applications/queries";
 import { formatSalary, noteText, requiredLanguage, salaryBasis, warningFlags, workFormat, workSchedule } from "@/features/jobs/format";
 import { NoteList } from "@/features/jobs/NoteList";
@@ -107,6 +108,9 @@ function Detail({ data: { vacancy: v, match } }: { data: VacancyView }) {
       <MyRead vacancy={v} match={match} />
       <div className="min-w-0 space-y-5 lg:col-start-1 lg:row-start-2">
         <Post key={v.id} vacancy={v} now={now} />
+        <p className="text-sm text-ink-3">
+          {t("candidate.collected")}: {new Date(v.lastSeenAt).toLocaleString(locale)}. {t("candidate.availability")}
+        </p>
         {(v.skills.length > 0 ||
           v.languagesRequired.length > 0 ||
           v.experienceYearsMin !== null ||
@@ -159,21 +163,29 @@ function MyRead({ vacancy, match }: VacancyView) {
   return (
     <aside className="on-night min-w-0 rounded-horizon bg-night p-6 text-on-night sm:p-8 lg:sticky lg:top-8 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:p-10">
       <h2 className="text-[0.9375rem] font-medium text-on-night-3">{t("jobs.myRead")}</h2>
-      <p className="mt-4 font-display text-display-sm font-medium">
-        {t(`jobs.level.${match.level}`)}
-        {match.level !== "low" && (
-          <span
-            aria-hidden="true"
-            className={`ml-3 inline-block size-3 rounded-full ${match.level === "possible" ? "bg-apricot" : "bg-lime"}`}
-          />
-        )}
-      </p>
-      <p className="mt-3 text-on-night-2">{t(`jobs.levelBody.${match.level}`)}</p>
-      {match.excludedBy && (
+      {!match.assessment && (
+        <>
+          <p className="mt-4 font-display text-display-sm font-medium">
+            {t(`jobs.level.${match.level}`)}
+            {match.level !== "low" && (
+              <span
+                aria-hidden="true"
+                className={`ml-3 inline-block size-3 rounded-full ${match.level === "possible" ? "bg-apricot" : "bg-lime"}`}
+              />
+            )}
+          </p>
+          <p className="mt-3 text-on-night-2">{t(`jobs.levelBody.${match.level}`)}</p>
+        </>
+      )}
+      {!match.assessment && match.excludedBy && (
         <p className="mt-5 text-apricot">{t("jobs.excluded", { reason: noteText(i18n, match.excludedBy, "excluded") })}</p>
       )}
       <div className="mt-8">
-        <NoteList night reasons={match.reasons} gaps={match.gaps} unknowns={match.unknowns} />
+        {match.assessment ? (
+          <AssessmentView assessment={match.assessment} details night />
+        ) : (
+          <NoteList night reasons={match.reasons} gaps={match.gaps} unknowns={match.unknowns} />
+        )}
       </div>
       <div className="mt-7 flex items-start gap-3 rounded-panel bg-night-raised p-5">
         <Icon name="shield" size={22} className={`mt-0.5 shrink-0 ${flags.length ? "text-apricot" : "text-lime"}`} />

@@ -96,6 +96,7 @@ export interface paths {
                                 paused: boolean;
                                 /** @enum {string} */
                                 onboardingStep: "cv" | "facts" | "preferences" | "done";
+                                discoveryReady: boolean;
                                 telegram: {
                                     linked: boolean;
                                     username: string | null;
@@ -168,6 +169,7 @@ export interface paths {
                                 paused: boolean;
                                 /** @enum {string} */
                                 onboardingStep: "cv" | "facts" | "preferences" | "done";
+                                discoveryReady: boolean;
                                 telegram: {
                                     linked: boolean;
                                     username: string | null;
@@ -275,6 +277,7 @@ export interface paths {
                                 paused: boolean;
                                 /** @enum {string} */
                                 onboardingStep: "cv" | "facts" | "preferences" | "done";
+                                discoveryReady: boolean;
                                 telegram: {
                                     linked: boolean;
                                     username: string | null;
@@ -345,6 +348,7 @@ export interface paths {
                                 paused: boolean;
                                 /** @enum {string} */
                                 onboardingStep: "cv" | "facts" | "preferences" | "done";
+                                discoveryReady: boolean;
                                 telegram: {
                                     linked: boolean;
                                     username: string | null;
@@ -448,6 +452,7 @@ export interface paths {
                                 paused: boolean;
                                 /** @enum {string} */
                                 onboardingStep: "cv" | "facts" | "preferences" | "done";
+                                discoveryReady: boolean;
                                 telegram: {
                                     linked: boolean;
                                     username: string | null;
@@ -533,6 +538,7 @@ export interface paths {
                                 paused: boolean;
                                 /** @enum {string} */
                                 onboardingStep: "cv" | "facts" | "preferences" | "done";
+                                discoveryReady: boolean;
                                 telegram: {
                                     linked: boolean;
                                     username: string | null;
@@ -840,6 +846,7 @@ export interface paths {
                                 paused: boolean;
                                 /** @enum {string} */
                                 onboardingStep: "cv" | "facts" | "preferences" | "done";
+                                discoveryReady: boolean;
                                 telegram: {
                                     linked: boolean;
                                     username: string | null;
@@ -885,6 +892,7 @@ export interface paths {
                                 paused: boolean;
                                 /** @enum {string} */
                                 onboardingStep: "cv" | "facts" | "preferences" | "done";
+                                discoveryReady: boolean;
                                 telegram: {
                                     linked: boolean;
                                     username: string | null;
@@ -1000,6 +1008,7 @@ export interface paths {
                                 paused: boolean;
                                 /** @enum {string} */
                                 onboardingStep: "cv" | "facts" | "preferences" | "done";
+                                discoveryReady: boolean;
                                 telegram: {
                                     linked: boolean;
                                     username: string | null;
@@ -1117,6 +1126,7 @@ export interface paths {
                                 paused: boolean;
                                 /** @enum {string} */
                                 onboardingStep: "cv" | "facts" | "preferences" | "done";
+                                discoveryReady: boolean;
                                 telegram: {
                                     linked: boolean;
                                     username: string | null;
@@ -1262,6 +1272,7 @@ export interface paths {
                                 paused: boolean;
                                 /** @enum {string} */
                                 onboardingStep: "cv" | "facts" | "preferences" | "done";
+                                discoveryReady: boolean;
                                 telegram: {
                                     linked: boolean;
                                     username: string | null;
@@ -1711,6 +1722,15 @@ export interface paths {
                                 salaryCurrency: "UZS" | "USD" | "EUR" | "RUB";
                                 /** @enum {string} */
                                 salaryPeriod: "month" | "hour" | "day" | "week" | "year" | "project";
+                                salaryGross?: boolean | null;
+                                hardRules?: {
+                                    salary?: boolean;
+                                    location?: boolean;
+                                    workFormat?: boolean;
+                                    schedule?: boolean;
+                                    noNightShifts?: boolean;
+                                    literalExclusions?: string[];
+                                } | null;
                                 locations: string[];
                                 workFormats: ("office" | "remote" | "hybrid")[];
                                 schedules: ("full_time" | "part_time" | "shift" | "flexible")[];
@@ -2111,6 +2131,15 @@ export interface paths {
                         salaryCurrency: "UZS" | "USD" | "EUR" | "RUB";
                         /** @enum {string} */
                         salaryPeriod: "month" | "hour" | "day" | "week" | "year" | "project";
+                        salaryGross?: boolean | null;
+                        hardRules?: {
+                            salary?: boolean;
+                            location?: boolean;
+                            workFormat?: boolean;
+                            schedule?: boolean;
+                            noNightShifts?: boolean;
+                            literalExclusions?: string[];
+                        } | null;
                         locations: string[];
                         workFormats: ("office" | "remote" | "hybrid")[];
                         schedules: ("full_time" | "part_time" | "shift" | "flexible")[];
@@ -2137,6 +2166,15 @@ export interface paths {
                                 salaryCurrency: "UZS" | "USD" | "EUR" | "RUB";
                                 /** @enum {string} */
                                 salaryPeriod: "month" | "hour" | "day" | "week" | "year" | "project";
+                                salaryGross?: boolean | null;
+                                hardRules?: {
+                                    salary?: boolean;
+                                    location?: boolean;
+                                    workFormat?: boolean;
+                                    schedule?: boolean;
+                                    noNightShifts?: boolean;
+                                    literalExclusions?: string[];
+                                } | null;
                                 locations: string[];
                                 workFormats: ("office" | "remote" | "hybrid")[];
                                 schedules: ("full_time" | "part_time" | "shift" | "flexible")[];
@@ -2290,7 +2328,17 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    tab?: "new" | "saved" | "applied" | "skipped";
+                    tab?: "new" | "explore" | "saved" | "applied" | "skipped";
+                    q?: string;
+                    location?: string;
+                    workFormat?: "any" | "office" | "remote" | "hybrid";
+                    salaryMin?: number;
+                    salaryCurrency?: "UZS" | "USD" | "EUR" | "RUB";
+                    salaryPeriod?: "month" | "hour" | "day" | "week" | "year" | "project";
+                    statedSalary?: "true" | "false";
+                    days?: number;
+                    confidence?: "any" | "limited" | "moderate" | "supported";
+                    sort?: "fit" | "newest" | "salary";
                     limit?: number;
                     offset?: number;
                 };
@@ -2312,6 +2360,49 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string;
                                     score: number;
+                                    assessment: {
+                                        policyVersion: string;
+                                        dictionaryVersion: string;
+                                        candidateVersion: string;
+                                        vacancyVersion: string;
+                                        /** @enum {string} */
+                                        eligibility: "eligible" | "excluded";
+                                        /** @enum {string} */
+                                        fit: "strong" | "good" | "possible" | "insufficient";
+                                        /** @enum {string} */
+                                        confidence: "limited" | "moderate" | "supported";
+                                        /** @enum {string} */
+                                        readiness: "ready" | "clarify" | "handoff" | "unavailable";
+                                        rank: number;
+                                        alignment: number | null;
+                                        reasons: {
+                                            code: string;
+                                            params?: {
+                                                [key: string]: string | number;
+                                            };
+                                        }[];
+                                        uncertainties: {
+                                            code: string;
+                                            params?: {
+                                                [key: string]: string | number;
+                                            };
+                                        }[];
+                                        conflicts: {
+                                            code: string;
+                                            params?: {
+                                                [key: string]: string | number;
+                                            };
+                                        }[];
+                                        evidence: {
+                                            factId: string;
+                                            candidateText: string;
+                                            vacancyText: string;
+                                            /** @enum {string} */
+                                            kind: "skill" | "activity";
+                                        }[];
+                                        /** @enum {string} */
+                                        nextAction: "review" | "add_facts" | "check_conditions" | "open_source";
+                                    } | null;
                                     /** @enum {string} */
                                     level: "strong" | "good" | "possible" | "low";
                                     reasons: {
@@ -2353,6 +2444,7 @@ export interface paths {
                                     salaryMax: number | null;
                                     salaryCurrency: string | null;
                                     salaryPeriod: string | null;
+                                    salaryGross: boolean | null;
                                     salaryNegotiable: boolean;
                                     city: string | null;
                                     workFormat: string | null;
@@ -2366,14 +2458,26 @@ export interface paths {
                                     status: "active" | "expired" | "removed";
                                     firstSeenAt: string;
                                     lastCheckedAt: string;
+                                    lastSeenAt: string;
+                                    deadline: string | null;
+                                    applyMethods: {
+                                        /** @enum {string} */
+                                        type: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                        value: string;
+                                    }[];
                                 };
                             }[];
                             counts: {
                                 new: number;
+                                explore: number;
                                 saved: number;
                                 applied: number;
                                 skipped: number;
                             };
+                            total: number;
+                            broadened: boolean;
+                            /** @enum {string} */
+                            state: "results" | "no_catalogue" | "restricted" | "searching";
                         };
                     };
                 };
@@ -2421,6 +2525,7 @@ export interface paths {
                                 salaryMax: number | null;
                                 salaryCurrency: string | null;
                                 salaryPeriod: string | null;
+                                salaryGross: boolean | null;
                                 salaryNegotiable: boolean;
                                 city: string | null;
                                 workFormat: string | null;
@@ -2434,8 +2539,14 @@ export interface paths {
                                 status: "active" | "expired" | "removed";
                                 firstSeenAt: string;
                                 lastCheckedAt: string;
+                                lastSeenAt: string;
+                                deadline: string | null;
+                                applyMethods: {
+                                    /** @enum {string} */
+                                    type: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                    value: string;
+                                }[];
                                 salaryText: string | null;
-                                salaryGross: boolean | null;
                                 locationText: string | null;
                                 experienceYearsMin: number | null;
                                 requirements: string[];
@@ -2443,12 +2554,6 @@ export interface paths {
                                 benefits: string[];
                                 skills: string[];
                                 languagesRequired: string[];
-                                applyMethods: {
-                                    /** @enum {string} */
-                                    type: "telegram" | "email" | "phone" | "url" | "form" | "hh";
-                                    value: string;
-                                }[];
-                                deadline: string | null;
                                 postLanguage: string | null;
                                 description: string;
                                 extractedBy: string | null;
@@ -2463,6 +2568,49 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 score: number;
+                                assessment: {
+                                    policyVersion: string;
+                                    dictionaryVersion: string;
+                                    candidateVersion: string;
+                                    vacancyVersion: string;
+                                    /** @enum {string} */
+                                    eligibility: "eligible" | "excluded";
+                                    /** @enum {string} */
+                                    fit: "strong" | "good" | "possible" | "insufficient";
+                                    /** @enum {string} */
+                                    confidence: "limited" | "moderate" | "supported";
+                                    /** @enum {string} */
+                                    readiness: "ready" | "clarify" | "handoff" | "unavailable";
+                                    rank: number;
+                                    alignment: number | null;
+                                    reasons: {
+                                        code: string;
+                                        params?: {
+                                            [key: string]: string | number;
+                                        };
+                                    }[];
+                                    uncertainties: {
+                                        code: string;
+                                        params?: {
+                                            [key: string]: string | number;
+                                        };
+                                    }[];
+                                    conflicts: {
+                                        code: string;
+                                        params?: {
+                                            [key: string]: string | number;
+                                        };
+                                    }[];
+                                    evidence: {
+                                        factId: string;
+                                        candidateText: string;
+                                        vacancyText: string;
+                                        /** @enum {string} */
+                                        kind: "skill" | "activity";
+                                    }[];
+                                    /** @enum {string} */
+                                    nextAction: "review" | "add_facts" | "check_conditions" | "open_source";
+                                } | null;
                                 /** @enum {string} */
                                 level: "strong" | "good" | "possible" | "low";
                                 reasons: {
@@ -2549,6 +2697,49 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 score: number;
+                                assessment: {
+                                    policyVersion: string;
+                                    dictionaryVersion: string;
+                                    candidateVersion: string;
+                                    vacancyVersion: string;
+                                    /** @enum {string} */
+                                    eligibility: "eligible" | "excluded";
+                                    /** @enum {string} */
+                                    fit: "strong" | "good" | "possible" | "insufficient";
+                                    /** @enum {string} */
+                                    confidence: "limited" | "moderate" | "supported";
+                                    /** @enum {string} */
+                                    readiness: "ready" | "clarify" | "handoff" | "unavailable";
+                                    rank: number;
+                                    alignment: number | null;
+                                    reasons: {
+                                        code: string;
+                                        params?: {
+                                            [key: string]: string | number;
+                                        };
+                                    }[];
+                                    uncertainties: {
+                                        code: string;
+                                        params?: {
+                                            [key: string]: string | number;
+                                        };
+                                    }[];
+                                    conflicts: {
+                                        code: string;
+                                        params?: {
+                                            [key: string]: string | number;
+                                        };
+                                    }[];
+                                    evidence: {
+                                        factId: string;
+                                        candidateText: string;
+                                        vacancyText: string;
+                                        /** @enum {string} */
+                                        kind: "skill" | "activity";
+                                    }[];
+                                    /** @enum {string} */
+                                    nextAction: "review" | "add_facts" | "check_conditions" | "open_source";
+                                } | null;
                                 /** @enum {string} */
                                 level: "strong" | "good" | "possible" | "low";
                                 reasons: {
@@ -2697,6 +2888,844 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/discovery/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            draft: {
+                                targetRole?: string;
+                                location?: string;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        targetRole?: string;
+                        location?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            saved: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discovery/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        targetRole: string;
+                        location?: string;
+                        /** @enum {string} */
+                        workFormat?: "office" | "remote" | "hybrid";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            user: {
+                                /** Format: uuid */
+                                id: string;
+                                email: string | null;
+                                phone: string | null;
+                                displayName: string | null;
+                                avatarUrl: string | null;
+                                /** @enum {string} */
+                                locale: "uz" | "ru" | "en";
+                                /** @enum {string} */
+                                role: "candidate" | "admin";
+                                paused: boolean;
+                                /** @enum {string} */
+                                onboardingStep: "cv" | "facts" | "preferences" | "done";
+                                discoveryReady: boolean;
+                                telegram: {
+                                    linked: boolean;
+                                    username: string | null;
+                                };
+                                google: {
+                                    linked: boolean;
+                                };
+                                hasPassword: boolean;
+                                createdAt: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/saved-searches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                name: string;
+                                filters: {
+                                    /**
+                                     * @default new
+                                     * @enum {string}
+                                     */
+                                    tab: "new" | "explore" | "saved" | "applied" | "skipped";
+                                    /** @default  */
+                                    q: string;
+                                    /** @default  */
+                                    location: string;
+                                    /**
+                                     * @default any
+                                     * @enum {string}
+                                     */
+                                    workFormat: "any" | "office" | "remote" | "hybrid";
+                                    /** @default 0 */
+                                    salaryMin: number;
+                                    /**
+                                     * @default UZS
+                                     * @enum {string}
+                                     */
+                                    salaryCurrency: "UZS" | "USD" | "EUR" | "RUB";
+                                    /**
+                                     * @default month
+                                     * @enum {string}
+                                     */
+                                    salaryPeriod: "month" | "hour" | "day" | "week" | "year" | "project";
+                                    /**
+                                     * @default false
+                                     * @enum {string}
+                                     */
+                                    statedSalary: "true" | "false";
+                                    /** @default 0 */
+                                    days: number;
+                                    /**
+                                     * @default any
+                                     * @enum {string}
+                                     */
+                                    confidence: "any" | "limited" | "moderate" | "supported";
+                                    /**
+                                     * @default fit
+                                     * @enum {string}
+                                     */
+                                    sort: "fit" | "newest" | "salary";
+                                };
+                                /** Format: uuid */
+                                id: string;
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        filters: {
+                            /**
+                             * @default new
+                             * @enum {string}
+                             */
+                            tab?: "new" | "explore" | "saved" | "applied" | "skipped";
+                            /** @default  */
+                            q?: string;
+                            /** @default  */
+                            location?: string;
+                            /**
+                             * @default any
+                             * @enum {string}
+                             */
+                            workFormat?: "any" | "office" | "remote" | "hybrid";
+                            /** @default 0 */
+                            salaryMin?: number;
+                            /**
+                             * @default UZS
+                             * @enum {string}
+                             */
+                            salaryCurrency?: "UZS" | "USD" | "EUR" | "RUB";
+                            /**
+                             * @default month
+                             * @enum {string}
+                             */
+                            salaryPeriod?: "month" | "hour" | "day" | "week" | "year" | "project";
+                            /**
+                             * @default false
+                             * @enum {string}
+                             */
+                            statedSalary?: "true" | "false";
+                            /** @default 0 */
+                            days?: number;
+                            /**
+                             * @default any
+                             * @enum {string}
+                             */
+                            confidence?: "any" | "limited" | "moderate" | "supported";
+                            /**
+                             * @default fit
+                             * @enum {string}
+                             */
+                            sort?: "fit" | "newest" | "salary";
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            name: string;
+                            filters: {
+                                /**
+                                 * @default new
+                                 * @enum {string}
+                                 */
+                                tab: "new" | "explore" | "saved" | "applied" | "skipped";
+                                /** @default  */
+                                q: string;
+                                /** @default  */
+                                location: string;
+                                /**
+                                 * @default any
+                                 * @enum {string}
+                                 */
+                                workFormat: "any" | "office" | "remote" | "hybrid";
+                                /** @default 0 */
+                                salaryMin: number;
+                                /**
+                                 * @default UZS
+                                 * @enum {string}
+                                 */
+                                salaryCurrency: "UZS" | "USD" | "EUR" | "RUB";
+                                /**
+                                 * @default month
+                                 * @enum {string}
+                                 */
+                                salaryPeriod: "month" | "hour" | "day" | "week" | "year" | "project";
+                                /**
+                                 * @default false
+                                 * @enum {string}
+                                 */
+                                statedSalary: "true" | "false";
+                                /** @default 0 */
+                                days: number;
+                                /**
+                                 * @default any
+                                 * @enum {string}
+                                 */
+                                confidence: "any" | "limited" | "moderate" | "supported";
+                                /**
+                                 * @default fit
+                                 * @enum {string}
+                                 */
+                                sort: "fit" | "newest" | "salary";
+                            };
+                            /** Format: uuid */
+                            id: string;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/saved-searches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            deleted: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        filters: {
+                            /**
+                             * @default new
+                             * @enum {string}
+                             */
+                            tab?: "new" | "explore" | "saved" | "applied" | "skipped";
+                            /** @default  */
+                            q?: string;
+                            /** @default  */
+                            location?: string;
+                            /**
+                             * @default any
+                             * @enum {string}
+                             */
+                            workFormat?: "any" | "office" | "remote" | "hybrid";
+                            /** @default 0 */
+                            salaryMin?: number;
+                            /**
+                             * @default UZS
+                             * @enum {string}
+                             */
+                            salaryCurrency?: "UZS" | "USD" | "EUR" | "RUB";
+                            /**
+                             * @default month
+                             * @enum {string}
+                             */
+                            salaryPeriod?: "month" | "hour" | "day" | "week" | "year" | "project";
+                            /**
+                             * @default false
+                             * @enum {string}
+                             */
+                            statedSalary?: "true" | "false";
+                            /** @default 0 */
+                            days?: number;
+                            /**
+                             * @default any
+                             * @enum {string}
+                             */
+                            confidence?: "any" | "limited" | "moderate" | "supported";
+                            /**
+                             * @default fit
+                             * @enum {string}
+                             */
+                            sort?: "fit" | "newest" | "salary";
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            name: string;
+                            filters: {
+                                /**
+                                 * @default new
+                                 * @enum {string}
+                                 */
+                                tab: "new" | "explore" | "saved" | "applied" | "skipped";
+                                /** @default  */
+                                q: string;
+                                /** @default  */
+                                location: string;
+                                /**
+                                 * @default any
+                                 * @enum {string}
+                                 */
+                                workFormat: "any" | "office" | "remote" | "hybrid";
+                                /** @default 0 */
+                                salaryMin: number;
+                                /**
+                                 * @default UZS
+                                 * @enum {string}
+                                 */
+                                salaryCurrency: "UZS" | "USD" | "EUR" | "RUB";
+                                /**
+                                 * @default month
+                                 * @enum {string}
+                                 */
+                                salaryPeriod: "month" | "hour" | "day" | "week" | "year" | "project";
+                                /**
+                                 * @default false
+                                 * @enum {string}
+                                 */
+                                statedSalary: "true" | "false";
+                                /** @default 0 */
+                                days: number;
+                                /**
+                                 * @default any
+                                 * @enum {string}
+                                 */
+                                confidence: "any" | "limited" | "moderate" | "supported";
+                                /**
+                                 * @default fit
+                                 * @enum {string}
+                                 */
+                                sort: "fit" | "newest" | "salary";
+                            };
+                            /** Format: uuid */
+                            id: string;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            emailConfigured: boolean;
+                            assessmentMode: string;
+                            channels: {
+                                channel: string;
+                                /** @enum {string} */
+                                capability: "connection_required" | "handoff" | "unavailable";
+                            }[];
+                            dataUse: {
+                                aiConfigured: boolean;
+                                encryptedStorageConfigured: boolean;
+                                /** @enum {string} */
+                                legalReview: "unverified";
+                                /** @enum {string|null} */
+                                operator: null;
+                                /** @enum {string|null} */
+                                support: null;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/daily-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            version: string;
+                            localDate: string;
+                            timezone: string;
+                            budget: number;
+                            paused: boolean;
+                            primary: {
+                                id: string;
+                                revision: string;
+                                /** @enum {string} */
+                                kind: "interview" | "deadline" | "attention" | "review" | "follow_up" | "clarify" | "discover";
+                                title: string;
+                                reason: string;
+                                minutes: number;
+                                destination: string;
+                                /** @enum {string} */
+                                readiness: "ready" | "needs_you" | "handoff";
+                                urgent: boolean;
+                                priority: number;
+                                dueAt: string | null;
+                            }[];
+                            urgentOverflow: {
+                                id: string;
+                                revision: string;
+                                /** @enum {string} */
+                                kind: "interview" | "deadline" | "attention" | "review" | "follow_up" | "clarify" | "discover";
+                                title: string;
+                                reason: string;
+                                minutes: number;
+                                destination: string;
+                                /** @enum {string} */
+                                readiness: "ready" | "needs_you" | "handoff";
+                                urgent: boolean;
+                                priority: number;
+                                dueAt: string | null;
+                            }[];
+                            hidden: {
+                                id: string;
+                                revision: string;
+                                /** @enum {string} */
+                                kind: "interview" | "deadline" | "attention" | "review" | "follow_up" | "clarify" | "discover";
+                                title: string;
+                                reason: string;
+                                minutes: number;
+                                destination: string;
+                                /** @enum {string} */
+                                readiness: "ready" | "needs_you" | "handoff";
+                                urgent: boolean;
+                                priority: number;
+                                dueAt: string | null;
+                            }[];
+                            estimatedMinutes: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/daily-plan/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        budget: 5 | 15 | 30;
+                        timezone?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            version: string;
+                            localDate: string;
+                            timezone: string;
+                            budget: number;
+                            paused: boolean;
+                            primary: {
+                                id: string;
+                                revision: string;
+                                /** @enum {string} */
+                                kind: "interview" | "deadline" | "attention" | "review" | "follow_up" | "clarify" | "discover";
+                                title: string;
+                                reason: string;
+                                minutes: number;
+                                destination: string;
+                                /** @enum {string} */
+                                readiness: "ready" | "needs_you" | "handoff";
+                                urgent: boolean;
+                                priority: number;
+                                dueAt: string | null;
+                            }[];
+                            urgentOverflow: {
+                                id: string;
+                                revision: string;
+                                /** @enum {string} */
+                                kind: "interview" | "deadline" | "attention" | "review" | "follow_up" | "clarify" | "discover";
+                                title: string;
+                                reason: string;
+                                minutes: number;
+                                destination: string;
+                                /** @enum {string} */
+                                readiness: "ready" | "needs_you" | "handoff";
+                                urgent: boolean;
+                                priority: number;
+                                dueAt: string | null;
+                            }[];
+                            hidden: {
+                                id: string;
+                                revision: string;
+                                /** @enum {string} */
+                                kind: "interview" | "deadline" | "attention" | "review" | "follow_up" | "clarify" | "discover";
+                                title: string;
+                                reason: string;
+                                minutes: number;
+                                destination: string;
+                                /** @enum {string} */
+                                readiness: "ready" | "needs_you" | "handoff";
+                                urgent: boolean;
+                                priority: number;
+                                dueAt: string | null;
+                            }[];
+                            estimatedMinutes: number;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/daily-plan/choice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        actionKey: string;
+                        revision: string;
+                        /** @enum {string} */
+                        choice: "snooze" | "dismiss" | "restore";
+                        /** Format: date-time */
+                        until?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            version: string;
+                            localDate: string;
+                            timezone: string;
+                            budget: number;
+                            paused: boolean;
+                            primary: {
+                                id: string;
+                                revision: string;
+                                /** @enum {string} */
+                                kind: "interview" | "deadline" | "attention" | "review" | "follow_up" | "clarify" | "discover";
+                                title: string;
+                                reason: string;
+                                minutes: number;
+                                destination: string;
+                                /** @enum {string} */
+                                readiness: "ready" | "needs_you" | "handoff";
+                                urgent: boolean;
+                                priority: number;
+                                dueAt: string | null;
+                            }[];
+                            urgentOverflow: {
+                                id: string;
+                                revision: string;
+                                /** @enum {string} */
+                                kind: "interview" | "deadline" | "attention" | "review" | "follow_up" | "clarify" | "discover";
+                                title: string;
+                                reason: string;
+                                minutes: number;
+                                destination: string;
+                                /** @enum {string} */
+                                readiness: "ready" | "needs_you" | "handoff";
+                                urgent: boolean;
+                                priority: number;
+                                dueAt: string | null;
+                            }[];
+                            hidden: {
+                                id: string;
+                                revision: string;
+                                /** @enum {string} */
+                                kind: "interview" | "deadline" | "attention" | "review" | "follow_up" | "clarify" | "discover";
+                                title: string;
+                                reason: string;
+                                minutes: number;
+                                destination: string;
+                                /** @enum {string} */
+                                readiness: "ready" | "needs_you" | "handoff";
+                                urgent: boolean;
+                                priority: number;
+                                dueAt: string | null;
+                            }[];
+                            estimatedMinutes: number;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/matches/{id}/applications": {
         parameters: {
             query?: never;
@@ -2723,6 +3752,7 @@ export interface paths {
                         channel?: "telegram" | "email" | "phone" | "url" | "form" | "hh";
                         confirmRepeat?: boolean;
                         confirmRisk?: boolean;
+                        /** @enum {string} */
                         language?: "auto" | "en" | "ru" | "uz" | "uz_cyrl";
                     };
                 };
@@ -4129,9 +5159,12 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
+            requestBody: {
                 content: {
-                    "application/json": { language?: "auto" | "en" | "ru" | "uz" | "uz_cyrl" };
+                    "application/json": {
+                        /** @enum {string} */
+                        language?: "auto" | "en" | "ru" | "uz" | "uz_cyrl";
+                    };
                 };
             };
             responses: {
@@ -6062,6 +7095,49 @@ export interface paths {
                                 language: string;
                                 answers: number;
                                 score: number | null;
+                                assessment: {
+                                    policyVersion: string;
+                                    dictionaryVersion: string;
+                                    candidateVersion: string;
+                                    vacancyVersion: string;
+                                    /** @enum {string} */
+                                    eligibility: "eligible" | "excluded";
+                                    /** @enum {string} */
+                                    fit: "strong" | "good" | "possible" | "insufficient";
+                                    /** @enum {string} */
+                                    confidence: "limited" | "moderate" | "supported";
+                                    /** @enum {string} */
+                                    readiness: "ready" | "clarify" | "handoff" | "unavailable";
+                                    rank: number;
+                                    alignment: number | null;
+                                    reasons: {
+                                        code: string;
+                                        params?: {
+                                            [key: string]: string | number;
+                                        };
+                                    }[];
+                                    uncertainties: {
+                                        code: string;
+                                        params?: {
+                                            [key: string]: string | number;
+                                        };
+                                    }[];
+                                    conflicts: {
+                                        code: string;
+                                        params?: {
+                                            [key: string]: string | number;
+                                        };
+                                    }[];
+                                    evidence: {
+                                        factId: string;
+                                        candidateText: string;
+                                        vacancyText: string;
+                                        /** @enum {string} */
+                                        kind: "skill" | "activity";
+                                    }[];
+                                    /** @enum {string} */
+                                    nextAction: "review" | "add_facts" | "check_conditions" | "open_source";
+                                } | null;
                                 reasons: {
                                     code: string;
                                     params?: {
@@ -6085,6 +7161,49 @@ export interface paths {
                                 /** Format: uuid */
                                 matchId: string;
                                 score: number;
+                                assessment: {
+                                    policyVersion: string;
+                                    dictionaryVersion: string;
+                                    candidateVersion: string;
+                                    vacancyVersion: string;
+                                    /** @enum {string} */
+                                    eligibility: "eligible" | "excluded";
+                                    /** @enum {string} */
+                                    fit: "strong" | "good" | "possible" | "insufficient";
+                                    /** @enum {string} */
+                                    confidence: "limited" | "moderate" | "supported";
+                                    /** @enum {string} */
+                                    readiness: "ready" | "clarify" | "handoff" | "unavailable";
+                                    rank: number;
+                                    alignment: number | null;
+                                    reasons: {
+                                        code: string;
+                                        params?: {
+                                            [key: string]: string | number;
+                                        };
+                                    }[];
+                                    uncertainties: {
+                                        code: string;
+                                        params?: {
+                                            [key: string]: string | number;
+                                        };
+                                    }[];
+                                    conflicts: {
+                                        code: string;
+                                        params?: {
+                                            [key: string]: string | number;
+                                        };
+                                    }[];
+                                    evidence: {
+                                        factId: string;
+                                        candidateText: string;
+                                        vacancyText: string;
+                                        /** @enum {string} */
+                                        kind: "skill" | "activity";
+                                    }[];
+                                    /** @enum {string} */
+                                    nextAction: "review" | "add_facts" | "check_conditions" | "open_source";
+                                } | null;
                                 level: string;
                                 reasons: {
                                     code: string;
@@ -6327,6 +7446,26 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            candidateFirst?: {
+                                events: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                                confidence: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                                exclusions: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                                cache: {
+                                    candidateHits: number;
+                                    vacancyHits: number;
+                                    misses: number;
+                                };
+                                matchingPlanningAiCalls: number;
+                            };
                             costControls?: {
                                 enabled: boolean;
                                 mainModel: string | null;
@@ -6929,6 +8068,52 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/feature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        type: "shortlist_viewed" | "setup_started" | "plan_opened" | "comparison_opened";
+                        hasEvidence?: boolean;
+                        count?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            accepted: boolean;
+                        };
+                    };
                 };
             };
         };
