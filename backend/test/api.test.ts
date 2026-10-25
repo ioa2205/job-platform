@@ -54,6 +54,13 @@ Talablar:
 Rezyume: @anor_hr`;
 
 describe("authentication", () => {
+  it("keeps public liveness available with a non-sensitive API timing header", async () => {
+    const response = await app.inject({ method: "GET", url: "/health/live" });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ status: "ok" });
+    expect(response.headers["server-timing"]).toMatch(/^app;dur=\d+(?:\.\d+)?$/);
+  });
+
   it("registers, reads the session, and signs out", async () => {
     const c = await signedIn();
     expect(c.cookie).toMatch(/^ja_session=/);

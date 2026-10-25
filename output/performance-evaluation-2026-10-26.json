@@ -1,0 +1,31 @@
+{
+  "policy": "candidate-assessment-1",
+  "dictionary": "candidate-signals-1",
+  "specificationVariations": 240,
+  "sourceRecords": 140,
+  "sourceHumanReviewed": 0,
+  "replayedExtractedVacancies": 144,
+  "replayFitDistribution": {
+    "insufficient": 125,
+    "good": 7,
+    "possible": 12
+  },
+  "replayPurpose": "errors and consistency; no human relevance accuracy claim",
+  "aiCalls": 0,
+  "networkCalls": 0,
+  "pureBenchmark": {
+    "generatedVacancies": 1000,
+    "coldMs": 1276.6,
+    "warmMs": 245.7,
+    "databaseQueries": 0,
+    "productionPerformance": false
+  },
+  "signalCache": {
+    "vacancyHits": 1625,
+    "candidateHits": 5532,
+    "misses": 1147
+  },
+  "apiDatabaseQueryCounts": "not measured by this offline script; see the separate real API performance artifact",
+  "apiJourney": "not exercised by this offline script; see the verification record for real API browser checks",
+  "realDeviceTelegram": "unverified"
+}

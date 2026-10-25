@@ -111,12 +111,8 @@ export function assessCandidate(c: AssessmentCandidate, v: AssessmentVacancy, no
     v.expiresAt,
   ]);
   const candidateTexts = c.evidence?.map((e) => e.text) ?? [];
-  const have = cached(
-    candidateCache,
-    `${c.accountId ?? "pure"}:${candidateVersion}`,
-    () => signals(candidateTexts, c.skills),
-    "candidateHits",
-  );
+  const candidateKey = `${c.accountId ?? "pure"}:${candidateVersion}`;
+  const have = cached(candidateCache, candidateKey, () => signals(candidateTexts, c.skills), "candidateHits");
   const postingTexts = [...v.requirements, ...v.responsibilities, v.description];
   // A title is a discovery signal; it is never competency evidence.
   const want = cached(vacancyCache, vacancyVersion, () => signals(postingTexts, v.skills), "vacancyHits");
@@ -191,7 +187,7 @@ export function assessCandidate(c: AssessmentCandidate, v: AssessmentVacancy, no
   const relatedActivities = want.activities.filter(
     (a) => !matchedActivities.includes(a) && ACTIVITIES[a]!.roles.some((r) => c.targetRoles.some((t) => canonicalRole(t) === r)),
   );
-  const tentative = signals(c.tentativeTexts ?? []);
+  const tentative = cached(candidateCache, `${candidateKey}:tentative`, () => signals(c.tentativeTexts ?? []), "candidateHits");
   const tentativeCount = want.substantive.filter((s) => tentative.substantive.includes(s)).length;
   if (tentativeCount) unknown("tentative_facts");
   if (matchedSkills.length) reasons.push({ code: "confirmed_skills", params: { skills: matchedSkills.join(", ") } });
@@ -228,14 +224,19 @@ export function assessCandidate(c: AssessmentCandidate, v: AssessmentVacancy, no
           ? "possible"
           : "insufficient";
   const evidence: Assessment["evidence"] = [];
-  for (const fact of c.evidence ?? []) {
-    const factSignals = signals([fact.text]);
+  const postingSignals = (index: number) =>
+    cached(vacancyCache, `${vacancyVersion}:text:${index}`, () => signals([postingTexts[index]!]), "vacancyHits");
+  for (const [index, fact] of (c.evidence ?? []).entries()) {
+    if (!matchedSkills.length && !matchedActivities.length) break;
+    const factSignals = cached(candidateCache, `${candidateKey}:fact:${index}`, () => signals([fact.text]), "candidateHits");
     for (const skill of matchedSkills.filter((s) => factSignals.skills.includes(s))) {
       evidence.push({
         factId: fact.id,
         candidateText: fact.text,
         vacancyText:
-          postingTexts.find((t) => signals([t]).skills.includes(skill)) ?? v.skills.find((s) => canonicalSkill(s) === skill) ?? skill,
+          postingTexts.find((_text, index) => postingSignals(index).skills.includes(skill)) ??
+          v.skills.find((s) => canonicalSkill(s) === skill) ??
+          skill,
         kind: "skill",
       });
     }
@@ -243,7 +244,7 @@ export function assessCandidate(c: AssessmentCandidate, v: AssessmentVacancy, no
       evidence.push({
         factId: fact.id,
         candidateText: fact.text,
-        vacancyText: postingTexts.find((t) => signals([t]).activities.includes(activity)) ?? activity,
+        vacancyText: postingTexts.find((_text, index) => postingSignals(index).activities.includes(activity)) ?? activity,
         kind: "activity",
       });
     }
