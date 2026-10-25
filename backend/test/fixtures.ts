@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { expect } from "vitest";
 import { db } from "../src/db/client.js";
 import { listings, matches, sources, users, vacancies } from "../src/db/schema.js";
@@ -71,8 +71,15 @@ export async function candidateWithMatch(app: App, opts: { email?: string; vacan
   const [vacancyId] = await addVacancy(opts.vacancy ?? EMAIL_VACANCY, opts.externalId ?? "1");
   const user = (await db.query.users.findFirst({ where: eq(users.email, email) }))!;
   await db.update(users).set({ onboardingStep: "done" }).where(eq(users.id, user.id));
-  await matchUser(user.id);
+  const matched = await matchUser(user.id);
   const match = await db.query.matches.findFirst({ where: eq(matches.vacancyId, vacancyId!) });
+  if (!match) {
+    const row = vacancyId ? await db.query.vacancies.findFirst({ where: eq(vacancies.id, vacancyId) }) : null;
+    const [clock] = await db.execute<{ at: string }>(sql`select clock_timestamp()::text as at`);
+    throw new Error(
+      `Generated fixture has no match: ${JSON.stringify({ matched, vacancyId, status: row?.status, lastSeenAt: row?.lastSeenAt, postgresClock: clock?.at, nodeClock: new Date().toISOString() })}`,
+    );
+  }
   return { c, userId: user.id, vacancyId: vacancyId!, matchId: match!.id };
 }
 

@@ -41,6 +41,7 @@ import { Route as AppJobsVacancyIdRouteImport } from './routes/_app/jobs_.$vacan
 import { Route as AppProfileAnswersRouteImport } from './routes/_app/profile_.answers'
 import { Route as AppProfileCvRouteImport } from './routes/_app/profile_.cv'
 import { Route as AppProfilePreferencesRouteImport } from './routes/_app/profile_.preferences'
+import { Route as AppProfileUpdateCvRouteImport } from './routes/_app/profile_.update-cv'
 import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings.account'
 import { Route as AppSettingsAssistantRouteImport } from './routes/_app/settings.assistant'
 import { Route as AppSettingsConnectionsRouteImport } from './routes/_app/settings.connections'
@@ -209,6 +210,11 @@ const AppProfilePreferencesRoute = AppProfilePreferencesRouteImport.update({
   path: '/profile/preferences',
   getParentRoute: () => AppRoute,
 } as any)
+const AppProfileUpdateCvRoute = AppProfileUpdateCvRouteImport.update({
+  id: '/profile_/update-cv',
+  path: '/profile/update-cv',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsAccountRoute = AppSettingsAccountRouteImport.update({
   id: '/settings/account',
   path: '/settings/account',
@@ -276,6 +282,7 @@ export interface FileRoutesByFullPath {
   '/profile/answers': typeof AppProfileAnswersRoute
   '/profile/cv': typeof AppProfileCvRoute
   '/profile/preferences': typeof AppProfilePreferencesRoute
+  '/profile/update-cv': typeof AppProfileUpdateCvRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/assistant': typeof AppSettingsAssistantRoute
   '/settings/connections': typeof AppSettingsConnectionsRoute
@@ -314,6 +321,7 @@ export interface FileRoutesByTo {
   '/profile/answers': typeof AppProfileAnswersRoute
   '/profile/cv': typeof AppProfileCvRoute
   '/profile/preferences': typeof AppProfilePreferencesRoute
+  '/profile/update-cv': typeof AppProfileUpdateCvRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/assistant': typeof AppSettingsAssistantRoute
   '/settings/connections': typeof AppSettingsConnectionsRoute
@@ -356,6 +364,7 @@ export interface FileRoutesById {
   '/_app/profile_/answers': typeof AppProfileAnswersRoute
   '/_app/profile_/cv': typeof AppProfileCvRoute
   '/_app/profile_/preferences': typeof AppProfilePreferencesRoute
+  '/_app/profile_/update-cv': typeof AppProfileUpdateCvRoute
   '/_app/settings/account': typeof AppSettingsAccountRoute
   '/_app/settings/assistant': typeof AppSettingsAssistantRoute
   '/_app/settings/connections': typeof AppSettingsConnectionsRoute
@@ -397,6 +406,7 @@ export interface FileRouteTypes {
     | '/profile/answers'
     | '/profile/cv'
     | '/profile/preferences'
+    | '/profile/update-cv'
     | '/settings/account'
     | '/settings/assistant'
     | '/settings/connections'
@@ -435,6 +445,7 @@ export interface FileRouteTypes {
     | '/profile/answers'
     | '/profile/cv'
     | '/profile/preferences'
+    | '/profile/update-cv'
     | '/settings/account'
     | '/settings/assistant'
     | '/settings/connections'
@@ -476,6 +487,7 @@ export interface FileRouteTypes {
     | '/_app/profile_/answers'
     | '/_app/profile_/cv'
     | '/_app/profile_/preferences'
+    | '/_app/profile_/update-cv'
     | '/_app/settings/account'
     | '/_app/settings/assistant'
     | '/_app/settings/connections'
@@ -723,6 +735,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProfilePreferencesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/profile_/update-cv': {
+      id: '/_app/profile_/update-cv'
+      path: '/profile/update-cv'
+      fullPath: '/profile/update-cv'
+      preLoaderRoute: typeof AppProfileUpdateCvRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/account': {
       id: '/_app/settings/account'
       path: '/settings/account'
@@ -789,6 +808,7 @@ interface AppRouteChildren {
   AppProfileAnswersRoute: typeof AppProfileAnswersRoute
   AppProfileCvRoute: typeof AppProfileCvRoute
   AppProfilePreferencesRoute: typeof AppProfilePreferencesRoute
+  AppProfileUpdateCvRoute: typeof AppProfileUpdateCvRoute
   AppSettingsAccountRoute: typeof AppSettingsAccountRoute
   AppSettingsAssistantRoute: typeof AppSettingsAssistantRoute
   AppSettingsConnectionsRoute: typeof AppSettingsConnectionsRoute
@@ -808,6 +828,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppProfileAnswersRoute: AppProfileAnswersRoute,
   AppProfileCvRoute: AppProfileCvRoute,
   AppProfilePreferencesRoute: AppProfilePreferencesRoute,
+  AppProfileUpdateCvRoute: AppProfileUpdateCvRoute,
   AppSettingsAccountRoute: AppSettingsAccountRoute,
   AppSettingsAssistantRoute: AppSettingsAssistantRoute,
   AppSettingsConnectionsRoute: AppSettingsConnectionsRoute,

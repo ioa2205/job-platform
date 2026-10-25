@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { CvDocument } from "@/features/applications/CvDocument";
 import { profileCvOptions } from "@/features/profile/queries";
@@ -6,7 +6,7 @@ import { DownloadLink } from "@/features/telegram/DownloadLink";
 import { buttonClass } from "@/components/buttonStyles";
 import { config } from "@/lib/config";
 import { QueryState, Skeleton } from "@/components/States";
-import { CvUpload } from "@/features/onboarding/CvUpload";
+import { Icon } from "@/components/Icon";
 import { documentName } from "@/features/onboarding/cvFile";
 import { latestDocument, useProfile } from "@/features/onboarding/queries";
 import { useI18n } from "@/i18n";
@@ -16,7 +16,6 @@ import { useDocumentTitle } from "@/lib/useDocumentTitle";
 export const Route = createFileRoute("/_app/profile_/cv")({ component: Page });
 function Page() {
   const { t, locale } = useI18n();
-  const navigate = useNavigate();
   const profile = useProfile();
   const preview = useQuery(profileCvOptions);
   useDocumentTitle(t("cv.preview"));
@@ -27,6 +26,24 @@ function Page() {
       </Link>
       <h1 className="mt-4 font-display text-display-md font-medium lg:text-display-lg">{t("cv.preview")}</h1>
       <p className="mt-4 text-lg leading-relaxed text-ink-2">{t("cv.previewLead")}</p>
+      <section className="mt-7 flex flex-wrap items-center justify-between gap-4 rounded-card bg-lime-soft p-5 sm:p-6">
+        <div className="min-w-0 flex-1 basis-56">
+          <h2 className="font-semibold">{t("cvUpdate.action")}</h2>
+          <p className="mt-2 text-sm leading-relaxed text-ink-2">{t("cvUpdate.lead")}</p>
+          {profile.data && latestDocument(profile.data) && (
+            <p className="mt-2 text-sm wrap-anywhere text-ink-3">
+              {t("cvUpdate.currentFile", {
+                name: documentName(latestDocument(profile.data)!, t("onboarding.cv.yourAnswers")),
+                day: formatDay(latestDocument(profile.data)!.createdAt, locale),
+              })}
+            </p>
+          )}
+        </div>
+        <Link to="/profile/update-cv" className={buttonClass()}>
+          <Icon name="upload" />
+          {t("cvUpdate.action")}
+        </Link>
+      </section>
       <section className="mt-8 rounded-card bg-surface p-3 sm:p-6" aria-label={t("cv.preview")}>
         <QueryState query={preview} loading={<Skeleton className="mt-6 h-80" />}>
           {({ cv, language }) => {
@@ -67,23 +84,6 @@ function Page() {
           }}
         </QueryState>
       </section>
-      <QueryState query={profile} loading={<Skeleton className="mt-8 h-80" />}>
-        {(data) => (
-          <div className="mt-12">
-            <h2 className="text-xl font-semibold">{t("profile.cv.title")}</h2>
-            <p className="mt-3 text-ink-3">{t("profile.cv.lead")}</p>
-            {latestDocument(data) && (
-              <p className="mt-7 text-sm text-ink-3">
-                {t("profile.cv.current", {
-                  name: documentName(latestDocument(data)!, t("onboarding.cv.yourAnswers")),
-                  day: formatDay(latestDocument(data)!.createdAt, locale),
-                })}
-              </p>
-            )}
-            <CvUpload allowQuestions={false} onProcessed={() => void navigate({ to: "/profile" })} />
-          </div>
-        )}
-      </QueryState>
     </div>
   );
 }

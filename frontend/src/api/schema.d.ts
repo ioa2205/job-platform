@@ -1918,6 +1918,149 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profile/documents/{id}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            document: {
+                                /** Format: uuid */
+                                id: string;
+                                filename: string;
+                                mimeType: string;
+                                /** @enum {string} */
+                                status: "uploaded" | "processing" | "processed" | "failed";
+                                error: string | null;
+                                questions: string[];
+                                factCount: number | null;
+                                createdAt: string;
+                            };
+                            revision: string;
+                            applied: {
+                                added: number;
+                                updated: number;
+                                unchanged: number;
+                                skipped: number;
+                                appliedAt: string;
+                            } | null;
+                            retained: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "experience" | "project" | "volunteering" | "education" | "skill" | "language" | "certificate" | "achievement" | "summary" | "headline" | "location" | "contact" | "other";
+                                text: string;
+                                data: {
+                                    [key: string]: unknown;
+                                };
+                                /** @enum {string} */
+                                source: "cv" | "candidate" | "answer";
+                                /** @enum {string} */
+                                status: "suggested" | "confirmed" | "rejected";
+                                createdAt: string;
+                            }[];
+                            changes: {
+                                incoming: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "experience" | "project" | "volunteering" | "education" | "skill" | "language" | "certificate" | "achievement" | "summary" | "headline" | "location" | "contact" | "other";
+                                    text: string;
+                                    data: {
+                                        [key: string]: unknown;
+                                    };
+                                    /** @enum {string} */
+                                    source: "cv" | "candidate" | "answer";
+                                    /** @enum {string} */
+                                    status: "suggested" | "confirmed" | "rejected";
+                                    createdAt: string;
+                                };
+                                current: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "experience" | "project" | "volunteering" | "education" | "skill" | "language" | "certificate" | "achievement" | "summary" | "headline" | "location" | "contact" | "other";
+                                    text: string;
+                                    data: {
+                                        [key: string]: unknown;
+                                    };
+                                    /** @enum {string} */
+                                    source: "cv" | "candidate" | "answer";
+                                    /** @enum {string} */
+                                    status: "suggested" | "confirmed" | "rejected";
+                                    createdAt: string;
+                                } | null;
+                                /** @enum {string} */
+                                change: "add" | "update" | "unchanged";
+                                selected: boolean;
+                                ambiguous: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        revision: string;
+                        acceptedIds: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            added: number;
+                            updated: number;
+                            unchanged: number;
+                            skipped: number;
+                            appliedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profile/facts": {
         parameters: {
             query?: never;

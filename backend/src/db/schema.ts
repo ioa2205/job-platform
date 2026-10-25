@@ -142,7 +142,20 @@ export const documents = pgTable(
     status: text("status").$type<"uploaded" | "processing" | "processed" | "failed">().notNull().default("uploaded"),
     error: text("error"),
     // Result of reading the CV: questions to ask the candidate, how it was read.
-    analysis: jsonb("analysis").$type<{ questions: string[]; extractedBy: string; factCount: number } | null>(),
+    analysis: jsonb("analysis").$type<{
+      questions: string[];
+      extractedBy: string;
+      factCount: number;
+      profileUpdate?: {
+        revision: string;
+        selection: string;
+        added: number;
+        updated: number;
+        unchanged: number;
+        skipped: number;
+        appliedAt: string;
+      };
+    } | null>(),
     createdAt: createdAt(),
   },
   (t) => [index("documents_user_idx").on(t.userId)],

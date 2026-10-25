@@ -3,7 +3,7 @@
  * Personal identifiers (email, phone, ID numbers) are removed before text is sent to an AI provider;
  * contacts are extracted locally instead.
  */
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import mammoth from "mammoth";
 import { load } from "cheerio";
 import { extractText, getDocumentProxy } from "unpdf";
@@ -359,6 +359,24 @@ export async function processDocument(documentId: string): Promise<void> {
     }
 
     await db.transaction(async (tx) => {
+      await tx.select({ id: users.id }).from(users).where(eq(users.id, doc.userId)).for("update");
+      const [latest] = await tx
+        .select({ id: documents.id })
+        .from(documents)
+        .where(and(eq(documents.userId, doc.userId), eq(documents.kind, "cv_original")))
+        .orderBy(desc(documents.createdAt), desc(documents.id))
+        .limit(1);
+      if (latest?.id !== documentId) {
+        await tx
+          .update(documents)
+          .set({
+            status: "processed",
+            textContent: read.text.slice(0, 50000),
+            analysis: { questions: cv.missing_questions.slice(0, 5), extractedBy, factCount: 0 },
+          })
+          .where(eq(documents.id, documentId));
+        return;
+      }
       await tx.delete(facts).where(and(eq(facts.userId, doc.userId), eq(facts.source, "cv"), eq(facts.status, "suggested")));
       if (newFacts.length) {
         await tx.insert(facts).values(
