@@ -1,0 +1,18 @@
+{
+  "fixture": "generated pre-0016 records",
+  "baselineMigrations": 16,
+  "finalMigrations": 19,
+  "appliedPlanMigrations": [
+    "0016",
+    "0017",
+    "0018"
+  ],
+  "manualOnlyOwnerBackfilled": true,
+  "savedDecisionPreserved": true,
+  "preferencesPreserved": true,
+  "existingUserDiscoveryDefaultPreserved": true,
+  "discoveryIndexCreated": true,
+  "ambiguousAndMixedSources": "Migration preserves source links; separate real DB visibility regressions verify mixed records remain private and ambiguous ownership is hidden",
+  "productionDataAudited": false,
+  "temporaryDatabaseRemoved": true
+}
