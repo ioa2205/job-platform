@@ -4,6 +4,8 @@
  * The legacy score is retained for existing sending thresholds, separately from the new assessment.
  */
 import { and, desc, eq, gt, inArray, ne, sql, getTableColumns } from "drizzle-orm";
+import { performance } from "node:perf_hooks";
+import { setImmediate as yieldToRequests } from "node:timers/promises";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
 import { assistantSettings, facts, matches, preferences, users, vacancies } from "../../db/schema.js";
@@ -281,11 +283,17 @@ export async function matchUser(userId: string, days?: number): Promise<number> 
       await db.execute(sql`update vacancies as v set discovery_text = s.body from (values ${values}) as s(id, body) where v.id = s.id`);
     }
     const batch: Array<typeof matches.$inferInsert> = [];
+    let sliceStarted = performance.now();
     for (const v of recent) {
       const result = scoreMatch(profile, v, config.USD_UZS_RATE);
       const assessment = config.CANDIDATE_ASSESSMENT_MODE === "legacy" ? null : assessCandidate(profile, v);
       batch.push({ userId, vacancyId: v.id, ...result, assessment });
       stored++;
+      // API and workers can share a process. Keep catalogue work from monopolizing its event loop.
+      if (performance.now() - sliceStarted >= 20) {
+        await yieldToRequests();
+        sliceStarted = performance.now();
+      }
     }
     await db
       .insert(matches)

@@ -50,6 +50,12 @@ export async function buildServer() {
     genReqId: () => randomUUID(),
   }).withTypeProvider<ZodTypeProvider>();
 
+  // No query or external telemetry: separate time inside the API from browser/proxy transport.
+  app.addHook("onSend", async (_request, reply, payload) => {
+    reply.header("Server-Timing", `app;dur=${reply.elapsedTime.toFixed(1)}`);
+    return payload;
+  });
+
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 

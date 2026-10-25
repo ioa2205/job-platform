@@ -48,13 +48,13 @@ export function TopBar({ user }: { user: User }) {
         <div className="flex min-w-0 items-center gap-2 lg:gap-5">
           <AssistantStatus />
           <Bell />
-          <div className="hidden lg:block">
+          <div className="hidden shrink-0 lg:block">
             <LanguageMenu />
           </div>
-          <div className="hidden lg:block">
+          <div className="hidden shrink-0 lg:block">
             <AccountMenu user={user} />
           </div>
-          <div className="lg:hidden">
+          <div className="shrink-0 lg:hidden">
             <AccountMenu user={user} withLanguages />
           </div>
         </div>

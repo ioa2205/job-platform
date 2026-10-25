@@ -1,6 +1,6 @@
 # Candidate Job Assistant — Build Plan
 
-Last updated: 25 October 2026 (Candidate First + Next engineering batch)
+Last updated: 26 October 2026 (language and matching responsiveness)
 
 ## What we are building
 
@@ -400,6 +400,8 @@ After the first release proves its value for the first group, in rough priority 
 
 | Date | Completed | Next focus |
 | --- | --- | --- |
+| 26 October 2026 | Reproduced repeated CV/posting signal analysis and long event-loop pauses; added bounded reuse, cooperative catalogue scheduling and API timing headers. The local generated 250-job feed improved from 33.7 s to 1.82 s with identical assessment outputs and complete coverage. See the performance investigation record linked from PROGRESS.md. | With authenticated Railway access, correlate slow production request IDs with HTTP logs, CPU/memory, deployment and worker activity; retain the measured code fix without assuming every infrastructure cause is resolved. |
+| 26 October 2026 | Fixed local/account language synchronization during slow, failed and rapid saves; kept all locale labels horizontal with an accessible dropdown trigger. All four languages pass the focused desktop/phone browser journeys. Final automated check results are recorded in the language verification record linked from PROGRESS.md. | Investigate wider production latency separately using server, client and network evidence before choosing a performance fix. |
 | 25 October 2026 | Added a visible CV update path in Profile with upload, reviewed before/after changes, conservative reconciliation, protected manual/omitted details, stable IDs, stale-review recovery and resumable state. Final backend check passed 273 tests, frontend 120, and four focused browser journeys plus production build passed. | Owner review of actual CV imports; live-provider and physical Telegram checks remain separate. |
 | 25 October 2026 | Jobs/Profile design follow-up: compact borderless search with optional filters; prominent project cards and associated CV links; structured project editing; consistent Uzbek month names across the UI and CV export. Automated acceptance is recorded in PROGRESS.md. | Owner review of the refreshed pages; existing pilot and provider/device checks remain separate. |
 | 19 September 2026 | Product direction agreed; three initial design concepts created; build plan added. | Finalize Stage 1 decisions, then complete the candidate experience. |

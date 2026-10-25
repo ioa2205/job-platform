@@ -1,0 +1,454 @@
+{
+  "date": "2026-10-26",
+  "timezone": "Asia/Tashkent",
+  "productionBenchmark": false,
+  "pureBefore": {
+    "generatedProfiles": true,
+    "sourceRecords": 140,
+    "humanRelevanceReview": false,
+    "productionBenchmark": false,
+    "databaseQueries": 0,
+    "networkAttempts": 0,
+    "results": [
+      {
+        "name": "confirmed-profile",
+        "jobs": 250,
+        "tentativeFacts": 0,
+        "coldMs": 18868.5,
+        "warmMs": 11186.1,
+        "largestTimerGapMs": 18877.3,
+        "outputSha256": "3f206714fc4b04456f494022a09a78f197c20de6724dd50cb69d2c2c582c8ea3"
+      },
+      {
+        "name": "profile-with-unreviewed-cv",
+        "jobs": 250,
+        "tentativeFacts": 30,
+        "coldMs": 28684.4,
+        "warmMs": 27048.9,
+        "largestTimerGapMs": 28691.1,
+        "outputSha256": "d96cbab1c91580b594c037870281c7c6e76660ed367d912971c481e254060a4c"
+      }
+    ]
+  },
+  "pureAfter": {
+    "generatedProfiles": true,
+    "sourceRecords": 140,
+    "humanRelevanceReview": false,
+    "productionBenchmark": false,
+    "databaseQueries": 0,
+    "networkAttempts": 0,
+    "results": [
+      {
+        "name": "confirmed-profile",
+        "jobs": 250,
+        "tentativeFacts": 0,
+        "coldMs": 5052,
+        "warmMs": 43.3,
+        "largestTimerGapMs": 5057.2,
+        "outputSha256": "3f206714fc4b04456f494022a09a78f197c20de6724dd50cb69d2c2c582c8ea3"
+      },
+      {
+        "name": "profile-with-unreviewed-cv",
+        "jobs": 250,
+        "tentativeFacts": 30,
+        "coldMs": 5146.8,
+        "warmMs": 492.9,
+        "largestTimerGapMs": 5152.7,
+        "outputSha256": "d96cbab1c91580b594c037870281c7c6e76660ed367d912971c481e254060a4c"
+      }
+    ]
+  },
+  "assessmentOutputEquality": [
+    {
+      "name": "confirmed-profile",
+      "identical": true,
+      "beforeSha256": "3f206714fc4b04456f494022a09a78f197c20de6724dd50cb69d2c2c582c8ea3",
+      "afterSha256": "3f206714fc4b04456f494022a09a78f197c20de6724dd50cb69d2c2c582c8ea3"
+    },
+    {
+      "name": "profile-with-unreviewed-cv",
+      "identical": true,
+      "beforeSha256": "d96cbab1c91580b594c037870281c7c6e76660ed367d912971c481e254060a4c",
+      "afterSha256": "d96cbab1c91580b594c037870281c7c6e76660ed367d912971c481e254060a4c"
+    }
+  ],
+  "localApiBefore": {
+    "productionBenchmark": false,
+    "transport": "Fastify inject with actual authentication and isolated PostgreSQL",
+    "generatedVacancies": 250,
+    "confirmedFacts": 18,
+    "tentativeFacts": 30,
+    "coldFeed": {
+      "ms": 33702.5,
+      "databaseStatements": 16,
+      "total": 250
+    },
+    "warmFeed": {
+      "ms": 67.3,
+      "databaseStatements": 6,
+      "total": 250
+    },
+    "concurrentLiveness": {
+      "scheduledDelayMs": 1.4,
+      "handlerAndDispatchMs": 2.6,
+      "status": 200
+    },
+    "eventLoop": {
+      "intervalMs": 20,
+      "largestTimerGapMs": 33189.8
+    },
+    "aiCalls": 0,
+    "externalHttpAttempts": 0
+  },
+  "localApiAfter": {
+    "productionBenchmark": false,
+    "transport": "Fastify inject with actual authentication and isolated PostgreSQL",
+    "generatedVacancies": 250,
+    "confirmedFacts": 18,
+    "tentativeFacts": 30,
+    "coldFeed": {
+      "ms": 1816.6,
+      "databaseStatements": 16,
+      "total": 250
+    },
+    "warmFeed": {
+      "ms": 61.7,
+      "databaseStatements": 6,
+      "total": 250
+    },
+    "concurrentLiveness": {
+      "scheduledDelayMs": 3.6,
+      "handlerAndDispatchMs": 2.9,
+      "status": 200
+    },
+    "eventLoop": {
+      "intervalMs": 20,
+      "largestTimerGapMs": 181.3
+    },
+    "aiCalls": 0,
+    "externalHttpAttempts": 0
+  },
+  "localApiColdReductionPercent": 94.61,
+  "localApiTimerGapReductionPercent": 99.45,
+  "rollingPublicRequests": [
+    {
+      "TimestampUtc": "2026-10-25T19:59:41.2394572Z",
+      "Sample": 1,
+      "Url": "https://backend-production-4ff5.up.railway.app/health/live",
+      "Status": 200,
+      "Dns": 0.14598,
+      "Connect": 0.286311,
+      "Tls": 0.473271,
+      "Ttfb": 0.631417,
+      "Total": 0.631557,
+      "Exit": 0
+    },
+    {
+      "TimestampUtc": "2026-10-25T19:59:42.0175513Z",
+      "Sample": 1,
+      "Url": "https://frontend-production-af1a.up.railway.app/health",
+      "Status": 200,
+      "Dns": 0.115956,
+      "Connect": 0.252478,
+      "Tls": 0.423575,
+      "Ttfb": 0.567378,
+      "Total": 0.56748,
+      "Exit": 0
+    },
+    {
+      "TimestampUtc": "2026-10-25T19:59:42.4491419Z",
+      "Sample": 1,
+      "Url": "https://api.github.com/zen",
+      "Status": 200,
+      "Dns": 0.026973,
+      "Connect": 0.128333,
+      "Tls": 0.249034,
+      "Ttfb": 0.359015,
+      "Total": 0.359119,
+      "Exit": 0
+    },
+    {
+      "TimestampUtc": "2026-10-25T19:59:46.3424021Z",
+      "Sample": 2,
+      "Url": "https://backend-production-4ff5.up.railway.app/health/live",
+      "Status": 200,
+      "Dns": 0.120062,
+      "Connect": 0.261733,
+      "Tls": 0.51935,
+      "Ttfb": 0.740859,
+      "Total": 0.741002,
+      "Exit": 0
+    },
+    {
+      "TimestampUtc": "2026-10-25T19:59:47.1812849Z",
+      "Sample": 2,
+      "Url": "https://frontend-production-af1a.up.railway.app/health",
+      "Status": 200,
+      "Dns": 0.244137,
+      "Connect": 0.326047,
+      "Tls": 0.493973,
+      "Ttfb": 0.642084,
+      "Total": 0.64219,
+      "Exit": 0
+    },
+    {
+      "TimestampUtc": "2026-10-25T19:59:47.5652615Z",
+      "Sample": 2,
+      "Url": "https://api.github.com/zen",
+      "Status": 200,
+      "Dns": 0.025186,
+      "Connect": 0.124353,
+      "Tls": 0.242952,
+      "Ttfb": 0.342755,
+      "Total": 0.342896,
+      "Exit": 0
+    },
+    {
+      "TimestampUtc": "2026-10-25T19:59:51.3864589Z",
+      "Sample": 3,
+      "Url": "https://backend-production-4ff5.up.railway.app/health/live",
+      "Status": 200,
+      "Dns": 0.120271,
+      "Connect": 0.259163,
+      "Tls": 0.476255,
+      "Ttfb": 0.693096,
+      "Total": 0.693238,
+      "Exit": 0
+    },
+    {
+      "TimestampUtc": "2026-10-25T19:59:52.1360229Z",
+      "Sample": 3,
+      "Url": "https://frontend-production-af1a.up.railway.app/health",
+      "Status": 200,
+      "Dns": 0.116924,
+      "Connect": 0.258447,
+      "Tls": 0.479858,
+      "Ttfb": 0.693611,
+      "Total": 0.693681,
+      "Exit": 0
+    },
+    {
+      "TimestampUtc": "2026-10-25T19:59:52.5154477Z",
+      "Sample": 3,
+      "Url": "https://api.github.com/zen",
+      "Status": 200,
+      "Dns": 0.023346,
+      "Connect": 0.122753,
+      "Tls": 0.237942,
+      "Ttfb": 0.33805,
+      "Total": 0.338184,
+      "Exit": 0
+    },
+    {
+      "TimestampUtc": "2026-10-25T19:59:56.0689962Z",
+      "Sample": 4,
+      "Url": "https://backend-production-4ff5.up.railway.app/health/live",
+      "Status": 200,
+      "Dns": 0.033239,
+      "Connect": 0.178248,
+      "Tls": 0.340581,
+      "Ttfb": 0.50556,
+      "Total": 0.505654,
+      "Exit": 0
+    },
+    {
+      "TimestampUtc": "2026-10-25T19:59:56.6289425Z",
+      "Sample": 4,
+      "Url": "https://frontend-production-af1a.up.railway.app/health",
+      "Status": 200,
+      "Dns": 0.118003,
+      "Connect": 0.196475,
+      "Tls": 0.355088,
+      "Ttfb": 0.506434,
+      "Total": 0.50652,
+      "Exit": 0
+    },
+    {
+      "TimestampUtc": "2026-10-25T19:59:56.9901256Z",
+      "Sample": 4,
+      "Url": "https://api.github.com/zen",
+      "Status": 200,
+      "Dns": 0.013178,
+      "Connect": 0.111881,
+      "Tls": 0.221327,
+      "Ttfb": 0.318973,
+      "Total": 0.3191,
+      "Exit": 0
+    },
+    {
+      "TimestampUtc": "2026-10-25T20:00:00.746713Z",
+      "Sample": 5,
+      "Url": "https://backend-production-4ff5.up.railway.app/health/live",
+      "Status": 200,
+      "Dns": 0.178321,
+      "Connect": 0.242968,
+      "Tls": 0.445088,
+      "Ttfb": 0.637938,
+      "Total": 0.638081,
+      "Exit": 0
+    },
+    {
+      "TimestampUtc": "2026-10-25T20:00:01.3563988Z",
+      "Sample": 5,
+      "Url": "https://frontend-production-af1a.up.railway.app/health",
+      "Status": 200,
+      "Dns": 0.139712,
+      "Connect": 0.216989,
+      "Tls": 0.384104,
+      "Ttfb": 0.532859,
+      "Total": 0.532929,
+      "Exit": 0
+    },
+    {
+      "TimestampUtc": "2026-10-25T20:00:01.776743Z",
+      "Sample": 5,
+      "Url": "https://api.github.com/zen",
+      "Status": 200,
+      "Dns": 0.037258,
+      "Connect": 0.137468,
+      "Tls": 0.260442,
+      "Ttfb": 0.363011,
+      "Total": 0.363198,
+      "Exit": 0
+    },
+    {
+      "TimestampUtc": "2026-10-25T20:00:05.3670986Z",
+      "Sample": 6,
+      "Url": "https://backend-production-4ff5.up.railway.app/health/live",
+      "Status": 200,
+      "Dns": 0.125714,
+      "Connect": 0.214796,
+      "Tls": 0.375554,
+      "Ttfb": 0.548398,
+      "Total": 0.5485,
+      "Exit": 0
+    },
+    {
+      "TimestampUtc": "2026-10-25T20:00:05.878722Z",
+      "Sample": 6,
+      "Url": "https://frontend-production-af1a.up.railway.app/health",
+      "Status": 200,
+      "Dns": 0.01342,
+      "Connect": 0.152813,
+      "Tls": 0.315009,
+      "Ttfb": 0.465004,
+      "Total": 0.465103,
+      "Exit": 0
+    },
+    {
+      "TimestampUtc": "2026-10-25T20:00:06.2583921Z",
+      "Sample": 6,
+      "Url": "https://api.github.com/zen",
+      "Status": 200,
+      "Dns": 0.022736,
+      "Connect": 0.121332,
+      "Tls": 0.23582,
+      "Ttfb": 0.337315,
+      "Total": 0.337437,
+      "Exit": 0
+    },
+    {
+      "TimestampUtc": "2026-10-25T20:00:09.9818608Z",
+      "Sample": 7,
+      "Url": "https://backend-production-4ff5.up.railway.app/health/live",
+      "Status": 200,
+      "Dns": 0.02216,
+      "Connect": 0.22465,
+      "Tls": 0.454514,
+      "Ttfb": 0.680987,
+      "Total": 0.681214,
+      "Exit": 0
+    },
+    {
+      "TimestampUtc": "2026-10-25T20:00:10.7581046Z",
+      "Sample": 7,
+      "Url": "https://frontend-production-af1a.up.railway.app/health",
+      "Status": 200,
+      "Dns": 0.143138,
+      "Connect": 0.282308,
+      "Tls": 0.502386,
+      "Ttfb": 0.717708,
+      "Total": 0.717785,
+      "Exit": 0
+    },
+    {
+      "TimestampUtc": "2026-10-25T20:00:11.147392Z",
+      "Sample": 7,
+      "Url": "https://api.github.com/zen",
+      "Status": 200,
+      "Dns": 0.015105,
+      "Connect": 0.117576,
+      "Tls": 0.229864,
+      "Ttfb": 0.327827,
+      "Total": 0.327995,
+      "Exit": 0
+    },
+    {
+      "TimestampUtc": "2026-10-25T20:00:14.7003433Z",
+      "Sample": 8,
+      "Url": "https://backend-production-4ff5.up.railway.app/health/live",
+      "Status": 200,
+      "Dns": 0.116666,
+      "Connect": 0.196605,
+      "Tls": 0.352308,
+      "Ttfb": 0.509254,
+      "Total": 0.509346,
+      "Exit": 0
+    },
+    {
+      "TimestampUtc": "2026-10-25T20:00:15.2535458Z",
+      "Sample": 8,
+      "Url": "https://frontend-production-af1a.up.railway.app/health",
+      "Status": 200,
+      "Dns": 0.113751,
+      "Connect": 0.189891,
+      "Tls": 0.346256,
+      "Ttfb": 0.504319,
+      "Total": 0.504414,
+      "Exit": 0
+    },
+    {
+      "TimestampUtc": "2026-10-25T20:00:15.6605135Z",
+      "Sample": 8,
+      "Url": "https://api.github.com/zen",
+      "Status": 200,
+      "Dns": 0.028914,
+      "Connect": 0.129337,
+      "Tls": 0.247899,
+      "Ttfb": 0.348375,
+      "Total": 0.348456,
+      "Exit": 0
+    }
+  ],
+  "laptopSnapshot": {
+    "logicalProcessors": 8,
+    "totalMemoryGB": 7.78,
+    "availableMemoryGB": 0.72,
+    "cpuPercent": 55,
+    "snapshotUtc": "2026-10-25T19:56:23.5161436Z",
+    "limitations": "One snapshot; diagnostic PowerShell and WMI themselves contribute CPU."
+  },
+  "limitations": [
+    "Production Railway CLI is unauthenticated and the dashboard requires login.",
+    "No production CPU, memory, HTTP logs, authenticated candidate session or alternate ISP/device was available.",
+    "Local generated benchmarks establish the code bottleneck and output equivalence, not a production SLA or causal attribution for every observed slow request.",
+    "Human relevance review remains deferred."
+  ],
+  "aiCalls": 0,
+  "externalHttpCallsInBenchmarks": 0,
+  "finalChecks": {
+    "backendTypecheck": "passed",
+    "backendLint": "passed",
+    "backendTests": 278,
+    "backendFiles": 29,
+    "backendDurationSeconds": 276.75,
+    "backendBuild": "passed",
+    "frontendTypecheck": "passed in language batch",
+    "frontendLint": "passed in language batch",
+    "frontendTests": 130,
+    "focusedBrowserCases": 4,
+    "frontendBuild": "passed in language batch",
+    "historicalBrowserSuite": "not rerun",
+    "authenticatedProductionJourney": "not run"
+  }
+}
