@@ -71,7 +71,7 @@ Preserve unrelated `frontend/e2e/jobs.spec.ts` (initial stat difference, no text
 ## Precise resume point
 
 1. Git delivery is complete: implementation commits are pushed and PR #1 is merged. No implementation/commit/merge approval remains pending.
-2. At the recorded observation, Railway deployments for implementation merge 2e460b5 were pending. This documentation-only follow-up records the verified merge and does not change app code or runtime settings. Do not claim deployment success from a pending status.
+2. Both Railway deployment contexts for implementation merge 2e460b5 subsequently reported success. This documentation-only follow-up records that platform result and does not change app code or runtime settings; live integrations/physical devices remain outside verification.
 3. Keep the approved runtime shadow default and existing service settings; changes to those require their own scope. Human/owner/device/production-data limits remain unverified.
 
 Historical shutdown: the previous one-time request was scheduled successfully for 300 seconds at the earlier handoff (2026-10-25T04:36:58+05:00); actual power-off was not observed. On this resumed run, cancellation reported no active countdown (1116). The user returned and requested continued work; no new shutdown timer was requested or scheduled.
@@ -81,5 +81,5 @@ Historical shutdown: the previous one-time request was scheduled successfully fo
 - Backend commit: `7525acb` (62 files); frontend commit: `fb20173` (50 files); acceptance/approval docs: `94db9d4`. All include the required co-author trailer.
 - Feature branch remote verified at `94db9d4fb59067fd0e6cc6f040353a6bc09a5e79` before merging.
 - [PR #1](https://github.com/ioa2205/job-platform/pull/1) merged at 12:50:54 Asia/Tashkent; implementation merge `2e460b5a9429a21504185a95b5edbb2a7996600e` verified on remote main. No force push/admin bypass.
-- Railway GitHub contexts reported both frontend and backend deployments pending for that merge. Backend deployment ID: `2d29ea01-46f8-402e-a2da-f3c04498c2ec`; frontend: `e0550aa7-cc65-4da7-8f51-fd6227b1d70e`. CLI authorization is expired; no manual deployment/settings changes were attempted.
+- Railway GitHub contexts subsequently reported both frontend and backend deployments **success** for that merge on the final status read. Backend deployment ID: `2d29ea01-46f8-402e-a2da-f3c04498c2ec`; frontend: `e0550aa7-cc65-4da7-8f51-fd6227b1d70e`. CLI authorization is expired; no manual deployment/settings changes were attempted.
 - The final documentation-only follow-up records these observations. Existing green checks were reused as requested; no additional test rerun is claimed. Unrelated preview, prompt, review and Jobs test content remain excluded.
