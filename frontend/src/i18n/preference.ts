@@ -4,7 +4,7 @@ import { defaultLocale, detectLocale, isLocale, type Locale } from "./locales";
 /**
  * The language chosen on this device. Signed in, the account's locale on the server is the source of
  * truth (it also drives bot messages); this device remembers the Uzbek script, which the API does not store.
- * A choice made while signed out is marked pending and sent to the account after the next sign-in.
+ * A new device choice stays pending until the account saves it; signed-out choices save after sign-in.
  */
 const LOCALE_KEY = "ui.locale";
 const PENDING_KEY = "ui.locale.pending";
