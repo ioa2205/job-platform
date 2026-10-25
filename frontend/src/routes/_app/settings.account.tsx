@@ -11,7 +11,8 @@ import { Messages } from "@/features/settings/account/Messages";
 import { Sessions } from "@/features/settings/account/Sessions";
 import { YourData } from "@/features/settings/account/YourData";
 import { authConfigQueryOptions, useMe } from "@/features/session/queries";
-import { localeInfo, useI18n } from "@/i18n";
+import { useI18n } from "@/i18n";
+import { formatDate } from "@/lib/dates";
 import { announce } from "@/lib/announce";
 import { config } from "@/lib/config";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
@@ -47,11 +48,11 @@ function Page() {
   }, [search.connected, search.linked, search.error, navigate, t]);
   if (!user) return null;
   const created = new Date(user.createdAt);
-  const date = new Intl.DateTimeFormat(localeInfo[locale].tag, {
+  const date = formatDate(created, locale, {
     day: "numeric",
     month: "long",
     ...(created.getFullYear() !== new Date(now).getFullYear() ? { year: "numeric" as const } : {}),
-  }).format(created);
+  });
   return (
     <div className="pt-4">
       <SettingsNav />

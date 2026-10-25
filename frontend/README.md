@@ -111,3 +111,11 @@ pnpm e2e
 Playwright runs one worker across desktop and phone. The Mini App spec is phone-only: it reads the bot token from the environment or `backend/.env`, signs fresh launch data with Node HMAC, and intercepts only Telegram's script with an instrumented stub. It skips with an explicit reason only if no local token exists; it never logs the token. Authentication, preferences and cleanup use the real API. The journey includes phone keyboard, offline and overflow checks at 390 × 844 and 360 × 844.
 
 A stub cannot verify Telegram's actual webview. Before release, open the bot's menu on iOS and Android and check sign-in, native back, top/bottom safe areas, links and downloads, and Gmail consent followed by returning to the Mini App. Dark-theme behaviour is an owner decision; D09 is light only today.
+
+## Jobs and Profile refinement — 25 October 2026
+
+Jobs loads its normal feed immediately. Search and three quick toggles stay visible; the detailed, borderless filter form opens on demand. Active filters can be removed individually and retain the existing URL/cache behavior. On narrow screens the status tabs scroll horizontally instead of pushing the jobs down several rows.
+
+Profile gives projects their own section before experience, with descriptions, dates, source labels and exact project/repository links. Its project editor preserves imported metadata and validates link schemes. Personal contacts stay in the secondary column; matching project links are shown with the project while unassigned links remain accessible and editable. The existing CV preview endpoint recovers older confirmed document anchors when needed; this does not crawl project websites or add an AI request.
+
+All calendar display paths use `lib/date-format.ts`. Uzbek month and weekday names are explicit in both scripts, so a WebView with incomplete locale data cannot substitute `M10`. CV preview dates use the same month names as the backend PDF renderer. `e2e/design-refinement.spec.ts` checks the changed workflows with an isolated fake API in English and Uzbek Cyrillic on desktop and phone; it is not a live provider or production test.

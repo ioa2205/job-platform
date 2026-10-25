@@ -10,9 +10,9 @@ import { Horizon } from "@/features/today/Horizon";
 import { headlineState, stackItems } from "@/features/today/today";
 import { TodayStack } from "@/features/today/TodayStack";
 import { DailyPlan } from "@/features/today/DailyPlan";
-import { localeInfo, useI18n } from "@/i18n";
+import { useI18n } from "@/i18n";
 import { announce } from "@/lib/announce";
-import { greetingFor } from "@/lib/dates";
+import { formatDate, greetingFor } from "@/lib/dates";
 import { errorMessage } from "@/lib/errorMessage";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { useNow } from "@/lib/useNow";
@@ -75,7 +75,7 @@ function Today({ today }: { today: TodayView }) {
         <div className="min-w-0 lg:col-start-1 lg:row-start-1">
           <p className="mb-7 text-[0.9375rem] text-ink-3">
             {firstName ? t(`today.greeting.${greeting}`, { name: firstName }) : t(`today.greetingPlain.${greeting}`)} ·{" "}
-            {new Intl.DateTimeFormat(localeInfo[locale].tag, { weekday: "long", day: "numeric", month: "long" }).format(date)}
+            {formatDate(date, locale, { weekday: "long", day: "numeric", month: "long" })}
           </p>
           {today.paused && (
             <div className="mb-6 rounded-panel bg-apricot-soft p-5">

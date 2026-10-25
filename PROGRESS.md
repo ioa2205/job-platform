@@ -1,10 +1,12 @@
 # Progress and handoff
 
-Last updated: 25 October 2026 (Candidate First + Next engineering acceptance complete)
+Last updated: 25 October 2026 (Jobs, Profile and calendar display refinement)
 
 This file is the engineering tracker. [PLAN.md](PLAN.md) is the product plan (milestones M0–M6); this file says what is built, how to verify it, and what to do next. Update both after every meaningful change, and commit with a clear message; `git log` is the detailed history.
 
 ## Status at a glance
+
+The owner requested a design follow-up after reviewing production: Jobs now puts the existing feed ahead of optional filters, with a borderless search bar, quick toggles, removable active filters and an expandable detailed form. Profile puts identity, introduction and projects first, with project descriptions and exact links together, a structured project editor, and contacts/languages/documents in a secondary column. CV imports reuse deterministic exact-title/repository associations; older confirmed links can be recovered through the existing CV preview endpoint. Unmatched links remain available, and no external project website is fetched or summarized. Shared display formatting supplies Uzbek month/day names in both scripts across the UI and exported CV dates instead of relying on incomplete WebView ICU data. Matching and planning make no additional AI calls. The owner authorized committing, pushing and merging this follow-up after checks. Backend check passed 265 tests; frontend check passed 120 tests; the Vite production build passed. Focused desktop/phone acceptance and the precise delivery record are in [the design verification record](output/design-refinement-verification-2026-10-25.md).
 
 Candidate First + Next: the implementation now includes a separate deterministic assessment, multilingual role/skill/activity signals, reliable hard-rule handling, Explore, private manual-source ownership, versioned persistence, four-language evidence explanations, optional-CV setup and account drafts, temporary server filters, comparison, saved searches, and a deterministic Today plan with persisted budgets/timezone/snooze/dismiss. Legacy numerical sending thresholds remain separate. Existing analytics now includes bounded feature events and aggregate assessment/cache/cost observations; public channel/privacy/support claims were corrected.
 

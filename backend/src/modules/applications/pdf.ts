@@ -64,10 +64,18 @@ export const CV_TITLES = {
 /** Dates are formatted for display only; the stored facts stay verbatim. */
 export function cvPeriod(period: string | null | undefined, lang: MaterialLanguage): string {
   const locale = lang === "uz_cyrl" ? "uz-Cyrl" : lang;
+  const months =
+    lang === "uz_cyrl"
+      ? ["январ", "феврал", "март", "апрел", "май", "июн", "июл", "август", "сентябр", "октябр", "ноябр", "декабр"]
+      : lang === "uz"
+        ? ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"]
+        : null;
   return (period ?? "").replace(/\b(\d{4})-(0[1-9]|1[0-2])\b/g, (_, year: string, month: string) =>
-    new Intl.DateTimeFormat(locale, { month: "short", year: "numeric", timeZone: "UTC" }).format(
-      new Date(Date.UTC(Number(year), Number(month) - 1, 1)),
-    ),
+    months
+      ? `${months[Number(month) - 1]} ${year}`
+      : new Intl.DateTimeFormat(locale, { month: "short", year: "numeric", timeZone: "UTC" }).format(
+          new Date(Date.UTC(Number(year), Number(month) - 1, 1)),
+        ),
   );
 }
 

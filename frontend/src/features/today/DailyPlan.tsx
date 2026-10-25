@@ -9,6 +9,7 @@ import { errorMessage } from "@/lib/errorMessage";
 import { useEffect } from "react";
 import { featureEvent } from "@/features/admin/featureEvents";
 import { useNow } from "@/lib/useNow";
+import { formatDate } from "@/lib/dates";
 
 type Plan = paths["/api/v1/daily-plan"]["get"]["responses"][200]["content"]["application/json"];
 type Action = Plan["primary"][number];
@@ -51,9 +52,7 @@ export function DailyPlan() {
       </p>
       {a.dueAt && (
         <p className="mt-2 text-sm text-ink-3">
-          {new Intl.DateTimeFormat(i18n.locale, { timeZone: query.data?.timezone, dateStyle: "medium", timeStyle: "short" }).format(
-            new Date(a.dueAt),
-          )}
+          {formatDate(a.dueAt, i18n.locale, { timeZone: query.data?.timezone, dateStyle: "medium", timeStyle: "short" })}
         </p>
       )}
       <div className="mt-3 flex flex-wrap gap-2">

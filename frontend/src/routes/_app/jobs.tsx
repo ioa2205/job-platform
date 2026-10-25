@@ -39,11 +39,9 @@ function Page() {
   return (
     <div className="grid min-w-0 gap-12 pt-3 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12 xl:gap-18">
       <div className="min-w-0">
-        <h1 className="font-display text-display-md font-medium lg:text-display-lg">
-          {counts ? (counts.new ? t("jobs.title", { count: counts.new }) : t("jobs.zeroTitle")) : t("nav.jobs")}
-        </h1>
+        <h1 className="font-display text-display-md font-medium lg:text-display-lg">{t("nav.jobs")}</h1>
         {today && (
-          <p className="mt-4 text-lg leading-relaxed text-ink-2">
+          <p className="mt-3 text-base leading-relaxed text-ink-2 sm:text-lg">
             {t("jobs.lead", { vacancies: today.overnight.newVacancies })}
             {today.prepared.length > 0 && ` ${t("jobs.prepared", { count: today.prepared.length })}`}
           </p>
@@ -51,7 +49,7 @@ function Page() {
         <DiscoveryControls search={search} />
         {feed.data?.pages[0]?.broadened && <p className="mt-3 text-sm text-ink-3">{t("candidate.broadened")}</p>}
         <JobComparison search={search} />
-        <nav aria-label={t("nav.jobs")} className="mt-7 mb-8 flex flex-wrap gap-2 pb-2">
+        <nav aria-label={t("nav.jobs")} className="mt-5 mb-5 flex max-w-full [scrollbar-width:none] gap-2 overflow-x-auto pb-2">
           {feedTabs.map((value) => (
             <Link
               key={value}

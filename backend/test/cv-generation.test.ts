@@ -147,6 +147,23 @@ describe("CV language and complete translation", () => {
 });
 
 describe("project link placement", () => {
+  it("keeps explicit project URLs and recognizes exact repository names without guessing", () => {
+    const input = {
+      contacts: [{ type: "github", value: "https://github.com/aziza/community-planner" }],
+      experience: [],
+      projects: [{ title: "Community Planner" }],
+    };
+    expect(attachProjectLinks(input).projects[0]).toMatchObject({ url: input.contacts[0]!.value });
+    const explicit = { ...input, projects: [{ title: "Community Planner", url: "https://work.example.com/demo?ref=cv#demo" }] };
+    expect(attachProjectLinks(explicit, [{ label: "Community Planner", url: input.contacts[0]!.value }]).projects[0]!.url).toBe(
+      explicit.projects[0]!.url,
+    );
+    const ambiguous = {
+      ...input,
+      contacts: [...input.contacts, { type: "github", value: "https://github.com/another/community-planner" }],
+    };
+    expect(attachProjectLinks(ambiguous).projects[0]).not.toHaveProperty("url");
+  });
   it("keeps repositories out of the header and binds only exact confirmed title destinations", () => {
     const linked = attachProjectLinks(base, [{ label: "Long-Term Memory Service", url: base.contacts[0]!.value }]);
     const layout = cvLayout(linked);
