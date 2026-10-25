@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { currentUser, requireUser } from "../../http/security.js";
 import { compareOffers, skillGaps, today, weeklyReport } from "./service.js";
+import { AssessmentOut } from "../matching/schema.js";
 
 const Note = z.object({ code: z.string(), params: z.record(z.string(), z.union([z.string(), z.number()])).optional() });
 const Funnel = z.object({ matched: z.number(), applied: z.number(), responses: z.number(), interviews: z.number() });
@@ -44,12 +45,20 @@ export const insightRoutes: FastifyPluginAsyncZod = async (app) => {
                 language: z.string(),
                 answers: z.number(),
                 score: z.number().nullable(),
+                assessment: AssessmentOut.nullable(),
                 reasons: z.array(Note),
                 vacancy: VacancyCard,
               }),
             ),
             topMatches: z.array(
-              z.object({ matchId: z.uuid(), score: z.number(), level: z.string(), reasons: z.array(Note), vacancy: VacancyCard }),
+              z.object({
+                matchId: z.uuid(),
+                score: z.number(),
+                assessment: AssessmentOut.nullable(),
+                level: z.string(),
+                reasons: z.array(Note),
+                vacancy: VacancyCard,
+              }),
             ),
             needsYou: z.object({ toReview: z.number(), scheduled: z.number(), failed: z.number(), unconfirmed: z.number() }),
             nextInterview: z

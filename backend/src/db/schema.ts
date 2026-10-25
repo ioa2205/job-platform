@@ -3,6 +3,7 @@
  * After changing this file run `pnpm db:generate` to create a migration, then `pnpm db:migrate`.
  */
 import { sql } from "drizzle-orm";
+import type { Assessment, HardRules } from "../modules/matching/assessment.js";
 import { bigint, boolean, index, integer, jsonb, pgTable, real, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
@@ -37,6 +38,8 @@ export const users = pgTable("users", {
   // Candidate paused the assistant: no alerts, no background actions.
   paused: boolean("paused").notNull().default(false),
   onboardingStep: text("onboarding_step").$type<"cv" | "facts" | "preferences" | "done">().notNull().default("cv"),
+  discoveryReady: boolean("discovery_ready").notNull().default(false),
+  discoveryDraft: jsonb("discovery_draft").$type<{ targetRole?: string; location?: string } | null>(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -216,6 +219,9 @@ export const preferences = pgTable("preferences", {
   salaryMin: bigint("salary_min", { mode: "number" }),
   salaryCurrency: text("salary_currency").$type<Currency>().notNull().default("UZS"),
   salaryPeriod: text("salary_period").$type<SalaryPeriod>().notNull().default("month"),
+  salaryGross: boolean("salary_gross"),
+  // Null is a legacy rule set: never infer that soft preferences were confirmed mandatory.
+  hardRules: jsonb("hard_rules").$type<HardRules | null>(),
   // Cities or regions; empty = anywhere.
   locations: text("locations")
     .array()
@@ -336,6 +342,7 @@ export const vacancies = pgTable(
   {
     id: id(),
     market: text("market").$type<Market>().notNull().default("uz"),
+    ownerUserId: uuid("owner_user_id").references(() => users.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
     company: text("company"),
     salaryMin: bigint("salary_min", { mode: "number" }),
@@ -379,6 +386,7 @@ export const vacancies = pgTable(
     // Duplicate detection: exact key plus fuzzy text (pg_trgm).
     fingerprint: text("fingerprint").notNull(),
     searchText: text("search_text").notNull(),
+    discoveryText: text("discovery_text").notNull().default(""),
     status: text("status").$type<"active" | "expired" | "removed">().notNull().default("active"),
     // How the record was produced: which AI provider/model, or "heuristic".
     extractedBy: text("extracted_by"),
@@ -393,6 +401,7 @@ export const vacancies = pgTable(
     index("vacancies_status_seen_idx").on(t.status, t.lastSeenAt),
     index("vacancies_match_scan_idx").on(t.status, t.lastSeenAt, t.id),
     index("vacancies_search_trgm_idx").using("gin", sql`${t.searchText} gin_trgm_ops`),
+    index("vacancies_discovery_trgm_idx").using("gin", sql`${t.discoveryText} gin_trgm_ops`),
   ],
 );
 
@@ -426,6 +435,8 @@ export const matches = pgTable(
       .notNull()
       .references(() => vacancies.id, { onDelete: "cascade" }),
     score: integer("score").notNull(),
+    // Legacy score remains the only numeric scale used by existing alerts and sending thresholds.
+    assessment: jsonb("assessment").$type<Assessment | null>(),
     level: text("level").$type<"strong" | "good" | "possible" | "low">().notNull(),
     reasons: jsonb("reasons").$type<MatchNote[]>().notNull().default([]),
     gaps: jsonb("gaps").$type<MatchNote[]>().notNull().default([]),
@@ -443,6 +454,47 @@ export const matches = pgTable(
     uniqueIndex("matches_user_vacancy_idx").on(t.userId, t.vacancyId),
     index("matches_user_feed_idx").on(t.userId, t.decision, t.score),
   ],
+);
+
+/** Private, reusable discovery URLs; never notification subscriptions. */
+export const savedSearches = pgTable(
+  "saved_searches",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    filters: jsonb("filters").$type<Record<string, string | number | boolean>>().notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("saved_searches_user_idx").on(t.userId, t.createdAt)],
+);
+
+export const dailyPlanSettings = pgTable("daily_plan_settings", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  budget: integer("budget").notNull().default(15),
+  timezone: text("timezone"),
+  updatedAt: updatedAt(),
+});
+
+export const dailyPlanChoices = pgTable(
+  "daily_plan_choices",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    actionKey: text("action_key").notNull(),
+    revision: text("revision").notNull(),
+    choice: text("choice").$type<"snooze" | "dismiss">().notNull(),
+    until: timestamp("until", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("daily_plan_choices_user_action_idx").on(t.userId, t.actionKey)],
 );
 
 // ── History ─────────────────────────────────────────────────────────────────

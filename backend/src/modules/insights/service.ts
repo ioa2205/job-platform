@@ -23,6 +23,8 @@ import { toMonthlyUzs } from "../../lib/salary.js";
 import { canonicalSkill } from "../../lib/skills.js";
 import { normalize } from "../../lib/text.js";
 import { buildProfile } from "../matching/service.js";
+import { ensureCatalogue } from "../matching/catalogue.js";
+import { visibleVacancy } from "../vacancies/visibility.js";
 import { notify } from "../notifications/service.js";
 import { FOLLOW_UP_DAYS } from "../tracking/follow-ups.js";
 
@@ -257,19 +259,32 @@ export async function compareOffers(userId: string, now = new Date()) {
 // ── Today ───────────────────────────────────────────────────────────────────
 
 export async function today(userId: string, now = new Date()) {
+  if (config.CANDIDATE_ASSESSMENT_MODE === "enabled") await ensureCatalogue(userId);
+  const enabled = config.CANDIDATE_ASSESSMENT_MODE === "enabled";
+  const excludedCode = enabled ? sql<string>`${matches.assessment}->'conflicts'->0->>'code'` : sql<string>`${matches.excludedBy}->>'code'`;
   const dayAgo = new Date(now.getTime() - DAY);
   const [user, [newVacancies], [newMatches], prepared, topMatches, attention, upcoming, last7, [unread], leftOut] = await Promise.all([
     db.query.users.findFirst({ where: eq(users.id, userId) }),
     db
       .select({ n: sql<number>`count(*)::int` })
       .from(vacancies)
-      .where(gte(vacancies.firstSeenAt, dayAgo)),
+      .where(and(gte(vacancies.firstSeenAt, dayAgo), visibleVacancy(userId))),
     db
       .select({ n: sql<number>`count(*)::int` })
       .from(matches)
-      .where(and(eq(matches.userId, userId), isNull(matches.excludedBy), gte(matches.score, 45), gte(matches.createdAt, dayAgo))),
+      .innerJoin(vacancies, eq(vacancies.id, matches.vacancyId))
+      .where(
+        and(
+          eq(matches.userId, userId),
+          visibleVacancy(userId),
+          enabled
+            ? sql`${matches.assessment}->>'eligibility' = 'eligible' and (${matches.assessment}->>'rank')::int >= 20`
+            : and(isNull(matches.excludedBy), gte(matches.score, 45)),
+          gte(matches.createdAt, dayAgo),
+        ),
+      ),
     db
-      .select({ app: applications, vacancy: vacancies, score: matches.score, reasons: matches.reasons })
+      .select({ app: applications, vacancy: vacancies, score: matches.score, reasons: matches.reasons, assessment: matches.assessment })
       .from(applications)
       .innerJoin(vacancies, eq(vacancies.id, applications.vacancyId))
       .leftJoin(matches, eq(matches.id, applications.matchId))
@@ -284,12 +299,16 @@ export async function today(userId: string, now = new Date()) {
         and(
           eq(matches.userId, userId),
           eq(matches.decision, "none"),
-          isNull(matches.excludedBy),
+          config.CANDIDATE_ASSESSMENT_MODE === "enabled"
+            ? sql`${matches.assessment}->>'eligibility' = 'eligible'`
+            : isNull(matches.excludedBy),
+          visibleVacancy(userId),
           eq(vacancies.status, "active"),
-          gte(matches.score, 45),
+          sql`(${vacancies.expiresAt} is null or ${vacancies.expiresAt} > ${now.toISOString()}::timestamptz) and (${vacancies.deadline} is null or ${vacancies.deadline} > ${now.toISOString()}::timestamptz)`,
+          config.CANDIDATE_ASSESSMENT_MODE === "enabled" ? sql`(${matches.assessment}->>'rank')::int >= 20` : gte(matches.score, 45),
         ),
       )
-      .orderBy(desc(matches.score), desc(matches.createdAt))
+      .orderBy(enabled ? sql`(${matches.assessment}->>'rank')::int desc` : desc(matches.score), desc(matches.createdAt), desc(matches.id))
       .limit(3),
     db
       .select({ status: applications.status, n: sql<number>`count(*)::int` })
@@ -316,11 +335,19 @@ export async function today(userId: string, now = new Date()) {
       .from(notifications)
       .where(and(eq(notifications.userId, userId), isNull(notifications.readAt))),
     db
-      .select({ code: sql<string>`${matches.excludedBy}->>'code'`, count: sql<number>`count(*)::int` })
+      .select({ code: excludedCode, count: sql<number>`count(*)::int` })
       .from(matches)
-      .where(and(eq(matches.userId, userId), gte(matches.createdAt, dayAgo), isNotNull(matches.excludedBy)))
-      .groupBy(sql`${matches.excludedBy}->>'code'`)
-      .orderBy(desc(sql`count(*)`), asc(sql`${matches.excludedBy}->>'code'`)),
+      .innerJoin(vacancies, eq(vacancies.id, matches.vacancyId))
+      .where(
+        and(
+          eq(matches.userId, userId),
+          visibleVacancy(userId),
+          gte(matches.createdAt, dayAgo),
+          enabled ? sql`${matches.assessment}->>'eligibility' = 'excluded'` : isNotNull(matches.excludedBy),
+        ),
+      )
+      .groupBy(excludedCode)
+      .orderBy(desc(sql`count(*)`), asc(excludedCode)),
   ]);
   const counts = Object.fromEntries(attention.map((a) => [a.status, a.n]));
   const next = upcoming[0];
@@ -345,12 +372,14 @@ export async function today(userId: string, now = new Date()) {
       language: p.app.language,
       answers: p.app.materials?.answers.length ?? 0,
       score: p.score,
+      assessment: config.CANDIDATE_ASSESSMENT_MODE === "enabled" ? p.assessment : null,
       reasons: p.reasons ?? [],
       vacancy: vacancyCard(p.vacancy),
     })),
     topMatches: topMatches.map((m) => ({
       matchId: m.match.id,
       score: m.match.score,
+      assessment: config.CANDIDATE_ASSESSMENT_MODE === "enabled" ? m.match.assessment : null,
       level: m.match.level,
       reasons: m.match.reasons,
       vacancy: vacancyCard(m.vacancy),

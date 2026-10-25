@@ -1,6 +1,6 @@
 # Candidate Job Assistant — Build Plan
 
-Last updated: 28 September 2026
+Last updated: 25 October 2026 (Candidate First + Next engineering batch)
 
 ## What we are building
 
@@ -112,13 +112,26 @@ These are proposed launch targets. Confirm or change them in M0, and measure a b
 - [ ] M5 — Privacy, support, payments, and production readiness
 - [ ] M6 — Public launch and verification
 
-Current position: **Backend for M1–M4 built and tested (171 tests), AI and HeadHunter verified live; designs are sufficient and the frontend starts next ([FRONTEND_PROMPT.md](FRONTEND_PROMPT.md)).** Engineering status, verification and next steps are in [PROGRESS.md](PROGRESS.md). The mockups are references; their names, vacancies, salaries, scores, and results are illustrative.
+Current position: **The web app and M1–M4 backend exist; all 18 Candidate First + Next engineering checkpoints are implemented and their feasible acceptance checks passed, including PostgreSQL and real API browser journeys.** The authoritative batch progress and executed checks are in [CANDIDATE_FIRST_NEXT_TRACKER.md](CANDIDATE_FIRST_NEXT_TRACKER.md), and broader status is in [PROGRESS.md](PROGRESS.md). The mockups are references; their names, vacancies, salaries, scores, and results are illustrative.
 
 Design references: the selected direction is **D09 — Morning stack**; see `track_design.md` and `dashboard-concepts/D09-*.png` (details may still change).
 
-Current focus: **Frontend (web app and Telegram Mini App) on the finished API; evaluation set review and model choice. Owner: Google OAuth app (sign-in and Gmail sending), Eskiz SMS account, try the bot, legal review, name.**
+Current focus: **Review the completed Candidate First + Next batch and obtain explicit commit/push approval; retain shadow mode until an authorized release. Human relevance labeling remains deferred. Owner: service accounts, confirmed support/operator information, legal/retention/data-residency review, real Telegram devices and production-data inspection.**
 
 ## How to use this plan
+
+Candidate First + Next engineering extension (25 October 2026; detailed acceptance remains in its tracker):
+
+- [x] Implement and exercise pure fit/confidence/readiness, multilingual signals, uncertainty and deterministic planning without new AI calls.
+- [x] Add seeded specification evaluation and unreviewed consistency replay; preserve its non-human-reviewed provenance.
+- [x] Implement the four-language candidate UI and exercise the isolated setup → shortlist → search/comparison/save → review/handoff → Today journey with a fake API.
+- [x] Complete feasible engineering verification: required backend check 263 tests, offline 81/CV regressions, frontend unit 112, both builds, type/lint/schema checks; prior fixture browser 12 candidate + 2 keyboard cases. See the [verification record](output/candidate-first-next-verification-2026-10-25.md).
+- [x] Complete actual PostgreSQL upgrade/isolation/pagination/persistence/sending checks and eight real API browser journeys across all four languages on desktop/phone. Fixed historical mixed-source privacy and send-time salary-floor regressions.
+- [x] Measure actual API query counts/cold-warm observations on 1,000 generated DB rows: first feed 2320.9 ms/25 statements, warm 42.4 ms/6; no production performance claim.
+- [x] Verify enabled/shadow/legacy behavior, preserve legacy thresholds and keep a reversible configuration switch. Default remains shadow for review.
+- [ ] Enable the deployed assessment policy only in a separately authorized release, with owner/production checks as applicable. No production deploy is authorized by this batch.
+- [x] Obtain explicit final batch approval: user approved commit/push and main merge on 25 October 2026, after the required checks passed.
+- [ ] Complete approved Git delivery: push `codex/candidate-first-next`, merge to main and verify remote commits; preserve unrelated work. Existing main autodeploy is the intended publication path; no manual deployment-setting changes.
 
 Use `[ ]` for unfinished work and `[x]` only when the result exists and has been checked. After each meaningful milestone, update the relevant checkboxes, current focus, and progress log. Add a short blocker beside an item when needed. The milestone checklists are the detailed source of progress; update the overview above to match them. When an open decision is made, write the decision and its date beside it.
 

@@ -19,12 +19,14 @@ const prepared = (id: string): TodayView["prepared"][number] => ({
   language: "en",
   answers: 0,
   score: 90,
+  assessment: null,
   reasons: [],
 });
 const match = (id: string): TodayView["topMatches"][number] => ({
   vacancy: vacancy(id),
   matchId: `match-${id}`,
   score: 80,
+  assessment: null,
   level: "strong",
   reasons: [],
 });

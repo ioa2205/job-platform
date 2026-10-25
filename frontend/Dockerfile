@@ -5,7 +5,7 @@ COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
 ARG VITE_APP_NAME=ish
-ARG VITE_SUPPORT_TELEGRAM=ish_support
+ARG VITE_SUPPORT_TELEGRAM
 ENV VITE_API_URL=""
 RUN pnpm build
 

@@ -2,12 +2,13 @@
  * Telegram rendering helpers (vacancy cards, match buttons) and sign-in links sent through the bot.
  * Works in any process (API, worker, bot) because it only needs the bot token, not a running bot.
  */
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull, ne } from "drizzle-orm";
 import { Api, InlineKeyboard } from "grammy";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
-import { listings, type matches, type users, type vacancies, vacancyListings, type Locale } from "../../db/schema.js";
+import { listings, sources, type matches, type users, type vacancies, vacancyListings, type Locale } from "../../db/schema.js";
 import { noteText, t } from "../../i18n.js";
+import { assessmentText } from "../matching/copy.js";
 
 type VacancyRow = typeof vacancies.$inferSelect;
 type MatchRow = typeof matches.$inferSelect;
@@ -58,7 +59,7 @@ export function formatSalary(
 export function vacancyCard(
   locale: Locale,
   v: VacancyRow,
-  m: Pick<MatchRow, "level" | "score" | "reasons" | "gaps" | "unknowns">,
+  m: Pick<MatchRow, "level" | "score" | "reasons" | "gaps" | "unknowns"> & Partial<Pick<MatchRow, "assessment">>,
   header?: string,
 ): string {
   const lines: string[] = [];
@@ -70,10 +71,18 @@ export function vacancyCard(
     .join(" · ");
   if (meta) lines.push(meta);
   lines.push(`💰 ${escapeHtml(formatSalary(v, locale))}`);
-  lines.push(`🎯 ${t(locale, `level_${m.level}`)} (${m.score}/100)`);
-  for (const r of m.reasons.slice(0, 2)) lines.push(`✅ ${escapeHtml(noteText(locale, r))}`);
-  for (const g of m.gaps.slice(0, 1)) lines.push(`⚠️ ${escapeHtml(noteText(locale, g))}`);
-  for (const u of m.unknowns.slice(0, 1)) lines.push(`❔ ${escapeHtml(noteText(locale, u))}`);
+  if (config.CANDIDATE_ASSESSMENT_MODE === "enabled" && m.assessment) {
+    lines.push(`🎯 ${escapeHtml(assessmentText(locale, m.assessment.fit))}`);
+    lines.push(escapeHtml(assessmentText(locale, "confidence")));
+    for (const r of m.assessment.reasons.slice(0, 1)) lines.push(`✅ ${escapeHtml(assessmentText(locale, r))}`);
+    for (const u of m.assessment.uncertainties.slice(0, 1)) lines.push(`❔ ${escapeHtml(assessmentText(locale, u))}`);
+    lines.push(escapeHtml(assessmentText(locale, "next")));
+  } else {
+    lines.push(`🎯 ${t(locale, `level_${m.level}`)} (${m.score}/100)`);
+    for (const r of m.reasons.slice(0, 2)) lines.push(`✅ ${escapeHtml(noteText(locale, r))}`);
+    for (const g of m.gaps.slice(0, 1)) lines.push(`⚠️ ${escapeHtml(noteText(locale, g))}`);
+    for (const u of m.unknowns.slice(0, 1)) lines.push(`❔ ${escapeHtml(noteText(locale, u))}`);
+  }
   if (v.flags.some((f) => f.severity === "warning"))
     lines.push(
       "🚩 " +
@@ -91,7 +100,8 @@ export async function sourceUrl(vacancyId: string): Promise<string | null> {
     .select({ url: listings.url })
     .from(vacancyListings)
     .innerJoin(listings, eq(listings.id, vacancyListings.listingId))
-    .where(and(eq(vacancyListings.vacancyId, vacancyId), isNotNull(listings.url)))
+    .innerJoin(sources, eq(sources.id, listings.sourceId))
+    .where(and(eq(vacancyListings.vacancyId, vacancyId), isNotNull(listings.url), ne(sources.kind, "manual")))
     .limit(1);
   return row?.url ?? null;
 }

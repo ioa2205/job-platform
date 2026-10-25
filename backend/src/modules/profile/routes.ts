@@ -59,6 +59,18 @@ const PreferencesBody = z.object({
   salaryMin: z.number().int().min(0).max(10_000_000_000).nullable(),
   salaryCurrency: z.enum(["UZS", "USD", "EUR", "RUB"]),
   salaryPeriod: z.enum(["month", "hour", "day", "week", "year", "project"]),
+  salaryGross: z.boolean().nullable().optional(),
+  hardRules: z
+    .object({
+      salary: z.boolean().optional(),
+      location: z.boolean().optional(),
+      workFormat: z.boolean().optional(),
+      schedule: z.boolean().optional(),
+      noNightShifts: z.boolean().optional(),
+      literalExclusions: z.array(Short).max(20).optional(),
+    })
+    .nullable()
+    .optional(),
   locations: z.array(Short).max(10),
   workFormats: z.array(z.enum(["office", "remote", "hybrid"])).max(3),
   schedules: z.array(z.enum(["full_time", "part_time", "shift", "flexible"])).max(4),
@@ -97,6 +109,8 @@ const DEFAULT_PREFERENCES: z.infer<typeof PreferencesBody> = {
   salaryMin: null,
   salaryCurrency: "UZS",
   salaryPeriod: "month",
+  salaryGross: null,
+  hardRules: {},
   locations: [],
   workFormats: [],
   schedules: [],

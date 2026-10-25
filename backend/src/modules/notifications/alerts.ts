@@ -2,13 +2,14 @@
  * Which matches and summaries the candidate hears about, and when: instant alerts for strong matches and a
  * daily shortlist with a summary of what was sent automatically. Delivery is up to the channels (service.ts).
  */
-import { and, desc, eq, gte, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
 import { applications, matches, preferences, users, vacancies } from "../../db/schema.js";
 import { logger } from "../../logger.js";
 import { recordEvent } from "../events/service.js";
 import { notify } from "./service.js";
+import { visibleVacancy } from "../vacancies/visibility.js";
 
 /** Instant alert for a strong new match. Respects pause, alert settings and prior decisions. */
 export async function sendMatchAlert(matchId: string): Promise<boolean> {
@@ -18,12 +19,23 @@ export async function sendMatchAlert(matchId: string): Promise<boolean> {
     .innerJoin(vacancies, eq(vacancies.id, matches.vacancyId))
     .innerJoin(users, eq(users.id, matches.userId))
     .leftJoin(preferences, eq(preferences.userId, matches.userId))
-    .where(eq(matches.id, matchId))
+    .where(and(eq(matches.id, matchId), visibleVacancy(matches.userId)))
     .limit(1);
   if (!r || r.user.paused || r.match.notifiedAt || r.match.decision !== "none" || r.match.excludedBy) return false;
+  if (
+    r.vacancy.status !== "active" ||
+    (r.vacancy.expiresAt && r.vacancy.expiresAt <= new Date()) ||
+    (r.vacancy.deadline && r.vacancy.deadline <= new Date())
+  )
+    return false;
   const instant = r.prefs?.instantAlerts ?? true;
   const minScore = r.prefs?.alertMinScore ?? 75;
   if (!instant || r.match.score < minScore) return false;
+  if (
+    config.CANDIDATE_ASSESSMENT_MODE === "enabled" &&
+    (r.match.assessment?.eligibility !== "eligible" || r.match.assessment.confidence !== "supported")
+  )
+    return false;
 
   const result = await notify(r.user.id, {
     kind: "match",
@@ -69,11 +81,14 @@ export async function sendDigests(now = new Date()): Promise<number> {
         .where(
           and(
             eq(matches.userId, user.id),
+            visibleVacancy(user.id),
+            config.CANDIDATE_ASSESSMENT_MODE === "enabled" ? sql`${matches.assessment}->>'eligibility' = 'eligible'` : undefined,
             eq(matches.decision, "none"),
             isNull(matches.notifiedAt),
             isNull(matches.excludedBy),
             gte(matches.score, 45),
             eq(vacancies.status, "active"),
+            sql`(${vacancies.expiresAt} is null or ${vacancies.expiresAt} > now()) and (${vacancies.deadline} is null or ${vacancies.deadline} > now())`,
             gte(matches.createdAt, new Date(now.getTime() - 7 * 86_400_000)),
           ),
         )

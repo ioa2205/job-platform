@@ -31,9 +31,11 @@ function takeNext(): string | null {
 }
 
 /** Where a signed-in person starts: setup until it is finished, then Today. */
-export function homeFor(user: Pick<User, "onboardingStep"> & Partial<Pick<User, "role">>): "/today" | "/onboarding" | "/admin" {
+export function homeFor(
+  user: Pick<User, "onboardingStep"> & Partial<Pick<User, "role" | "discoveryReady">>,
+): "/today" | "/onboarding" | "/admin" {
   if (user.role === "admin") return "/admin";
-  return user.onboardingStep === "done" ? "/today" : "/onboarding";
+  return user.onboardingStep === "done" || user.discoveryReady ? "/today" : "/onboarding";
 }
 
 /**

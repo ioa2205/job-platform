@@ -34,6 +34,7 @@ const vacancy: VacancyDetail = {
   status: "active",
   firstSeenAt: stamp,
   lastCheckedAt: stamp,
+  lastSeenAt: stamp,
   locationText: null,
   experienceYearsMin: null,
   requirements: [],
@@ -51,6 +52,7 @@ const vacancy: VacancyDetail = {
 const match: Match = {
   id: "match",
   score: 75,
+  assessment: null,
   level: "strong",
   reasons: [],
   gaps: [],

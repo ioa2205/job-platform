@@ -5,6 +5,7 @@
  */
 import { and, eq } from "drizzle-orm";
 import { config } from "../../config.js";
+import { visibleVacancy } from "../vacancies/visibility.js";
 import { db } from "../../db/client.js";
 import { applications, matches, preferences, users, vacancies, type ApplicationChannel } from "../../db/schema.js";
 import { toMonthlyUzs } from "../../lib/salary.js";
@@ -16,6 +17,8 @@ import { recordEvent } from "../events/service.js";
 import { notify } from "../notifications/service.js";
 import { automaticToday, channelStates, getSettings, type Settings } from "./service.js";
 import { CHANNEL_LIMITS } from "./channels.js";
+import { assessCandidate, withAutomationFloor } from "../matching/assessment.js";
+import { buildProfile } from "../matching/service.js";
 
 type VacancyRow = typeof vacancies.$inferSelect;
 type Prefs = typeof preferences.$inferSelect;
@@ -53,7 +56,7 @@ export async function considerAutopilot(matchId: string): Promise<AutopilotDecis
     .innerJoin(vacancies, eq(vacancies.id, matches.vacancyId))
     .innerJoin(users, eq(users.id, matches.userId))
     .leftJoin(preferences, eq(preferences.userId, matches.userId))
-    .where(eq(matches.id, matchId))
+    .where(and(eq(matches.id, matchId), visibleVacancy(matches.userId)))
     .limit(1);
   if (!row) return "decided";
   const { match, vacancy, user, prefs } = row;
@@ -64,6 +67,10 @@ export async function considerAutopilot(matchId: string): Promise<AutopilotDecis
   if (match.decision !== "none" || match.excludedBy) return "decided";
   if (vacancy.status !== "active") return "not_active";
   if (match.score < settings.autopilot.minScore) return "below_score";
+  if (config.CANDIDATE_ASSESSMENT_MODE === "enabled") {
+    const assessment = assessCandidate(withAutomationFloor(await buildProfile(user.id), settings.autopilot.salaryMin), vacancy);
+    if (assessment.eligibility !== "eligible" || assessment.readiness !== "ready" || assessment.confidence === "limited") return "risk";
+  }
   if (vacancy.scamScore > 0 || vacancy.flags.some((f) => f.severity !== "info")) return "risk";
 
   const target = chooseChannel(vacancy.applyMethods.filter((m) => autopilotChannels.includes(m.type)));

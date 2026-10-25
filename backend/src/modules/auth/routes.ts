@@ -11,6 +11,8 @@ import { smsProvider } from "../../lib/sms.js";
 import { googleConfigured } from "../connections/google.js";
 import { deleteFile } from "../../lib/storage.js";
 import { logger } from "../../logger.js";
+import { savedSearches, dailyPlanChoices, dailyPlanSettings } from "../../db/schema.js";
+import { invalidateProfile } from "../matching/service.js";
 import { recordEvent } from "../events/service.js";
 import { disconnect, listConnections } from "../connections/service.js";
 import { sendLoginLink } from "../notifications/telegram.js";
@@ -339,7 +341,20 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     { preHandler: requireUser, schema: { tags: ["account"], description: "Everything stored about the signed-in user, as JSON." } },
     async (request, reply) => {
       const user = currentUser(request);
-      const [prefs, factRows, answerRows, docRows, matchRows, applicationRows, sessionRows, eventRows, connectionRows] = await Promise.all([
+      const [
+        prefs,
+        factRows,
+        answerRows,
+        docRows,
+        matchRows,
+        applicationRows,
+        sessionRows,
+        eventRows,
+        connectionRows,
+        searches,
+        planSettings,
+        planChoices,
+      ] = await Promise.all([
         db.query.preferences.findFirst({ where: eq(preferences.userId, user.id) }),
         db.select().from(facts).where(eq(facts.userId, user.id)),
         db.select().from(answers).where(eq(answers.userId, user.id)),
@@ -352,6 +367,9 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
         listSessions(user.id),
         db.select().from(events).where(eq(events.userId, user.id)),
         listConnections(user.id),
+        db.select().from(savedSearches).where(eq(savedSearches.userId, user.id)),
+        db.query.dailyPlanSettings.findFirst({ where: eq(dailyPlanSettings.userId, user.id) }),
+        db.select().from(dailyPlanChoices).where(eq(dailyPlanChoices.userId, user.id)),
       ]);
       await recordEvent({ userId: user.id, actor: "candidate", type: "account.exported" });
       reply.header("content-disposition", `attachment; filename="${config.APP_NAME.toLowerCase()}-export.json"`);
@@ -364,6 +382,9 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
         documents: docRows,
         matches: matchRows,
         applications: applicationRows,
+        savedSearches: searches,
+        dailyPlan: { settings: planSettings ?? null, choices: planChoices },
+        discoveryDraft: user.discoveryDraft,
         sessions: sessionRows.map((s) => ({ ...s, userAgent: undefined, device: describeDevice(s.userAgent) })),
         history: eventRows,
         connectedAccounts: connectionRows.map((c) => ({
@@ -400,6 +421,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
         .where(inArray(users.id, [user.id]))
         .returning({ avatar: users.avatar });
       if (deleted?.avatar) await deleteFile(deleted.avatar.storageKey).catch(() => undefined);
+      invalidateProfile(user.id);
       logger.info({ userId: user.id }, "Account deleted by its owner");
       clearSessionCookie(reply);
       return reply.status(204).send();

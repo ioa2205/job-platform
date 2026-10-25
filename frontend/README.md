@@ -2,6 +2,14 @@
 
 Web app and Telegram Mini App for the Candidate Job Assistant. React 19, TypeScript, Vite, TanStack Router and Query, Tailwind CSS v4, Radix primitives. It talks to the backend only over the HTTP API (`/api/v1`).
 
+Candidate First + Next adds optional-CV setup with an account draft, Explore, validated Jobs URL filters/sorts, evidence/readiness explanations, two/three-job comparison, private saved searches, and the deterministic Today plan with budget, timezone, urgent overflow and snooze/dismiss. It retains D09 and all four interface languages. Public capability/privacy text explains Gmail/handoffs and unresolved operator/legal facts; `VITE_SUPPORT_TELEGRAM` has no invented default. Landing counts and example jobs are explicitly illustrative.
+
+API types come from the registered backend schema. To regenerate without PostgreSQL, export it with `backend/src/scripts/export-api.ts`, set `API_SPEC_FILE=../tmp/candidate-first-next/openapi.json` in the frontend shell, then run `pnpm api:generate`. The export starts no workers or migrations. Use the actual generated schema, not hand edits.
+
+`pnpm exec playwright test e2e/candidate-first-next.spec.ts --workers=1` uses an isolated fake API for four-language desktop/360px phone journeys, a 320px check, expired/unavailable comparison, saved searches and retryable failures. `pnpm exec playwright test e2e/candidate-keyboard.spec.ts --workers=1` covers native keyboard submission, comparison navigation and focus on desktop and phone. They never send applications or call providers.
+
+For the actual API/PostgreSQL journey, start the guarded generated-data harness described in the backend README, then run `pnpm exec playwright test --config playwright.candidate.config.ts --workers=1`. The dedicated config starts Vite on port 5175 with an explicit local proxy; it does not reuse the owner's dev server or production API URL. Eight cases cover four languages on desktop/360px phone with real account/draft/search/comparison/save/preparation/manual-handoff/Today persistence and cleanup. The normal browser configuration skips this dedicated spec unless the harness config is selected. No live sending/AI is involved. See [actual verification](../output/candidate-first-next-verification-2026-10-25.md) and [tracker](../CANDIDATE_FIRST_NEXT_TRACKER.md); real DB acceptance passed, while runtime remains shadow pending review/release. Long sandboxed Windows runs need persistent task-local `TEMP`/`TMP` and browser loopback access.
+
 ## Quick start
 
 ```bash

@@ -1,14 +1,18 @@
 /**
  * Builds candidate profiles from the database and stores match results.
- * Matching uses confirmed and suggested facts (not rejected ones); application materials (M2)
- * will use confirmed facts only.
+ * Confirmed facts support claims; suggested facts remain tentative discovery signals.
+ * The legacy score is retained for existing sending thresholds, separately from the new assessment.
  */
-import { and, desc, eq, gt, inArray, ne, lte, sql, getTableColumns } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, ne, sql, getTableColumns } from "drizzle-orm";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
 import { assistantSettings, facts, matches, preferences, users, vacancies } from "../../db/schema.js";
 import { canonicalSkill, findSkills, SPOKEN_LANGUAGES } from "../../lib/skills.js";
 import { scoreMatch, type CandidateProfile, type MatchResult } from "./score.js";
+import { assessCandidate, forgetAssessmentCandidate, type AssessmentCandidate, type Assessment } from "./assessment.js";
+import { visibleVacancy } from "../vacancies/visibility.js";
+import { canonicalRole } from "../../lib/roles.js";
+import { normalize } from "../../lib/text.js";
 
 type Prefs = typeof preferences.$inferSelect;
 type VacancyRow = typeof vacancies.$inferSelect;
@@ -66,13 +70,14 @@ export function experienceYears(experience: Array<Record<string, unknown>>): num
  * PROFILE_CACHE_MS only for Apply/Skip feedback.
  */
 const PROFILE_CACHE_MS = 5 * 60_000;
-const profileCache = new Map<string, { profile: CandidateProfile; at: number }>();
+const profileCache = new Map<string, { profile: AssessmentCandidate; at: number }>();
 
 export function invalidateProfile(userId: string) {
   profileCache.delete(userId);
+  forgetAssessmentCandidate(userId);
 }
 
-async function cachedProfile(userId: string): Promise<CandidateProfile> {
+async function cachedProfile(userId: string): Promise<AssessmentCandidate> {
   const hit = profileCache.get(userId);
   if (hit && Date.now() - hit.at < PROFILE_CACHE_MS) return hit.profile;
   const profile = await buildProfile(userId);
@@ -81,7 +86,7 @@ async function cachedProfile(userId: string): Promise<CandidateProfile> {
   return profile;
 }
 
-export async function buildProfile(userId: string): Promise<CandidateProfile> {
+export async function buildProfile(userId: string): Promise<AssessmentCandidate> {
   const [factRows, prefs, decided] = await Promise.all([
     db
       .select()
@@ -97,19 +102,32 @@ export async function buildProfile(userId: string): Promise<CandidateProfile> {
       .limit(200),
   ]);
 
-  const experience = factRows.filter((f) => f.kind === "experience");
+  const confirmed = factRows.filter((f) => f.status === "confirmed");
+  const experience = confirmed.filter((f) => f.kind === "experience");
   const skills = new Set<string>();
   const languages = new Set<string>();
-  for (const f of factRows) {
+  for (const f of confirmed) {
     if (f.kind === "skill") skills.add(canonicalSkill(String(f.data.name ?? f.text)));
     if (f.kind === "language") languages.add(canonicalSkill(String(f.data.language ?? f.text)));
     if (f.kind === "experience" || f.kind === "certificate" || f.kind === "summary") for (const s of findSkills(f.text)) skills.add(s);
   }
   for (const s of skills) if (SPOKEN_LANGUAGES.has(s)) languages.add(s);
 
-  const summaryYears = factRows.find((f) => f.kind === "summary" && typeof f.data.totalYears === "number")?.data.totalYears as
+  const summaryYears = confirmed.find((f) => f.kind === "summary" && typeof f.data.totalYears === "number")?.data.totalYears as
     number | undefined;
   return {
+    accountId: userId,
+    confirmedFactCount: confirmed.filter((f) => !["contact", "location"].includes(f.kind)).length,
+    evidence: confirmed
+      .filter((f) => !["contact", "location"].includes(f.kind))
+      .map((f) => ({
+        id: f.id,
+        kind: f.kind,
+        text: [f.text, f.data.description, ...(Array.isArray(f.data.bullets) ? f.data.bullets : [])]
+          .filter((s) => typeof s === "string")
+          .join("\n"),
+      })),
+    tentativeTexts: factRows.filter((f) => f.status === "suggested" && !["contact", "location"].includes(f.kind)).map((f) => f.text),
     targetRoles: prefs?.targetRoles ?? [],
     pastTitles: experience.map((f) => String(f.data.title ?? "")).filter(Boolean),
     skills: [...skills],
@@ -123,11 +141,13 @@ export async function buildProfile(userId: string): Promise<CandidateProfile> {
   };
 }
 
-function toPrefs(p: Prefs): CandidateProfile["preferences"] {
+function toPrefs(p: Prefs): AssessmentCandidate["preferences"] {
   return {
     salaryMin: p.salaryMin,
     salaryCurrency: p.salaryCurrency,
     salaryPeriod: p.salaryPeriod,
+    salaryGross: p.salaryGross,
+    hardRules: p.hardRules,
     locations: p.locations,
     workFormats: p.workFormats,
     schedules: p.schedules,
@@ -136,12 +156,18 @@ function toPrefs(p: Prefs): CandidateProfile["preferences"] {
   };
 }
 
-async function saveMatch(userId: string, vacancyId: string, r: MatchResult): Promise<{ id: string; isNew: boolean }> {
+export async function saveMatch(
+  userId: string,
+  vacancyId: string,
+  r: MatchResult,
+  assessment: Assessment | null = null,
+): Promise<{ id: string; isNew: boolean }> {
   const [row] = await db
     .insert(matches)
     .values({
       userId,
       vacancyId,
+      assessment,
       score: r.score,
       level: r.level,
       reasons: r.reasons,
@@ -152,6 +178,7 @@ async function saveMatch(userId: string, vacancyId: string, r: MatchResult): Pro
     .onConflictDoUpdate({
       target: [matches.userId, matches.vacancyId],
       set: {
+        assessment,
         score: r.score,
         level: r.level,
         reasons: r.reasons,
@@ -167,7 +194,10 @@ async function saveMatch(userId: string, vacancyId: string, r: MatchResult): Pro
 
 /** Candidates who finished onboarding. */
 async function activeCandidates() {
-  return db.select({ id: users.id }).from(users).where(eq(users.onboardingStep, "done"));
+  return db
+    .select({ id: users.id })
+    .from(users)
+    .where(sql`${users.onboardingStep} = 'done' or ${users.discoveryReady} = true`);
 }
 
 /** Candidates with Autopilot (level 3) chosen on at least one channel. */
@@ -190,10 +220,20 @@ export async function matchVacancy(vacancyId: string): Promise<{ alerts: string[
   const autopilot: string[] = [];
   const withAutopilot = await autopilotUsers();
   for (const { id: userId } of await activeCandidates()) {
+    if (
+      !(
+        await db
+          .select({ id: vacancies.id })
+          .from(vacancies)
+          .where(and(eq(vacancies.id, vacancyId), visibleVacancy(userId)))
+          .limit(1)
+      ).length
+    )
+      continue;
     const profile = await cachedProfile(userId);
     const result = scoreMatch(profile, vacancy, config.USD_UZS_RATE);
-    if (result.excludedBy === null && result.level === "low") continue; // not worth storing
-    const saved = await saveMatch(userId, vacancyId, result);
+    const assessment = config.CANDIDATE_ASSESSMENT_MODE === "legacy" ? null : assessCandidate(profile, vacancy);
+    const saved = await saveMatch(userId, vacancyId, result, assessment);
     if (saved.isNew && result.excludedBy === null) {
       alerts.push(saved.id);
       if (withAutopilot.has(userId)) autopilot.push(saved.id);
@@ -203,11 +243,12 @@ export async function matchVacancy(vacancyId: string): Promise<{ alerts: string[
 }
 
 /** Re-scores recent vacancies for one candidate (after onboarding or a preference change). */
-export async function matchUser(userId: string, days = 30): Promise<number> {
+export async function matchUser(userId: string, days?: number): Promise<number> {
   invalidateProfile(userId);
   const profile = await cachedProfile(userId);
   const until = new Date();
-  const since = new Date(until.getTime() - days * 86_400_000);
+  const [boundary] = await db.execute<{ at: string }>(sql`select clock_timestamp()::text as at`);
+  const since = days === undefined ? null : new Date(until.getTime() - days * 86_400_000);
   let stored = 0;
   // Keyset batches preserve coverage beyond the old newest-2,000 cutoff without loading the catalogue at once.
   let cursor: { id: string; at: string } | undefined;
@@ -219,24 +260,49 @@ export async function matchUser(userId: string, days = 30): Promise<number> {
       .where(
         and(
           eq(vacancies.status, "active"),
-          gt(vacancies.lastSeenAt, since),
-          lte(vacancies.lastSeenAt, until),
+          visibleVacancy(userId),
+          since ? gt(vacancies.lastSeenAt, since) : undefined,
+          sql`${vacancies.lastSeenAt} <= ${boundary!.at}::timestamptz`,
           cursor ? sql`(${vacancies.lastSeenAt},${vacancies.id}) < (${cursor.at}::timestamptz,${cursor.id}::uuid)` : undefined,
         ),
       )
       .orderBy(desc(vacancies.lastSeenAt), desc(vacancies.id))
       .limit(250);
     if (!recent.length) break;
+    const missingSearch = recent.filter((v) => !v.discoveryText);
+    if (missingSearch.length) {
+      const values = sql.join(
+        missingSearch.map(
+          (v) =>
+            sql`(${v.id}::uuid, ${normalize([canonicalRole(v.title), v.title, v.company, v.city, ...v.skills.map(canonicalSkill), ...v.requirements, ...v.responsibilities, v.description].join(" "))})`,
+        ),
+        sql`, `,
+      );
+      await db.execute(sql`update vacancies as v set discovery_text = s.body from (values ${values}) as s(id, body) where v.id = s.id`);
+    }
+    const batch: Array<typeof matches.$inferInsert> = [];
     for (const v of recent) {
       const result = scoreMatch(profile, v, config.USD_UZS_RATE);
-      if (result.excludedBy === null && result.level === "low") {
-        // Remove a stale undecided match that no longer qualifies.
-        await db.delete(matches).where(and(eq(matches.userId, userId), eq(matches.vacancyId, v.id), eq(matches.decision, "none")));
-        continue;
-      }
-      await saveMatch(userId, v.id, result);
+      const assessment = config.CANDIDATE_ASSESSMENT_MODE === "legacy" ? null : assessCandidate(profile, v);
+      batch.push({ userId, vacancyId: v.id, ...result, assessment });
       stored++;
     }
+    await db
+      .insert(matches)
+      .values(batch)
+      .onConflictDoUpdate({
+        target: [matches.userId, matches.vacancyId],
+        set: {
+          score: sql`excluded.score`,
+          level: sql`excluded.level`,
+          reasons: sql`excluded.reasons`,
+          gaps: sql`excluded.gaps`,
+          unknowns: sql`excluded.unknowns`,
+          excludedBy: sql`excluded.excluded_by`,
+          assessment: sql`excluded.assessment`,
+          updatedAt: new Date(),
+        },
+      });
     const last = recent[recent.length - 1]!;
     cursor = { id: last.id, at: last.pageCursor };
     if (recent.length < 250) break;

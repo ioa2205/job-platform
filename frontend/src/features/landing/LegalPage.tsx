@@ -2,9 +2,9 @@ import { Link } from "@tanstack/react-router";
 import { Wordmark } from "@/components/Wordmark";
 import { pageGutter } from "@/features/layout/TopBar";
 import { LanguageMenu } from "@/features/layout/LanguageMenu";
-import { rich, useI18n } from "@/i18n";
+import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
-import { config, supportLink } from "@/lib/config";
+import { config } from "@/lib/config";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 
 /**
@@ -26,20 +26,19 @@ export function LegalPage({ doc }: { doc: "privacy" | "terms" }) {
       <main id="main" className={cn("mx-auto max-w-[90rem] pt-10 pb-24 lg:pt-20", pageGutter)}>
         <div className="max-w-2xl animate-fade-in">
           <h1 className="font-display text-display-md font-medium lg:text-display-xl">{title}</h1>
-          <p className="mt-6 text-lg leading-relaxed text-ink-2">
-            {rich(t("legal.preparing", { handle: config.supportTelegram }), {
-              link: (chunk) => (
-                <a href={supportLink} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink hover:underline">
-                  {chunk}
-                </a>
-              ),
-            })}
-          </p>
+          <p className="mt-6 text-lg leading-relaxed text-ink-2">{t("candidate.ownerMissing")}</p>
           {doc === "privacy" && (
-            <section className="mt-10 rounded-card bg-surface p-6">
-              <h2 className="text-xl font-semibold">{t("admin.privacyTitle")}</h2>
-              <p className="mt-3 leading-relaxed text-ink-2">{t("admin.privacyBody")}</p>
-            </section>
+            <>
+              <section className="mt-8 rounded-card bg-surface p-6">
+                <h2 className="text-xl font-semibold">{t("candidate.privacyTitle")}</h2>
+                <p className="mt-3 leading-relaxed text-ink-2">{t("candidate.privacyBody")}</p>
+                <p className="mt-3 leading-relaxed text-ink-2">{t("candidate.privacyControls")}</p>
+              </section>
+              <section className="mt-10 rounded-card bg-surface p-6">
+                <h2 className="text-xl font-semibold">{t("admin.privacyTitle")}</h2>
+                <p className="mt-3 leading-relaxed text-ink-2">{t("admin.privacyBody")}</p>
+              </section>
+            </>
           )}
         </div>
       </main>

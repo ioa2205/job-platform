@@ -18,6 +18,9 @@ import { logger } from "../../logger.js";
 import { parsePostLink } from "../sources/telegram.js";
 import { fetchHhVacancy, hhToVacancy } from "../sources/hh.js";
 import { extractVacancies, type ExtractedVacancy, type ExtractionResult } from "./extract.js";
+import { canonicalRole } from "../../lib/roles.js";
+import { canonicalSkill } from "../../lib/skills.js";
+import { publicVacancy, visibleVacancy } from "./visibility.js";
 
 type VacancyRow = typeof vacancies.$inferSelect;
 
@@ -59,12 +62,20 @@ export function isSameJob(
   return sameCompany || sharedContact;
 }
 
-async function findDuplicate(v: ExtractedVacancy, fingerprint: string, searchText: string, market: Market): Promise<VacancyRow | null> {
+async function findDuplicate(
+  v: ExtractedVacancy,
+  fingerprint: string,
+  searchText: string,
+  market: Market,
+  ownerUserId: string | null,
+): Promise<VacancyRow | null> {
   const since = new Date(Date.now() - DEDUP_WINDOW_DAYS * 86_400_000);
+  const ownership = ownerUserId ? and(eq(vacancies.ownerUserId, ownerUserId), visibleVacancy(ownerUserId)) : publicVacancy();
   const exact = await db.query.vacancies.findFirst({
     where: and(
       eq(vacancies.fingerprint, fingerprint),
       eq(vacancies.market, market),
+      ownership,
       eq(vacancies.status, "active"),
       gt(vacancies.lastSeenAt, since),
     ),
@@ -76,6 +87,7 @@ async function findDuplicate(v: ExtractedVacancy, fingerprint: string, searchTex
     .where(
       and(
         eq(vacancies.market, market),
+        ownership,
         eq(vacancies.status, "active"),
         gt(vacancies.lastSeenAt, since),
         sql`${vacancies.searchText} % ${searchText}`,
@@ -93,13 +105,13 @@ function mergeMethods(a: ApplyMethod[], b: ApplyMethod[]): ApplyMethod[] {
 
 export async function upsertVacancy(
   v: ExtractedVacancy,
-  ctx: { listingId: string; postedAt: Date | null; rawText: string; extractedBy: string; market?: Market },
+  ctx: { listingId: string; postedAt: Date | null; rawText: string; extractedBy: string; market?: Market; ownerUserId?: string | null },
 ): Promise<{ id: string; isNew: boolean }> {
   const fingerprint = fingerprintOf(v);
   const searchText = searchTextOf(v);
   const now = new Date();
   const market = ctx.market ?? "uz";
-  const existing = await findDuplicate(v, fingerprint, searchText, market);
+  const existing = await findDuplicate(v, fingerprint, searchText, market, ctx.ownerUserId ?? null);
 
   if (existing) {
     await db
@@ -139,6 +151,7 @@ export async function upsertVacancy(
     .insert(vacancies)
     .values({
       market,
+      ownerUserId: ctx.ownerUserId ?? null,
       title: v.title,
       company: v.company,
       salaryMin: v.salaryMin,
@@ -166,6 +179,18 @@ export async function upsertVacancy(
       scamScore: score,
       fingerprint,
       searchText,
+      discoveryText: normalize(
+        [
+          canonicalRole(v.title),
+          v.title,
+          v.company,
+          v.city,
+          ...v.skills.map(canonicalSkill),
+          ...v.requirements,
+          ...v.responsibilities,
+          ctx.rawText,
+        ].join(" "),
+      ),
       extractedBy: ctx.extractedBy,
       firstSeenAt: base,
       lastSeenAt: now,
@@ -318,6 +343,7 @@ export async function processListing(listingId: string, opts: { extraImages?: Ai
         rawText,
         extractedBy: result.extractedBy,
         market: source?.market,
+        ownerUserId: source?.kind === "manual" ? listing.addedByUserId : null,
       });
       vacancyIds.push(id);
       if (isNew) newVacancyIds.push(id);

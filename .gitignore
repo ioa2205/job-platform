@@ -9,4 +9,5 @@ uploads/
 .vite/
 .test-uploads/
 /tmp/pdfs/
+/tmp/candidate-first-next/
 /output/pdf/

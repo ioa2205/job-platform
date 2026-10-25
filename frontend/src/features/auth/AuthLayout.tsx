@@ -57,6 +57,12 @@ function Footnote({ foot }: { foot: AuthFoot }) {
     });
   }
   if (foot === "never") return t("auth.help.never");
+  if (!config.supportTelegram)
+    return (
+      <Link to="/privacy" className="font-semibold underline">
+        {t("candidateRules.contactPending")}
+      </Link>
+    );
   return rich(t("auth.needHelp", { handle: config.supportTelegram }), {
     link: (chunk) => (
       <a href={supportLink} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink hover:underline">

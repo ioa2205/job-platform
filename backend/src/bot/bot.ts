@@ -2,7 +2,7 @@
  * Telegram bot: sign-up, account linking, Apply/Save/Skip on alerts, and checking any vacancy the
  * candidate forwards or pastes. Runs in processes with the "bot" role (long polling).
  */
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { Bot, InlineKeyboard, InputFile, type Context } from "grammy";
 import type { Message } from "grammy/types";
 import { aiStatus } from "../ai/index.js";
@@ -30,6 +30,9 @@ import { recordEvent } from "../modules/events/service.js";
 import { enqueue } from "../jobs/queue.js";
 import { escapeHtml, matchKeyboard, sendLoginLink, sourceUrl, vacancyCard } from "../modules/notifications/telegram.js";
 import { addVacancyFromCandidate } from "../modules/vacancies/manual.js";
+import { ensureCatalogue } from "../modules/matching/catalogue.js";
+import { visibleVacancy } from "../modules/vacancies/visibility.js";
+import { assessmentText } from "../modules/matching/copy.js";
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const DECISION_RE = new RegExp(`^m:(${UUID}):(apply|save|skip)$`);
@@ -147,7 +150,7 @@ async function ownedMatch(userId: string, matchId: string) {
     .select({ match: matches, vacancy: vacancies })
     .from(matches)
     .innerJoin(vacancies, eq(vacancies.id, matches.vacancyId))
-    .where(and(eq(matches.id, matchId), eq(matches.userId, userId)))
+    .where(and(eq(matches.id, matchId), eq(matches.userId, userId), visibleVacancy(userId)))
     .limit(1);
   return row ?? null;
 }
@@ -237,13 +240,29 @@ export function createBot(): Bot {
   bot.command("feed", async (ctx) => {
     const user = await account(ctx);
     if (!user) return;
-    if (user.onboardingStep !== "done") return ctx.reply(t(user.locale, "onboarding_needed"), { reply_markup: appButton(user.locale) });
+    if (user.onboardingStep !== "done" && !user.discoveryReady)
+      return ctx.reply(t(user.locale, "onboarding_needed"), { reply_markup: appButton(user.locale) });
+    await ensureCatalogue(user.id);
     const top = await db
       .select({ match: matches, vacancy: vacancies })
       .from(matches)
       .innerJoin(vacancies, eq(vacancies.id, matches.vacancyId))
-      .where(and(eq(matches.userId, user.id), eq(matches.decision, "none"), isNull(matches.excludedBy), eq(vacancies.status, "active")))
-      .orderBy(desc(matches.score))
+      .where(
+        and(
+          eq(matches.userId, user.id),
+          visibleVacancy(user.id),
+          eq(matches.decision, "none"),
+          config.CANDIDATE_ASSESSMENT_MODE === "enabled"
+            ? sql`${matches.assessment}->>'eligibility' = 'eligible'`
+            : isNull(matches.excludedBy),
+          eq(vacancies.status, "active"),
+          sql`(${vacancies.expiresAt} is null or ${vacancies.expiresAt} > now()) and (${vacancies.deadline} is null or ${vacancies.deadline} > now())`,
+        ),
+      )
+      .orderBy(
+        config.CANDIDATE_ASSESSMENT_MODE === "enabled" ? sql`(${matches.assessment}->>'rank')::int desc` : desc(matches.score),
+        desc(vacancies.id),
+      )
       .limit(5);
     if (!top.length) return ctx.reply(t(user.locale, "feed_empty"));
     for (const { match, vacancy } of top) {
@@ -394,8 +413,14 @@ export function createBot(): Bot {
       if (result.status === "unreadable") return ctx.reply(t(user.locale, "link_unreadable"));
       const row = await ownedMatch(user.id, result.matchId);
       if (!row) return;
-      if (row.match.excludedBy) {
-        await ctx.reply(t(user.locale, "vacancy_hidden", { reason: noteText(user.locale, row.match.excludedBy) }));
+      const excluded = config.CANDIDATE_ASSESSMENT_MODE === "enabled" ? row.match.assessment?.conflicts[0] : row.match.excludedBy;
+      if (excluded) {
+        await ctx.reply(
+          t(user.locale, "vacancy_hidden", {
+            reason:
+              config.CANDIDATE_ASSESSMENT_MODE === "enabled" ? assessmentText(user.locale, excluded) : noteText(user.locale, excluded),
+          }),
+        );
       }
       await ctx.reply(vacancyCard(user.locale, row.vacancy, row.match), {
         parse_mode: "HTML",

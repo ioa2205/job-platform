@@ -73,7 +73,7 @@ export function levelOf(score: number | null): Match["level"] {
         : "low";
 }
 
-export const feedTabs = ["new", "saved", "applied", "skipped"] as const;
+export const feedTabs = ["new", "explore", "saved", "applied", "skipped"] as const;
 export type FeedTab = (typeof feedTabs)[number];
 export function feedTab(value: unknown): FeedTab {
   return feedTabs.find((tab) => tab === value) ?? "new";

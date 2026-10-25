@@ -94,12 +94,23 @@ export function LocalSection() {
               </span>
               <span>
                 <span className="block font-semibold">{t(`landing.local.${way.key}Title`)}</span>
-                <span className="mt-1 block text-[0.9375rem] leading-relaxed text-ink-2">{t(`landing.local.${way.key}Body`)}</span>
+                <span className="mt-1 block text-[0.9375rem] leading-relaxed text-ink-2">
+                  {way.key === "telegram"
+                    ? t("landing.local.telegramBody")
+                    : way.key === "email"
+                      ? t("candidateRules.sendingConnection")
+                      : t("candidate.handoff")}
+                </span>
               </span>
             </Reveal>
           </li>
         ))}
       </ul>
+      <div className="mt-8 rounded-card bg-surface p-6">
+        <h3 className="font-semibold">{t("candidate.channelTitle")}</h3>
+        <p className="mt-3 leading-relaxed text-ink-2">{t("candidate.channelHelp")}</p>
+        <p className="mt-3 text-sm text-ink-3">{t("candidate.sentHelp")}</p>
+      </div>
     </section>
   );
 }

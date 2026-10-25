@@ -1,10 +1,18 @@
 # Progress and handoff
 
-Last updated: 6 October 2026 (reference CV styling, project anchors and complete translation)
+Last updated: 25 October 2026 (Candidate First + Next engineering acceptance complete)
 
 This file is the engineering tracker. [PLAN.md](PLAN.md) is the product plan (milestones M0–M6); this file says what is built, how to verify it, and what to do next. Update both after every meaningful change, and commit with a clear message; `git log` is the detailed history.
 
 ## Status at a glance
+
+Candidate First + Next: the implementation now includes a separate deterministic assessment, multilingual role/skill/activity signals, reliable hard-rule handling, Explore, private manual-source ownership, versioned persistence, four-language evidence explanations, optional-CV setup and account drafts, temporary server filters, comparison, saved searches, and a deterministic Today plan with persisted budgets/timezone/snooze/dismiss. Legacy numerical sending thresholds remain separate. Existing analytics now includes bounded feature events and aggregate assessment/cache/cost observations; public channel/privacy/support claims were corrected.
+
+All 18 engineering checkpoints are implemented and their feasible automated acceptance is complete; the batch is `ready_for_review`. The user returned with Docker available and lifted the initial database deferral. Required backend `pnpm check` passed **263 tests / 27 files**, the offline suite passed **81 tests**, and both builds passed. Frontend check passed **112 unit tests**. Eight **real API/PostgreSQL** browser journeys passed across all four languages on desktop/360px phone; earlier fake-API runs passed 12 candidate cases plus 2 keyboard cases. Actual migrations 0016–0018 passed a generated pre-0016 upgrade audit. Tests found and fixed historical mixed-source privacy and send-time Autopilot-floor bugs; production validation remains strict.
+
+Progress and the precise approval/commit resume point are in [CANDIDATE_FIRST_NEXT_TRACKER.md](CANDIDATE_FIRST_NEXT_TRACKER.md); [verification record](output/candidate-first-next-verification-2026-10-25.md) contains commands, failures/fixes and limitations. [API measurements](output/candidate-first-next-api-performance-2026-10-25.json) on 1,000 generated rows recorded first feed 2320.9 ms/25 DB statements and warm 42.4 ms/6; Fastify inject excludes browser/transport latency and is not a production benchmark. [Offline evaluation](output/candidate-first-next-evaluation-2026-10-25.json) passed 240 variations and 140 unreviewed source records with zero AI/network calls. [Migration audit](output/candidate-first-next-migrations-2026-10-25.json) used a disposable DB, not production data. Policy/rollback instructions are in [backend/eval/CANDIDATE_MATCHING.md](backend/eval/CANDIDATE_MATCHING.md).
+
+No engineering blocker remains from the executed checks. Human relevance review is deferred; live services, physical Telegram devices, operator/support/legal/retention/residency facts, production legacy-data inspection and production-scale performance remain unverified. Normal runtime stays `CANDIDATE_ASSESSMENT_MODE=shadow` pending review and an authorized release. The user explicitly approved commit, push and merge to main on 25 October 2026. Git delivery is in progress: backend 7525acb and frontend fb20173 are committed, and documentation/remote delivery follows. Main is the repository-documented autodeploy branch; deployment settings and shadow default are unchanged. Preserve baseline preview/output/prompt work and the initial Jobs test content. The previous one-time shutdown was scheduled at the prior handoff; the resumed run had no active countdown and no new shutdown was requested. Owned test helpers are stopped.
 
 | Area | State |
 | --- | --- |

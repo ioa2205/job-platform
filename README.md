@@ -6,6 +6,8 @@ A personal job-search assistant for candidates in Uzbekistan. It collects vacanc
 | --- | --- |
 | [PLAN.md](PLAN.md) | Product plan: principles, capabilities, milestones M0–M6, open decisions |
 | [PROGRESS.md](PROGRESS.md) | What is built, how to verify it, what is next, what needs the owner |
+| [CANDIDATE_FIRST_NEXT_TRACKER.md](CANDIDATE_FIRST_NEXT_TRACKER.md) | Candidate First + Next completed engineering work, actual checks and approval resume point |
+| [Candidate verification](output/candidate-first-next-verification-2026-10-25.md) | Completed local database/browser acceptance, measurements and remaining release/owner limits |
 | [SECURITY.md](SECURITY.md) | Security model and how to report issues |
 | [backend/README.md](backend/README.md) | Backend architecture, scripts and conventions |
 

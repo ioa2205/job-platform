@@ -91,6 +91,8 @@ const schema = z.object({
 
   // Collection and matching.
   COLLECT_INTERVAL_MINUTES: z.coerce.number().int().min(1).default(5),
+  // shadow computes new assessments but preserves the legacy feed; legacy is the rollback switch.
+  CANDIDATE_ASSESSMENT_MODE: z.enum(["legacy", "shadow", "enabled"]).default("shadow"),
   USD_UZS_RATE: z.coerce.number().positive().default(12600),
   TIMEZONE: z.string().default("Asia/Tashkent"),
 

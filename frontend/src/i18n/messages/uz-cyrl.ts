@@ -1,4 +1,6 @@
 import { cvUzCyrl } from "./cv";
+import { candidateCyrl } from "./candidate";
+import { rulesCyrl } from "./candidate-rules";
 import { personalCyrl } from "./personal";
 import { telegramCyrl } from "./telegram";
 import type { Messages } from "../catalog";
@@ -10,6 +12,8 @@ import { notificationsUzCyrl, settingsUzCyrl } from "./step6b";
 import { adminUzCyrl } from "./admin";
 
 export const uzCyrl: Messages = {
+  candidate: candidateCyrl,
+  candidateRules: rulesCyrl,
   admin: adminUzCyrl,
   cv: cvUzCyrl,
   personal: personalCyrl,

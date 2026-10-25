@@ -62,6 +62,8 @@ export function PreferencesForm({
   const [currency, setCurrency] = useState<Preferences["salaryCurrency"]>(saved.salaryCurrency);
   const [period, setPeriod] = useState(saved.salaryPeriod);
   const [minScore, setMinScore] = useState(saved.alertMinScore);
+  const [hardRules, setHardRules] = useState(saved.hardRules ?? null);
+  const [salaryGross, setSalaryGross] = useState(saved.salaryGross ?? null);
   const [problem, setProblem] = useState<string | null>(null);
   const next: Preferences = {
     ...saved,
@@ -77,6 +79,8 @@ export function PreferencesForm({
     instantAlerts,
     digestHour,
     alertMinScore: minScore,
+    hardRules,
+    salaryGross,
   };
   const dirty = JSON.stringify(next) !== JSON.stringify(saved);
   const reset = () => {
@@ -92,6 +96,8 @@ export function PreferencesForm({
     setCurrency(saved.salaryCurrency);
     setPeriod(saved.salaryPeriod);
     setMinScore(saved.alertMinScore);
+    setHardRules(saved.hardRules ?? null);
+    setSalaryGross(saved.salaryGross ?? null);
     setProblem(null);
     save.reset();
   };
@@ -278,6 +284,61 @@ export function PreferencesForm({
                     placeholder={t("profile.preferences.addWord")}
                     onAdd={(word) => setDealBreakers((list) => addUnique(list, word))}
                   />
+                )}
+              </div>
+            </FormRow>
+            <FormRow label={t("candidateRules.title")} hint={t("candidateRules.help")}>
+              <div className="space-y-3">
+                {!hardRules && (
+                  <>
+                    <p className="text-sm text-apricot-ink">{t("candidate.notes.legacy_rules_clarify")}</p>
+                    <Button variant="secondary" onClick={() => setHardRules({})}>
+                      {t("candidateRules.confirm")}
+                    </Button>
+                  </>
+                )}
+                {(["salary", "location", "workFormat", "schedule"] as const).map((key) => (
+                  <label key={key} className="flex min-h-11 items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={hardRules?.[key] ?? false}
+                      onChange={(e) => setHardRules((prev) => ({ ...prev, [key]: e.target.checked }))}
+                    />
+                    {t(key === "salary" ? "candidate.minimum" : key === "workFormat" ? "candidate.format" : `candidate.${key}`)}
+                  </label>
+                ))}
+                <label className="flex min-h-11 items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={hardRules?.noNightShifts ?? false}
+                    onChange={(e) => setHardRules((prev) => ({ ...prev, noNightShifts: e.target.checked }))}
+                  />
+                  {t("candidateRules.night")}
+                </label>
+                <label className="block">
+                  {t("candidateRules.basis")}
+                  <select
+                    className="mt-2 min-h-11 rounded-panel bg-canvas p-3"
+                    value={salaryGross === null ? "unknown" : String(salaryGross)}
+                    onChange={(e) => setSalaryGross(e.target.value === "unknown" ? null : e.target.value === "true")}
+                  >
+                    <option value="unknown">{t("candidate.unknownValue")}</option>
+                    <option value="true">{t("money.beforeTax")}</option>
+                    <option value="false">{t("money.afterTax")}</option>
+                  </select>
+                </label>
+                {dealBreakers.length > 0 && (
+                  <>
+                    <p className="text-sm text-ink-3">{t("candidateRules.literalHelp")}</p>
+                    <label className="flex min-h-11 items-center gap-3">
+                      <input
+                        type="checkbox"
+                        checked={JSON.stringify(hardRules?.literalExclusions) === JSON.stringify(dealBreakers)}
+                        onChange={(e) => setHardRules((prev) => ({ ...prev, literalExclusions: e.target.checked ? dealBreakers : [] }))}
+                      />
+                      {t("candidateRules.literal")}
+                    </label>
+                  </>
                 )}
               </div>
             </FormRow>

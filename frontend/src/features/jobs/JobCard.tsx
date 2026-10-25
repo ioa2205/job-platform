@@ -11,6 +11,7 @@ import { formatSalary, placeLine, warningFlags, type FeedTab } from "./format";
 import { NoteList } from "./NoteList";
 import { useDecision } from "./queries";
 import { SkipMenu } from "./SkipMenu";
+import { AssessmentView } from "./Assessment";
 
 export function JobCard({
   item: { match, vacancy },
@@ -55,12 +56,16 @@ export function JobCard({
       </div>
       <div className="mt-5 flex flex-wrap items-end gap-5 sm:pl-15">
         <div className="min-w-0 flex-1 basis-64">
-          <NoteList
-            compact
-            reasons={match.reasons.slice(0, 1)}
-            gaps={match.gaps.slice(0, 1)}
-            unknowns={match.gaps.length ? [] : match.unknowns.slice(0, 1)}
-          />
+          {match.assessment ? (
+            <AssessmentView assessment={match.assessment} />
+          ) : (
+            <NoteList
+              compact
+              reasons={match.reasons.slice(0, 1)}
+              gaps={match.gaps.slice(0, 1)}
+              unknowns={match.gaps.length ? [] : match.unknowns.slice(0, 1)}
+            />
+          )}
           {flag && (
             <p className={`mt-2 text-sm ${flag.severity === "danger" ? "text-danger" : "text-apricot-ink"}`}>
               {i18n.tCode("flags", flag.code) ?? t("flags.fallback")}
@@ -68,7 +73,7 @@ export function JobCard({
           )}
         </div>
         <div className="relative z-10 flex flex-wrap items-center gap-2">
-          {tab === "new" && (
+          {(tab === "new" || tab === "explore") && (
             <>
               <button
                 type="button"

@@ -1,4 +1,6 @@
 import { cvUzLatn } from "./cv";
+import { candidateUz } from "./candidate";
+import { rulesUz } from "./candidate-rules";
 import { personalUz } from "./personal";
 import { telegramUz } from "./telegram";
 import type { Messages } from "../catalog";
@@ -10,6 +12,8 @@ import { notificationsUz, settingsUz } from "./step6b";
 import { adminUzLatn } from "./admin";
 
 export const uzLatn: Messages = {
+  candidate: candidateUz,
+  candidateRules: rulesUz,
   admin: adminUzLatn,
   cv: cvUzLatn,
   personal: personalUz,
