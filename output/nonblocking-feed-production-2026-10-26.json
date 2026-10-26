@@ -1,0 +1,65 @@
+{
+  "pullRequest": "https://github.com/ioa2205/job-platform/pull/5",
+  "mergeCommit": "bbe44df05fb648804e6bc3554050eb38e35e4791",
+  "mergedAtAsiaTashkent": "2026-10-26T12:38:21+05:00",
+  "approvedCommits": [
+    "dac583e7ca87bff6709e064762e2bdb3401e5b6a",
+    "1719179edd0b30567c992f15c54694116aae3b25",
+    "b3761c22f62596fd57df11a4eabdf12d1cd9e40a"
+  ],
+  "previousFixesVerifiedOnMain": [
+    "1bea29f6885d0e751013256478816c03390fe5f7",
+    "669e855784b7bb2c0ef5951e6b405c752d5833b6"
+  ],
+  "deployments": {
+    "backend": {
+      "id": "ddac842b-e683-4f10-b274-f36663b2971e",
+      "state": "success"
+    },
+    "frontend": {
+      "id": "787bedc1-23a0-4281-b934-183a27e9de93",
+      "state": "success"
+    }
+  },
+  "publicChecks": [
+    {
+      "name": "frontend health",
+      "url": "https://frontend-production-af1a.up.railway.app/health",
+      "expected": 200,
+      "status": 200,
+      "ms": 763.1,
+      "serverTiming": null,
+      "requestId": "72vow8OzTxmxNOGeALIuDA"
+    },
+    {
+      "name": "proxied database readiness",
+      "url": "https://frontend-production-af1a.up.railway.app/health/ready",
+      "expected": 200,
+      "status": 200,
+      "ms": 526.6,
+      "serverTiming": "app;dur=4.1",
+      "requestId": "F6RtHk4hQDurESvmjUJq2g"
+    },
+    {
+      "name": "backend readiness",
+      "url": "https://backend-production-4ff5.up.railway.app/health/ready",
+      "expected": 200,
+      "status": 200,
+      "ms": 642.4,
+      "serverTiming": "app;dur=1.8",
+      "requestId": "ckN-_BRCQTqD_-1b21mRUA"
+    },
+    {
+      "name": "private refresh route",
+      "url": "https://frontend-production-af1a.up.railway.app/api/v1/feed/refresh",
+      "expected": 401,
+      "status": 401,
+      "ms": 523.9,
+      "serverTiming": "app;dur=1.0",
+      "requestId": "wxhGdt7kT364w0YtN8N_Fg"
+    }
+  ],
+  "authenticatedFeedMeasured": false,
+  "productionDataAudited": false,
+  "liveAiProviderExercised": false
+}

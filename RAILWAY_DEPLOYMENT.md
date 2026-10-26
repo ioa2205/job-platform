@@ -74,6 +74,8 @@ The production backend registers the HTTPS webhook automatically. In [BotFather]
 
 ## Deploy changes
 
+Latest verified app release: [PR #5](https://github.com/ioa2205/job-platform/pull/5), merge `bbe44df05fb648804e6bc3554050eb38e35e4791` on 26 October 2026, adds nonblocking Jobs and additive migration 0019. Backend deployment `ddac842b-e683-4f10-b274-f36663b2971e` and frontend `787bedc1-23a0-4281-b934-183a27e9de93` both reported success. Frontend health, proxied DB readiness and direct backend readiness returned 200; the new private refresh route returned the expected anonymous 401. Required local backend check passed 290 tests, frontend 132, and eight real-API browser cases passed across executed runs. Exact [verification](output/nonblocking-feed-verification-2026-10-26.md) and [public production receipt](output/nonblocking-feed-production-2026-10-26.json) separate those checks from unmeasured authenticated production latency. Existing pre-deploy migration/seed settings, provider configuration and volumes are unchanged.
+
 The services now deploy automatically from the private `ioa2205/job-platform` repository's `main` branch. Backend changes under `/backend/**` deploy the backend; frontend changes under `/frontend/**` deploy the frontend. Each service has its own root directory. Root documentation changes alone do not redeploy. GitHub Actions waiting is disabled because account billing currently prevents those jobs from starting; run the documented checks before pushing.
 
 For an emergency CLI upload, run from this repository root so the archive includes each configured app directory:

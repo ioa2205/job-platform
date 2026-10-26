@@ -2,7 +2,7 @@
 
 ## Delivery state
 
-The owner made Docker available and authorized finishing implementation, local verification, commit/push and merge to main. Required backend checks, migration acceptance, final builds and local API performance/restart evidence now pass. All eight real-API/PostgreSQL browser journeys passed across the full run and targeted rerun (seven initial passes plus one corrected save/reload rerun). Local verification is complete and authorized Git delivery is next; no additional per-feature approval is needed.
+The owner made Docker available and authorized finishing implementation, local verification, commit/push and merge to main. Required backend checks, migration acceptance, final builds and local API performance/restart evidence now pass. All eight real-API/PostgreSQL browser journeys passed across the full run and targeted rerun (seven initial passes plus one corrected save/reload rerun). Local verification and Git delivery are complete; no additional per-feature approval is needed.
 
 Approved work/progress: [JOB_FEED_RESPONSIVENESS_PLAN.md](../JOB_FEED_RESPONSIVENESS_PLAN.md). Branch: `codex/nonblocking-job-feed`. Verified base/remote main: `bf511be0924cf30a90e93066e03aba2a5cbbe77b`. Previous fixes `1bea29f6885d0e751013256478816c03390fe5f7` and `669e855784b7bb2c0ef5951e6b405c752d5833b6` are ancestors of remote main through merged [PR #4](https://github.com/ioa2205/job-platform/pull/4).
 
@@ -72,9 +72,13 @@ Reproduce from `backend/` with `NODE_ENV=test`, `AI_PROVIDER=none`, `AI_BUDGET_E
 - The initial sandboxed offline run could not read seven generated Vitest temporary modules (`ENOENT`); nine tests in two files ran, not a passing suite. Outside the sandbox, all 87 passed. Tests requiring localhost/browser processes ran outside the sandbox through the normal approval mechanism.
 - Initial lint caught an inline import-type annotation in the new DB test; a type-only import fixed it. An early hook used synchronous state in an effect; query-scoped monotonic polling windows fixed that lint issue. Subsequent complete checks passed.
 
-## Remaining limits and delivery resume
+## Delivery and remaining limits
 
-All required local checks are complete. The owned temporary API helper was stopped after browser acceptance. Finish docs/format/diff/staging review, commit the backend/frontend/documentation steps with the required co-author, push the feature branch, create/attach a PR and merge normally. Verify remote main includes every approved commit and inspect automatic Railway deployment. Delivery is authorized; no approval question or new shutdown/app-closure action is needed.
+Delivery complete: backend `dac583e`, frontend `1719179`, verification/docs `b3761c2` were pushed on `codex/nonblocking-job-feed`. [PR #5](https://github.com/ioa2205/job-platform/pull/5) was attached to this chat and merged normally as `bbe44df05fb648804e6bc3554050eb38e35e4791` on **26 October 2026, 12:38:21 Asia/Tashkent**. Fetched remote main and verified all three new commits and both previous fixes are ancestors. A transient Git index lock interrupted one frontend commit attempt; the explicit staging check prevented mixing documentation into it, then the separated commits succeeded without deleting the lock or changing unrelated files.
+
+GitHub reported both automatic Railway deployments successful: backend `ddac842b-e683-4f10-b274-f36663b2971e`, frontend `787bedc1-23a0-4281-b934-183a27e9de93`. Public checks returned 200 for frontend health, proxied database readiness and direct backend readiness; the deployed `/api/v1/feed/refresh` returned the expected 401 anonymously. These health samples took approximately 0.5–0.8 seconds including network and do not measure authenticated Jobs. [Production receipt](nonblocking-feed-production-2026-10-26.json) stores the exact responses/timings/request IDs. No GitHub Actions pass is claimed; required tests were executed locally. Root documentation-only receipt changes do not retrigger the configured app path deployments.
+
+The owned temporary API helper was stopped, and port 4012 then refused connections. No other application was closed and no new shutdown was scheduled. Final diff/explicit staging reviews preserved unrelated work. No engineering blocker remains for this plan.
 
 Production CPU/memory, exact per-query cost and authenticated first-load timing are not established by this local run. Full historical browser journeys, real AI providers and physical Telegram clients were not exercised for this batch. Human relevance review remains deferred. No claim is made that every network/hosting delay is resolved or that the unreviewed labels establish accuracy.
 
