@@ -18,6 +18,7 @@ import { extractContacts, redactPersonalData } from "../../lib/text.js";
 import { recordEvent } from "../events/service.js";
 import { linkType, webLink } from "./contacts.js";
 import { attachProjectLinks, type SourceLink } from "../../lib/cv-layout.js";
+import { invalidateProfile } from "../matching/service.js";
 
 const CvSchema = z.object({
   full_name: z.string().nullable(),
@@ -412,6 +413,7 @@ export async function processDocument(documentId: string): Promise<void> {
           .where(eq(users.id, user.id));
       }
     });
+    invalidateProfile(doc.userId);
     await recordEvent({
       userId: doc.userId,
       actor: "assistant",

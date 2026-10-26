@@ -23,6 +23,7 @@ import {
 import { stopQueue } from "../src/jobs/queue.js";
 import { buildProfile, matchUser } from "../src/modules/matching/service.js";
 import { scoreMatch } from "../src/modules/matching/score.js";
+import { refreshCatalogue } from "../src/modules/matching/catalogue.js";
 import { Client, newApp, resetDb } from "./helpers.js";
 import { addVacancy, signedIn, EMAIL_VACANCY, PASSWORD } from "./fixtures.js";
 let app: Awaited<ReturnType<typeof newApp>>;
@@ -65,6 +66,8 @@ describe("isolated candidate discovery, persistence and access control", () => {
     const { c, id } = await account("explore@example.com");
     await jobs();
     expect((await c.req("POST", "/api/v1/discovery/setup", { targetRole: "Accountant" })).status).toBe(200);
+    // Setup returns a bounded first page; the worker subsequently completes the full catalogue.
+    await refreshCatalogue(id);
     const ids: string[] = [];
     for (let offset = 0; offset < 67; offset += 10) {
       const r = await c.req("GET", `/api/v1/feed?tab=explore&limit=10&offset=${offset}`);

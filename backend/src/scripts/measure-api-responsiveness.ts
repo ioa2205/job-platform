@@ -7,6 +7,7 @@ import { db, sqlClient } from "../db/client.js";
 import { aiUsage, facts, preferences } from "../db/schema.js";
 import { buildServer } from "../http/server.js";
 import { stopQueue } from "../jobs/queue.js";
+import { refreshCatalogue } from "../modules/matching/catalogue.js";
 import { prepareCandidateTestDatabase } from "./candidate-test-data.js";
 
 config.CANDIDATE_ASSESSMENT_MODE = "enabled";
@@ -99,8 +100,38 @@ try {
   await new Promise((resolve) => setTimeout(resolve, 25));
   clearInterval(heartbeat);
   assert.equal(coldFeed.statusCode, 200);
-  assert.equal(coldFeed.json().total, 250);
+  assert.equal(coldFeed.json().items.length, 20);
+  assert.equal(coldFeed.json().refresh.state, "queued");
   assert.equal(probe.status, 200);
+  const refreshStarted = performance.now();
+  let backgroundPreviousTick = refreshStarted;
+  let backgroundLargestTimerGapMs = 0;
+  const backgroundHeartbeat = setInterval(() => {
+    const tick = performance.now();
+    backgroundLargestTimerGapMs = Math.max(backgroundLargestTimerGapMs, tick - backgroundPreviousTick);
+    backgroundPreviousTick = tick;
+  }, 20);
+  backgroundHeartbeat.unref();
+  const backgroundLiveness = new Promise<{ scheduledDelayMs: number; handlerAndDispatchMs: number; status: number }>((resolve, reject) => {
+    setTimeout(() => {
+      const dispatched = performance.now();
+      void app.inject({ method: "GET", url: "/health/live" }).then(
+        (response) =>
+          resolve({
+            scheduledDelayMs: +(dispatched - refreshStarted - 50).toFixed(1),
+            handlerAndDispatchMs: +(performance.now() - dispatched).toFixed(1),
+            status: response.statusCode,
+          }),
+        reject,
+      );
+    }, 50);
+  });
+  await refreshCatalogue(userId);
+  const backgroundRefreshMs = performance.now() - refreshStarted;
+  const backgroundProbe = await backgroundLiveness;
+  await new Promise((resolve) => setTimeout(resolve, 25));
+  clearInterval(backgroundHeartbeat);
+  assert.equal(backgroundProbe.status, 200);
   queries = 0;
   const warmStart = performance.now();
   const warmFeed = await app.inject({ method: "GET", url: "/api/v1/feed?tab=explore&limit=20", headers: { cookie } });
@@ -119,6 +150,12 @@ try {
     confirmedFacts: 18,
     tentativeFacts: 30,
     coldFeed: { ms: +coldMs.toFixed(1), databaseStatements: coldQueries, total: coldFeed.json().total },
+    firstPageDefinition: "Bounded 20-job seed; full catalogue refresh runs separately",
+    backgroundRefresh: {
+      ms: +backgroundRefreshMs.toFixed(1),
+      concurrentLiveness: backgroundProbe,
+      eventLoop: { intervalMs: 20, largestTimerGapMs: +backgroundLargestTimerGapMs.toFixed(1) },
+    },
     warmFeed: { ms: +warmMs.toFixed(1), databaseStatements: warmQueries, total: warmFeed.json().total },
     concurrentLiveness: probe,
     eventLoop: { intervalMs: 20, largestTimerGapMs: +largestTimerGapMs.toFixed(1) },

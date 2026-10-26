@@ -41,6 +41,7 @@ import { trackingRoutes } from "../modules/tracking/routes.js";
 import { ApiError } from "./errors.js";
 import { metricsPlugin } from "./metrics.js";
 import { SESSION_COOKIE, securityPlugin, TELEGRAM_WEBHOOK_PATH } from "./security.js";
+import { flushCatalogueDispatches } from "../modules/matching/catalogue.js";
 
 export async function buildServer() {
   const app = Fastify({
@@ -49,6 +50,7 @@ export async function buildServer() {
     bodyLimit: 1024 * 1024,
     genReqId: () => randomUUID(),
   }).withTypeProvider<ZodTypeProvider>();
+  app.addHook("onClose", flushCatalogueDispatches);
 
   // No query or external telemetry: separate time inside the API from browser/proxy transport.
   app.addHook("onSend", async (_request, reply, payload) => {

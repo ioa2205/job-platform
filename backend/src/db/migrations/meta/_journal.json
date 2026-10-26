@@ -134,6 +134,13 @@
       "when": 1792881406467,
       "tag": "0018_discovery_draft",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1792990859038,
+      "tag": "0019_durable_catalogue_refresh",
+      "breakpoints": true
     }
   ]
 }

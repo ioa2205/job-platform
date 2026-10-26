@@ -1,4 +1,4 @@
-/** Actual Fastify handlers and PostgreSQL queries; no external provider, worker or production data. */
+/** Actual API/PostgreSQL with a separately timed refresh; no external provider or production data. */
 import { performance } from "node:perf_hooks";
 import { writeFile, mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -8,6 +8,7 @@ import { db, sqlClient } from "../db/client.js";
 import { aiUsage, preferences, users } from "../db/schema.js";
 import { buildServer } from "../http/server.js";
 import { stopQueue } from "../jobs/queue.js";
+import { refreshCatalogue } from "../modules/matching/catalogue.js";
 import { prepareCandidateTestDatabase } from "./candidate-test-data.js";
 
 config.CANDIDATE_ASSESSMENT_MODE = "enabled";
@@ -50,6 +51,9 @@ try {
     return { ms, databaseStatements: queries, total: body.total ?? null, returned: body.items?.length ?? body.primary?.length ?? null };
   };
   const coldFeed = await measure("/api/v1/feed?tab=explore&limit=20");
+  const refreshStarted = performance.now();
+  await refreshCatalogue(userId);
+  const backgroundRefreshMs = Number((performance.now() - refreshStarted).toFixed(1));
   const warmFeed = await measure("/api/v1/feed?tab=explore&limit=20");
   const filteredFeed = await measure("/api/v1/feed?tab=explore&q=frontend&salaryMin=5000000&limit=20");
   const coldPlan = await measure("/api/v1/daily-plan");
@@ -59,7 +63,7 @@ try {
   if (
     aiCalls ||
     networkAttempts ||
-    coldFeed.total !== 1000 ||
+    coldFeed.returned !== 20 ||
     warmFeed.total !== 1000 ||
     coldFeed.databaseStatements < 1 ||
     warmFeed.databaseStatements < 1
@@ -71,10 +75,11 @@ try {
     realDatabase: true,
     transport: "Fastify inject: actual API handlers/authentication/PostgreSQL; excludes browser/network transport latency",
     coldDefinition:
-      "First catalogue request for this new account; uncached signals and catalogue. App modules are loaded and PostgreSQL/OS are not restarted.",
+      "First bounded 20-job page for this new account; full catalogue refresh is timed separately. App modules are loaded and PostgreSQL/OS are not restarted.",
     statementDefinition:
-      "postgres driver debug callbacks, including authentication/session and transaction statements; pg-boss is not involved in measured reads",
+      "postgres driver callbacks, including authentication/session and durable refresh statements; asynchronous pg-boss dispatch uses a separate driver and is not counted",
     coldFeed,
+    backgroundRefresh: { ms: backgroundRefreshMs },
     warmFeed,
     filteredFeed,
     coldPlan,

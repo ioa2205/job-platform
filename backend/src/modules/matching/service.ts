@@ -68,7 +68,7 @@ export function experienceYears(experience: Array<Record<string, unknown>>): num
 
 /**
  * Short-lived profile cache for scoring one new vacancy against every candidate. Entries are dropped when
- * the candidate's profile changes (match-user runs after every profile edit), so staleness is bounded by
+ * the candidate's profile changes (profile writes invalidate immediately), so staleness is bounded by
  * PROFILE_CACHE_MS only for Apply/Skip feedback.
  */
 const PROFILE_CACHE_MS = 5 * 60_000;
@@ -244,17 +244,33 @@ export async function matchVacancy(vacancyId: string): Promise<{ alerts: string[
   return { alerts, autopilot };
 }
 
-/** Re-scores recent vacancies for one candidate (after onboarding or a preference change). */
-export async function matchUser(userId: string, days?: number): Promise<number> {
+/** Re-scores all visible active vacancies, or an explicitly bounded window/seed. */
+export async function matchUser(
+  userId: string,
+  days?: number,
+  options: {
+    limit?: number;
+    onlyMissing?: boolean;
+    writeBatch?: (persist: (connection: Pick<typeof db, "insert">) => Promise<void>, stored: number) => Promise<void>;
+  } = {},
+): Promise<number> {
   invalidateProfile(userId);
   const profile = await cachedProfile(userId);
   const until = new Date();
-  const [boundary] = await db.execute<{ at: string }>(sql`select clock_timestamp()::text as at`);
+  // Importers can stamp rows with an app clock ahead of PostgreSQL. Bound by stored data,
+  // rather than silently dropping those active jobs until the database clock catches up.
+  const [boundary] = await db
+    .select({ at: sql<string>`${vacancies.lastSeenAt}::text` })
+    .from(vacancies)
+    .where(and(eq(vacancies.status, "active"), visibleVacancy(userId)))
+    .orderBy(desc(vacancies.lastSeenAt))
+    .limit(1);
+  if (!boundary) return 0;
   const since = days === undefined ? null : new Date(until.getTime() - days * 86_400_000);
   let stored = 0;
   // Keyset batches preserve coverage beyond the old newest-2,000 cutoff without loading the catalogue at once.
   let cursor: { id: string; at: string } | undefined;
-  while (true) {
+  while (options.limit === undefined || stored < options.limit) {
     const recent: (VacancyRow & { pageCursor: string })[] = await db
       // Preserve PostgreSQL microseconds in the cursor; JavaScript Date truncates them.
       .select({ ...getTableColumns(vacancies), pageCursor: sql<string>`${vacancies.lastSeenAt}::text` })
@@ -263,13 +279,16 @@ export async function matchUser(userId: string, days?: number): Promise<number> 
         and(
           eq(vacancies.status, "active"),
           visibleVacancy(userId),
+          options.onlyMissing
+            ? sql`not exists (select 1 from matches existing where existing.user_id = ${userId}::uuid and existing.vacancy_id = ${vacancies.id})`
+            : undefined,
           since ? gt(vacancies.lastSeenAt, since) : undefined,
-          sql`${vacancies.lastSeenAt} <= ${boundary!.at}::timestamptz`,
+          sql`${vacancies.lastSeenAt} <= ${boundary.at}::timestamptz`,
           cursor ? sql`(${vacancies.lastSeenAt},${vacancies.id}) < (${cursor.at}::timestamptz,${cursor.id}::uuid)` : undefined,
         ),
       )
       .orderBy(desc(vacancies.lastSeenAt), desc(vacancies.id))
-      .limit(250);
+      .limit(Math.min(250, options.limit === undefined ? 250 : options.limit - stored));
     if (!recent.length) break;
     const missingSearch = recent.filter((v) => !v.discoveryText);
     if (missingSearch.length) {
@@ -295,10 +314,14 @@ export async function matchUser(userId: string, days?: number): Promise<number> 
         sliceStarted = performance.now();
       }
     }
-    await db
-      .insert(matches)
-      .values(batch)
-      .onConflictDoUpdate({
+    const persist = async (connection: Pick<typeof db, "insert">) => {
+      const insertion = connection.insert(matches).values(batch);
+      // A bounded seed must never overwrite results that a full worker stored in the meantime.
+      if (options.onlyMissing) {
+        await insertion.onConflictDoNothing({ target: [matches.userId, matches.vacancyId] });
+        return;
+      }
+      await insertion.onConflictDoUpdate({
         target: [matches.userId, matches.vacancyId],
         set: {
           score: sql`excluded.score`,
@@ -311,6 +334,9 @@ export async function matchUser(userId: string, days?: number): Promise<number> 
           updatedAt: new Date(),
         },
       });
+    };
+    if (options.writeBatch) await options.writeBatch(persist, stored);
+    else await persist(db);
     const last = recent[recent.length - 1]!;
     cursor = { id: last.id, at: last.pageCursor };
     if (recent.length < 250) break;
