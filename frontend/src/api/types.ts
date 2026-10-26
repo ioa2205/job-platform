@@ -23,6 +23,7 @@ export type Preferences = Profile["preferences"];
 export type Connections = JsonResponse<"/api/v1/connections", "get">;
 export type TodayView = JsonResponse<"/api/v1/today", "get">;
 export type FeedView = JsonResponse<"/api/v1/feed", "get">;
+export type CatalogueRefresh = JsonResponse<"/api/v1/feed/refresh", "get">;
 export type FeedItem = FeedView["items"][number];
 export type Match = FeedItem["match"];
 export type MatchNote = Match["reasons"][number];

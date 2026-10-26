@@ -93,7 +93,9 @@ for (const locale of locales) {
       expect(interview.status()).toBe(201);
       await page.goto("/today");
       const plan = page.getByRole("region", { name: t("candidate.planTitle"), exact: true });
+      const budgetSaved = page.waitForResponse((r) => r.url().endsWith("/api/v1/daily-plan/settings") && r.request().method() === "PUT");
       await plan.getByLabel(t("candidate.budget"), { exact: true }).selectOption("5");
+      expect((await budgetSaved).status()).toBe(200);
       await page.reload();
       await expect(plan.getByLabel(t("candidate.budget"), { exact: true })).toHaveValue("5");
       const dismiss = page.waitForResponse((r) => r.url().endsWith("/api/v1/daily-plan/choice") && r.request().method() === "POST");

@@ -13,7 +13,9 @@ import { notificationsRu, settingsRu } from "./step6b";
 /** Russian. Plurals need one, few, many and other. */
 import { adminRu } from "./admin";
 
+import { feedRefreshRu } from "./feed-refresh";
 export const ru: Messages = {
+  feedRefresh: feedRefreshRu,
   cvUpdate: cvUpdateRu,
   refinement: refinementRu,
   candidate: candidateRu,

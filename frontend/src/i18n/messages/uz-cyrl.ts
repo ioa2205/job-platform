@@ -13,7 +13,9 @@ import { notificationsUzCyrl, settingsUzCyrl } from "./step6b";
 /** Uzbek, Cyrillic script. Written by hand rather than transliterated: loanwords keep their Cyrillic spelling (меню, сентябрь). */
 import { adminUzCyrl } from "./admin";
 
+import { feedRefreshCyrl } from "./feed-refresh";
 export const uzCyrl: Messages = {
+  feedRefresh: feedRefreshCyrl,
   cvUpdate: cvUpdateCyrl,
   refinement: refinementCyrl,
   candidate: candidateCyrl,

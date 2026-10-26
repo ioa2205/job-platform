@@ -1,4 +1,5 @@
 import { cvEn } from "./cv";
+import { feedRefreshEn } from "./feed-refresh";
 import { cvUpdateEn } from "./cv-update";
 import { refinementEn } from "./refinement";
 import { candidateEn } from "./candidate";
@@ -17,6 +18,7 @@ import { notificationsEn, settingsEn } from "./step6b";
 import { adminEn } from "./admin";
 
 export const en = {
+  feedRefresh: feedRefreshEn,
   cvUpdate: cvUpdateEn,
   refinement: refinementEn,
   candidate: candidateEn,
