@@ -10,4 +10,5 @@ uploads/
 .test-uploads/
 /tmp/pdfs/
 /tmp/candidate-first-next/
+/tmp/nonblocking-feed/
 /output/pdf/

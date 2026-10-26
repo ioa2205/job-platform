@@ -5,6 +5,7 @@ import { feedTabs } from "@/features/jobs/format";
 import { validateJobSearch } from "@/features/jobs/search";
 import { DiscoveryControls, JobComparison, SavedSearches } from "@/features/jobs/DiscoveryControls";
 import { JobCard } from "@/features/jobs/JobCard";
+import { CatalogueUpdates } from "@/features/jobs/CatalogueUpdates";
 import { useFeed } from "@/features/jobs/queries";
 import { RulesPanel } from "@/features/jobs/RulesPanel";
 import { useToday } from "@/features/onboarding/queries";
@@ -67,6 +68,7 @@ function Page() {
             </Link>
           ))}
         </nav>
+        <CatalogueUpdates initial={feed.data?.pages[0]?.refresh} />
         <QueryState
           query={feed}
           loading={

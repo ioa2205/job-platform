@@ -10,7 +10,7 @@ import { enqueue } from "../../jobs/queue.js";
 import { ApplicationError, createApplication } from "../applications/service.js";
 import { recordEvent } from "../events/service.js";
 import { buildProfile, saveMatch } from "../matching/service.js";
-import { ensureCatalogue } from "../matching/catalogue.js";
+import { CatalogueRefreshOut, ensureCatalogue, requestCatalogueRefresh } from "../matching/catalogue.js";
 import { scoreMatch } from "../matching/score.js";
 import { assessCandidate } from "../matching/assessment.js";
 import { AssessmentOut } from "../matching/schema.js";
@@ -131,6 +131,15 @@ const matchOut = (m: MatchRow) => ({
 export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
   app.addHook("preHandler", requireUser);
 
+  app.get("/feed/refresh", { schema: { tags: ["feed"], response: { 200: CatalogueRefreshOut } } }, async (request) =>
+    requestCatalogueRefresh(currentUser(request).id),
+  );
+  app.post(
+    "/feed/refresh",
+    { config: { rateLimit: { max: 10, timeWindow: "1 minute" } }, schema: { tags: ["feed"], response: { 200: CatalogueRefreshOut } } },
+    async (request) => requestCatalogueRefresh(currentUser(request).id, { retry: true }),
+  );
+
   app.get(
     "/feed",
     {
@@ -144,6 +153,7 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
             total: z.number(),
             broadened: z.boolean(),
             state: z.enum(["results", "no_catalogue", "restricted", "searching"]),
+            refresh: CatalogueRefreshOut.optional(),
           }),
         },
       },
@@ -152,7 +162,7 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
       const user = currentUser(request);
       const { tab, limit, offset, q, location, workFormat, salaryMin, salaryCurrency, salaryPeriod, statedSalary, days, confidence, sort } =
         request.query;
-      await ensureCatalogue(user.id);
+      const refresh = await ensureCatalogue(user.id);
       const discovery = config.CANDIDATE_ASSESSMENT_MODE === "enabled";
       const decision = tab === "new" || tab === "explore" ? "none" : tab === "applied" ? "apply" : tab === "saved" ? "save" : "skip";
       const eligible = discovery ? sql`${matches.assessment}->>'eligibility' = 'eligible'` : isNull(matches.excludedBy);
@@ -246,6 +256,7 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
         },
         total,
         broadened: terms.length > 1,
+        refresh,
         state:
           total > 0
             ? ("results" as const)

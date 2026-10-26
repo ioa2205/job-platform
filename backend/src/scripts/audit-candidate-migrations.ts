@@ -68,7 +68,7 @@ try {
   await client`insert into matches(user_id, vacancy_id, score, level, decision) values (${a}, ${single}, 5, 'low', 'save')`;
   await migrate(orm, { migrationsFolder: source });
   const after = await client`select count(*)::int as n from drizzle.__drizzle_migrations`;
-  assert.equal(after[0]!.n, 19);
+  assert.equal(after[0]!.n, 20);
   const rows = await client`select id, owner_user_id from vacancies`;
   assert.equal(rows.find((row) => row.id === single)!.owner_user_id, a);
   assert.equal(rows.find((row) => row.id === mixed)!.owner_user_id, null);
@@ -78,16 +78,31 @@ try {
   assert.equal((await client`select instant_alerts from preferences where user_id = ${a}`)[0]!.instant_alerts, false);
   assert.equal((await client`select discovery_ready from users where id = ${a}`)[0]!.discovery_ready, false);
   assert.equal((await client`select count(*)::int as n from pg_indexes where indexname = 'vacancies_discovery_trgm_idx'`)[0]!.n, 1);
+  assert.equal((await client`select count(*)::int as n from pg_indexes where indexname = 'matches_user_updated_idx'`)[0]!.n, 1);
+  const [refresh] =
+    await client`insert into catalogue_refreshes(user_id, requested_version) values (${a}, 'generated-version') returning *`;
+  assert.equal(refresh!.state, "queued");
+  assert.equal(refresh!.completed_version, null);
+  assert.equal(refresh!.lease_token, null);
+  await migrate(orm, { migrationsFolder: source });
+  assert.equal((await client`select count(*)::int as n from drizzle.__drizzle_migrations`)[0]!.n, 20);
+  assert.equal(
+    (await client`select requested_version from catalogue_refreshes where user_id = ${a}`)[0]!.requested_version,
+    "generated-version",
+  );
   report = {
     fixture: "generated pre-0016 records",
     baselineMigrations: 16,
-    finalMigrations: 19,
-    appliedPlanMigrations: ["0016", "0017", "0018"],
+    finalMigrations: 20,
+    appliedPlanMigrations: ["0016", "0017", "0018", "0019"],
     manualOnlyOwnerBackfilled: true,
     savedDecisionPreserved: true,
     preferencesPreserved: true,
     existingUserDiscoveryDefaultPreserved: true,
     discoveryIndexCreated: true,
+    matchRevisionIndexCreated: true,
+    durableRefreshDefaultsVerified: true,
+    repeatMigrationPreservesRefresh: true,
     ambiguousAndMixedSources:
       "Migration preserves source links; separate real DB visibility regressions verify mixed records remain private and ambiguous ownership is hidden",
     productionDataAudited: false,

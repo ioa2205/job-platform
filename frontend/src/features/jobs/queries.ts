@@ -9,6 +9,7 @@ import { shouldPollApplication, type FeedTab } from "./format";
 import { serverFilters, type JobSearch } from "./search";
 
 export const jobsKeys = {
+  refresh: ["catalogue-refresh"] as const,
   feeds: ["feed"] as const,
   feed: (tab: FeedTab, filters?: JobSearch) => ["feed", tab, filters ? serverFilters(filters) : {}] as const,
   vacancy: (id: string) => ["vacancy", id] as const,

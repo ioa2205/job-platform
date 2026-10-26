@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { Application, AssistantView, FeedItem, Profile, TodayView, User, VacancyView } from "../../src/api/types";
+import type { Application, AssistantView, CatalogueRefresh, FeedItem, Profile, TodayView, User, VacancyView } from "../../src/api/types";
 import type { Locale } from "../../src/i18n/locales";
 
 const stamp = "2026-10-25T00:00:00Z";
@@ -139,6 +139,7 @@ export async function candidateFixture(page: Page, locale: Locale) {
   let timezone = "Asia/Tashkent";
   const hidden = new Set<string>();
   const requests: Array<{ path: string; method: string; body: unknown }> = [];
+  const catalogue: { value?: CatalogueRefresh } = {};
   const unexpected: string[] = [];
   const actions = Array.from({ length: 4 }, (_, i) => ({
     id: `interview:${id(501 + i)}`,
@@ -248,6 +249,10 @@ export async function candidateFixture(page: Page, locale: Locale) {
       profile.preferences.targetRoles = [String(body?.targetRole)];
       return send({ user });
     }
+    if (path === "/feed/refresh") {
+      if (method === "POST" && catalogue.value) catalogue.value = { ...catalogue.value, state: "queued" };
+      return send(catalogue.value ?? { state: "ready", revision: null, updatedAt: null });
+    }
     if (path === "/feed") {
       const tab = url.searchParams.get("tab") ?? "new";
       const decisions: Record<string, string> = { new: "none", explore: "none", saved: "save", applied: "apply", skipped: "skip" };
@@ -269,6 +274,7 @@ export async function candidateFixture(page: Page, locale: Locale) {
         },
         broadened: !!q,
         state: items.length ? "results" : "searching",
+        ...(catalogue.value ? { refresh: catalogue.value } : {}),
       });
     }
     if (path.startsWith("/vacancies/")) {
@@ -360,5 +366,5 @@ export async function candidateFixture(page: Page, locale: Locale) {
     unexpected.push(`${method} ${path}`);
     return send({ error: { code: "fixture_unexpected" } }, 500);
   });
-  return { rows, requests, unexpected, searches, user, profile };
+  return { rows, requests, unexpected, searches, user, profile, catalogue };
 }

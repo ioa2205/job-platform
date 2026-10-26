@@ -466,7 +466,30 @@ export const matches = pgTable(
   (t) => [
     uniqueIndex("matches_user_vacancy_idx").on(t.userId, t.vacancyId),
     index("matches_user_feed_idx").on(t.userId, t.decision, t.score),
+    index("matches_user_updated_idx").on(t.userId, t.updatedAt),
   ],
+);
+
+/** Durable discovery refresh coordination; results remain in matches while work runs. */
+export const catalogueRefreshes = pgTable(
+  "catalogue_refreshes",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    requestedVersion: text("requested_version").notNull(),
+    completedVersion: text("completed_version"),
+    state: text("state").$type<"queued" | "running" | "ready" | "failed">().notNull().default("queued"),
+    requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
+    enqueuedAt: timestamp("enqueued_at", { withTimezone: true }),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    leaseToken: uuid("lease_token"),
+    leaseUntil: timestamp("lease_until", { withTimezone: true }),
+    processed: integer("processed").notNull().default(0),
+    errorCode: text("error_code"),
+  },
+  (t) => [index("catalogue_refresh_pending_idx").on(t.state, t.requestedAt)],
 );
 
 /** Private, reusable discovery URLs; never notification subscriptions. */

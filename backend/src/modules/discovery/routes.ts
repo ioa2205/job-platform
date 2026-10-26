@@ -10,7 +10,8 @@ import { publicUser } from "../auth/service.js";
 import { UserOut } from "../auth/schemas.js";
 import { recordEvent } from "../events/service.js";
 import { FeedFilters } from "../feed/filters.js";
-import { matchUser } from "../matching/service.js";
+import { ensureCatalogue } from "../matching/catalogue.js";
+import { invalidateProfile } from "../matching/service.js";
 
 const SearchBody = z.object({ name: z.string().trim().min(1).max(80), filters: FeedFilters }).strict();
 const SearchOut = SearchBody.extend({ id: z.uuid(), createdAt: z.string() });
@@ -73,7 +74,8 @@ export const discoveryRoutes: FastifyPluginAsyncZod = async (app) => {
         .set({ discoveryReady: true, discoveryDraft: null, updatedAt: new Date() })
         .where(eq(users.id, user.id))
         .returning();
-      await matchUser(user.id);
+      invalidateProfile(user.id);
+      await ensureCatalogue(user.id);
       await recordEvent({ userId: user.id, actor: "candidate", type: "discovery.setup_completed" });
       return { user: publicUser(updated!) };
     },

@@ -1,0 +1,41 @@
+{
+  "productionBenchmark": false,
+  "transport": "Fastify inject with actual authentication and isolated PostgreSQL",
+  "generatedVacancies": 250,
+  "confirmedFacts": 18,
+  "tentativeFacts": 30,
+  "coldFeed": {
+    "ms": 769.3,
+    "databaseStatements": 22,
+    "total": 20
+  },
+  "firstPageDefinition": "Bounded 20-job seed; full catalogue refresh runs separately",
+  "backgroundRefresh": {
+    "ms": 3515.7,
+    "concurrentLiveness": {
+      "scheduledDelayMs": 1.3,
+      "handlerAndDispatchMs": 2.4,
+      "status": 200
+    },
+    "eventLoop": {
+      "intervalMs": 20,
+      "largestTimerGapMs": 269.4
+    }
+  },
+  "warmFeed": {
+    "ms": 146.5,
+    "databaseStatements": 9,
+    "total": 250
+  },
+  "concurrentLiveness": {
+    "scheduledDelayMs": 6,
+    "handlerAndDispatchMs": 2.2,
+    "status": 200
+  },
+  "eventLoop": {
+    "intervalMs": 20,
+    "largestTimerGapMs": 297.1
+  },
+  "aiCalls": 0,
+  "externalHttpAttempts": 0
+}

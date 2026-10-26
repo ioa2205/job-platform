@@ -16,6 +16,8 @@ import { confirmedFacts, cvFromFacts } from "../applications/materials.js";
 import { renderCvPdf } from "../applications/pdf.js";
 import { restoreSourceProjectLinks } from "./cv-source-links.js";
 import { applyCvUpdate, reviewCvUpdate } from "./cv-update.js";
+import { invalidateProfile } from "../matching/service.js";
+import { requestCatalogueRefresh } from "../matching/catalogue.js";
 
 const FactKind = z.enum([
   "experience",
@@ -145,8 +147,11 @@ const DEFAULT_PREFERENCES: z.infer<typeof PreferencesBody> = {
   digestHour: 9,
 };
 
-/** Re-score recent vacancies after the profile changes; collapses bursts of edits into one run. */
-const rematch = (userId: string) => enqueue("match-user", { userId }, { singletonKey: userId, singletonSeconds: 20 });
+/** Invalidate derived inputs immediately and request a durable, coalesced background refresh. */
+const rematch = (userId: string) => {
+  invalidateProfile(userId);
+  return requestCatalogueRefresh(userId);
+};
 
 async function ownFact(userId: string, id: string): Promise<FactRow> {
   const f = await db.query.facts.findFirst({ where: and(eq(facts.id, id), eq(facts.userId, userId)) });

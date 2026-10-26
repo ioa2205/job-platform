@@ -12,6 +12,7 @@ export type JobPayloads = {
   "process-listing": { listingId: string; force?: boolean };
   "match-vacancy": { vacancyId: string };
   "match-user": { userId: string };
+  "refresh-catalogues": Record<string, never>;
   "notify-match": { matchId: string };
   "send-digests": Record<string, never>;
   "expire-vacancies": Record<string, never>;
@@ -33,6 +34,7 @@ export const QUEUES: Record<JobName, { retryLimit: number; retryDelay: number; e
   "process-listing": { retryLimit: 4, retryDelay: 30, expireInSeconds: 300 },
   "match-vacancy": { retryLimit: 3, retryDelay: 10, expireInSeconds: 300 },
   "match-user": { retryLimit: 3, retryDelay: 10, expireInSeconds: 600 },
+  "refresh-catalogues": { retryLimit: 0, retryDelay: 0, expireInSeconds: 120 },
   "notify-match": { retryLimit: 3, retryDelay: 20, expireInSeconds: 60 },
   "send-digests": { retryLimit: 1, retryDelay: 60, expireInSeconds: 600 },
   "expire-vacancies": { retryLimit: 1, retryDelay: 60, expireInSeconds: 300 },
@@ -56,13 +58,21 @@ export async function getQueue(): Promise<PgBoss> {
     const isWorker = roles.has("worker");
     const instance = new PgBoss({ connectionString: config.DATABASE_URL, schema: "pgboss", supervise: isWorker, schedule: isWorker });
     instance.on("error", (err) => logger.error({ err }, "Job queue error"));
-    await instance.start();
-    for (const [name, policy] of Object.entries(QUEUES)) {
-      await instance.createQueue(name, { ...policy, retryBackoff: true });
+    try {
+      await instance.start();
+      for (const [name, policy] of Object.entries(QUEUES)) {
+        await instance.createQueue(name, { ...policy, retryBackoff: true });
+      }
+    } catch (error) {
+      await instance.stop({ graceful: false, timeout: 1000 }).catch(() => undefined);
+      throw error;
     }
     boss = instance;
     return instance;
-  })();
+  })().catch((error) => {
+    starting = null;
+    throw error;
+  });
   return starting;
 }
 

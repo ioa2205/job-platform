@@ -12,7 +12,8 @@ import { purgeExpired } from "../modules/auth/service.js";
 import { purgeLoginRequests } from "../modules/auth/telegram-confirm.js";
 import { sendWeeklyReports } from "../modules/insights/service.js";
 import { sendInterviewReminders } from "../modules/interviews/service.js";
-import { matchUser, matchVacancy } from "../modules/matching/service.js";
+import { matchVacancy } from "../modules/matching/service.js";
+import { dispatchPendingCatalogues, refreshCatalogue } from "../modules/matching/catalogue.js";
 import { sendDigests, sendMatchAlert } from "../modules/notifications/alerts.js";
 import { purgeOldNotifications } from "../modules/notifications/service.js";
 import { runFollowUps } from "../modules/tracking/follow-ups.js";
@@ -48,7 +49,10 @@ const handlers: { [N in JobName]: Handler<N> } = {
     for (const matchId of autopilot) await enqueue("autopilot-match", { matchId });
   },
   "match-user": async ({ userId }) => {
-    await matchUser(userId);
+    await refreshCatalogue(userId);
+  },
+  "refresh-catalogues": async () => {
+    await dispatchPendingCatalogues();
   },
   "notify-match": async ({ matchId }) => {
     await sendMatchAlert(matchId);
@@ -121,6 +125,7 @@ export async function startWorkers(): Promise<void> {
     });
   }
   await boss.schedule("collect-due-sources", "* * * * *", {}, { tz: config.TIMEZONE });
+  await boss.schedule("refresh-catalogues", "* * * * *", {}, { tz: config.TIMEZONE });
   await boss.schedule("send-digests", "0 * * * *", {}, { tz: config.TIMEZONE });
   await boss.schedule("expire-vacancies", "30 3 * * *", {}, { tz: config.TIMEZONE });
   await boss.schedule("interview-reminders", "*/10 * * * *", {}, { tz: config.TIMEZONE });

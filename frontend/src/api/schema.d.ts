@@ -2461,6 +2461,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/feed/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            state: "queued" | "running" | "ready" | "failed";
+                            revision: string | null;
+                            updatedAt: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            state: "queued" | "running" | "ready" | "failed";
+                            revision: string | null;
+                            updatedAt: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/feed": {
         parameters: {
             query?: never;
@@ -2621,6 +2685,12 @@ export interface paths {
                             broadened: boolean;
                             /** @enum {string} */
                             state: "results" | "no_catalogue" | "restricted" | "searching";
+                            refresh?: {
+                                /** @enum {string} */
+                                state: "queued" | "running" | "ready" | "failed";
+                                revision: string | null;
+                                updatedAt: string | null;
+                            };
                         };
                     };
                 };
