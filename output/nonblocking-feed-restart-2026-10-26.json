@@ -1,0 +1,13 @@
+{
+  "productionPerformance": false,
+  "definition": "First feed read in a fresh Node process, after generated benchmark completion; same running PostgreSQL and OS",
+  "transport": "Fastify inject with actual authentication and PostgreSQL; browser/network/startup/login time excluded",
+  "feed": {
+    "ms": 221.4,
+    "databaseStatements": 10,
+    "total": 1000,
+    "returned": 20,
+    "refreshState": "ready"
+  },
+  "externalHttpAttempts": 0
+}

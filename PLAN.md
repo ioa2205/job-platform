@@ -1,6 +1,6 @@
 # Candidate Job Assistant — Build Plan
 
-Last updated: 26 October 2026 (language and matching responsiveness)
+Last updated: 26 October 2026 (nonblocking Jobs verified; Git delivery underway)
 
 ## What we are building
 
@@ -116,7 +116,7 @@ Current position: **The web app and M1–M4 backend exist; all 18 Candidate Firs
 
 Design references: the selected direction is **D09 — Morning stack**; see `track_design.md` and `dashboard-concepts/D09-*.png` (details may still change).
 
-Current focus: **Review the completed Candidate First + Next batch and obtain explicit commit/push approval; retain shadow mode until an authorized release. Human relevance labeling remains deferred. Owner: service accounts, confirmed support/operator information, legal/retention/data-residency review, real Telegram devices and production-data inspection.**
+Current focus: **Deliver the verified [nonblocking Jobs plan](JOB_FEED_RESPONSIVENESS_PLAN.md). Final backend check passed 290 tests, frontend 132; all eight real API/PostgreSQL browser journeys passed across the full run and targeted rerun. Migration upgrade/repeat and first-page/background/process-restart measurements passed. Commit/push/merge is authorized; verify remote main and automatic deployment. Prior language/CPU fixes are already merged through PR #4. Human relevance review, physical Telegram checks and exact production resource/latency diagnosis remain separate.**
 
 ## How to use this plan
 
@@ -400,6 +400,7 @@ After the first release proves its value for the first group, in rough priority 
 
 | Date | Completed | Next focus |
 | --- | --- | --- |
+| 26 October 2026 | Completed nonblocking Jobs, durable refresh/recovery and four-language retained-card update/retry UI. Corrected SQL typing, importer/database clock skew and retry throttling. Final backend 290 tests, frontend 132, eight real-API browser cases across executed runs, migration upgrade/repeat and local first-page/background/restart probes passed. First 20-job page: 343.7 ms on the 1,000-job fixture, all 1,000 retained after background work. | Finish authorized Git delivery and verify automatic deployment. Production authenticated latency and host resource split remain unmeasured; human relevance review stays deferred. |
 | 26 October 2026 | Reproduced repeated CV/posting signal analysis and long event-loop pauses; added bounded reuse, cooperative catalogue scheduling and API timing headers. The local generated 250-job feed improved from 33.7 s to 1.82 s with identical assessment outputs and complete coverage. See the performance investigation record linked from PROGRESS.md. | With authenticated Railway access, correlate slow production request IDs with HTTP logs, CPU/memory, deployment and worker activity; retain the measured code fix without assuming every infrastructure cause is resolved. |
 | 26 October 2026 | Fixed local/account language synchronization during slow, failed and rapid saves; kept all locale labels horizontal with an accessible dropdown trigger. All four languages pass the focused desktop/phone browser journeys. Final automated check results are recorded in the language verification record linked from PROGRESS.md. | Investigate wider production latency separately using server, client and network evidence before choosing a performance fix. |
 | 25 October 2026 | Added a visible CV update path in Profile with upload, reviewed before/after changes, conservative reconciliation, protected manual/omitted details, stable IDs, stale-review recovery and resumable state. Final backend check passed 273 tests, frontend 120, and four focused browser journeys plus production build passed. | Owner review of actual CV imports; live-provider and physical Telegram checks remain separate. |

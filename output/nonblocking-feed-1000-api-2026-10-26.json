@@ -1,0 +1,44 @@
+{
+  "generatedVacancies": 1000,
+  "dataset": "candidate-generated-v1",
+  "realDatabase": true,
+  "transport": "Fastify inject: actual API handlers/authentication/PostgreSQL; excludes browser/network transport latency",
+  "coldDefinition": "First bounded 20-job page for this new account; full catalogue refresh is timed separately. App modules are loaded and PostgreSQL/OS are not restarted.",
+  "statementDefinition": "postgres driver callbacks, including authentication/session and durable refresh statements; asynchronous pg-boss dispatch uses a separate driver and is not counted",
+  "coldFeed": {
+    "ms": 343.7,
+    "databaseStatements": 22,
+    "total": 20,
+    "returned": 20
+  },
+  "backgroundRefresh": {
+    "ms": 6130
+  },
+  "warmFeed": {
+    "ms": 97.8,
+    "databaseStatements": 9,
+    "total": 1000,
+    "returned": 20
+  },
+  "filteredFeed": {
+    "ms": 114.4,
+    "databaseStatements": 9,
+    "total": 1000,
+    "returned": 20
+  },
+  "coldPlan": {
+    "ms": 320.6,
+    "databaseStatements": 14,
+    "total": null,
+    "returned": 2
+  },
+  "warmPlan": {
+    "ms": 184.9,
+    "databaseStatements": 11,
+    "total": null,
+    "returned": 2
+  },
+  "aiCalls": 0,
+  "externalHttpAttempts": 0,
+  "productionPerformance": false
+}
