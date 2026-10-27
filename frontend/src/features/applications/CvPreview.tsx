@@ -3,14 +3,25 @@ import { Dialog } from "radix-ui";
 import type { TailoredCv } from "@/api/types";
 import { Button } from "@/components/Button";
 import { useI18n } from "@/i18n";
+import type { CvTemplate } from "./CvTemplatePicker";
 
-export function CvPreview({ cv, language }: { cv: TailoredCv; language?: "en" | "ru" | "uz" | "uz_cyrl" }) {
+export function CvPreview({
+  cv,
+  language,
+  template,
+  updated = false,
+}: {
+  cv: TailoredCv;
+  language?: "en" | "ru" | "uz" | "uz_cyrl";
+  template?: CvTemplate;
+  updated?: boolean;
+}) {
   const { t } = useI18n();
   return (
     <Dialog.Root>
       <Dialog.Trigger asChild>
         <Button variant="secondary" className="bg-canvas">
-          {t("applications.seeCv")}
+          {t(updated ? "cvExports.preview" : "applications.seeCv")}
         </Button>
       </Dialog.Trigger>
       <Dialog.Portal>
@@ -23,7 +34,7 @@ export function CvPreview({ cv, language }: { cv: TailoredCv; language?: "en" | 
             </Dialog.Close>
           </div>
           <div className="mt-6">
-            <CvDocument cv={cv} language={language} />
+            <CvDocument cv={cv} language={language} template={template} />
           </div>
         </Dialog.Content>
       </Dialog.Portal>

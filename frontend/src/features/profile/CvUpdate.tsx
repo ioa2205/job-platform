@@ -233,6 +233,7 @@ function ReviewChanges({ review, reload }: { review: Review; reload: () => void 
         client.invalidateQueries({ queryKey: sessionKeys.me }),
         client.invalidateQueries({ queryKey: profileKeys.profile }),
         client.invalidateQueries({ queryKey: ["feed"] }),
+        client.invalidateQueries({ queryKey: ["applications"] }),
         client.invalidateQueries({ queryKey: profileKeys.today }),
         client.invalidateQueries({ queryKey: ["daily-plan"] }),
       ]);

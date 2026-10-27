@@ -5,6 +5,7 @@ import type { SVGProps } from "react";
  * the control that holds an icon provides the accessible name.
  */
 const paths = {
+  download: <path d="M8 2v8M5 7l3 3 3-3M2 11v3h12v-3" />,
   search: (
     <>
       <circle cx="6.8" cy="6.8" r="4.3" />

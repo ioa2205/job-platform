@@ -138,6 +138,7 @@ function ContactEditor({
       await Promise.all([
         client.invalidateQueries({ queryKey: ["profile", "review"] }),
         client.invalidateQueries({ queryKey: ["profile", "cv-preview"] }),
+        client.invalidateQueries({ queryKey: ["applications"] }),
         client.invalidateQueries({ queryKey: profileKeys.today }),
       ]);
       announce(t("cv.saved"));

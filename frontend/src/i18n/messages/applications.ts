@@ -205,6 +205,7 @@ export const appEn = {
     risk_flags: "Check the warning signs before sending.",
     daily_limit: "Today’s sending limit is reached.",
     channel_unavailable: "This channel needs you to send the application.",
+    profile_changed: "Your profile changed. Refresh the CV and review it before sending.",
   },
   failure: {
     gmail_error: "Gmail couldn’t send it.",
@@ -463,6 +464,7 @@ export const appUz = {
     risk_flags: "Yuborishdan oldin ogohlantirishlarni tekshiring.",
     daily_limit: "Bugungi yuborish chegarasiga yetildi.",
     channel_unavailable: "Bu kanal orqali arizani o‘zingiz yuborishingiz kerak.",
+    profile_changed: "Profil o‘zgargan. Rezyumeni yangilang va yuborishdan oldin tekshiring.",
   },
   failure: {
     gmail_error: "Gmail yubora olmadi.",
@@ -804,6 +806,7 @@ export const appRu = {
     risk_flags: "Проверьте предупреждения перед отправкой.",
     daily_limit: "Дневной лимит отправки достигнут.",
     channel_unavailable: "Через этот канал отклик отправляете вы.",
+    profile_changed: "Профиль изменился. Обновите резюме и проверьте его перед отправкой.",
   },
   failure: {
     gmail_error: "Gmail не смог отправить письмо.",

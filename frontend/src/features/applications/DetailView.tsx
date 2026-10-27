@@ -12,6 +12,7 @@ import { MessageCard } from "./MessageCard";
 import { OfferCard } from "./OfferCard";
 import { useMarkSent, useRetryApplication, useSetApplicationStatus } from "./queries";
 import { SendYourself } from "./SendYourself";
+import { UpdatedCvCard } from "./UpdatedCvCard";
 
 const manual = ["responded", "interview", "offer", "rejected", "no_response", "withdrawn"] as const;
 export function DetailView({
@@ -133,6 +134,9 @@ export function DetailView({
       )}
       <FollowUpCard application={application} />
       {application.status === "offer" && <OfferCard id={application.id} />}
+      {application.materials && !["failed", "submission_unconfirmed"].includes(application.status) && (
+        <UpdatedCvCard application={application} />
+      )}
       {application.materials && (
         <details className="rounded-card bg-surface p-6 sm:p-8">
           <summary className="cursor-pointer text-xl font-semibold">{t("applications.whatSent")}</summary>
