@@ -14,6 +14,7 @@ import { ArrowLink, LanguageSwitch, StartInTelegram } from "./shared";
 function LandingHeader() {
   const { t } = useI18n();
   const links = [
+    { href: "#opportunities", label: t("publicJobs.nav") },
     { href: "#how", label: t("landing.nav.how") },
     { href: "#control", label: t("landing.nav.safety") },
     { href: "#questions", label: t("landing.nav.questions") },
@@ -24,8 +25,8 @@ function LandingHeader() {
         <Link to="/" aria-label={t("app.home", { app: config.appName })} className="text-white">
           <Wordmark className="text-[1.625rem] lg:text-[1.875rem]" />
         </Link>
-        <nav aria-label={t("nav.main")} className="hidden lg:block">
-          <ul className="flex gap-9 text-base font-medium">
+        <nav aria-label={t("nav.main")} className="hidden xl:block">
+          <ul className="flex gap-6 text-base font-medium">
             {links.map((link) => (
               <li key={link.href}>
                 <a href={link.href} className="text-on-night-2 transition-colors hover:text-white">
@@ -102,6 +103,13 @@ export function Hero() {
           <p className="mt-6 animate-rise text-sm text-on-night-3 lg:mt-7" style={rise(3)}>
             {t("landing.hero.note")}
           </p>
+          <a
+            href="#opportunities"
+            className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-on-night-2 underline underline-offset-4 hover:text-white"
+          >
+            {t("publicJobs.nav")}
+            <span aria-hidden="true">↓</span>
+          </a>
         </div>
         <HeroVisual />
       </div>

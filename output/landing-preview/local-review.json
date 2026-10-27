@@ -1,0 +1,114 @@
+{
+  "checkedAt": "2026-10-27T15:39:06.969Z",
+  "status": 200,
+  "jobs": [
+    {
+      "id": "16cb94fe-b222-410b-94f5-cb31cc254022",
+      "title": "Content Maker",
+      "company": "ZUMRUT pardalar do'koni",
+      "city": "Tashkent",
+      "workFormat": null,
+      "salaryMin": 7000000,
+      "salaryMax": 10000000,
+      "salaryCurrency": "UZS",
+      "salaryPeriod": "month",
+      "salaryGross": null,
+      "firstSeenAt": "2026-10-21T07:55:14.000Z"
+    },
+    {
+      "id": "e2ba4fba-9057-4689-854b-9fa4d9a1b9ff",
+      "title": "Sotuvchi Menejeri kerak ( Faqat Qizlar )",
+      "company": "Aloqa markazi",
+      "city": "Tashkent",
+      "workFormat": "office",
+      "salaryMin": 7000000,
+      "salaryMax": null,
+      "salaryCurrency": "UZS",
+      "salaryPeriod": "month",
+      "salaryGross": null,
+      "firstSeenAt": "2026-10-26T05:26:09.000Z"
+    },
+    {
+      "id": "472174e8-6097-4c21-90a8-f054369dcad6",
+      "title": "Ai engineer / backend developer",
+      "company": "Davlat Tashkiloti",
+      "city": "Tashkent",
+      "workFormat": "office",
+      "salaryMin": 1400,
+      "salaryMax": 1700,
+      "salaryCurrency": "USD",
+      "salaryPeriod": "month",
+      "salaryGross": null,
+      "firstSeenAt": "2026-10-24T04:00:12.000Z"
+    },
+    {
+      "id": "19111323-4279-4ab5-9c75-730ee0409e1e",
+      "title": "Vr Developer, C#, Unity",
+      "company": "\"Binary\" Mchj",
+      "city": "Urgench",
+      "workFormat": null,
+      "salaryMin": 200,
+      "salaryMax": 400,
+      "salaryCurrency": "USD",
+      "salaryPeriod": "month",
+      "salaryGross": null,
+      "firstSeenAt": "2026-10-23T09:04:16.000Z"
+    },
+    {
+      "id": "56384aba-0ad1-4b6a-b3b2-548f7f1d24a7",
+      "title": "\"ASAXIY\" G'IJDUVON FILIALIGA XODIMLAR",
+      "company": null,
+      "city": "Bukhara",
+      "workFormat": "office",
+      "salaryMin": 3000000,
+      "salaryMax": 5500000,
+      "salaryCurrency": "UZS",
+      "salaryPeriod": "month",
+      "salaryGross": null,
+      "firstSeenAt": "2026-10-27T06:57:55.000Z"
+    },
+    {
+      "id": "2a1733f6-44f4-49bd-8fce-2c05c057d462",
+      "title": "Dorixona mudiri",
+      "company": null,
+      "city": "Andijan",
+      "workFormat": "office",
+      "salaryMin": 5000000,
+      "salaryMax": 20000000,
+      "salaryCurrency": "UZS",
+      "salaryPeriod": "month",
+      "salaryGross": null,
+      "firstSeenAt": "2026-10-26T08:01:18.000Z"
+    }
+  ],
+  "layouts": [
+    {
+      "width": 1440,
+      "noOverflow": true,
+      "headerControlsFit": true
+    },
+    {
+      "width": 1280,
+      "noOverflow": true,
+      "headerControlsFit": true
+    },
+    {
+      "width": 1024,
+      "noOverflow": true,
+      "headerControlsFit": true
+    },
+    {
+      "width": 360,
+      "noOverflow": true,
+      "headerControlsFit": true
+    },
+    {
+      "width": 320,
+      "noOverflow": true,
+      "headerControlsFit": true
+    }
+  ],
+  "browserErrors": [],
+  "recentOnly": true,
+  "providerLabelsAbsent": true
+}

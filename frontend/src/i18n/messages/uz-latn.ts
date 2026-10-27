@@ -1,4 +1,5 @@
 import { cvExportsUzLatn } from "./cv-exports";
+import { publicJobsUz } from "./public-jobs";
 import { cvUzLatn } from "./cv";
 import { cvUpdateUz } from "./cv-update";
 import { refinementUz } from "./refinement";
@@ -16,6 +17,7 @@ import { adminUzLatn } from "./admin";
 
 import { feedRefreshUz } from "./feed-refresh";
 export const uzLatn: Messages = {
+  publicJobs: publicJobsUz,
   feedRefresh: feedRefreshUz,
   cvExports: cvExportsUzLatn,
   cvUpdate: cvUpdateUz,

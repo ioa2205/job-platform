@@ -3103,6 +3103,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                company: string | null;
+                                city: string | null;
+                                /** @enum {string|null} */
+                                workFormat: "office" | "remote" | "hybrid" | null;
+                                salaryMin: number | null;
+                                salaryMax: number | null;
+                                salaryCurrency: string | null;
+                                salaryPeriod: string | null;
+                                salaryGross: boolean | null;
+                                firstSeenAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/discovery/draft": {
         parameters: {
             query?: never;

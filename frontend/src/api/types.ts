@@ -8,6 +8,8 @@ type JsonResponse<P extends keyof paths, M extends keyof paths[P]> = paths[P][M]
   : never;
 
 export type User = JsonResponse<"/api/v1/auth/me", "get">["user"];
+export type PublicJobs = JsonResponse<"/api/v1/public/jobs", "get">;
+export type PublicJob = PublicJobs["items"][number];
 export type AuthConfig = JsonResponse<"/api/v1/auth/config", "get">;
 export type AssistantView = JsonResponse<"/api/v1/assistant", "get">;
 export type AssistantLevel = AssistantView["channels"][number]["effective"];
