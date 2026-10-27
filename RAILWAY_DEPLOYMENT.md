@@ -7,6 +7,10 @@ Deployed to the **Job Platform** project on September 30, 2026.
 - [Railway project](https://railway.com/project/714fe3b5-29e7-4073-be29-ed298f5b99c4)
 - [Private GitHub repository](https://github.com/ioa2205/job-platform)
 
+## Profile tools release — 27 October 2026
+
+[PR #7](https://github.com/ioa2205/job-platform/pull/7) merged as `9f2d71fa31395ec8fc431b77864c624395536371` at 18:02:58 Asia/Tashkent. The frontend's automatic deployment `1bc44c73-7825-465b-a38b-2c6664599689` succeeded; Railway correctly skipped backend deployment because its watched paths were unchanged. Public frontend health returned 200 (request `sL4Eb02oRICN_Puc0-QtfA`). [Verification and delivery record](output/cv-download-access-verification-2026-10-27.md) includes the local 132 frontend tests, required 304 backend tests, six focused browsers, frontend build and visual QA. Authenticated production/physical-device checks were not rerun. Hosting settings, secrets and backend/PDF behavior are unchanged.
+
 ## Current CV release — 27 October 2026
 
 [PR #6](https://github.com/ioa2205/job-platform/pull/6) merged as `f88b7c6a171802f9de10c136f0c7cb6cb87e1b89` at 16:38:30 Asia/Tashkent. Both automatic deployments succeeded: backend `06a0b428-5ff6-4475-8b64-b1f5cd29032a` and frontend `5a3483ca-8dc4-46c9-b53d-6556a3580c65`. Hosting settings, secrets and deployment configuration were not changed.
