@@ -2,6 +2,8 @@ import { PersonalDetails } from "@/features/settings/account/PersonalDetails";
 import { Languages } from "@/features/profile/Languages";
 import { ContactDetails } from "@/features/profile/ContactDetails";
 import { Projects } from "@/features/profile/Projects";
+import { CvDownloadPanel } from "@/features/profile/CvDownloadPanel";
+import { ProfileTools } from "@/features/profile/ProfileTools";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -12,7 +14,6 @@ import { Icon } from "@/components/Icon";
 import { QueryState, Skeleton } from "@/components/States";
 import { applicationsListOptions } from "@/features/applications/queries";
 import { JobRow, MissingCard, OtherRow } from "@/features/onboarding/FactsParts";
-import { documentName } from "@/features/onboarding/cvFile";
 import { groupFacts, openQuestions } from "@/features/onboarding/facts";
 import { AddChip, Chip } from "@/features/onboarding/parts";
 import { latestDocument, useAddFact, useConfirmFacts, useEditFact, useProfile } from "@/features/onboarding/queries";
@@ -136,14 +137,30 @@ function ProfileView({ data }: { data: Profile }) {
           <h1 className="font-display text-display-md font-medium lg:text-display-lg">{t("profile.title")}</h1>
           <p className="mt-3 max-w-3xl text-lg leading-relaxed text-ink-2">{t("refinement.aboutHelp")}</p>
         </div>
-        <Link to="/profile/update-cv" className={buttonClass()}>
+        <Link to="/profile/update-cv" className={buttonClass({ variant: "secondary" })}>
           <Icon name="upload" />
           {t("cvUpdate.action")}
         </Link>
       </header>
+      <CvDownloadPanel facts={data.facts} />
       {me && (
         <div className="mb-8 rounded-card bg-surface p-6 sm:p-8">
           <PersonalDetails user={me} profile summary={profileSummary(data.facts, (years) => t("profile.years", { count: years }))} />
+        </div>
+      )}
+      <ProfileTools
+        preferences={data.preferences}
+        applicationCount={
+          applications.data
+            ? Object.values(applications.data.counts).reduce((sum, count) => sum + count, 0) || applications.data.items.length
+            : undefined
+        }
+        answerCount={answers.data?.answers.length}
+      />
+      {(applications.error || answers.error) && (
+        <div className="mb-8">
+          {applications.error && <InlineProblem error={applications.error} retry={() => void applications.refetch()} />}
+          {answers.error && <InlineProblem error={answers.error} retry={() => void answers.refetch()} />}
         </div>
       )}
       <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10 xl:gap-14">
@@ -155,59 +172,6 @@ function ProfileView({ data }: { data: Profile }) {
             onAdd={() => setAddKind("language")}
             onClose={() => setAddKind(null)}
           />
-          <nav aria-label={t("nav.profile")} className="mt-8 space-y-2 rounded-card bg-surface p-4">
-            <h2 className="px-3 pt-2 pb-3 text-sm font-semibold text-ink-3">{t("refinement.profileTools")}</h2>
-            {[
-              {
-                to: "/profile/update-cv" as const,
-                title: t("cvUpdate.action"),
-                detail: t("cvUpdate.lead"),
-              },
-              {
-                to: "/profile/cv" as const,
-                title: t("profile.links.cv"),
-                detail: latestDoc
-                  ? `${documentName(latestDoc, t("onboarding.cv.yourAnswers"))} · ${t("profile.updated", { day: formatDay(latestDoc.createdAt, locale) })}`
-                  : data.facts.some((fact) => fact.status === "confirmed")
-                    ? t("cv.fromProfile")
-                    : t("profile.links.noCv"),
-              },
-              {
-                to: "/applications" as const,
-                title: t("profile.links.tailored"),
-                detail: applications.data
-                  ? t("profile.versions", { count: applications.data.items.filter((item) => item.status !== "preparing").length })
-                  : "",
-              },
-              {
-                to: "/profile/answers" as const,
-                title: t("profile.links.answers"),
-                detail: answers.data ? t("profile.answerCount", { count: answers.data.answers.length }) : "",
-              },
-              {
-                to: "/profile/preferences" as const,
-                title: t("profile.links.preferences"),
-                detail: [data.preferences.targetRoles[0], data.preferences.locations[0]].filter(Boolean).join(" · "),
-              },
-              { to: "/settings/account" as const, title: t("settings.account.title"), detail: t("personal.accountHelp") },
-            ].map((link) => (
-              <Link
-                key={link.to}
-                to={link.to}
-                className="flex min-h-16 items-center justify-between gap-3 rounded-panel px-3 hover:bg-canvas"
-              >
-                <span>
-                  <strong className="block font-semibold">{link.title}</strong>
-                  <span className="mt-0.5 block text-sm text-ink-3">{link.detail}</span>
-                </span>
-                <span aria-hidden="true" className="text-ink-3">
-                  ›
-                </span>
-              </Link>
-            ))}
-          </nav>
-          {applications.error && <InlineProblem error={applications.error} retry={() => void applications.refetch()} />}
-          {answers.error && <InlineProblem error={answers.error} retry={() => void answers.refetch()} />}
         </aside>
         <div id="profile-facts" className="order-1 min-w-0 lg:col-start-1 lg:row-start-1">
           {about.length > 0 && (

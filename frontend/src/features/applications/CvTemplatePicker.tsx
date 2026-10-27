@@ -1,8 +1,26 @@
 import { useI18n } from "@/i18n";
 import { useId } from "react";
+import "./cv-document.css";
 
 export type CvTemplate = "ats" | "modern" | "classic";
 const cvTemplates = ["ats", "modern", "classic"] as const;
+
+export function CvDesignThumbnail({ template }: { template: CvTemplate }) {
+  return (
+    <span aria-hidden="true" className={`cv-mini cv-mini-${template}`}>
+      <span className="cv-mini-name" />
+      <span className="cv-mini-contact" />
+      {[0, 1, 2].map((n) => (
+        <span className="cv-mini-section" key={n}>
+          <span />
+          <i />
+          <i />
+          <i />
+        </span>
+      ))}
+    </span>
+  );
+}
 
 export function CvTemplatePicker({ value, onChange }: { value: CvTemplate; onChange: (value: CvTemplate) => void }) {
   const { t } = useI18n();
@@ -26,18 +44,7 @@ export function CvTemplatePicker({ value, onChange }: { value: CvTemplate; onCha
               className="peer absolute inset-0 z-10 m-0 h-full w-full cursor-pointer opacity-0"
             />
             <span className="pointer-events-none absolute inset-0 rounded-panel peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink" />
-            <span aria-hidden="true" className={`cv-mini cv-mini-${template}`}>
-              <span className="cv-mini-name" />
-              <span className="cv-mini-contact" />
-              {[0, 1, 2].map((n) => (
-                <span className="cv-mini-section" key={n}>
-                  <span />
-                  <i />
-                  <i />
-                  <i />
-                </span>
-              ))}
-            </span>
+            <CvDesignThumbnail template={template} />
             <span className="min-w-0 flex-1">
               <span className="flex items-center justify-between gap-2 font-semibold">
                 {t(`cvExports.${template}`)}
