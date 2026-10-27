@@ -5,6 +5,7 @@ import { config } from "../config.js";
 import { logger } from "../logger.js";
 import { sendApplication } from "../modules/applications/sending.js";
 import { markPreparationFailed, prepareApplication } from "../modules/applications/service.js";
+import { failCurrentCv, prepareCurrentCv } from "../modules/applications/current-cv.js";
 import { afterAutopilotPrepared, considerAutopilot } from "../modules/assistant/autopilot.js";
 import { purgePhoneCodes } from "../modules/auth/phone.js";
 import { purgeOldTraffic } from "../modules/admin/traffic.js";
@@ -91,6 +92,14 @@ const handlers: { [N in JobName]: Handler<N> } = {
   },
   "send-application": async ({ applicationId }) => {
     await sendApplication(applicationId);
+  },
+  "prepare-current-cv": async ({ applicationId, requestId }, meta) => {
+    try {
+      await prepareCurrentCv(applicationId, requestId);
+    } catch (error) {
+      if (meta.lastAttempt) await failCurrentCv(applicationId, requestId);
+      throw error;
+    }
   },
   "autopilot-match": async ({ matchId }) => {
     await considerAutopilot(matchId);

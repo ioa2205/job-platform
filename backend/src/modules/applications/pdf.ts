@@ -1,5 +1,6 @@
 /** Reference CV layout: centered identity, compact contact rows and a single readable A4 column. */
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 import PDFDocument from "pdfkit";
 import type { ApplicationMaterials, CvEntry, MaterialLanguage, SourcedText } from "../../db/schema.js";
 import { contactDisplay, webLink } from "../../lib/cv-links.js";
@@ -9,6 +10,10 @@ export { contactDisplay as cvContact } from "../../lib/cv-links.js";
 const FONT_REGULAR = fileURLToPath(new URL("../../assets/fonts/Inter-Regular.ttf", import.meta.url));
 const FONT_BOLD = fileURLToPath(new URL("../../assets/fonts/Inter-Bold.ttf", import.meta.url));
 const FONT_SEMIBOLD = fileURLToPath(new URL("../../assets/fonts/Inter-SemiBold.ttf", import.meta.url));
+const require = createRequire(import.meta.url);
+const SERIF_REGULAR = require.resolve("dejavu-fonts-ttf/ttf/DejaVuSerif.ttf");
+const SERIF_BOLD = require.resolve("dejavu-fonts-ttf/ttf/DejaVuSerif-Bold.ttf");
+export type CvTemplate = "ats" | "modern" | "classic";
 
 export const CV_TITLES = {
   en: {
@@ -87,15 +92,26 @@ const RULE = "#D4D4D4";
 const BODY = 10.5;
 const GAP = 1.2;
 
-export async function renderCvPdf(input: ApplicationMaterials["cv"], lang: MaterialLanguage): Promise<Buffer> {
+export async function renderCvPdf(
+  input: ApplicationMaterials["cv"],
+  lang: MaterialLanguage,
+  template: CvTemplate = "ats",
+): Promise<Buffer> {
+  const modern = template === "modern";
+  const classic = template === "classic";
+  const accent = modern ? "#245B48" : classic ? "#263D59" : INK;
+  const align = modern ? ("left" as const) : ("center" as const);
   const { cv, headerContacts, additionalContacts } = cvLayout(input);
   const doc = new PDFDocument({
     size: "A4",
-    margins: { top: 24, bottom: 32, left: 32, right: 32 },
+    margins: template === "ats" ? { top: 24, bottom: 32, left: 32, right: 32 } : { top: 40, bottom: 40, left: 44, right: 44 },
     lang: lang === "uz_cyrl" ? "uz-Cyrl" : lang,
     info: { Title: cv.fullName ? `CV — ${cv.fullName}` : "CV", Author: cv.fullName ?? "" },
   });
-  doc.registerFont("Regular", FONT_REGULAR).registerFont("Bold", FONT_BOLD).registerFont("Semibold", FONT_SEMIBOLD);
+  doc
+    .registerFont("Regular", classic ? SERIF_REGULAR : FONT_REGULAR)
+    .registerFont("Bold", classic ? SERIF_BOLD : FONT_BOLD)
+    .registerFont("Semibold", classic ? SERIF_BOLD : FONT_SEMIBOLD);
   const chunks: Buffer[] = [];
   doc.on("data", (chunk: Buffer) => chunks.push(chunk));
   const done = new Promise<Buffer>((resolve, reject) => {
@@ -161,10 +177,13 @@ export async function renderCvPdf(input: ApplicationMaterials["cv"], lang: Mater
       .strokeColor(RULE)
       .stroke();
 
-  if (cv.fullName) write(cv.fullName, { size: 24, bold: true, color: INK, align: "center" });
-  if (cv.headline && cv.headline !== cv.experience[0]?.title) {
+  if (modern) {
+    doc.rect(left - 13, doc.y, 4, 50).fill(accent);
+  }
+  if (cv.fullName) write(cv.fullName, { size: template === "ats" ? 24 : 28, bold: true, color: accent, align });
+  if (cv.headline && (template !== "ats" || cv.headline !== cv.experience[0]?.title)) {
     doc.y += 2;
-    write(cv.headline, { size: 10.5, color: INK, align: "center" });
+    write(cv.headline, { size: 10.5, color: accent, align });
   }
   doc.y += 7;
   type Contact = { text: string; href: string | null };
@@ -191,7 +210,7 @@ export async function renderCvPdf(input: ApplicationMaterials["cv"], lang: Mater
       const rowHeight = Math.max(...row.map((item, index) => height(item.text, size, false, widths[index]!)));
       ensure(rowHeight + 4);
       const y = doc.y;
-      let x = left + (width - widths.reduce((sum, value) => sum + value, 0) - (row.length - 1) * gap) / 2;
+      let x = left + (modern ? 0 : (width - widths.reduce((sum, value) => sum + value, 0) - (row.length - 1) * gap) / 2);
       for (const [index, item] of row.entries()) {
         doc.y = y;
         write(item.text, { x, width: widths[index], size, href: item.href, color: TEXT });
@@ -213,9 +232,21 @@ export async function renderCvPdf(input: ApplicationMaterials["cv"], lang: Mater
   const section = (title: string, following: number) => {
     ensure(32 + following);
     doc.y += 10;
-    write(title.toUpperCase(), { size: 12, bold: true, color: INK });
+    write(modern ? title : title.toUpperCase(), {
+      size: modern ? 12.5 : 12,
+      bold: true,
+      color: accent,
+      align: classic ? "center" : "left",
+    });
     doc.y += 2;
-    rule();
+    if (modern)
+      doc
+        .moveTo(left, doc.y)
+        .lineTo(left + 28, doc.y)
+        .lineWidth(2)
+        .strokeColor(accent)
+        .stroke();
+    else rule();
     doc.y += 6;
   };
   const cleanBullet = (text: string) => text.trim().replace(/^[•*-]\s+/, "");
@@ -234,7 +265,7 @@ export async function renderCvPdf(input: ApplicationMaterials["cv"], lang: Mater
     const label = [title, company].filter(Boolean).join(" | ");
     const rightWidth = meta ? Math.min(width * 0.47, doc.font("Regular").fontSize(9.75).widthOfString(meta) + 2) : 0;
     const titleWidth = width - rightWidth - (meta ? 12 : 0);
-    const stacked = height(label, 11.25, true, titleWidth) > 48;
+    const stacked = classic || height(label, 11.25, true, titleWidth) > 48;
     return {
       rightWidth,
       titleWidth: stacked ? width : titleWidth,

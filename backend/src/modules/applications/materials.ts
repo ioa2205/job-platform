@@ -16,6 +16,7 @@ import { db } from "../../db/client.js";
 import {
   answers,
   facts,
+  users,
   type ApplicationChannel,
   type ApplicationMaterials,
   type MaterialLanguage,
@@ -27,6 +28,7 @@ import { normalize } from "../../lib/text.js";
 import { experienceYears } from "../matching/service.js";
 import { webLink } from "../profile/contacts.js";
 import { restoreSourceProjectLinks } from "../profile/cv-source-links.js";
+import { profileRevision } from "./profile-revision.js";
 
 type FactRow = typeof facts.$inferSelect;
 type AnswerRow = typeof answers.$inferSelect;
@@ -689,6 +691,25 @@ export async function savedAnswers(userId: string): Promise<AnswerRow[]> {
   return db.select().from(answers).where(eq(answers.userId, userId)).orderBy(asc(answers.questionKey));
 }
 
+export async function currentProfileRevision(userId: string): Promise<string> {
+  const [user, confirmed] = await Promise.all([
+    db.query.users.findFirst({ where: eq(users.id, userId), columns: { displayName: true } }),
+    confirmedFacts(userId),
+  ]);
+  return revisionOf(confirmed, user?.displayName ?? null);
+}
+
+function revisionOf(confirmed: FactRow[], name: string | null) {
+  return profileRevision({
+    name,
+    facts: confirmed.map(({ id, kind, text, data, sortOrder, documentId }) => ({ id, kind, text, data, sortOrder, documentId })),
+  });
+}
+
+export async function materialsAreCurrent(userId: string, materials: ApplicationMaterials | null): Promise<boolean> {
+  return !!materials?.profileRevision && materials.profileRevision === (await currentProfileRevision(userId));
+}
+
 export async function buildMaterials(args: {
   userId: string;
   candidate: CandidateInput;
@@ -708,6 +729,7 @@ export async function buildMaterials(args: {
 
   let generatedBy = "template";
   let draft: ApplicationMaterials = {
+    profileRevision: revisionOf(confirmed, args.candidate.name),
     cv: base,
     message: templateMessage(args.lang, args.channel, args.vacancy, base, years),
     answers: answerList,

@@ -380,8 +380,8 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
       });
       if (decision !== "apply") return { match: matchOut(m), application: null, applicationError: null };
       try {
-        const { application, created } = await createApplication(user.id, m.id);
-        if (created) await enqueue("prepare-application", { applicationId: application.id });
+        const { application, created, refreshed } = await createApplication(user.id, m.id);
+        if (created || refreshed) await enqueue("prepare-application", { applicationId: application.id });
         return { match: matchOut(m), application: { id: application.id, status: application.status }, applicationError: null };
       } catch (err) {
         if (!(err instanceof ApplicationError)) throw err;

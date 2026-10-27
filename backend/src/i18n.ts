@@ -7,6 +7,8 @@ import type { Locale, MatchNote } from "./db/schema.js";
 type Dict = Record<string, string>;
 
 const uz: Dict = {
+  cv_profile_changed: "Profilingiz o‘zgargan. Ilovada so‘nggi profildan rezyume tayyorlang va yuborishdan oldin tekshiring.",
+  "needs.profile_changed": "profil o‘zgargan; rezyumeni yangilab, qayta tekshiring",
   login_confirm_prompt: "{app} saytiga {device} orqali kirishni tasdiqlaysizmi?",
   login_confirm_prompt_web: "{app} saytiga kirishni tasdiqlaysizmi?",
   login_confirm: "Tasdiqlash",
@@ -151,6 +153,8 @@ const uz: Dict = {
 };
 
 const ru: Dict = {
+  cv_profile_changed: "Ваш профиль изменился. Подготовьте резюме из актуального профиля в приложении и проверьте его перед отправкой.",
+  "needs.profile_changed": "профиль изменился; обновите и проверьте резюме",
   login_confirm_prompt: "Подтвердить вход в {app} с устройства {device}?",
   login_confirm_prompt_web: "Подтвердить вход на сайт {app}?",
   login_confirm: "Подтвердить",
@@ -293,6 +297,8 @@ const ru: Dict = {
 };
 
 const en: Dict = {
+  cv_profile_changed: "Your profile changed. Prepare a CV from your latest profile in the app and review it before sending.",
+  "needs.profile_changed": "your profile changed; refresh and review the CV",
   login_confirm_prompt: "Sign in to {app} on {device}?",
   login_confirm_prompt_web: "Sign in to the {app} website?",
   login_confirm: "Confirm",

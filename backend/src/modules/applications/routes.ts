@@ -8,8 +8,9 @@ import { currentUser, requireUser } from "../../http/security.js";
 import { enqueue } from "../../jobs/queue.js";
 import { channelState } from "../assistant/service.js";
 import { describeChanges } from "./changes.js";
-import { confirmedFacts } from "./materials.js";
-import { Cv } from "./cv-schema.js";
+import { confirmedFacts, currentProfileRevision } from "./materials.js";
+import { Cv, CvTemplate } from "./cv-schema.js";
+import { requestCurrentCv } from "./current-cv.js";
 import { renderCvPdf } from "./pdf.js";
 import { restoreSourceProjectLinks } from "../profile/cv-source-links.js";
 import { approveApplication, cvFileName, needsCandidate, retryApplication, SendingError, undoApplication } from "./sending.js";
@@ -51,6 +52,18 @@ const Materials = z.object({
   message: Message,
   answers: z.array(z.object({ question: z.string(), answer: z.string(), answerId: z.string().nullable() })),
   editedByCandidate: z.boolean(),
+  profileRevision: z.string().optional(),
+  currentCv: z
+    .object({
+      requestId: z.uuid(),
+      status: z.enum(["preparing", "ready", "failed"]),
+      profileRevision: z.string(),
+      requestedAt: z.string(),
+      completedAt: z.string().optional(),
+      cv: Cv.optional(),
+      error: z.string().optional(),
+    })
+    .optional(),
 });
 
 const ApplicationOut = z.object({
@@ -80,6 +93,8 @@ const ApplicationOut = z.object({
   automatic: z.object({ available: z.boolean(), reason: z.string().nullable() }).optional(),
   // Always-ask items found in the vacancy (PLAN.md): the candidate handles these personally.
   needsCandidate: z.array(z.string()).optional(),
+  profileChanged: z.boolean().optional(),
+  currentCvChanged: z.boolean().optional(),
   // What the tailored CV changed from the confirmed profile (detail view only).
   changes: z
     .object({
@@ -142,10 +157,11 @@ function fail(err: unknown): never {
 
 /** Detail view: adds whether automatic sending is possible and the always-ask items. */
 async function detailed(a: ApplicationRow) {
-  const [state, vacancy, confirmed] = await Promise.all([
+  const [state, vacancy, confirmed, revision] = await Promise.all([
     channelState(a.userId, a.channel),
     db.query.vacancies.findFirst({ where: eq(vacancies.id, a.vacancyId) }),
     a.materials ? confirmedFacts(a.userId) : Promise.resolve([]),
+    a.materials ? currentProfileRevision(a.userId) : Promise.resolve(null),
   ]);
   return {
     ...out(a),
@@ -153,6 +169,8 @@ async function detailed(a: ApplicationRow) {
     automatic: { available: state.effective >= 2, reason: state.effective >= 2 ? null : (state.lock ?? "level") },
     needsCandidate: vacancy ? needsCandidate(vacancy) : [],
     changes: a.materials ? describeChanges(a.materials, confirmed, a.check) : null,
+    profileChanged: !!a.materials && a.materials.profileRevision !== revision,
+    currentCvChanged: !!a.materials?.currentCv && a.materials.currentCv.profileRevision !== revision,
   };
 }
 
@@ -191,9 +209,9 @@ export const applicationRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (request, reply) => {
       const user = currentUser(request);
-      const { application, created } = await createApplication(user.id, request.params.id, request.body).catch(fail);
-      if (created) await enqueue("prepare-application", { applicationId: application.id });
-      return reply.status(created ? 202 : 200).send({ application: out(application), created });
+      const { application, created, refreshed } = await createApplication(user.id, request.params.id, request.body).catch(fail);
+      if (created || refreshed) await enqueue("prepare-application", { applicationId: application.id });
+      return reply.status(created || refreshed ? 202 : 200).send({ application: out(application), created });
     },
   );
 
@@ -386,17 +404,54 @@ export const applicationRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.get(
     "/applications/:id/cv.pdf",
-    { config: { rateLimit: { max: 60, timeWindow: "1 hour" } }, schema: { tags: ["applications"], params: z.object({ id: z.uuid() }) } },
+    {
+      config: { rateLimit: { max: 60, timeWindow: "1 hour" } },
+      schema: {
+        tags: ["applications"],
+        params: z.object({ id: z.uuid() }),
+        querystring: z.object({ template: CvTemplate.default("ats"), version: z.enum(["original", "current"]).default("original") }),
+      },
+    },
     async (request, reply) => {
       const a = await getApplication(currentUser(request).id, request.params.id).catch(fail);
-      if (!a.materials) throw badRequest("The CV is not ready yet", "not_ready");
-      const pdf = await renderCvPdf(await restoreSourceProjectLinks(a.userId, a.materials.cv), a.language);
-      const name = encodeURIComponent(cvFileName(a.materials.cv.fullName));
+      if (!a.materials || a.status === "preparing") throw badRequest("The CV is not ready yet", "not_ready");
+      let cv = a.materials.cv;
+      if (request.query.version === "current") {
+        const refresh = a.materials.currentCv;
+        if (refresh?.status !== "ready" || !refresh.cv) throw badRequest("The updated CV is not ready yet", "not_ready");
+        if (refresh.profileRevision !== (await currentProfileRevision(a.userId)))
+          throw new ApiError(409, "profile_changed", "Refresh this CV again to include the latest confirmed profile.");
+        cv = refresh.cv;
+      } else if (
+        ["prepared", "approved", "failed"].includes(a.status) &&
+        a.materials.profileRevision !== (await currentProfileRevision(a.userId))
+      ) {
+        throw new ApiError(409, "profile_changed", "Refresh the draft to include the latest confirmed profile.");
+      }
+      const pdf = await renderCvPdf(cv, a.language, request.query.template);
+      const name = encodeURIComponent(cvFileName(cv.fullName).replace(/\.pdf$/, `_${request.query.template}.pdf`));
       reply
         .header("content-type", "application/pdf")
         .header("content-disposition", `attachment; filename="${name}"; filename*=UTF-8''${name}`)
         .header("cache-control", "private, no-store");
       return reply.send(pdf);
     },
+  );
+  app.post(
+    "/applications/:id/refresh-cv",
+    {
+      config: { rateLimit: { max: 20, timeWindow: "1 hour" } },
+      schema: {
+        tags: ["applications"],
+        params: z.object({ id: z.uuid() }),
+        description:
+          "Prepare a separate updated tailored CV from the current confirmed profile, preserving the original application and evidence.",
+        response: { 202: z.object({ application: ApplicationOut }) },
+      },
+    },
+    async (request, reply) =>
+      reply
+        .status(202)
+        .send({ application: await detailed(await requestCurrentCv(currentUser(request).id, request.params.id).catch(fail)) }),
   );
 };
