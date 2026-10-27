@@ -679,6 +679,18 @@ export type CvEntry = {
 };
 
 export type ApplicationMaterials = {
+  /** Confirmed profile content used to prepare this snapshot; absent on legacy applications. */
+  profileRevision?: string;
+  /** A separately requested updated CV. The original CV/message and sending evidence stay intact. */
+  currentCv?: {
+    requestId: string;
+    status: "preparing" | "ready" | "failed";
+    profileRevision: string;
+    requestedAt: string;
+    completedAt?: string;
+    cv?: ApplicationMaterials["cv"];
+    error?: string;
+  };
   cv: {
     fullName: string | null;
     headline: string | null;

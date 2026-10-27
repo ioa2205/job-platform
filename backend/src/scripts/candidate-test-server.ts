@@ -4,6 +4,7 @@ import { sqlClient } from "../db/client.js";
 import { buildServer } from "../http/server.js";
 import { getQueue, stopQueue } from "../jobs/queue.js";
 import { prepareApplication } from "../modules/applications/service.js";
+import { prepareCurrentCv } from "../modules/applications/current-cv.js";
 import { refreshCatalogue } from "../modules/matching/catalogue.js";
 import { prepareCandidateTestDatabase } from "./candidate-test-data.js";
 
@@ -24,6 +25,13 @@ await queue.work<{ applicationId: string }>("prepare-application", { localConcur
 await queue.work<{ userId: string }>("match-user", { localConcurrency: 1, batchSize: 1 }, async (jobs) => {
   for (const job of jobs) await refreshCatalogue(job.data.userId);
 });
+await queue.work<{ applicationId: string; requestId: string }>(
+  "prepare-current-cv",
+  { localConcurrency: 1, batchSize: 1 },
+  async (jobs) => {
+    for (const job of jobs) await prepareCurrentCv(job.data.applicationId, job.data.requestId);
+  },
+);
 await app.listen({ port: config.PORT, host: "127.0.0.1" });
 console.log(`Candidate test API ready at http://127.0.0.1:${config.PORT}; local generated database, AI and sending disabled`);
 const stop = async () => {

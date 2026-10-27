@@ -24,6 +24,7 @@ import { automaticToday, channelState, getSettings, type Settings } from "../ass
 import { recordEvent } from "../events/service.js";
 import { notify } from "../notifications/service.js";
 import { renderCvPdf } from "./pdf.js";
+import { materialsAreCurrent } from "./materials.js";
 import { restoreSourceProjectLinks } from "../profile/cv-source-links.js";
 import { senderFor } from "./senders.js";
 import { ApplicationError, getApplication, transition, type ApplicationRow } from "./service.js";
@@ -82,6 +83,8 @@ async function checkDailyLimits(userId: string, channel: ApplicationChannel, set
 
 /** Approved → waits out the undo window → sent by the worker. Used by the candidate (Send) and by Autopilot. */
 export async function scheduleSend(app: ApplicationRow, settings: Settings, actor: "candidate" | "assistant"): Promise<ApplicationRow> {
+  if (!(await materialsAreCurrent(app.userId, app.materials)))
+    throw new ApplicationError("profile_changed", "Your profile changed. Refresh the CV and review it before sending.");
   if (!(await stillVisible(app))) throw new ApplicationError("not_found", "Vacancy is no longer available to this account", 404);
   if (config.CANDIDATE_ASSESSMENT_MODE === "enabled") {
     const profile = await buildProfile(app.userId);
@@ -137,7 +140,7 @@ export async function undoApplication(userId: string, id: string): Promise<Appli
 export async function retryApplication(userId: string, id: string): Promise<ApplicationRow> {
   const app = await getApplication(userId, id);
   if (app.status !== "failed") throw new ApplicationError("invalid_transition", `An application that is "${app.status}" cannot be retried`);
-  const next = app.materials ? "prepared" : "preparing";
+  const next = (await materialsAreCurrent(userId, app.materials)) ? "prepared" : "preparing";
   const updated = await transition(app, next, { error: null, sendAt: null });
   if (next === "preparing") await enqueue("prepare-application", { applicationId: id });
   await recordEvent({ userId, actor: "candidate", type: "application.retry", entityType: "application", entityId: id });
@@ -228,6 +231,11 @@ export async function sendApplication(applicationId: string, now = new Date()): 
     }
   }
 
+  if (!(await materialsAreCurrent(app.userId, app.materials))) {
+    await backToPrepared(app, "profile_changed");
+    await notify(app.userId, { kind: "application_needs_you", reasons: ["profile_changed"], ...ref });
+    return "skipped";
+  }
   app = await transition(app, "sending");
   if (settings.testMode) {
     await transition(app, "test_recorded", {

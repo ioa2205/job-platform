@@ -1,6 +1,6 @@
 # Candidate Job Assistant — Build Plan
 
-Last updated: 26 October 2026 (nonblocking Jobs merged and deployed)
+Last updated: 27 October 2026 (current CV downloads and application freshness verified)
 
 ## What we are building
 
@@ -220,6 +220,8 @@ Ready when: pilot candidates get a relevant shortlist every day and no longer ne
 ### M2 — Application kit and one-tap applications
 
 Materials
+- [x] Download the current confirmed profile as ATS, Modern or Classic PDFs with matching browser previews. *(Built and verified 27 Oct 2026: Unicode/link/dense-pagination PDF checks and desktop/phone browsers; ATS remains the application attachment default.)*
+- [x] Refresh application CVs from current confirmed facts, including accepted newer CVs and new roles at past employers, while preserving the actual sent snapshot. *(Built and verified 27 Oct 2026: profile revisions, edited-draft confirmation, approval/final-send guards and a separate queued current-CV export for prior applications. No automatic resend.)*
 - [ ] Tailor the CV for each approved job using only confirmed facts, in the vacancy's language by default. *(Backend done and tested with templates and a fake AI provider; live tailored wording remains to verify. All generated PDFs and browser previews follow the owner's ATS CV reference, including professional links and optional projects/volunteering, 30 Sep 2026)*
 - [ ] Write the right message for the channel: a short Telegram message or a formal email. *(Backend done: templates in uz, uz-Cyrillic, ru, en; AI wording per channel)*
 - [ ] Answer screening questions from saved answers. Ask the candidate when an answer is missing, and remember it once confirmed. *(Saved-answers library, common questions and web editor built 29 Sep 2026; reading a form's own questions comes with the browser assistant)*
@@ -400,6 +402,7 @@ After the first release proves its value for the first group, in rough priority 
 
 | Date | Completed | Next focus |
 | --- | --- | --- |
+| 27 October 2026 | Implemented/verified three current-profile CV designs, deterministic application freshness, stale-draft and final-send guards, and separate updated tailored CV downloads for past applications. Backend 304 tests, frontend 132, both builds, four fake-API and two real-API browser workflows passed; no SQL migration. See the current-CV verification record linked from PROGRESS.md. | Complete the owner-authorized commit/push/merge, preserving unrelated work. Live AI wording, physical Telegram and authenticated production CV downloads remain outside these local checks. |
 | 26 October 2026 | Completed nonblocking Jobs, durable refresh/recovery and four-language retained-card update/retry UI. Corrected SQL typing, importer/database clock skew and retry throttling. Final backend 290 tests, frontend 132, eight real-API browser cases across executed runs, migration upgrade/repeat and local first-page/background/restart probes passed. First 20-job page: 343.7 ms on the 1,000-job fixture, all 1,000 retained after background work. | PR #5 merged as `bbe44df`, both automatic deployments succeeded, and public health/privacy checks passed. Observe authenticated production latency; host resource split and human relevance review remain unmeasured/deferred. |
 | 26 October 2026 | Reproduced repeated CV/posting signal analysis and long event-loop pauses; added bounded reuse, cooperative catalogue scheduling and API timing headers. The local generated 250-job feed improved from 33.7 s to 1.82 s with identical assessment outputs and complete coverage. See the performance investigation record linked from PROGRESS.md. | With authenticated Railway access, correlate slow production request IDs with HTTP logs, CPU/memory, deployment and worker activity; retain the measured code fix without assuming every infrastructure cause is resolved. |
 | 26 October 2026 | Fixed local/account language synchronization during slow, failed and rapid saves; kept all locale labels horizontal with an accessible dropdown trigger. All four languages pass the focused desktop/phone browser journeys. Final automated check results are recorded in the language verification record linked from PROGRESS.md. | Investigate wider production latency separately using server, client and network evidence before choosing a performance fix. |

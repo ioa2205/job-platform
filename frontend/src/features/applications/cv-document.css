@@ -1,5 +1,17 @@
 /* Inter matches the supplied CV; the same full Latin/Cyrillic fonts are embedded in PDFs. */
 @font-face {
+  font-family: "CvSerif";
+  src: url("/fonts/cv-serif.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "CvSerif";
+  src: url("/fonts/cv-serif-bold.ttf") format("truetype");
+  font-weight: 600 800;
+  font-display: swap;
+}
+@font-face {
   font-family: "CvSans";
   src: url("/fonts/cv-regular.ttf") format("truetype");
   font-weight: 400;
@@ -163,6 +175,133 @@
 .cv-document strong {
   color: #111;
   font-weight: 700;
+}
+.cv-document-modern,
+.cv-document-classic {
+  padding: 40pt 44pt;
+}
+.cv-document-modern .cv-header {
+  text-align: left;
+  position: relative;
+}
+.cv-document-modern .cv-header::before {
+  content: "";
+  position: absolute;
+  left: -13pt;
+  top: 0;
+  width: 4pt;
+  height: 50pt;
+  background: #245b48;
+}
+.cv-document-modern .cv-header h2,
+.cv-document-modern .cv-headline,
+.cv-document-modern h3 {
+  color: #245b48;
+}
+.cv-document-modern .cv-header h2,
+.cv-document-classic .cv-header h2 {
+  font-size: 28pt;
+}
+.cv-document-modern .cv-contacts {
+  justify-content: flex-start;
+}
+.cv-document-modern h3 {
+  text-transform: none;
+  letter-spacing: 0;
+  border-bottom: 0;
+  font-size: 12.5pt;
+}
+.cv-document-modern h3::after {
+  content: "";
+  display: block;
+  width: 28pt;
+  margin-top: 2pt;
+  border-bottom: 2pt solid #245b48;
+}
+.cv-document-classic {
+  font-family: "CvSerif", Georgia, serif;
+}
+.cv-document-classic .cv-header h2,
+.cv-document-classic .cv-headline,
+.cv-document-classic h3 {
+  color: #263d59;
+}
+.cv-document-classic h3 {
+  text-align: center;
+}
+.cv-document-classic .cv-entry-heading {
+  flex-direction: column;
+  gap: 1pt;
+}
+.cv-document-classic .cv-date {
+  text-align: left;
+  max-width: 100%;
+}
+.cv-mini {
+  display: block;
+  width: 86px;
+  height: 115px;
+  padding: 10px;
+  flex-shrink: 0;
+  background: white;
+  box-shadow: 0 2px 8px #10261b12;
+}
+.cv-mini-name,
+.cv-mini-contact,
+.cv-mini-section,
+.cv-mini-section > * {
+  display: block;
+}
+.cv-mini-name {
+  width: 70%;
+  height: 5px;
+  margin: 0 auto 4px;
+  background: #26332c;
+}
+.cv-mini-contact {
+  width: 85%;
+  height: 2px;
+  margin: auto;
+  background: #adb5b0;
+}
+.cv-mini-section {
+  margin-top: 8px;
+}
+.cv-mini-section > span {
+  height: 3px;
+  width: 45%;
+  margin-bottom: 3px;
+  background: #3c4942;
+}
+.cv-mini-section > i {
+  height: 2px;
+  margin-bottom: 2px;
+  background: #c9cecb;
+}
+.cv-mini-section > i:last-child {
+  width: 70%;
+}
+.cv-mini-modern {
+  border-left: 3px solid #245b48;
+}
+.cv-mini-modern .cv-mini-name {
+  margin-left: 0;
+  width: 90%;
+  background: #245b48;
+}
+.cv-mini-modern .cv-mini-section > span {
+  background: #245b48;
+}
+.cv-mini-classic {
+  padding: 12px;
+}
+.cv-mini-classic .cv-mini-name {
+  height: 6px;
+  background: #263d59;
+}
+.cv-mini-classic .cv-mini-section > span {
+  margin-inline: auto;
+  background: #263d59;
 }
 @media (max-width: 600px) {
   .cv-document {

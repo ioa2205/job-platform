@@ -11,7 +11,7 @@ import { putFile, sniffFileType } from "../../lib/storage.js";
 import { recordEvent } from "../events/service.js";
 import { reviewProfile } from "./review.js";
 import { ContactsBody, saveContacts } from "./contacts.js";
-import { Cv } from "../applications/cv-schema.js";
+import { Cv, CvTemplate } from "../applications/cv-schema.js";
 import { confirmedFacts, cvFromFacts } from "../applications/materials.js";
 import { renderCvPdf } from "../applications/pdf.js";
 import { restoreSourceProjectLinks } from "./cv-source-links.js";
@@ -192,14 +192,21 @@ export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
   );
   app.get(
     "/profile/cv.pdf",
-    { schema: { tags: ["profile"], description: "Download a CV from all confirmed profile facts, using the standard CV template." } },
+    {
+      config: { rateLimit: { max: 60, timeWindow: "1 hour" } },
+      schema: {
+        tags: ["profile"],
+        querystring: z.object({ template: CvTemplate.default("ats") }),
+        description: "Download current confirmed profile facts as an ATS, Modern or Classic PDF. Designs do not change content.",
+      },
+    },
     async (request, reply) => {
       const { cv, language } = await profileCv(currentUser(request));
       return reply
         .type("application/pdf")
         .header("Cache-Control", "private, no-store")
-        .header("Content-Disposition", "attachment; filename=CV.pdf")
-        .send(await renderCvPdf(cv, language));
+        .header("Content-Disposition", `attachment; filename=CV_${request.query.template}.pdf`)
+        .send(await renderCvPdf(cv, language, request.query.template));
     },
   );
 

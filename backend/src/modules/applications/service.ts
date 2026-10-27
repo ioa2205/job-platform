@@ -20,7 +20,7 @@ import {
 import { normalize } from "../../lib/text.js";
 import { recordEvent } from "../events/service.js";
 import { getSettings } from "../assistant/service.js";
-import { buildMaterials, confirmedFacts } from "./materials.js";
+import { buildMaterials, confirmedFacts, materialsAreCurrent } from "./materials.js";
 import { selectMaterialLanguage, type LanguageChoice } from "../../lib/material-language.js";
 import { visibleVacancy } from "../vacancies/visibility.js";
 import { assessCandidate } from "../matching/assessment.js";
@@ -39,6 +39,7 @@ export class ApplicationError extends Error {
       | "recent_application_to_employer"
       | "invalid_transition"
       | "not_editable"
+      | "profile_changed"
       | "candidate_clarification_required",
     message: string,
     readonly status = 409,
@@ -160,7 +161,7 @@ export async function createApplication(
   userId: string,
   matchId: string,
   opts: CreateOptions = {},
-): Promise<{ application: ApplicationRow; created: boolean }> {
+): Promise<{ application: ApplicationRow; created: boolean; refreshed?: boolean }> {
   const [row] = await db
     .select({ match: matches, vacancy: vacancies })
     .from(matches)
@@ -184,7 +185,17 @@ export async function createApplication(
   const existing = await db.query.applications.findFirst({
     where: and(eq(applications.userId, userId), eq(applications.vacancyId, vacancy.id)),
   });
-  if (existing) return { application: existing, created: false };
+  if (existing) {
+    if (
+      opts.origin !== "autopilot" &&
+      ["prepared", "failed"].includes(existing.status) &&
+      !existing.materials?.editedByCandidate &&
+      !(await materialsAreCurrent(userId, existing.materials))
+    ) {
+      return { application: await regenerate(userId, existing.id, opts.language), created: false, refreshed: true };
+    }
+    return { application: existing, created: false };
+  }
 
   if (match.excludedBy?.code === "blocked_company") throw new ApplicationError("blocked_company", "This employer is on your blocked list");
   if ((match.excludedBy?.code === "likely_scam" || vacancy.scamScore >= 50) && !opts.confirmRisk) {
@@ -400,7 +411,12 @@ export async function updateMaterials(
     ...(patch.cv ? { cv: patch.cv } : {}),
     editedByCandidate: true,
   };
-  const [updated] = await db.update(applications).set({ materials, updatedAt: new Date() }).where(eq(applications.id, id)).returning();
+  const [updated] = await db
+    .update(applications)
+    .set({ materials, updatedAt: new Date() })
+    .where(and(eq(applications.id, id), eq(applications.status, "prepared"), eq(applications.updatedAt, app.updatedAt)))
+    .returning();
+  if (!updated) throw new ApplicationError("invalid_transition", "The application changed meanwhile; reload and try again");
   await recordEvent({ userId, actor: "candidate", type: "application.edited", entityType: "application", entityId: id });
   return updated!;
 }

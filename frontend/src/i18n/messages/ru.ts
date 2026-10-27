@@ -1,3 +1,4 @@
+import { cvExportsRu } from "./cv-exports";
 import { cvRu } from "./cv";
 import { cvUpdateRu } from "./cv-update";
 import { refinementRu } from "./refinement";
@@ -16,6 +17,7 @@ import { adminRu } from "./admin";
 import { feedRefreshRu } from "./feed-refresh";
 export const ru: Messages = {
   feedRefresh: feedRefreshRu,
+  cvExports: cvExportsRu,
   cvUpdate: cvUpdateRu,
   refinement: refinementRu,
   candidate: candidateRu,

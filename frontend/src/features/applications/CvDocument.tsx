@@ -7,6 +7,7 @@ import { webLink } from "@/features/profile/contacts";
 import { contactDisplay, periodDisplay } from "./cv";
 import { cvLayout } from "@/lib/cv-layout";
 import "./cv-document.css";
+import type { CvTemplate } from "./CvTemplatePicker";
 
 type Entry = TailoredCv["experience"][number];
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -55,7 +56,15 @@ const Contact = ({ contact }: { contact: TailoredCv["contacts"][number] }) => {
   );
 };
 
-export function CvDocument({ cv: input, language }: { cv: TailoredCv; language?: "en" | "ru" | "uz" | "uz_cyrl" }) {
+export function CvDocument({
+  cv: input,
+  language,
+  template = "ats",
+}: {
+  cv: TailoredCv;
+  language?: "en" | "ru" | "uz" | "uz_cyrl";
+  template?: CvTemplate;
+}) {
   const { cv, headerContacts, additionalContacts } = cvLayout(input);
   const i18n = useI18n();
   const locale = language ? (language === "uz_cyrl" ? "uz-Cyrl" : fromApiLocale(language, "uz-Latn")) : i18n.locale;
@@ -65,10 +74,10 @@ export function CvDocument({ cv: input, language }: { cv: TailoredCv; language?:
   const direct = headerContacts.filter((contact) => ["email", "phone"].includes(contact.type));
   const links = headerContacts.filter((contact) => !["email", "phone"].includes(contact.type));
   return (
-    <article className="cv-document" lang={locale} aria-label={t("cv.preview")}>
+    <article className={`cv-document cv-document-${template}`} lang={locale} aria-label={t("cv.preview")}>
       <header className="cv-header">
         {cv.fullName && <h2>{cv.fullName}</h2>}
-        {cv.headline && cv.headline !== cv.experience[0]?.title && <p className="cv-headline">{cv.headline}</p>}
+        {cv.headline && (template !== "ats" || cv.headline !== cv.experience[0]?.title) && <p className="cv-headline">{cv.headline}</p>}
         {(cv.location || direct.length > 0) && (
           <div className="cv-contacts">
             {cv.location && <span>{cv.location}</span>}

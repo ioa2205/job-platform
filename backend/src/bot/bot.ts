@@ -14,6 +14,7 @@ import { fetchTrusted } from "../lib/http.js";
 import { logger } from "../logger.js";
 import { AuthError, consumeOneTimeCode, createOneTimeCode, linkTelegram, userForTelegram, type User } from "../modules/auth/service.js";
 import { renderCvPdf } from "../modules/applications/pdf.js";
+import { materialsAreCurrent } from "../modules/applications/materials.js";
 import { restoreSourceProjectLinks } from "../modules/profile/cv-source-links.js";
 import {
   ApplicationError,
@@ -113,6 +114,12 @@ async function startApplication(ctx: Context, user: User, matchId: string, metho
 
 async function sendApplicationKit(ctx: Context, user: User, app: ApplicationRow) {
   const locale = user.locale;
+  if (!(await materialsAreCurrent(app.userId, app.materials))) {
+    await ctx.reply(t(locale, "cv_profile_changed"), {
+      reply_markup: new InlineKeyboard().url(t(locale, "open_link"), `${config.WEB_APP_URL.replace(/\/$/, "")}/applications/${app.id}`),
+    });
+    return;
+  }
   const m = app.materials!;
   const how = instructionsFor(app);
   const steps = t(locale, `send_how_${app.channel === "hh" || app.channel === "url" ? "form" : app.channel}`, {

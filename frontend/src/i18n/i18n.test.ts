@@ -18,6 +18,7 @@ const tags = (leaf: Leaf) => [...new Set(textOf(leaf).match(/<\/?\w+>/g) ?? [])]
 
 /** Names that stay in Latin letters in Uzbek Cyrillic, as they do on the products themselves. */
 const latinNames = [
+  "ATS",
   "HH.uz",
   "Telegram",
   "Google Forms",

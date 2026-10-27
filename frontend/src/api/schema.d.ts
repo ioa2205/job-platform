@@ -1538,10 +1538,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Download a CV from all confirmed profile facts, using the standard CV template. */
+        /** @description Download current confirmed profile facts as an ATS, Modern or Classic PDF. Designs do not change content. */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    template?: "ats" | "modern" | "classic";
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -4078,6 +4080,92 @@ export interface paths {
                                         answerId: string | null;
                                     }[];
                                     editedByCandidate: boolean;
+                                    profileRevision?: string;
+                                    currentCv?: {
+                                        /** Format: uuid */
+                                        requestId: string;
+                                        /** @enum {string} */
+                                        status: "preparing" | "ready" | "failed";
+                                        profileRevision: string;
+                                        requestedAt: string;
+                                        completedAt?: string;
+                                        cv?: {
+                                            fullName: string | null;
+                                            headline: string | null;
+                                            contacts: {
+                                                type: string;
+                                                value: string;
+                                                label?: string;
+                                            }[];
+                                            location?: string | null;
+                                            summary: {
+                                                text: string;
+                                                factIds: string[];
+                                            } | null;
+                                            experience: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            education: {
+                                                text: string;
+                                                factIds: string[];
+                                                title?: string;
+                                                institution?: string | null;
+                                                period?: string | null;
+                                                details?: string[];
+                                            }[];
+                                            projects?: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            volunteering?: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            achievements?: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                            skills: {
+                                                text: string;
+                                                factIds: string[];
+                                                category?: string;
+                                            }[];
+                                            languages: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                            certificates: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        };
+                                        error?: string;
+                                    };
                                 } | null;
                                 check: {
                                     removed: {
@@ -4112,6 +4200,8 @@ export interface paths {
                                     reason: string | null;
                                 };
                                 needsCandidate?: string[];
+                                profileChanged?: boolean;
+                                currentCvChanged?: boolean;
                                 changes?: {
                                     summaryTailored: boolean;
                                     experienceIncluded: number;
@@ -4236,6 +4326,92 @@ export interface paths {
                                         answerId: string | null;
                                     }[];
                                     editedByCandidate: boolean;
+                                    profileRevision?: string;
+                                    currentCv?: {
+                                        /** Format: uuid */
+                                        requestId: string;
+                                        /** @enum {string} */
+                                        status: "preparing" | "ready" | "failed";
+                                        profileRevision: string;
+                                        requestedAt: string;
+                                        completedAt?: string;
+                                        cv?: {
+                                            fullName: string | null;
+                                            headline: string | null;
+                                            contacts: {
+                                                type: string;
+                                                value: string;
+                                                label?: string;
+                                            }[];
+                                            location?: string | null;
+                                            summary: {
+                                                text: string;
+                                                factIds: string[];
+                                            } | null;
+                                            experience: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            education: {
+                                                text: string;
+                                                factIds: string[];
+                                                title?: string;
+                                                institution?: string | null;
+                                                period?: string | null;
+                                                details?: string[];
+                                            }[];
+                                            projects?: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            volunteering?: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            achievements?: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                            skills: {
+                                                text: string;
+                                                factIds: string[];
+                                                category?: string;
+                                            }[];
+                                            languages: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                            certificates: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        };
+                                        error?: string;
+                                    };
                                 } | null;
                                 check: {
                                     removed: {
@@ -4270,6 +4446,8 @@ export interface paths {
                                     reason: string | null;
                                 };
                                 needsCandidate?: string[];
+                                profileChanged?: boolean;
+                                currentCvChanged?: boolean;
                                 changes?: {
                                     summaryTailored: boolean;
                                     experienceIncluded: number;
@@ -4482,6 +4660,92 @@ export interface paths {
                                         answerId: string | null;
                                     }[];
                                     editedByCandidate: boolean;
+                                    profileRevision?: string;
+                                    currentCv?: {
+                                        /** Format: uuid */
+                                        requestId: string;
+                                        /** @enum {string} */
+                                        status: "preparing" | "ready" | "failed";
+                                        profileRevision: string;
+                                        requestedAt: string;
+                                        completedAt?: string;
+                                        cv?: {
+                                            fullName: string | null;
+                                            headline: string | null;
+                                            contacts: {
+                                                type: string;
+                                                value: string;
+                                                label?: string;
+                                            }[];
+                                            location?: string | null;
+                                            summary: {
+                                                text: string;
+                                                factIds: string[];
+                                            } | null;
+                                            experience: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            education: {
+                                                text: string;
+                                                factIds: string[];
+                                                title?: string;
+                                                institution?: string | null;
+                                                period?: string | null;
+                                                details?: string[];
+                                            }[];
+                                            projects?: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            volunteering?: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            achievements?: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                            skills: {
+                                                text: string;
+                                                factIds: string[];
+                                                category?: string;
+                                            }[];
+                                            languages: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                            certificates: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        };
+                                        error?: string;
+                                    };
                                 } | null;
                                 check: {
                                     removed: {
@@ -4516,6 +4780,8 @@ export interface paths {
                                     reason: string | null;
                                 };
                                 needsCandidate?: string[];
+                                profileChanged?: boolean;
+                                currentCvChanged?: boolean;
                                 changes?: {
                                     summaryTailored: boolean;
                                     experienceIncluded: number;
@@ -4742,6 +5008,92 @@ export interface paths {
                                         answerId: string | null;
                                     }[];
                                     editedByCandidate: boolean;
+                                    profileRevision?: string;
+                                    currentCv?: {
+                                        /** Format: uuid */
+                                        requestId: string;
+                                        /** @enum {string} */
+                                        status: "preparing" | "ready" | "failed";
+                                        profileRevision: string;
+                                        requestedAt: string;
+                                        completedAt?: string;
+                                        cv?: {
+                                            fullName: string | null;
+                                            headline: string | null;
+                                            contacts: {
+                                                type: string;
+                                                value: string;
+                                                label?: string;
+                                            }[];
+                                            location?: string | null;
+                                            summary: {
+                                                text: string;
+                                                factIds: string[];
+                                            } | null;
+                                            experience: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            education: {
+                                                text: string;
+                                                factIds: string[];
+                                                title?: string;
+                                                institution?: string | null;
+                                                period?: string | null;
+                                                details?: string[];
+                                            }[];
+                                            projects?: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            volunteering?: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            achievements?: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                            skills: {
+                                                text: string;
+                                                factIds: string[];
+                                                category?: string;
+                                            }[];
+                                            languages: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                            certificates: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        };
+                                        error?: string;
+                                    };
                                 } | null;
                                 check: {
                                     removed: {
@@ -4776,6 +5128,8 @@ export interface paths {
                                     reason: string | null;
                                 };
                                 needsCandidate?: string[];
+                                profileChanged?: boolean;
+                                currentCvChanged?: boolean;
                                 changes?: {
                                     summaryTailored: boolean;
                                     experienceIncluded: number;
@@ -4924,6 +5278,92 @@ export interface paths {
                                         answerId: string | null;
                                     }[];
                                     editedByCandidate: boolean;
+                                    profileRevision?: string;
+                                    currentCv?: {
+                                        /** Format: uuid */
+                                        requestId: string;
+                                        /** @enum {string} */
+                                        status: "preparing" | "ready" | "failed";
+                                        profileRevision: string;
+                                        requestedAt: string;
+                                        completedAt?: string;
+                                        cv?: {
+                                            fullName: string | null;
+                                            headline: string | null;
+                                            contacts: {
+                                                type: string;
+                                                value: string;
+                                                label?: string;
+                                            }[];
+                                            location?: string | null;
+                                            summary: {
+                                                text: string;
+                                                factIds: string[];
+                                            } | null;
+                                            experience: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            education: {
+                                                text: string;
+                                                factIds: string[];
+                                                title?: string;
+                                                institution?: string | null;
+                                                period?: string | null;
+                                                details?: string[];
+                                            }[];
+                                            projects?: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            volunteering?: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            achievements?: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                            skills: {
+                                                text: string;
+                                                factIds: string[];
+                                                category?: string;
+                                            }[];
+                                            languages: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                            certificates: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        };
+                                        error?: string;
+                                    };
                                 } | null;
                                 check: {
                                     removed: {
@@ -4958,6 +5398,8 @@ export interface paths {
                                     reason: string | null;
                                 };
                                 needsCandidate?: string[];
+                                profileChanged?: boolean;
+                                currentCvChanged?: boolean;
                                 changes?: {
                                     summaryTailored: boolean;
                                     experienceIncluded: number;
@@ -5110,6 +5552,92 @@ export interface paths {
                                         answerId: string | null;
                                     }[];
                                     editedByCandidate: boolean;
+                                    profileRevision?: string;
+                                    currentCv?: {
+                                        /** Format: uuid */
+                                        requestId: string;
+                                        /** @enum {string} */
+                                        status: "preparing" | "ready" | "failed";
+                                        profileRevision: string;
+                                        requestedAt: string;
+                                        completedAt?: string;
+                                        cv?: {
+                                            fullName: string | null;
+                                            headline: string | null;
+                                            contacts: {
+                                                type: string;
+                                                value: string;
+                                                label?: string;
+                                            }[];
+                                            location?: string | null;
+                                            summary: {
+                                                text: string;
+                                                factIds: string[];
+                                            } | null;
+                                            experience: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            education: {
+                                                text: string;
+                                                factIds: string[];
+                                                title?: string;
+                                                institution?: string | null;
+                                                period?: string | null;
+                                                details?: string[];
+                                            }[];
+                                            projects?: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            volunteering?: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            achievements?: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                            skills: {
+                                                text: string;
+                                                factIds: string[];
+                                                category?: string;
+                                            }[];
+                                            languages: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                            certificates: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        };
+                                        error?: string;
+                                    };
                                 } | null;
                                 check: {
                                     removed: {
@@ -5144,6 +5672,8 @@ export interface paths {
                                     reason: string | null;
                                 };
                                 needsCandidate?: string[];
+                                profileChanged?: boolean;
+                                currentCvChanged?: boolean;
                                 changes?: {
                                     summaryTailored: boolean;
                                     experienceIncluded: number;
@@ -5296,6 +5826,92 @@ export interface paths {
                                         answerId: string | null;
                                     }[];
                                     editedByCandidate: boolean;
+                                    profileRevision?: string;
+                                    currentCv?: {
+                                        /** Format: uuid */
+                                        requestId: string;
+                                        /** @enum {string} */
+                                        status: "preparing" | "ready" | "failed";
+                                        profileRevision: string;
+                                        requestedAt: string;
+                                        completedAt?: string;
+                                        cv?: {
+                                            fullName: string | null;
+                                            headline: string | null;
+                                            contacts: {
+                                                type: string;
+                                                value: string;
+                                                label?: string;
+                                            }[];
+                                            location?: string | null;
+                                            summary: {
+                                                text: string;
+                                                factIds: string[];
+                                            } | null;
+                                            experience: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            education: {
+                                                text: string;
+                                                factIds: string[];
+                                                title?: string;
+                                                institution?: string | null;
+                                                period?: string | null;
+                                                details?: string[];
+                                            }[];
+                                            projects?: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            volunteering?: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            achievements?: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                            skills: {
+                                                text: string;
+                                                factIds: string[];
+                                                category?: string;
+                                            }[];
+                                            languages: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                            certificates: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        };
+                                        error?: string;
+                                    };
                                 } | null;
                                 check: {
                                     removed: {
@@ -5330,6 +5946,8 @@ export interface paths {
                                     reason: string | null;
                                 };
                                 needsCandidate?: string[];
+                                profileChanged?: boolean;
+                                currentCvChanged?: boolean;
                                 changes?: {
                                     summaryTailored: boolean;
                                     experienceIncluded: number;
@@ -5488,6 +6106,92 @@ export interface paths {
                                         answerId: string | null;
                                     }[];
                                     editedByCandidate: boolean;
+                                    profileRevision?: string;
+                                    currentCv?: {
+                                        /** Format: uuid */
+                                        requestId: string;
+                                        /** @enum {string} */
+                                        status: "preparing" | "ready" | "failed";
+                                        profileRevision: string;
+                                        requestedAt: string;
+                                        completedAt?: string;
+                                        cv?: {
+                                            fullName: string | null;
+                                            headline: string | null;
+                                            contacts: {
+                                                type: string;
+                                                value: string;
+                                                label?: string;
+                                            }[];
+                                            location?: string | null;
+                                            summary: {
+                                                text: string;
+                                                factIds: string[];
+                                            } | null;
+                                            experience: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            education: {
+                                                text: string;
+                                                factIds: string[];
+                                                title?: string;
+                                                institution?: string | null;
+                                                period?: string | null;
+                                                details?: string[];
+                                            }[];
+                                            projects?: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            volunteering?: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            achievements?: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                            skills: {
+                                                text: string;
+                                                factIds: string[];
+                                                category?: string;
+                                            }[];
+                                            languages: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                            certificates: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        };
+                                        error?: string;
+                                    };
                                 } | null;
                                 check: {
                                     removed: {
@@ -5522,6 +6226,8 @@ export interface paths {
                                     reason: string | null;
                                 };
                                 needsCandidate?: string[];
+                                profileChanged?: boolean;
+                                currentCvChanged?: boolean;
                                 changes?: {
                                     summaryTailored: boolean;
                                     experienceIncluded: number;
@@ -5674,6 +6380,92 @@ export interface paths {
                                         answerId: string | null;
                                     }[];
                                     editedByCandidate: boolean;
+                                    profileRevision?: string;
+                                    currentCv?: {
+                                        /** Format: uuid */
+                                        requestId: string;
+                                        /** @enum {string} */
+                                        status: "preparing" | "ready" | "failed";
+                                        profileRevision: string;
+                                        requestedAt: string;
+                                        completedAt?: string;
+                                        cv?: {
+                                            fullName: string | null;
+                                            headline: string | null;
+                                            contacts: {
+                                                type: string;
+                                                value: string;
+                                                label?: string;
+                                            }[];
+                                            location?: string | null;
+                                            summary: {
+                                                text: string;
+                                                factIds: string[];
+                                            } | null;
+                                            experience: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            education: {
+                                                text: string;
+                                                factIds: string[];
+                                                title?: string;
+                                                institution?: string | null;
+                                                period?: string | null;
+                                                details?: string[];
+                                            }[];
+                                            projects?: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            volunteering?: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            achievements?: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                            skills: {
+                                                text: string;
+                                                factIds: string[];
+                                                category?: string;
+                                            }[];
+                                            languages: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                            certificates: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        };
+                                        error?: string;
+                                    };
                                 } | null;
                                 check: {
                                     removed: {
@@ -5708,6 +6500,8 @@ export interface paths {
                                     reason: string | null;
                                 };
                                 needsCandidate?: string[];
+                                profileChanged?: boolean;
+                                currentCvChanged?: boolean;
                                 changes?: {
                                     summaryTailored: boolean;
                                     experienceIncluded: number;
@@ -5868,6 +6662,92 @@ export interface paths {
                                         answerId: string | null;
                                     }[];
                                     editedByCandidate: boolean;
+                                    profileRevision?: string;
+                                    currentCv?: {
+                                        /** Format: uuid */
+                                        requestId: string;
+                                        /** @enum {string} */
+                                        status: "preparing" | "ready" | "failed";
+                                        profileRevision: string;
+                                        requestedAt: string;
+                                        completedAt?: string;
+                                        cv?: {
+                                            fullName: string | null;
+                                            headline: string | null;
+                                            contacts: {
+                                                type: string;
+                                                value: string;
+                                                label?: string;
+                                            }[];
+                                            location?: string | null;
+                                            summary: {
+                                                text: string;
+                                                factIds: string[];
+                                            } | null;
+                                            experience: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            education: {
+                                                text: string;
+                                                factIds: string[];
+                                                title?: string;
+                                                institution?: string | null;
+                                                period?: string | null;
+                                                details?: string[];
+                                            }[];
+                                            projects?: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            volunteering?: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            achievements?: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                            skills: {
+                                                text: string;
+                                                factIds: string[];
+                                                category?: string;
+                                            }[];
+                                            languages: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                            certificates: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        };
+                                        error?: string;
+                                    };
                                 } | null;
                                 check: {
                                     removed: {
@@ -5902,6 +6782,8 @@ export interface paths {
                                     reason: string | null;
                                 };
                                 needsCandidate?: string[];
+                                profileChanged?: boolean;
+                                currentCvChanged?: boolean;
                                 changes?: {
                                     summaryTailored: boolean;
                                     experienceIncluded: number;
@@ -5935,7 +6817,10 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    template?: "ats" | "modern" | "classic";
+                    version?: "original" | "current";
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -5955,6 +6840,280 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/{id}/refresh-cv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Prepare a separate updated tailored CV from the current confirmed profile, preserving the original application and evidence. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            application: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                vacancyId: string;
+                                /** Format: uuid */
+                                matchId: string | null;
+                                /** @enum {string} */
+                                channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                target: string;
+                                /** @enum {string} */
+                                status: "preparing" | "prepared" | "approved" | "sending" | "failed" | "submitted" | "submission_unconfirmed" | "test_recorded" | "viewed" | "responded" | "interview" | "offer" | "rejected" | "no_response" | "withdrawn";
+                                /** @enum {string} */
+                                language: "uz" | "uz_cyrl" | "ru" | "en";
+                                materials: {
+                                    cv: {
+                                        fullName: string | null;
+                                        headline: string | null;
+                                        contacts: {
+                                            type: string;
+                                            value: string;
+                                            label?: string;
+                                        }[];
+                                        location?: string | null;
+                                        summary: {
+                                            text: string;
+                                            factIds: string[];
+                                        } | null;
+                                        experience: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        education: {
+                                            text: string;
+                                            factIds: string[];
+                                            title?: string;
+                                            institution?: string | null;
+                                            period?: string | null;
+                                            details?: string[];
+                                        }[];
+                                        projects?: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        volunteering?: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        achievements?: {
+                                            text: string;
+                                            factIds: string[];
+                                        }[];
+                                        skills: {
+                                            text: string;
+                                            factIds: string[];
+                                            category?: string;
+                                        }[];
+                                        languages: {
+                                            text: string;
+                                            factIds: string[];
+                                        }[];
+                                        certificates: {
+                                            text: string;
+                                            factIds: string[];
+                                        }[];
+                                    };
+                                    message: {
+                                        subject: string | null;
+                                        body: string;
+                                    };
+                                    answers: {
+                                        question: string;
+                                        answer: string;
+                                        answerId: string | null;
+                                    }[];
+                                    editedByCandidate: boolean;
+                                    profileRevision?: string;
+                                    currentCv?: {
+                                        /** Format: uuid */
+                                        requestId: string;
+                                        /** @enum {string} */
+                                        status: "preparing" | "ready" | "failed";
+                                        profileRevision: string;
+                                        requestedAt: string;
+                                        completedAt?: string;
+                                        cv?: {
+                                            fullName: string | null;
+                                            headline: string | null;
+                                            contacts: {
+                                                type: string;
+                                                value: string;
+                                                label?: string;
+                                            }[];
+                                            location?: string | null;
+                                            summary: {
+                                                text: string;
+                                                factIds: string[];
+                                            } | null;
+                                            experience: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            education: {
+                                                text: string;
+                                                factIds: string[];
+                                                title?: string;
+                                                institution?: string | null;
+                                                period?: string | null;
+                                                details?: string[];
+                                            }[];
+                                            projects?: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            volunteering?: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            achievements?: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                            skills: {
+                                                text: string;
+                                                factIds: string[];
+                                                category?: string;
+                                            }[];
+                                            languages: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                            certificates: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        };
+                                        error?: string;
+                                    };
+                                } | null;
+                                check: {
+                                    removed: {
+                                        section: string;
+                                        text: string;
+                                        reason: string;
+                                    }[];
+                                    checkedAt: string;
+                                } | null;
+                                generatedBy: string | null;
+                                evidence: {
+                                    kind: string;
+                                    at: string;
+                                    details?: string;
+                                } | null;
+                                error: string | null;
+                                /** @enum {string} */
+                                origin: "candidate" | "autopilot";
+                                sendAt: string | null;
+                                submittedAt: string | null;
+                                statusChangedAt: string;
+                                createdAt: string;
+                                instructions: {
+                                    /** @enum {string} */
+                                    channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                    target: string;
+                                    link: string | null;
+                                };
+                                allowedStatuses: ("preparing" | "prepared" | "approved" | "sending" | "failed" | "submitted" | "submission_unconfirmed" | "test_recorded" | "viewed" | "responded" | "interview" | "offer" | "rejected" | "no_response" | "withdrawn")[];
+                                automatic?: {
+                                    available: boolean;
+                                    reason: string | null;
+                                };
+                                needsCandidate?: string[];
+                                profileChanged?: boolean;
+                                currentCvChanged?: boolean;
+                                changes?: {
+                                    summaryTailored: boolean;
+                                    experienceIncluded: number;
+                                    experienceLeftOut: {
+                                        factId: string;
+                                        title: string;
+                                    }[];
+                                    bulletsRewritten: number;
+                                    skillsShown: number;
+                                    skillsLeftOut: string[];
+                                    removedClaims: number;
+                                } | null;
+                            };
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;

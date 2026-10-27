@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const CvTemplate = z.enum(["ats", "modern", "classic"]);
+
 const Sourced = z.object({ text: z.string().max(2000), factIds: z.array(z.string()).max(20) });
 const CvEntry = z.object({
   factId: z.string(),

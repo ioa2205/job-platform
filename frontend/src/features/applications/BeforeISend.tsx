@@ -82,17 +82,30 @@ export function BeforeISend({
     .join(" · ");
   const sendButton =
     mode === "assistant" ? (
-      <Button size="xl" className="w-full" busy={approve.isPending} onClick={onApprove}>
+      <Button size="xl" className="w-full" busy={approve.isPending} disabled={application.profileChanged} onClick={onApprove}>
         {company ? t("applications.sendTo", { company }) : t("applications.sendPlain")}
       </Button>
     ) : (
-      <Button size="xl" className="w-full" busy={sent.isPending} onClick={onSent}>
+      <Button size="xl" className="w-full" busy={sent.isPending} disabled={application.profileChanged} onClick={onSent}>
         {t("applications.sentIt")}
       </Button>
     );
   return (
     <aside className="min-w-0 space-y-7 lg:w-[26rem]">
       <h2 className="text-[0.9375rem] font-semibold text-ink-3">{t("applications.before")}</h2>
+      {application.profileChanged && (
+        <div className="rounded-panel bg-apricot-soft p-5" role="status">
+          <h3 className="font-semibold">{t("cvExports.staleTitle")}</h3>
+          <p className="mt-2 text-sm leading-relaxed text-ink-2">{t("cvExports.staleBody")}</p>
+          <Button
+            className="mt-4"
+            busy={regenerate.isPending}
+            onClick={() => (materials?.editedByCandidate ? setRegenerateOpen(true) : onRegenerate())}
+          >
+            {t("cvExports.refresh")}
+          </Button>
+        </div>
+      )}
       <div className="flex gap-3">
         <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-lime">
           <Icon name="check" size={15} />
@@ -259,7 +272,7 @@ export function BeforeISend({
             )}
           </>
         ) : (
-          <SendYourself application={application} busy={sent.isPending} onSent={onSent} hideActionOnPhone />
+          !application.profileChanged && <SendYourself application={application} busy={sent.isPending} onSent={onSent} hideActionOnPhone />
         )}
         {(approve.error || sent.error || withdraw.error || regenerate.error || resume.error) && (
           <p role="alert" className="text-sm text-danger">

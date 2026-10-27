@@ -126,16 +126,20 @@ export function MessageCard({
         </p>
       )}
       <div className="mt-8 flex flex-wrap gap-3">
-        <DownloadLink
-          href={cvHref(application.id)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-12 max-w-full items-center gap-3 rounded-panel bg-canvas px-4 py-3 font-semibold"
-        >
-          <Icon name="document" />
-          <span className="truncate">{fileName}</span>
-          <span className="rounded-full bg-lime-soft px-2 py-1 text-xs text-lime-ink">{t("applications.tailored")}</span>
-        </DownloadLink>
+        {!readOnly && application.profileChanged ? (
+          <p className="text-sm text-ink-3">{t("cvExports.staleDownload")}</p>
+        ) : (
+          <DownloadLink
+            href={cvHref(application.id)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-12 max-w-full items-center gap-3 rounded-panel bg-canvas px-4 py-3 font-semibold"
+          >
+            <Icon name="document" />
+            <span className="truncate">{fileName}</span>
+            <span className="rounded-full bg-lime-soft px-2 py-1 text-xs text-lime-ink">{t("applications.tailored")}</span>
+          </DownloadLink>
+        )}
         <CvPreview cv={materials.cv} language={application.language} />
       </div>
     </section>

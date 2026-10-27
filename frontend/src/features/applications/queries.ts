@@ -1,6 +1,7 @@
 import { haptic } from "@/features/telegram/haptics";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "@/api/client";
+import { isApiError } from "@/api/errors";
 import type { Application, ApplicationStatus, Materials } from "@/api/types";
 import { profileKeys } from "@/features/onboarding/queries";
 
@@ -16,7 +17,12 @@ export const applicationOptions = (id: string) =>
   queryOptions({
     queryKey: applicationsKeys.one(id),
     queryFn: async () => (await unwrap(api.GET("/api/v1/applications/{id}", { params: { path: { id } } }))).application,
-    refetchInterval: (query) => (["preparing", "approved", "sending"].includes(query.state.data?.status ?? "") ? 3000 : false),
+    refetchInterval: (query) =>
+      ["preparing", "approved", "sending"].includes(query.state.data?.status ?? "") ||
+      (query.state.data?.materials?.currentCv?.status === "preparing" &&
+        Date.parse(query.state.data.materials.currentCv.requestedAt) > Date.now() - 15 * 60_000)
+        ? 3000
+        : false,
   });
 export function useApplication(id: string) {
   return useQuery(applicationOptions(id));
@@ -53,7 +59,8 @@ function useApplicationMutation<T>(id: string, mutationFn: (input: T) => Promise
   const client = useQueryClient();
   return useMutation({
     mutationFn,
-    onError: () => {
+    onError: (error) => {
+      if (isApiError(error) && error.code === "profile_changed") void client.invalidateQueries({ queryKey: applicationsKeys.one(id) });
       if (feedback) haptic("error");
     },
     onSuccess: async ({ application }) => {
@@ -96,6 +103,9 @@ export function useRegenerateApplication(id: string) {
   return useApplicationMutation(id, (body: { language?: "auto" | "en" | "ru" | "uz" | "uz_cyrl" } | undefined) =>
     unwrap(api.POST("/api/v1/applications/{id}/regenerate", { params: { path: { id } }, body: body ?? {} })),
   );
+}
+export function useRefreshCurrentCv(id: string) {
+  return useApplicationMutation(id, () => unwrap(api.POST("/api/v1/applications/{id}/refresh-cv", { params: { path: { id } } })));
 }
 export function useMarkSent(id: string) {
   return useApplicationMutation(id, () => unwrap(api.POST("/api/v1/applications/{id}/sent", { params: { path: { id } } })), true);

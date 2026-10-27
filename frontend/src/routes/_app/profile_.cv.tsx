@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CvDocument } from "@/features/applications/CvDocument";
+import { CvTemplatePicker, type CvTemplate } from "@/features/applications/CvTemplatePicker";
 import { profileCvOptions } from "@/features/profile/queries";
 import { DownloadLink } from "@/features/telegram/DownloadLink";
 import { buttonClass } from "@/components/buttonStyles";
@@ -18,6 +20,7 @@ function Page() {
   const { t, locale } = useI18n();
   const profile = useProfile();
   const preview = useQuery(profileCvOptions);
+  const [template, setTemplate] = useState<CvTemplate>("ats");
   useDocumentTitle(t("cv.preview"));
   return (
     <div className="mx-auto max-w-4xl pt-4">
@@ -25,7 +28,7 @@ function Page() {
         {t("profile.back")}
       </Link>
       <h1 className="mt-4 font-display text-display-md font-medium lg:text-display-lg">{t("cv.preview")}</h1>
-      <p className="mt-4 text-lg leading-relaxed text-ink-2">{t("cv.previewLead")}</p>
+      <p className="mt-4 text-lg leading-relaxed text-ink-2">{t("cvExports.profileLead")}</p>
       <section className="mt-7 flex flex-wrap items-center justify-between gap-4 rounded-card bg-lime-soft p-5 sm:p-6">
         <div className="min-w-0 flex-1 basis-56">
           <h2 className="font-semibold">{t("cvUpdate.action")}</h2>
@@ -64,18 +67,22 @@ function Page() {
               ].some((items) => items?.length);
             return hasContent ? (
               <>
-                <div className="flex justify-end px-3 pt-3">
+                <div className="p-3 sm:p-0">
+                  <CvTemplatePicker value={template} onChange={setTemplate} />
+                </div>
+                <div className="mt-5 flex justify-end px-3 pt-3">
                   <DownloadLink
-                    href={`${config.apiUrl}/api/v1/profile/cv.pdf`}
+                    href={`${config.apiUrl}/api/v1/profile/cv.pdf?template=${template}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={buttonClass({ variant: "primary" })}
                   >
-                    {t("cv.download")}
+                    <Icon name="download" />
+                    {t("cvExports.download", { design: t(`cvExports.${template}`) })}
                   </DownloadLink>
                 </div>
                 <div className="mt-5">
-                  <CvDocument cv={cv} language={language} />
+                  <CvDocument cv={cv} language={language} template={template} />
                 </div>
               </>
             ) : (

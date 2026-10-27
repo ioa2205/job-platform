@@ -1,3 +1,4 @@
+import { cvExportsUzCyrl } from "./cv-exports";
 import { cvUzCyrl } from "./cv";
 import { cvUpdateCyrl } from "./cv-update";
 import { refinementCyrl } from "./refinement";
@@ -16,6 +17,7 @@ import { adminUzCyrl } from "./admin";
 import { feedRefreshCyrl } from "./feed-refresh";
 export const uzCyrl: Messages = {
   feedRefresh: feedRefreshCyrl,
+  cvExports: cvExportsUzCyrl,
   cvUpdate: cvUpdateCyrl,
   refinement: refinementCyrl,
   candidate: candidateCyrl,

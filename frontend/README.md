@@ -128,6 +128,24 @@ The review shows current and proposed entries, including structured dates, descr
 
 `e2e/cv-update.spec.ts` exercises file validation, multipart upload, processing/reload, before/after review, manual protection, version-conflict recovery, exact project links, persistence and 320/360 px layouts with an isolated fake API in English and Uzbek Cyrillic on desktop and phone. It does not claim a live AI-provider or physical Telegram test.
 
+## Download current CVs — 27 October 2026
+
+Profile → Your CV offers three accessible design cards: ATS (the existing application default), Modern (left-aligned green accents) and Classic (bundled DejaVu Serif). The selected design updates the preview and authenticated PDF link using the same current confirmed profile. Templates do not change factual content or request AI. The additional fonts load only when used; their license is in `public/fonts/DejaVu-LICENSE.txt`. Existing Mini App browser-handoff behavior remains in place.
+
+Application review shows a calm notice when the confirmed profile has changed and offers **Use latest profile**. Sending and draft downloads wait for refreshed materials; manually edited wording still uses the existing replacement dialog. Profile edits, accepted CV updates, contacts and display-name saves invalidate application queries. The server checks freshness again at approval and after the undo window.
+
+A previously sent application's **An updated CV for this role** card prepares a separate tailored CV from the current profile, reports progress/retry, and offers the same three designs. The original sent CV and evidence remain accessible under the existing history section. Generation is an explicit background action, does not approve or resend, and uses the server's existing fact-checked writer. Polling is active only while preparation is pending, with a 15-minute recovery window for the separate refresh.
+
+Focused browser commands:
+
+```bash
+pnpm exec playwright test --config=playwright.cv.config.ts
+# With candidate-test-server.ts running on :4012 using its guarded local test DB:
+pnpm exec playwright test --config=playwright.cv-real.config.ts
+```
+
+The fake API spec covers English/Uzbek Cyrillic desktop and phone, three previews, stale-draft controls, manual-edit confirmation, refresh failure/retry and sent-history preservation. The real API spec checks desktop/phone profile changes, queue preparation, actual PDF downloads and the original sent snapshot. These checks use generated accounts and no live AI or sending provider.
+
 ## Immediate language changes — 26 October 2026
 
 Interface catalogs are bundled locally: choosing a language updates the page immediately while the account preference saves in the background. Device choices remain pending until the last ordered write succeeds, so a slow or failed response cannot restore an earlier language. Uzbek script-only changes need no account request. Failed saves retain the device choice for a later choice, sign-in or reload without an automatic retry loop. Late responses update only the matching account's locale and preserve other account edits.
