@@ -1,6 +1,6 @@
 # Candidate Job Assistant — Build Plan
 
-Last updated: 27 October 2026 (real-job landing showcase in local review)
+Last updated: 27 October 2026 (real-job landing showcase merged and deployed)
 
 ## What we are building
 
@@ -403,7 +403,7 @@ After the first release proves its value for the first group, in rough priority 
 
 | Date | Completed | Next focus |
 | --- | --- | --- |
-| 27 October 2026 | Added/revised the six-job landing showcase with recent/informative/diverse selection, no provider badges, direct Uzbek copy and a See more signup/login dialog. Required backend 308 and full frontend 132 tests/types/lint passed after formatting; both builds and ten updated browsers were verified. Candidate catalogue/matching remain intact. | Owner approved push/merge; complete the 25-file commit/PR workflow and verify remote/deployment. Actual results/resume point: `output/landing-live-jobs-verification-2026-10-27.md`. |
+| 27 October 2026 | Delivered the reviewed six-job landing showcase, recent/diverse public selection, hidden provider labels, direct Uzbek copy and See more signup/login. Required backend 308/full frontend 132 tests, types/lint, both builds and ten updated browsers passed; candidate catalogue/matching remain intact. | PR #8 merged as `525b83d`; both deployments succeeded and anonymous checks passed, including six jobs posted today and private feed/profile protection. Actual results/limits: `output/landing-live-jobs-verification-2026-10-27.md` and production receipt. |
 | 27 October 2026 | Replaced the buried Profile documents/settings list with a prominent CV panel and grouped tool cards above profile facts; added direct download, design shortcuts, URL-retained selection and a sticky CV-page action. Frontend 132 tests, required backend 304, six focused browser workflows and frontend build passed. | PR #7 merged as `9f2d71f`; frontend deployment and public health succeeded. Backend deployment was skipped because its watched paths were unchanged. No backend/PDF logic or AI call changed. |
 | 27 October 2026 | Implemented/verified three current-profile CV designs, deterministic application freshness, stale-draft and final-send guards, and separate updated tailored CV downloads for past applications. Backend 304 tests, frontend 132, both builds, four fake-API and two real-API browser workflows passed; no SQL migration. See the current-CV verification record linked from PROGRESS.md. | PR #6 merged as `f88b7c6`, both automatic deployments and anonymous release checks succeeded. Unrelated work is preserved. Live AI wording, physical Telegram and authenticated production CV downloads remain unverified. |
 | 26 October 2026 | Completed nonblocking Jobs, durable refresh/recovery and four-language retained-card update/retry UI. Corrected SQL typing, importer/database clock skew and retry throttling. Final backend 290 tests, frontend 132, eight real-API browser cases across executed runs, migration upgrade/repeat and local first-page/background/restart probes passed. First 20-job page: 343.7 ms on the 1,000-job fixture, all 1,000 retained after background work. | PR #5 merged as `bbe44df`, both automatic deployments succeeded, and public health/privacy checks passed. Observe authenticated production latency; host resource split and human relevance review remain unmeasured/deferred. |

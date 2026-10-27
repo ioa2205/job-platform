@@ -1,0 +1,78 @@
+{
+  "checkedAt": "2026-10-27T21:46:16.4700757+05:00",
+  "baseUrl": "https://frontend-production-af1a.up.railway.app",
+  "checks": [
+    {
+      "name": "frontend-health",
+      "status": 200,
+      "expected": 200,
+      "passed": true,
+      "elapsedMs": 1409,
+      "railwayRequestId": "P8OMJA-qSbq18Vg521mRUA",
+      "serverTiming": ""
+    },
+    {
+      "name": "backend-readiness",
+      "status": 200,
+      "expected": 200,
+      "passed": true,
+      "elapsedMs": 660,
+      "railwayRequestId": "GwW8BI0wQHm-UOHJw9P4nw",
+      "serverTiming": "app;dur=3.2"
+    },
+    {
+      "name": "public-jobs",
+      "status": 200,
+      "expected": 200,
+      "passed": true,
+      "elapsedMs": 1100,
+      "railwayRequestId": "AU_uNz4ET5ucf7R2EuroCg",
+      "serverTiming": "app;dur=481.9",
+      "count": 6,
+      "publicProjectionValid": true,
+      "cacheControl": "public, max-age=30",
+      "oldestDate": "2026-10-27T13:46:45Z",
+      "newestDate": "2026-10-27T16:03:25Z"
+    },
+    {
+      "name": "private-feed",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 597,
+      "railwayRequestId": "QZA1HrfHREup0y2aWVMv1w",
+      "serverTiming": "app;dur=3.0"
+    },
+    {
+      "name": "private-profile",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 617,
+      "railwayRequestId": "ATEJsnK8RpCOlVfeN8N_Fg",
+      "serverTiming": "app;dur=0.6"
+    }
+  ],
+  "limitations": [
+    "Anonymous release checks only; authenticated production CV/application workflows and physical devices were not rerun.",
+    "Local preview jobs and field corrections are not imported into production."
+  ],
+  "allPassed": true,
+  "mergeCommit": "525b83d13e75d9720111c540823bfeb02884a704",
+  "featureCommit": "8690cbbed2c0c8f82a0158b2cd513e47679e9f2c",
+  "pullRequest": "https://github.com/ioa2205/job-platform/pull/8",
+  "deployments": [
+    {
+      "statusUpdatedAt": "2026-10-27T16:44:51Z",
+      "id": "be87da48-547e-445b-bdcc-52482a8a29d3",
+      "service": "frontend",
+      "state": "success"
+    },
+    {
+      "statusUpdatedAt": "2026-10-27T16:44:52Z",
+      "id": "e8b77c05-e477-4a22-9698-bdb2da20688f",
+      "service": "backend",
+      "state": "success"
+    }
+  ]
+}
