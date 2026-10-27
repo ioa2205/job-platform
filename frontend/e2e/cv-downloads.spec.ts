@@ -35,14 +35,22 @@ const cv: TailoredCv = {
   languages: [],
   certificates: [],
 };
-for (const locale of ["en", "uz-Cyrl"] as const)
+for (const locale of ["en", "uz-Latn", "uz-Cyrl"] as const)
   test(`current CV designs and application refresh in ${locale}`, async ({ page, isMobile }, info) => {
     test.setTimeout(120000);
     const t = createTranslator(locale).t;
     const state = await candidateFixture(page, locale);
     state.user.onboardingStep = "done";
     state.user.discoveryReady = true;
+    state.profile.facts = [
+      { id, kind: "summary", text: "Current confirmed summary.", data: {}, source: "candidate", status: "confirmed", createdAt: stamp },
+    ];
+    const browserErrors: string[] = [];
+    page.on("pageerror", (error) => browserErrors.push(error.message));
     if (isMobile) await page.setViewportSize({ width: 360, height: 844 });
+    await page.route("**/api/v1/profile/review", (route) => route.fulfill({ json: { score: 80, items: [] } }));
+    await page.route("**/api/v1/profile/answers", (route) => route.fulfill({ json: { answers: [], suggested: [] } }));
+    await page.route("**/api/v1/insights/skill-gaps", (route) => route.fulfill({ json: { jobsConsidered: 0, items: [] } }));
     await page.route("**/api/v1/profile/cv-preview", (route) => route.fulfill({ json: { cv, language: locale === "en" ? "en" : "uz" } }));
     const application: Application = {
       id,
@@ -121,7 +129,28 @@ for (const locale of ["en", "uz-Cyrl"] as const)
       }
       return route.fulfill({ json: { application } });
     });
-    await page.goto("/profile/cv");
+    await page.goto("/profile");
+    const entry = page.getByRole("region", { name: t("cvExports.cardTitle"), exact: true });
+    const quickDownload = entry.getByRole("link", { name: t("cv.download"), exact: true });
+    await expect(quickDownload).toBeInViewport();
+    await expect(quickDownload).toHaveAttribute("href", "/api/v1/profile/cv.pdf?template=ats");
+    const quickBox = await quickDownload.boundingBox();
+    expect(quickBox!.y + quickBox!.height).toBeLessThan(isMobile ? 844 - 80 : 900);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath("profile-cv-entry.png"), fullPage: false });
+    const tools = page.getByRole("navigation", { name: t("cvExports.toolsTitle"), exact: true });
+    await expect(tools.getByRole("link")).toHaveCount(4);
+    await expect(tools.locator('a[href="/applications"]')).toContainText(t("cvExports.toolsApplications"));
+    await expect(tools.locator('a[href="/profile/answers"]')).toContainText(t("profile.links.answers"));
+    await expect(tools.locator('a[href="/profile/preferences"]')).toContainText(t("cvExports.toolsPreferences"));
+    await expect(tools.locator('a[href="/settings/account"]')).toContainText(t("settings.account.title"));
+    expect((await tools.boundingBox())!.y).toBeLessThan((await page.locator("#profile-facts").boundingBox())!.y);
+    await tools.screenshot({ path: info.outputPath("profile-tools.png") });
+    await entry.getByRole("link", { name: t("cvExports.cardPreview", { design: t("cvExports.classic") }), exact: true }).click();
+    await expect(page).toHaveURL(/\/profile\/cv\?template=classic$/);
+    await expect(page.locator(".cv-document-classic")).toContainText("Current confirmed summary.");
+    await page.reload();
+    await expect(page.getByRole("radio", { name: new RegExp(`^${t("cvExports.classic")}`) })).toBeChecked();
     await expect(page.getByRole("group", { name: t("cvExports.choose"), exact: true })).toBeVisible();
     for (const template of ["ats", "modern", "classic"] as const) {
       const radio = page.getByRole("radio", { name: new RegExp(`^${t(`cvExports.${template}`)}`) });
@@ -137,6 +166,12 @@ for (const locale of ["en", "uz-Cyrl"] as const)
       );
       await page.screenshot({ path: info.outputPath(`profile-${template}.png`), fullPage: true });
     }
+    await page.locator(".cv-document").scrollIntoViewIfNeeded();
+    const downloadToolbar = page.getByRole("region", { name: t("cvExports.toolbar"), exact: true });
+    await expect(
+      downloadToolbar.getByRole("link", { name: t("cvExports.download", { design: t("cvExports.classic") }), exact: true }),
+    ).toBeInViewport();
+    expect((await downloadToolbar.boundingBox())!.y).toBeLessThan(30);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.goto(`/applications/${id}`);
     await expect(page.getByRole("heading", { name: t("cvExports.staleTitle") })).toBeVisible();
@@ -182,4 +217,5 @@ for (const locale of ["en", "uz-Cyrl"] as const)
     ]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     expect(state.unexpected).toEqual([]);
+    expect(browserErrors).toEqual([]);
   });

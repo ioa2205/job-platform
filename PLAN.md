@@ -1,6 +1,6 @@
 # Candidate Job Assistant — Build Plan
 
-Last updated: 27 October 2026 (current CV downloads merged and deployed)
+Last updated: 27 October 2026 (Profile tools and CV download placement verified)
 
 ## What we are building
 
@@ -239,6 +239,7 @@ Applying
 - [x] Never submit the same job twice, including merged duplicates.
 
 Screens
+- [x] Make Profile documents/tools easy to find: prominent direct CV download, three design shortcuts, grouped application/settings cards above facts, and a sticky CV download action. *(Verified 27 Oct 2026: six desktop/phone workflows across English and both Uzbek scripts, frontend 132 tests/build and required backend 304 tests; backend behavior unchanged.)*
 - [ ] Build the application preview, CV versions, browser assistant panel, and handover screens. Watch five candidates apply without help. *(Web preview, read-only tailored CV and channel handover built 29 Sep 2026; shared reference-style CV preview and confirmed-profile PDF download added 30 Sep 2026, checked on desktop/phone. Browser assistant and candidate observation pending)*
 
 Ready when: pilot candidates complete real applications on every supported channel, the candidate-time target is met, and audited materials contain no invented facts.
@@ -402,6 +403,7 @@ After the first release proves its value for the first group, in rough priority 
 
 | Date | Completed | Next focus |
 | --- | --- | --- |
+| 27 October 2026 | Replaced the buried Profile documents/settings list with a prominent CV panel and grouped tool cards above profile facts; added direct download, design shortcuts, URL-retained selection and a sticky CV-page action. Frontend 132 tests, required backend 304, six focused browser workflows and frontend build passed. | Complete the already-authorized commit/push/merge and record delivery. This visual follow-up changes no backend/PDF logic or AI calls. |
 | 27 October 2026 | Implemented/verified three current-profile CV designs, deterministic application freshness, stale-draft and final-send guards, and separate updated tailored CV downloads for past applications. Backend 304 tests, frontend 132, both builds, four fake-API and two real-API browser workflows passed; no SQL migration. See the current-CV verification record linked from PROGRESS.md. | PR #6 merged as `f88b7c6`, both automatic deployments and anonymous release checks succeeded. Unrelated work is preserved. Live AI wording, physical Telegram and authenticated production CV downloads remain unverified. |
 | 26 October 2026 | Completed nonblocking Jobs, durable refresh/recovery and four-language retained-card update/retry UI. Corrected SQL typing, importer/database clock skew and retry throttling. Final backend 290 tests, frontend 132, eight real-API browser cases across executed runs, migration upgrade/repeat and local first-page/background/restart probes passed. First 20-job page: 343.7 ms on the 1,000-job fixture, all 1,000 retained after background work. | PR #5 merged as `bbe44df`, both automatic deployments succeeded, and public health/privacy checks passed. Observe authenticated production latency; host resource split and human relevance review remain unmeasured/deferred. |
 | 26 October 2026 | Reproduced repeated CV/posting signal analysis and long event-loop pauses; added bounded reuse, cooperative catalogue scheduling and API timing headers. The local generated 250-job feed improved from 33.7 s to 1.82 s with identical assessment outputs and complete coverage. See the performance investigation record linked from PROGRESS.md. | With authenticated Railway access, correlate slow production request IDs with HTTP logs, CPU/memory, deployment and worker activity; retain the measured code fix without assuming every infrastructure cause is resolved. |
