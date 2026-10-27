@@ -7,6 +7,12 @@ Deployed to the **Job Platform** project on September 30, 2026.
 - [Railway project](https://railway.com/project/714fe3b5-29e7-4073-be29-ed298f5b99c4)
 - [Private GitHub repository](https://github.com/ioa2205/job-platform)
 
+## Current CV release — 27 October 2026
+
+[PR #6](https://github.com/ioa2205/job-platform/pull/6) merged as `f88b7c6a171802f9de10c136f0c7cb6cb87e1b89` at 16:38:30 Asia/Tashkent. Both automatic deployments succeeded: backend `06a0b428-5ff6-4475-8b64-b1f5cd29032a` and frontend `5a3483ca-8dc4-46c9-b53d-6556a3580c65`. Hosting settings, secrets and deployment configuration were not changed.
+
+Anonymous checks returned 200 for frontend health, proxied backend readiness and the new Classic font asset (380,132 bytes); the new private CV-refresh route returned the expected 401. [Production receipt](output/current-cv-production-2026-10-27.json) records request IDs and exact checks. Authenticated production CV generation/downloads and live AI wording remain unverified. Required local checks passed 304 backend tests, 132 frontend tests, six focused browser workflows and both builds. These additive JSON fields require no SQL migration. A root-documents-only follow-up records delivery and leaves the deployed app tree unchanged.
+
 ## Services
 
 The frontend builds the Vite app and serves it with Nginx on port 8080. `/api/`, `/telegram/webhook`, and `/health/ready` are forwarded to `http://backend.railway.internal:4000`. Nginx uses the container's DNS resolver and refreshes the backend address. The browser uses the frontend origin for API calls, session cookies, and OAuth callbacks.

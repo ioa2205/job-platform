@@ -1,0 +1,70 @@
+{
+  "checkedAt": "2026-10-27T11:42:19.981Z",
+  "merge": "f88b7c6a171802f9de10c136f0c7cb6cb87e1b89",
+  "pullRequest": "https://github.com/ioa2205/job-platform/pull/6",
+  "mergedAt": "2026-10-27T11:38:30Z",
+  "mergedAtTashkent": "2026-10-27 16:38:30 Asia/Tashkent",
+  "deployment": {
+    "backend": {
+      "id": "06a0b428-5ff6-4475-8b64-b1f5cd29032a",
+      "status": "success",
+      "githubUpdatedAt": "2026-10-27T11:39:44Z"
+    },
+    "frontend": {
+      "id": "5a3483ca-8dc4-46c9-b53d-6556a3580c65",
+      "status": "success",
+      "githubUpdatedAt": "2026-10-27T11:40:25Z"
+    }
+  },
+  "checks": [
+    {
+      "name": "frontend health",
+      "method": "GET",
+      "url": "https://frontend-production-af1a.up.railway.app/health",
+      "expected": 200,
+      "status": 200,
+      "passed": true,
+      "requestId": "zzYYjgpzTK-Gfojn2JZdWA",
+      "contentType": "text/plain",
+      "contentLength": "3"
+    },
+    {
+      "name": "proxied backend readiness",
+      "method": "GET",
+      "url": "https://frontend-production-af1a.up.railway.app/health/ready",
+      "expected": 200,
+      "status": 200,
+      "passed": true,
+      "requestId": "W91hHFgRR7ij5KD_21mRUA",
+      "contentType": "application/json; charset=utf-8",
+      "contentLength": "15"
+    },
+    {
+      "name": "new CV refresh requires authentication",
+      "method": "POST",
+      "url": "https://frontend-production-af1a.up.railway.app/api/v1/applications/00000000-0000-4000-8000-000000000001/refresh-cv",
+      "expected": 401,
+      "status": 401,
+      "passed": true,
+      "requestId": "E1Ok5FJtTJ6q028C5nX1uw",
+      "contentType": "application/json; charset=utf-8",
+      "contentLength": "111"
+    },
+    {
+      "name": "Classic font asset",
+      "method": "HEAD",
+      "url": "https://frontend-production-af1a.up.railway.app/fonts/cv-serif.ttf",
+      "expected": 200,
+      "status": 200,
+      "passed": true,
+      "requestId": "FifHOyuARD-vC33o2JZdWA",
+      "contentType": "application/octet-stream",
+      "contentLength": "380132"
+    }
+  ],
+  "limits": [
+    "Anonymous public checks only; no production account or AI CV generation exercised.",
+    "No hosting settings, secrets or manual deployment changed.",
+    "No GitHub Actions pass claimed; PR had no check rollup. Local required checks passed."
+  ]
+}
