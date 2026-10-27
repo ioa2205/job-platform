@@ -5,6 +5,7 @@ import { ControlSection } from "./ControlSection";
 import { DayStory } from "./DayStory";
 import { Hero } from "./Hero";
 import { LocalSection } from "./LocalSection";
+import { PublicJobs } from "./PublicJobs";
 
 /**
  * The public home page (D09 L01/L02, with the motion of L04): night hero, a day with the assistant,
@@ -24,6 +25,7 @@ export function Landing() {
       </a>
       <Hero />
       <main id="main" tabIndex={-1} className="outline-none">
+        <PublicJobs />
         <DayStory />
         <LocalSection />
         <ControlSection />

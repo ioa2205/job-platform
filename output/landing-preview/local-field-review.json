@@ -1,0 +1,24 @@
+{
+  "checkedAt": "2026-10-27T15:30:47.860Z",
+  "reviewed": [
+    {
+      "id": "472174e8-6097-4c21-90a8-f054369dcad6",
+      "title": "Ai engineer / backend developer",
+      "workFormat": "office",
+      "evidence": [
+        "Ai engineer / backend developer lavozimiga",
+        "ish toshkent shahridagi ofisda",
+        "masofaviy ish ko‘zda tutilmagan"
+      ]
+    },
+    {
+      "id": "bb1a0445-4e08-4b72-892a-f37d4042fe72",
+      "title": "Machine learning engineer intern",
+      "workFormat": null,
+      "evidence": [
+        "machine learning engineer intern"
+      ]
+    }
+  ],
+  "providerCalls": 0
+}
