@@ -12,6 +12,7 @@ import { sqlClient } from "./db/client.js";
 import { logger } from "./logger.js";
 import { aiStatus } from "./ai/index.js";
 import { stopQueue } from "./jobs/queue.js";
+import { createIdleWorkers } from "./jobs/idle.js";
 
 async function main() {
   if (config.AUTO_MIGRATE) {
@@ -21,13 +22,32 @@ async function main() {
   logger.info({ roles: [...roles], ai: aiStatus() }, "Starting");
   const stops: Array<() => Promise<unknown>> = [];
 
+  const idleWorkers =
+    config.WORKER_IDLE_MINUTES > 0
+      ? createIdleWorkers({
+          idleMs: config.WORKER_IDLE_MINUTES * 60_000,
+          start: async () => {
+            const { startWorkers } = await import("./jobs/workers.js");
+            return startWorkers({ catchUp: true });
+          },
+          onError: (err) => logger.error({ err }, "Activity-driven worker transition failed"),
+          onIdle: stopQueue,
+        })
+      : null;
+
   if (roles.has("api")) {
     const { buildServer } = await import("./http/server.js");
-    const app = await buildServer();
+    const app = await buildServer({
+      onActivity: idleWorkers ? () => idleWorkers.touch() : undefined,
+      onRequestComplete: idleWorkers ? () => idleWorkers.observe() : undefined,
+    });
     await app.listen({ port: config.PORT, host: config.HOST });
     stops.push(() => app.close());
   }
-  if (roles.has("worker")) {
+  if (idleWorkers) {
+    stops.push(() => idleWorkers.close());
+    logger.info({ idleMinutes: config.WORKER_IDLE_MINUTES }, "Workers wait for signed-in activity; Serverless idle mode enabled");
+  } else if (roles.has("worker")) {
     const { startWorkers } = await import("./jobs/workers.js");
     await startWorkers();
   }

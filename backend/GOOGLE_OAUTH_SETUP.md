@@ -64,16 +64,16 @@ Local Google consent must run in a regular browser. Google can refuse OAuth insi
 
 ## Common problems
 
-| Symptom | Fix |
-| --- | --- |
-| The consent screen shows the other platform | Check the selected Cloud project and replace the local credentials with this app's new client. Consent branding belongs to the project. |
-| `redirect_uri_mismatch` | Add the exact callback above to the client whose ID is in `.env`. Check the port, path, scheme, hostname and trailing slash. |
-| Access blocked / tester denied | Add the exact Google email under **Audience → Test users**. Use External audience for personal Gmail accounts. |
-| `invalid_client` | Confirm the client ID and secret are from the same Web application client, then restart the backend. |
-| `account_exists` | Sign in to the existing account normally, then link Google in Account settings. The app does not merge accounts just because emails match. |
-| Gmail send fails despite successful Google sign-in | Sign-in is separate from mailbox consent. Enable Gmail API in the new project and connect Gmail with sending permission. |
-| Gmail needs reconnecting after about a week | With External audience in Testing, Gmail refresh tokens expire after seven days. Reconnect while testing. |
-| `disallowed_useragent` | Complete Google authorization in a regular browser instead of an embedded webview. |
+| Symptom                                            | Fix                                                                                                                                        |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| The consent screen shows the other platform        | Check the selected Cloud project and replace the local credentials with this app's new client. Consent branding belongs to the project.    |
+| `redirect_uri_mismatch`                            | Add the exact callback above to the client whose ID is in `.env`. Check the port, path, scheme, hostname and trailing slash.               |
+| Access blocked / tester denied                     | Add the exact Google email under **Audience → Test users**. Use External audience for personal Gmail accounts.                             |
+| `invalid_client`                                   | Confirm the client ID and secret are from the same Web application client, then restart the backend.                                       |
+| `account_exists`                                   | Sign in to the existing account normally, then link Google in Account settings. The app does not merge accounts just because emails match. |
+| Gmail send fails despite successful Google sign-in | Sign-in is separate from mailbox consent. Enable Gmail API in the new project and connect Gmail with sending permission.                   |
+| Gmail needs reconnecting after about a week        | With External audience in Testing, Gmail refresh tokens expire after seven days. Reconnect while testing.                                  |
+| `disallowed_useragent`                             | Complete Google authorization in a regular browser instead of an embedded webview.                                                         |
 
 Sources: [Google OAuth errors](https://developers.google.com/identity/protocols/oauth2/web-server), [Refresh token expiry](https://developers.google.com/identity/protocols/oauth2#expiration).
 

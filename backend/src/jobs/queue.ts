@@ -52,8 +52,11 @@ export const QUEUES: Record<JobName, { retryLimit: number; retryDelay: number; e
 
 let boss: PgBoss | null = null;
 let starting: Promise<PgBoss> | null = null;
+let stopping: Promise<void> | null = null;
+const pendingSends = new Set<Promise<string | null>>();
 
 export async function getQueue(): Promise<PgBoss> {
+  if (stopping) await stopping;
   if (boss) return boss;
   starting ??= (async () => {
     // Only worker processes run queue maintenance and cron; API and bot processes just send jobs.
@@ -78,13 +81,33 @@ export async function getQueue(): Promise<PgBoss> {
   return starting;
 }
 
-export async function enqueue<N extends JobName>(name: N, data: JobPayloads[N], options: SendOptions = {}): Promise<string | null> {
-  const q = await getQueue();
-  return q.send(name, data, options);
+export function enqueue<N extends JobName>(name: N, data: JobPayloads[N], options: SendOptions = {}): Promise<string | null> {
+  const send = (async () => {
+    const q = await getQueue();
+    return q.send(name, data, options);
+  })();
+  pendingSends.add(send);
+  void send.then(
+    () => pendingSends.delete(send),
+    () => pendingSends.delete(send),
+  );
+  return send;
 }
 
 export async function stopQueue(): Promise<void> {
-  if (boss) await boss.stop({ graceful: true, timeout: 20_000 });
-  boss = null;
-  starting = null;
+  if (stopping) return stopping;
+  // Sends already in progress may finish. Later producers wait for a clean new connection.
+  const sends = [...pendingSends];
+  stopping = (async () => {
+    await starting?.catch(() => {});
+    await Promise.allSettled(sends);
+    if (boss) await boss.stop({ graceful: true, timeout: 20_000 });
+    boss = null;
+    starting = null;
+  })();
+  try {
+    await stopping;
+  } finally {
+    stopping = null;
+  }
 }

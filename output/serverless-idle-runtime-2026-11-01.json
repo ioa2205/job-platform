@@ -1,0 +1,20 @@
+{
+  "date": "2026-11-01",
+  "timezone": "Asia/Tashkent",
+  "provider": "none",
+  "sourceCount": 0,
+  "phase": "complete",
+  "checks": {
+    "bootAndAnonymousReadStayDormant": true,
+    "signedInActivityStartsWorkers": true,
+    "idleAppConnections": 0,
+    "observedIdleMs": 87169,
+    "dueJobRemainsDurableWhileDormant": true,
+    "nextSignedInRequestCompletesStoredJob": true,
+    "profilePdfStillDownloads": true,
+    "zeroRestoresAlwaysOnWorkersWithoutSignedInVisit": true,
+    "aiUsageRows": 0
+  },
+  "passed": true,
+  "cleanedUp": true
+}

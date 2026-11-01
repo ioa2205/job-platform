@@ -44,7 +44,7 @@ import { metricsPlugin } from "./metrics.js";
 import { SESSION_COOKIE, securityPlugin, TELEGRAM_WEBHOOK_PATH } from "./security.js";
 import { flushCatalogueDispatches } from "../modules/matching/catalogue.js";
 
-export async function buildServer() {
+export async function buildServer(options: { onActivity?: () => void; onRequestComplete?: () => void } = {}) {
   const app = Fastify({
     loggerInstance: logger,
     trustProxy: config.TRUST_PROXY_HOPS > 0 ? (_addr: string, hop: number) => hop < config.TRUST_PROXY_HOPS : false,
@@ -107,6 +107,19 @@ export async function buildServer() {
   }
 
   await app.register(securityPlugin);
+
+  if (options.onActivity || options.onRequestComplete) {
+    app.addHook("onResponse", async (request, reply) => {
+      const route = request.routeOptions.url ?? "";
+      if (request.method === "OPTIONS" || request.method === "HEAD") return;
+      if (route.startsWith("/api/v1/") || route === TELEGRAM_WEBHOOK_PATH) options.onRequestComplete?.();
+      if (reply.statusCode >= 400) return;
+      // Health probes, metrics, unknown routes and anonymous landing reads never start paid work.
+      const signedIn = request.auth && route.startsWith("/api/v1/") && route !== "/api/v1/public/jobs";
+      const telegram = route === TELEGRAM_WEBHOOK_PATH && config.TELEGRAM_WEBHOOK_URL && config.TELEGRAM_BOT_TOKEN;
+      if (signedIn || telegram) options.onActivity?.();
+    });
+  }
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
     const requestId = request.id;

@@ -43,6 +43,18 @@ Native app (later) ───┘         │                         ▲
 
 One image serves every role; `PROCESS_ROLES` (`api`, `worker`, `bot`) chooses what a process runs.
 
+### Visitor-driven Serverless mode
+
+`WORKER_IDLE_MINUTES=1` opts a combined `api,worker` process into the owner's cost-saving mode. Workers wait at boot, resume asynchronously after a successful authenticated API response or an accepted Telegram webhook, and pause after one minute without that activity. Public job summaries, anonymous analytics, health checks, failed requests and unknown routes never start collection or AI work. Passive requests only arm cleanup for any producer-only queue left by a failed operation. Anonymous traffic does not extend an already-active background window.
+
+On pause, every application queue consumer stops fetching, work already in progress finishes, and the pg-boss scheduler/pool closes. Queued child jobs remain in PostgreSQL. Producers already sending finish before queue closure; later producers reconnect after closure. The application database pool releases idle connections after five seconds and reconnects lazily. Resume checks due sources and pending catalogue refreshes using existing limits, backoff and singleton protection. Matching/planning and job preservation are unchanged; there are no extra landing-page model calls, dependencies or schema migrations.
+
+Railway still controls actual service sleep: its [Serverless documentation](https://docs.railway.com/deployments/serverless) currently describes approximately **5–10 minutes without outbound packets**, after our idle cleanup and active work finish. Incoming traffic wakes a sleeping service; expect a slower first request. External probes or other network activity can keep it awake. Serverless must be enabled on the backend and applied by a deployment; enabling our idle option alone does not suspend a container.
+
+This mode deliberately trades freshness and unattended automation for lower idle usage. Collection, notifications, matching and scheduled sends stop while dormant; queued actions may run late and missed recurring notification windows are not guaranteed to replay. Anonymous visitors see stored jobs, which may age out of the seven-day landing selection until a signed-in visit resumes collection. The database and persistent storage are separate services/costs. A bot must use push webhooks; startup rejects idle mode with long polling or without colocated API/workers. `WORKER_IDLE_MINUTES=0` preserves the existing always-on behavior and is the default/rollback setting.
+
+Actual local checks, live activation status and rollback details: [verification record](../output/serverless-idle-verification-2026-10-28.md).
+
 ### Vacancy pipeline
 
 1. **Collect** (`modules/sources`): each enabled source is checked every `COLLECT_INTERVAL_MINUTES` (HeadHunter every 15); failing sources back off exponentially. New posts become `listings`.
