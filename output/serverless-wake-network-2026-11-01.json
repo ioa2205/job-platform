@@ -1,0 +1,31 @@
+{
+  "date": "2026-11-01",
+  "service": "backend",
+  "deployment": "ec7694a1-f2b1-4c39-bcbc-ae5cf14b36b3",
+  "staticGatewayCount": 0,
+  "legacyStaticEgress": false,
+  "serverlessEnabled": true,
+  "sdk": "grammy@1.46.0",
+  "sdkTransport": "Cached Node HTTP/HTTPS Agent with keepAlive:true",
+  "destination": "api.telegram.org",
+  "resolvedIpv4FromBackend": "149.154.166.110",
+  "idleWindowEgressSamples": [
+    {
+      "start": "2026-11-01T07:49:59.050650879Z",
+      "end": "2026-11-01T07:50:03.150633074Z",
+      "protocol": "tcp",
+      "destinationPort": 443,
+      "packetCount": 5,
+      "byteCount": 330
+    },
+    {
+      "start": "2026-11-01T07:50:04.174631456Z",
+      "end": "2026-11-01T07:50:07.242645133Z",
+      "protocol": "tcp",
+      "destinationPort": 443,
+      "packetCount": 4,
+      "byteCount": 264
+    }
+  ],
+  "finding": "Telegram socket keep-alive traffic continued after workers were quiet and prevented network inactivity; no user/source IP addresses or credentials are retained."
+}

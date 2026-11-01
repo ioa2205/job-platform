@@ -10,6 +10,7 @@ export default defineConfig({
       "test/serverless-idle.test.ts",
       "test/serverless-workers.test.ts",
       "test/serverless-config.test.ts",
+      "test/serverless-readiness.test.ts",
     ],
     fileParallelism: false,
     maxWorkers: 1,

@@ -13,6 +13,7 @@ import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/dates";
 import { sectionTitle } from "./shared";
+import { retryDatabaseWake } from "./queries";
 
 function JobCard({ job }: { job: PublicJob }) {
   const i18n = useI18n();
@@ -150,7 +151,8 @@ export function PublicJobs() {
       }
     },
     staleTime: 60_000,
-    retry: false,
+    retry: retryDatabaseWake,
+    retryDelay: 1000,
     refetchOnWindowFocus: false,
   });
   return (

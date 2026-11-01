@@ -3,8 +3,9 @@
  * Works in any process (API, worker, bot) because it only needs the bot token, not a running bot.
  */
 import { and, eq, isNotNull, ne } from "drizzle-orm";
-import { Api, InlineKeyboard } from "grammy";
+import { InlineKeyboard, type Api } from "grammy";
 import { config } from "../../config.js";
+import { createTelegramApi } from "../../bot/transport.js";
 import { db } from "../../db/client.js";
 import { listings, sources, type matches, type users, type vacancies, vacancyListings, type Locale } from "../../db/schema.js";
 import { noteText, t } from "../../i18n.js";
@@ -17,7 +18,7 @@ type UserRow = typeof users.$inferSelect;
 let api: Api | null = null;
 export function botApi(): Api | null {
   if (!config.TELEGRAM_BOT_TOKEN) return null;
-  return (api ??= new Api(config.TELEGRAM_BOT_TOKEN));
+  return (api ??= createTelegramApi());
 }
 
 export const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
