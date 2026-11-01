@@ -1,0 +1,223 @@
+{
+  "readOnlyProductionChecks": true,
+  "settings": {
+    "WORKER_IDLE_MINUTES": 1
+  },
+  "snapshots": [
+    {
+      "controlPlaneOnly": true,
+      "services": [
+        {
+          "commit": "8a6ae6e6dd64ebc16ba80319a293f8ed0c859c4d",
+          "status": "BUILDING",
+          "deployment": "e256f0cb-653a-4099-8f9f-a968ebd2c565",
+          "name": "backend"
+        },
+        {
+          "commit": null,
+          "status": "SUCCESS",
+          "deployment": "330d488e-c554-46ee-a6f4-bc35acd5af87",
+          "name": "Postgres"
+        },
+        {
+          "commit": "8a6ae6e6dd64ebc16ba80319a293f8ed0c859c4d",
+          "status": "BUILDING",
+          "deployment": "39401654-1408-42b2-9f9d-9240d4757489",
+          "name": "frontend"
+        }
+      ],
+      "atUtc": "2026-11-01T15:25:39.6600724Z",
+      "label": "release-start"
+    },
+    {
+      "controlPlaneOnly": true,
+      "services": [
+        {
+          "commit": "8a6ae6e6dd64ebc16ba80319a293f8ed0c859c4d",
+          "status": "SUCCESS",
+          "deployment": "e256f0cb-653a-4099-8f9f-a968ebd2c565",
+          "name": "backend"
+        },
+        {
+          "commit": null,
+          "status": "SUCCESS",
+          "deployment": "330d488e-c554-46ee-a6f4-bc35acd5af87",
+          "name": "Postgres"
+        },
+        {
+          "commit": "8a6ae6e6dd64ebc16ba80319a293f8ed0c859c4d",
+          "status": "SUCCESS",
+          "deployment": "39401654-1408-42b2-9f9d-9240d4757489",
+          "name": "frontend"
+        }
+      ],
+      "label": "deployment-progress",
+      "atUtc": "2026-11-01T15:27:00.5055559Z"
+    },
+    {
+      "services": [
+        {
+          "deployment": "e256f0cb-653a-4099-8f9f-a968ebd2c565",
+          "name": "backend",
+          "status": "SUCCESS",
+          "commit": "8a6ae6e6dd64ebc16ba80319a293f8ed0c859c4d"
+        },
+        {
+          "deployment": "330d488e-c554-46ee-a6f4-bc35acd5af87",
+          "name": "Postgres",
+          "status": "SUCCESS",
+          "commit": null
+        },
+        {
+          "deployment": "39401654-1408-42b2-9f9d-9240d4757489",
+          "name": "frontend",
+          "status": "SUCCESS",
+          "commit": "8a6ae6e6dd64ebc16ba80319a293f8ed0c859c4d"
+        }
+      ],
+      "label": "quiet-five-minutes",
+      "atUtc": "2026-11-01T15:33:25.2908949Z",
+      "controlPlaneOnly": true
+    },
+    {
+      "atUtc": "2026-11-01T15:36:26.9926Z",
+      "label": "quiet-eight-minutes",
+      "services": [
+        {
+          "status": "SUCCESS",
+          "deployment": "e256f0cb-653a-4099-8f9f-a968ebd2c565",
+          "name": "backend",
+          "commit": "8a6ae6e6dd64ebc16ba80319a293f8ed0c859c4d"
+        },
+        {
+          "status": "SLEEPING",
+          "deployment": "330d488e-c554-46ee-a6f4-bc35acd5af87",
+          "name": "Postgres",
+          "commit": null
+        },
+        {
+          "status": "SLEEPING",
+          "deployment": "39401654-1408-42b2-9f9d-9240d4757489",
+          "name": "frontend",
+          "commit": "8a6ae6e6dd64ebc16ba80319a293f8ed0c859c4d"
+        }
+      ],
+      "controlPlaneOnly": true
+    },
+    {
+      "services": [
+        {
+          "commit": "8a6ae6e6dd64ebc16ba80319a293f8ed0c859c4d",
+          "name": "backend",
+          "status": "SLEEPING",
+          "deployment": "e256f0cb-653a-4099-8f9f-a968ebd2c565"
+        },
+        {
+          "commit": null,
+          "name": "Postgres",
+          "status": "SLEEPING",
+          "deployment": "330d488e-c554-46ee-a6f4-bc35acd5af87"
+        },
+        {
+          "commit": "8a6ae6e6dd64ebc16ba80319a293f8ed0c859c4d",
+          "name": "frontend",
+          "status": "SLEEPING",
+          "deployment": "39401654-1408-42b2-9f9d-9240d4757489"
+        }
+      ],
+      "label": "quiet-full-window",
+      "atUtc": "2026-11-01T15:38:07.097629Z",
+      "controlPlaneOnly": true
+    },
+    {
+      "label": "after-cold-wake",
+      "services": [
+        {
+          "status": "SUCCESS",
+          "commit": "8a6ae6e6dd64ebc16ba80319a293f8ed0c859c4d",
+          "deployment": "e256f0cb-653a-4099-8f9f-a968ebd2c565",
+          "name": "backend"
+        },
+        {
+          "status": "SUCCESS",
+          "commit": null,
+          "deployment": "330d488e-c554-46ee-a6f4-bc35acd5af87",
+          "name": "Postgres"
+        },
+        {
+          "status": "SUCCESS",
+          "commit": "8a6ae6e6dd64ebc16ba80319a293f8ed0c859c4d",
+          "deployment": "39401654-1408-42b2-9f9d-9240d4757489",
+          "name": "frontend"
+        }
+      ],
+      "controlPlaneOnly": true,
+      "atUtc": "2026-11-01T15:39:56.4630844Z"
+    }
+  ],
+  "date": "2026-11-01",
+  "mergeCommit": "8a6ae6e6dd64ebc16ba80319a293f8ed0c859c4d",
+  "probes": [
+    {
+      "jobCount": 6,
+      "frontend": 200,
+      "publicJobsAttempts": [
+        {
+          "serverTiming": "app;dur=278.8",
+          "elapsedMs": 1226,
+          "errorCode": null,
+          "status": 200
+        }
+      ],
+      "label": "warm-after-release",
+      "atUtc": "2026-11-01T15:27:30.2107323Z",
+      "anonymousPrivateProfile": 401,
+      "readiness": 200,
+      "passed": true
+    },
+    {
+      "readiness": 200,
+      "passed": true,
+      "label": "first-cold-wake",
+      "jobCount": 6,
+      "anonymousPrivateProfile": 401,
+      "atUtc": "2026-11-01T15:38:36.4101795Z",
+      "frontend": 200,
+      "publicJobsAttempts": [
+        {
+          "errorCode": null,
+          "elapsedMs": 5342,
+          "serverTiming": "app;dur=1673.0",
+          "status": 200
+        }
+      ]
+    }
+  ],
+  "startup": {
+    "telegramWebhookRegistered": true,
+    "mode": 1,
+    "confirmedAtUtc": "2026-11-01T15:26:40Z"
+  },
+  "githubActions": [
+    {
+      "conclusion": "startup_failure",
+      "run": 41321050191,
+      "jobs": 0
+    },
+    {
+      "conclusion": "startup_failure",
+      "run": 41321044258,
+      "jobs": 0
+    },
+    {
+      "conclusion": "startup_failure",
+      "run": 41321112519,
+      "jobs": 0
+    }
+  ],
+  "actualSleepObservedAtUtc": "2026-11-01T15:38:07.097629Z",
+  "firstColdWakePassed": true,
+  "featureCommit": "add768fa9314d683b96245685fd167c2b7d1ca2e",
+  "pullRequest": "https://github.com/ioa2205/job-platform/pull/10",
+  "remainingImplementationBlockers": []
+}

@@ -32,10 +32,25 @@ Final required backend `pnpm check` **passed: typecheck, lint, 336 tests / 41 fi
 
 Final frontend `pnpm check --maxWorkers=1` **passed: typecheck, lint, 134 tests / 22 files, 122.93 seconds**. Frontend production build and changed-file Prettier check passed. Backend formatting was run before the check, and final README/receipt formatting also passed. The unrelated Jobs browser file retains SHA-256 `AB828A9FF3A2E6DF4FBA754D87AD41A752763B279D38343FCC208C67330D9F89` and is excluded from this release, along with the owner's existing untracked work.
 
-All local checks are complete. Production remains mode 0 until the authorized release. Do not infer successful production sleep from local tests.
+All local checks are complete. The authorized release below enabled mode 1, and actual production sleep/cold wake were verified separately.
 
 ## Release and remaining limits
 
-Pending. Preserve the original rollback setting and record exact commit/deployment IDs, observed service states and the first cold request before marking activation complete. Observe sleep through control-plane status without sending health probes during the quiet window. If live wake fails, restore mode 0 and leave a precise resume point.
+Commit `add768fa9314d683b96245685fd167c2b7d1ca2e` was pushed to `codex/serverless-wake-recovery` and merged through [PR #10](https://github.com/ioa2205/job-platform/pull/10) as **`8a6ae6e6dd64ebc16ba80319a293f8ed0c859c4d` at 15:25:01 UTC / 20:25:01 Asia/Tashkent**. The exact PR head and clean mergeability were checked; the recovery commit is verified on remote main. The merged backend/frontend source is identical to the checked feature head.
 
-Physical Telegram devices and real customer writes are not exercised by this automated recovery verification. Local tests use synthetic accounts, a disposable database and `AI_PROVIDER=none`. Production checks must stay read-only and must not retain cookies, credentials or customer data. GitHub Actions previously reported startup failures with no jobs run; that is not a CI pass.
+Only backend `WORKER_IDLE_MINUTES=1` was staged with `--skip-deploys` before merge, so the old rollback image continued using mode 0 until replaced by the new image. Roles remain `api,worker,bot`, `AUTO_MIGRATE=false`, and credentials, Serverless flags, database settings and volumes are preserved. Both automatic deployments succeeded:
+
+- Backend `e256f0cb-653a-4099-8f9f-a968ebd2c565`.
+- Frontend `39401654-1408-42b2-9f9d-9240d4757489`.
+
+At **15:26:40 UTC**, filtered backend startup logs confirmed `idleMinutes: 1` and the existing Telegram webhook registration. The warm read-only release check at **15:27:30 UTC** passed: public jobs **200 / six jobs / 1,226 ms** with API `Server-Timing` 278.8 ms, readiness 200, frontend 200, private profile 401 anonymously. No production sign-in, user write or live AI action was performed.
+
+The quiet window started after that last application probe. Observation used Railway control-plane status only; no health or frontend requests were sent during the wait. At **15:36:26 UTC**, Postgres and frontend were sleeping while backend was still online. At **15:38:07 UTC / 20:38:07 Asia/Tashkent**, **all three services reported `SLEEPING`**, about 10 minutes 37 seconds after the last probe completed. This is an observed detection time, not a promised fixed sleep delay.
+
+The first cold visit completed at **15:38:36 UTC**: public jobs returned **200 / six jobs / 5,342 ms**, with API `Server-Timing` 1,673.0 ms. It succeeded on the first attempt, without using the new read retry. Subsequent readiness/frontend reads returned 200 and private profile 401 anonymously. At **15:39:56 UTC**, all three services were online again, as expected after the visit. No further application probes are needed. [The production receipt](serverless-wake-production-2026-11-01.json) retains safe service state/response summaries and the confirmed setting; **mode 1 remains active**.
+
+No implementation blocker remains. A first visit is slower because sleeping services must start; this observed 5.3-second cold request is one production sample, not a performance guarantee. `WORKER_IDLE_MINUTES=0` plus redeploy restores continuous operation, with cold migration recovery tested above. Source code was not changed after the passing full checks; final follow-up changes record verification and delivery only.
+
+GitHub Actions runs **41321050191**, **41321044258** (feature/PR) and **41321112519** (merged main) all reported `startup_failure`, each with **zero jobs** verified through the jobs API. No branch-protection bypass or CI-success claim was used; the normal exact-head merge succeeded. Local required checks above are the passing test evidence.
+
+Physical Telegram devices, authenticated production sessions and real customer writes are not exercised by this automated recovery verification. Local tests use synthetic accounts, a disposable database and `AI_PROVIDER=none`. Production checks stay read-only and retain no cookies, credentials or customer data. Stored volumes remain billable separately from sleeping compute; visitor-driven operation still delays scheduled work and job freshness while dormant.
