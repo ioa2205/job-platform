@@ -1,6 +1,6 @@
 # Candidate Job Assistant — Build Plan
 
-Last updated: 1 November 2026 (visitor-driven Serverless mode verified locally; approved release in progress)
+Last updated: 1 November 2026 (idle code merged; production activation blocked by cold database wake failure)
 
 ## What we are building
 
@@ -101,7 +101,7 @@ These are proposed launch targets. Confirm or change them in M0, and measure a b
 
 ## Current progress
 
-- [ ] **Visitor-driven Serverless cost mode (owner, 28 October; release approved 1 November 2026):** opt-in implementation pauses collectors/queue polling when signed-in activity ends, drains in-flight work, closes idle DB sockets, and resumes stored jobs on another signed-in visit or Telegram webhook. Public landing reads add no AI calls. Final backend check passes **324 tests / 38 files**, types/lint, build and full style check; seven real-API targets and the real idle/durable-job/session-resume/PDF/rollback scenario pass with zero AI usage. Release activation is in progress. This mode accepts delayed freshness, scheduled sends and notifications while dormant. `WORKER_IDLE_MINUTES=0` restores continuous operation when funding allows, without removing the feature. See [actual checks and delivery status](output/serverless-idle-verification-2026-10-28.md).
+- [ ] **Visitor-driven Serverless cost mode (owner, 28 October; merged 1 November 2026 through PR #9):** implementation and local idle/session/queue/PDF/rollback checks pass, including **324 backend tests / 38 files**, types/lint/build/style. Live first-wake database connection returned HTTP 500, and actual backend sleep was not verified. **Production was safely restored to `WORKER_IDLE_MINUTES=0`; activation remains incomplete.** Add safe cold-DB/session recovery and verify actual backend sleep before re-enabling. Public landing reads add no AI calls. The single setting restores continuous operation without code removal; schema/storage and other features remain unchanged. See [actual results and precise resume point](output/serverless-idle-verification-2026-10-28.md).
 
 - [x] Define the candidate-only product and Uzbekistan-first direction.
 - [x] Agree on discovery, assisted applications, and automatic applications for the first public release.

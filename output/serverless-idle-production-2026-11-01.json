@@ -1,0 +1,179 @@
+{
+  "date": "2026-11-01",
+  "timezone": "Asia/Tashkent",
+  "checkedAtUtc": "2026-11-01T07:42:29.4486042Z",
+  "featureCommit": "0d1c817bdd9eec95f41935fcbc90ed6a8485faed",
+  "mergeCommit": "2aebab2126f31512418910cb86d48fe1ffe4e7e3",
+  "pullRequest": "https://github.com/ioa2205/job-platform/pull/9",
+  "backendDeployment": "ec7694a1-f2b1-4c39-bcbc-ae5cf14b36b3",
+  "deploymentStatus": "SUCCESS",
+  "workerIdleMinutes": 1,
+  "serverlessEnabled": true,
+  "checks": [
+    {
+      "path": "/health/ready",
+      "status": 200,
+      "expected": 200,
+      "elapsedMs": 2122.0,
+      "requestId": "ry7wkmz3SmOaaAbxs_GTAg",
+      "serverTiming": "app;dur=21.9"
+    },
+    {
+      "path": "/api/v1/public/jobs",
+      "status": 200,
+      "expected": 200,
+      "elapsedMs": 794.0,
+      "requestId": "4qMleyWLSGmEFiH1jUJq2g",
+      "serverTiming": "app;dur=425.2",
+      "jobCount": 6,
+      "publicProjectionOnly": true,
+      "cacheControl": "public, max-age=30"
+    },
+    {
+      "path": "/api/v1/profile",
+      "status": 401,
+      "expected": 401,
+      "elapsedMs": 358.0,
+      "requestId": "kBPJK1xFSei7HHZbYqdHTg",
+      "serverTiming": "app;dur=1.4"
+    }
+  ],
+  "probesPassed": true,
+  "sleepObservation": {
+    "status": "frontend_and_database_sleep_observed_backend_unconfirmed",
+    "idleWindowStartedUtc": "2026-11-01T07:42:29.4606757Z",
+    "samples": [
+      {
+        "checkedAtUtc": "2026-11-01T07:49:26.0452912Z",
+        "services": [
+          {
+            "service": "backend",
+            "deployment": "ec7694a1-f2b1-4c39-bcbc-ae5cf14b36b3",
+            "state": "SUCCESS"
+          },
+          {
+            "service": "Postgres",
+            "deployment": "330d488e-c554-46ee-a6f4-bc35acd5af87",
+            "state": "SLEEPING"
+          },
+          {
+            "service": "frontend",
+            "deployment": "be87da48-547e-445b-bdcc-52482a8a29d3",
+            "state": "SUCCESS"
+          }
+        ]
+      },
+      {
+        "checkedAtUtc": "2026-11-01T07:51:18.0511067Z",
+        "services": [
+          {
+            "service": "backend",
+            "deployment": "ec7694a1-f2b1-4c39-bcbc-ae5cf14b36b3",
+            "state": "SUCCESS"
+          },
+          {
+            "service": "Postgres",
+            "deployment": "330d488e-c554-46ee-a6f4-bc35acd5af87",
+            "state": "SLEEPING"
+          },
+          {
+            "service": "frontend",
+            "deployment": "be87da48-547e-445b-bdcc-52482a8a29d3",
+            "state": "SUCCESS"
+          }
+        ]
+      },
+      {
+        "checkedAtUtc": "2026-11-01T07:53:57.2073968Z",
+        "services": [
+          {
+            "service": "backend",
+            "deployment": "ec7694a1-f2b1-4c39-bcbc-ae5cf14b36b3",
+            "state": "SUCCESS"
+          },
+          {
+            "service": "Postgres",
+            "deployment": "330d488e-c554-46ee-a6f4-bc35acd5af87",
+            "state": "SLEEPING"
+          },
+          {
+            "service": "frontend",
+            "deployment": "be87da48-547e-445b-bdcc-52482a8a29d3",
+            "state": "SLEEPING"
+          }
+        ]
+      },
+      {
+        "checkedAtUtc": "2026-11-01T08:00:20.3732262Z",
+        "services": [
+          {
+            "service": "backend",
+            "deployment": "ec7694a1-f2b1-4c39-bcbc-ae5cf14b36b3",
+            "state": "SUCCESS"
+          },
+          {
+            "service": "Postgres",
+            "deployment": "330d488e-c554-46ee-a6f4-bc35acd5af87",
+            "state": "SUCCESS"
+          },
+          {
+            "service": "frontend",
+            "deployment": "be87da48-547e-445b-bdcc-52482a8a29d3",
+            "state": "SUCCESS"
+          }
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    "No authenticated production CV/application or provider-backed sign-in test",
+    "GitHub Actions startup_failure with zero jobs; required local checks passed",
+    "Backend remained SUCCESS after the quiet observation; backend sleep was not verified",
+    "First cold database request returned HTTP 500; PostgreSQL subsequently woke; mode was disabled rather than claiming safe cold recovery"
+  ],
+  "coldResumeProbe": {
+    "status": 500,
+    "networkElapsedMs": null,
+    "appElapsedMs": 267.323,
+    "requestId": "94822f3f-4246-42ea-bc51-8acf6640e78c",
+    "error": "Database connection AggregateError ETIMEDOUT while reconnecting after sleep",
+    "observedAtUtc": "2026-11-01T07:57:54.984663448Z"
+  },
+  "socketInspection": {
+    "result": "Only IPv6 listen port 4000 appeared in TCP tables; no established outbound TCP socket was observed",
+    "processFdLinks": "Permission denied inside container",
+    "settingsChanged": false
+  },
+  "activationStatus": "disabled_after_cold_wake_failure",
+  "activeWorkerIdleMinutes": 0,
+  "rollbackDeployment": {
+    "setting": "WORKER_IDLE_MINUTES=0",
+    "status": "SUCCESS",
+    "id": "128e6009-c3fb-4057-85e2-0b2d6dd56c27"
+  },
+  "rollbackChecks": {
+    "passed": true,
+    "checkedAtUtc": "2026-11-01T08:04:12.1279799Z",
+    "checks": [
+      {
+        "path": "/health/ready",
+        "status": 200,
+        "expected": 200,
+        "requestId": "bXQHQfJKSae63zxXYqdHTg"
+      },
+      {
+        "path": "/api/v1/public/jobs",
+        "status": 200,
+        "expected": 200,
+        "requestId": "HzKu1rxKQbSTcvxwYqdHTg",
+        "jobCount": 6
+      },
+      {
+        "path": "/api/v1/profile",
+        "status": 401,
+        "expected": 401,
+        "requestId": "Ncsm6qzxSwmxn7Ss2JZdWA"
+      }
+    ]
+  }
+}
