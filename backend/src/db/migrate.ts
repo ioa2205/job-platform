@@ -1,12 +1,13 @@
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { db, sqlClient } from "./client.js";
+import { db, sqlClient, ensureDatabaseReady } from "./client.js";
 import { logger } from "../logger.js";
 
 const migrationsFolder = path.join(path.dirname(fileURLToPath(import.meta.url)), "migrations");
 
 export async function runMigrations() {
+  await ensureDatabaseReady();
   await migrate(db, { migrationsFolder });
 }
 

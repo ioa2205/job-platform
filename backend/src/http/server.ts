@@ -20,7 +20,8 @@ import {
 } from "fastify-type-provider-zod";
 import { randomUUID } from "node:crypto";
 import { config, corsOrigins } from "../config.js";
-import { sqlClient } from "../db/client.js";
+import { sqlClient, ensureDatabaseReady } from "../db/client.js";
+import { DatabaseWakingError } from "../db/readiness.js";
 import { logger } from "../logger.js";
 import { adminRoutes } from "../modules/admin/routes.js";
 import { trafficRoutes } from "../modules/admin/traffic.js";
@@ -44,7 +45,9 @@ import { metricsPlugin } from "./metrics.js";
 import { SESSION_COOKIE, securityPlugin, TELEGRAM_WEBHOOK_PATH } from "./security.js";
 import { flushCatalogueDispatches } from "../modules/matching/catalogue.js";
 
-export async function buildServer(options: { onActivity?: () => void; onRequestComplete?: () => void } = {}) {
+export async function buildServer(
+  options: { onActivity?: () => void; onRequestComplete?: () => void; databaseReady?: () => Promise<void> } = {},
+) {
   const app = Fastify({
     loggerInstance: logger,
     trustProxy: config.TRUST_PROXY_HOPS > 0 ? (_addr: string, hop: number) => hop < config.TRUST_PROXY_HOPS : false,
@@ -106,6 +109,18 @@ export async function buildServer(options: { onActivity?: () => void; onRequestC
     });
   }
 
+  const databaseReady = options.databaseReady ?? (config.WORKER_IDLE_MINUTES > 0 ? ensureDatabaseReady : undefined);
+  if (databaseReady) {
+    app.addHook("onRequest", async (request) => {
+      if (request.method === "OPTIONS") return;
+      const route = request.routeOptions.url ?? "";
+      const telegram =
+        route === TELEGRAM_WEBHOOK_PATH &&
+        config.TELEGRAM_WEBHOOK_SECRET &&
+        request.headers["x-telegram-bot-api-secret-token"] === config.TELEGRAM_WEBHOOK_SECRET;
+      if (route.startsWith("/api/v1/") || route === "/health/ready" || telegram) await databaseReady();
+    });
+  }
   await app.register(securityPlugin);
 
   if (options.onActivity || options.onRequestComplete) {
@@ -123,6 +138,16 @@ export async function buildServer(options: { onActivity?: () => void; onRequestC
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
     const requestId = request.id;
+    if (error instanceof DatabaseWakingError) {
+      request.log.warn({ code: "database_waking" }, "Database is not ready after bounded connection probes");
+      return reply
+        .header("Retry-After", "1")
+        .status(503)
+        .send({
+          error: { code: "database_waking", message: error.message },
+          requestId,
+        });
+    }
     if (hasZodFastifySchemaValidationErrors(error)) {
       return reply.status(400).send({
         error: {

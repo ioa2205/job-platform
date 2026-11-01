@@ -7,7 +7,11 @@ Deployed to the **Job Platform** project on September 30, 2026.
 - [Railway project](https://railway.com/project/714fe3b5-29e7-4073-be29-ed298f5b99c4)
 - [Private GitHub repository](https://github.com/ioa2205/job-platform)
 
-## Reversible idle mode — merged, disabled in production on 1 November 2026
+## Cold-wake recovery — local verification on 1 November 2026
+
+The follow-up fixes Telegram's persistent idle HTTP connections for both bot commands and notifications, and adds bounded request-only database readiness before authentication/handlers. Exhaustion returns retryable 503 without losing a saved session or replaying a write. Required backend checks passed **336 tests / 41 files**, frontend **134 / 22**, types/lint, both builds and formatting. Real stopped/restarted local PostgreSQL returned **200 / 200 / 201 in 2,733 ms**, preserved its saved session and produced exactly one intended user write with no AI usage. Cold mode-0 migration recovery also passed. **Production remains mode 0 until release. Actual backend sleep is pending.** [Current verification/resume point](output/serverless-wake-verification-2026-11-01.md), [network evidence](output/serverless-wake-network-2026-11-01.json), [local runtime receipt](output/serverless-wake-runtime-2026-11-01.json).
+
+## Original idle activation and rollback — 1 November 2026
 
 Code merged through [PR #9](https://github.com/ioa2205/job-platform/pull/9) as `2aebab2126f31512418910cb86d48fe1ffe4e7e3` at **12:39:38 Asia/Tashkent**. Initial deployment `ec7694a1-f2b1-4c39-bcbc-ae5cf14b36b3` successfully ran mode `1`, but the live cold-database request returned HTTP 500 / connection ETIMEDOUT after frontend/Postgres slept. **`WORKER_IDLE_MINUTES=0` is now active**, restoring continuous workers through successful deployment `128e6009-c3fb-4057-85e2-0b2d6dd56c27`. Final readiness/jobs/private-profile checks passed **200 / 200 (six jobs) / 401**. Serverless flags, secrets, roles and storage are preserved; no database restart or settings change was needed. Local backend check passed **324 tests / 38 files**, types/lint/build/style, seven API targets and the disposable idle/session/queue/PDF/rollback scenario. [Actual results and remaining work](output/serverless-idle-verification-2026-10-28.md), [production/rollback receipt](output/serverless-idle-production-2026-11-01.json).
 

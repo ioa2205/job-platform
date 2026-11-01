@@ -1,6 +1,6 @@
 # Candidate Job Assistant — Build Plan
 
-Last updated: 1 November 2026 (idle code merged; production activation blocked by cold database wake failure)
+Last updated: 1 November 2026 (all cold-wake recovery checks pass; production activation pending)
 
 ## What we are building
 
@@ -101,7 +101,7 @@ These are proposed launch targets. Confirm or change them in M0, and measure a b
 
 ## Current progress
 
-- [ ] **Visitor-driven Serverless cost mode (owner, 28 October; merged 1 November 2026 through PR #9):** implementation and local idle/session/queue/PDF/rollback checks pass, including **324 backend tests / 38 files**, types/lint/build/style. Live first-wake database connection returned HTTP 500, and actual backend sleep was not verified. **Production was safely restored to `WORKER_IDLE_MINUTES=0`; activation remains incomplete.** Add safe cold-DB/session recovery and verify actual backend sleep before re-enabling. Public landing reads add no AI calls. The single setting restores continuous operation without code removal; schema/storage and other features remain unchanged. See [actual results and precise resume point](output/serverless-idle-verification-2026-10-28.md).
+- [ ] **Visitor-driven Serverless cost mode (owner, 28 October; original PR #9 merged 1 November 2026):** Telegram idle keep-alive egress is identified and corrected for bot/notification senders. Request-only database probes recover before authentication/side effects, with bounded retryable 503 fallback and one explicit public-read retry. Required backend **336 tests / 41 files**, frontend **134 / 22**, types/lint, both builds, formatting and the real stopped-database/session/single-write/cold-rollback smoke passed. Release observation is pending; **production remains `WORKER_IDLE_MINUTES=0` and actual backend sleep is not yet verified**. Public reads add no AI calls. One setting restores continuous operation; schema/storage, matching/planning and catalogue retention remain unchanged. See [actual results and precise resume point](output/serverless-wake-verification-2026-11-01.md).
 
 - [x] Define the candidate-only product and Uzbekistan-first direction.
 - [x] Agree on discovery, assisted applications, and automatic applications for the first public release.

@@ -1,0 +1,20 @@
+{
+  "date": "2026-11-01",
+  "provider": "none",
+  "testDatabaseOnly": true,
+  "phase": "complete",
+  "checks": {
+    "realPostgresStopped": true,
+    "publishedPortStable": true,
+    "coldRequestElapsedMs": 2733,
+    "firstStatuses": [200, 200, 201],
+    "readStatusesAfterAllowedRetry": [200, 200],
+    "statusesAfterAllowedReadRetry": [200, 200, 201],
+    "savedSessionPreserved": true,
+    "userWriteCount": 1,
+    "aiUsageRows": 0,
+    "coldRollbackMigrationPassed": true
+  },
+  "passed": true,
+  "cleanedUp": true
+}

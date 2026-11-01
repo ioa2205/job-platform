@@ -34,6 +34,7 @@ import { addVacancyFromCandidate } from "../modules/vacancies/manual.js";
 import { ensureCatalogue } from "../modules/matching/catalogue.js";
 import { visibleVacancy } from "../modules/vacancies/visibility.js";
 import { assessmentText } from "../modules/matching/copy.js";
+import { telegramClientOptions } from "./transport.js";
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const DECISION_RE = new RegExp(`^m:(${UUID}):(apply|save|skip)$`);
@@ -173,8 +174,10 @@ async function imageFromMessage(ctx: Context, msg: Message): Promise<{ type: "im
   return res.status === 200 ? { type: "image", mediaType: "image/jpeg", data: res.body.toString("base64") } : null;
 }
 
-export function createBot(): Bot {
-  const bot = new Bot(config.TELEGRAM_BOT_TOKEN);
+export function createBot(options: { apiRoot?: string } = {}): Bot {
+  const bot = new Bot(config.TELEGRAM_BOT_TOKEN, {
+    client: telegramClientOptions(options.apiRoot),
+  });
 
   bot.command("start", async (ctx) => {
     const user = await account(ctx);
