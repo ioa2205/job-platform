@@ -1,6 +1,6 @@
 # Candidate Job Assistant — Build Plan
 
-Last updated: 27 October 2026 (real-job landing showcase merged and deployed)
+Last updated: 1 November 2026 (visitor-driven Serverless mode verified locally; approved release in progress)
 
 ## What we are building
 
@@ -100,6 +100,8 @@ These are proposed launch targets. Confirm or change them in M0, and measure a b
 | Running cost per active candidate per month | Set in M0 against the price |
 
 ## Current progress
+
+- [ ] **Visitor-driven Serverless cost mode (owner, 28 October; release approved 1 November 2026):** opt-in implementation pauses collectors/queue polling when signed-in activity ends, drains in-flight work, closes idle DB sockets, and resumes stored jobs on another signed-in visit or Telegram webhook. Public landing reads add no AI calls. Final backend check passes **324 tests / 38 files**, types/lint, build and full style check; seven real-API targets and the real idle/durable-job/session-resume/PDF/rollback scenario pass with zero AI usage. Release activation is in progress. This mode accepts delayed freshness, scheduled sends and notifications while dormant. `WORKER_IDLE_MINUTES=0` restores continuous operation when funding allows, without removing the feature. See [actual checks and delivery status](output/serverless-idle-verification-2026-10-28.md).
 
 - [x] Define the candidate-only product and Uzbekistan-first direction.
 - [x] Agree on discovery, assisted applications, and automatic applications for the first public release.

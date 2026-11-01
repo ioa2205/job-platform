@@ -173,29 +173,27 @@ async function recordUsage(
   latencyMs: number,
 ) {
   try {
-    await db
-      .insert(aiUsage)
-      .values({
-        task: ctx.task,
-        userId: ctx.userId ?? null,
-        scope: scopeOf(ctx),
-        listingId: ctx.listingId,
-        sourceId: ctx.sourceId,
-        operationId: ctx.operationId,
-        reason: ctx.reason,
-        version: ctx.version,
-        latencyMs,
-        usageKnown: !!usage,
-        provider: providerName,
-        model,
-        inputTokens: usage?.inputTokens ?? 0,
-        outputTokens: usage?.outputTokens ?? 0,
-        visibleOutputTokens: usage?.visibleOutputTokens,
-        thinkingTokens: usage?.thinkingTokens,
-        cachedInputTokens: usage?.cachedInputTokens,
-        ok,
-        error,
-      });
+    await db.insert(aiUsage).values({
+      task: ctx.task,
+      userId: ctx.userId ?? null,
+      scope: scopeOf(ctx),
+      listingId: ctx.listingId,
+      sourceId: ctx.sourceId,
+      operationId: ctx.operationId,
+      reason: ctx.reason,
+      version: ctx.version,
+      latencyMs,
+      usageKnown: !!usage,
+      provider: providerName,
+      model,
+      inputTokens: usage?.inputTokens ?? 0,
+      outputTokens: usage?.outputTokens ?? 0,
+      visibleOutputTokens: usage?.visibleOutputTokens,
+      thinkingTokens: usage?.thinkingTokens,
+      cachedInputTokens: usage?.cachedInputTokens,
+      ok,
+      error,
+    });
   } catch (err) {
     logger.error({ err }, "Failed to record AI usage");
   }

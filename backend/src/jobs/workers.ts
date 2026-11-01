@@ -22,7 +22,7 @@ import { processDocument } from "../modules/profile/cv.js";
 import { collectDueSources, collectSource } from "../modules/sources/collector.js";
 import { markListingFailed, processListing } from "../modules/vacancies/pipeline.js";
 import { expireVacancies } from "../modules/vacancies/maintenance.js";
-import { enqueue, getQueue, QUEUES, type JobName, type JobPayloads } from "./queue.js";
+import { enqueue, getQueue, stopQueue, QUEUES, type JobName, type JobPayloads } from "./queue.js";
 
 type Handler<N extends JobName> = (data: JobPayloads[N], meta: { retryCount: number; lastAttempt: boolean }) => Promise<void>;
 
@@ -117,28 +117,47 @@ const CONCURRENCY: Partial<Record<JobName, number>> = {
   "autopilot-match": 2,
 };
 
-export async function startWorkers(): Promise<void> {
+export async function startWorkers(options: { catchUp?: boolean } = {}): Promise<() => Promise<void>> {
   const boss = await getQueue();
-  for (const name of Object.keys(handlers) as JobName[]) {
-    const handler = handlers[name] as Handler<JobName>;
-    await boss.work<JobPayloads[JobName]>(name, { localConcurrency: CONCURRENCY[name] ?? 1, batchSize: 1 }, async (jobs) => {
-      for (const job of jobs) {
-        const lastAttempt = job.retryCount >= QUEUES[name].retryLimit;
-        try {
-          await handler(job.data, { retryCount: job.retryCount, lastAttempt });
-        } catch (err) {
-          logger.warn({ job: name, jobId: job.id, retry: job.retryCount, err: err instanceof Error ? err.message : err }, "Job failed");
-          throw err;
+  const registered: JobName[] = [];
+  const stop = async () => {
+    // Stop fetching immediately, but never interrupt a CV, extraction or send already in progress.
+    // Child jobs remain durable in PostgreSQL for the next active window.
+    await Promise.all(registered.map((name) => boss.offWork(name, { wait: true })));
+    await stopQueue();
+    logger.info("Workers paused; queue connections closed");
+  };
+  try {
+    for (const name of Object.keys(handlers) as JobName[]) {
+      registered.push(name);
+      const handler = handlers[name] as Handler<JobName>;
+      await boss.work<JobPayloads[JobName]>(name, { localConcurrency: CONCURRENCY[name] ?? 1, batchSize: 1 }, async (jobs) => {
+        for (const job of jobs) {
+          const lastAttempt = job.retryCount >= QUEUES[name].retryLimit;
+          try {
+            await handler(job.data, { retryCount: job.retryCount, lastAttempt });
+          } catch (err) {
+            logger.warn({ job: name, jobId: job.id, retry: job.retryCount, err: err instanceof Error ? err.message : err }, "Job failed");
+            throw err;
+          }
         }
-      }
-    });
+      });
+    }
+    await boss.schedule("collect-due-sources", "* * * * *", {}, { tz: config.TIMEZONE });
+    await boss.schedule("refresh-catalogues", "* * * * *", {}, { tz: config.TIMEZONE });
+    await boss.schedule("send-digests", "0 * * * *", {}, { tz: config.TIMEZONE });
+    await boss.schedule("expire-vacancies", "30 3 * * *", {}, { tz: config.TIMEZONE });
+    await boss.schedule("interview-reminders", "*/10 * * * *", {}, { tz: config.TIMEZONE });
+    await boss.schedule("follow-ups", "0 11 * * *", {}, { tz: config.TIMEZONE });
+    await boss.schedule("weekly-reports", "0 10 * * 1", {}, { tz: config.TIMEZONE });
+    if (options.catchUp) {
+      await enqueue("collect-due-sources", {}, { singletonKey: "visitor-resume", singletonSeconds: 60 });
+      await enqueue("refresh-catalogues", {}, { singletonKey: "visitor-resume", singletonSeconds: 60 });
+    }
+    logger.info("Workers started");
+    return stop;
+  } catch (error) {
+    await stop();
+    throw error;
   }
-  await boss.schedule("collect-due-sources", "* * * * *", {}, { tz: config.TIMEZONE });
-  await boss.schedule("refresh-catalogues", "* * * * *", {}, { tz: config.TIMEZONE });
-  await boss.schedule("send-digests", "0 * * * *", {}, { tz: config.TIMEZONE });
-  await boss.schedule("expire-vacancies", "30 3 * * *", {}, { tz: config.TIMEZONE });
-  await boss.schedule("interview-reminders", "*/10 * * * *", {}, { tz: config.TIMEZONE });
-  await boss.schedule("follow-ups", "0 11 * * *", {}, { tz: config.TIMEZONE });
-  await boss.schedule("weekly-reports", "0 10 * * 1", {}, { tz: config.TIMEZONE });
-  logger.info("Workers started");
 }

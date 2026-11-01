@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-const runtime = vi.hoisted(() => ({ failAt: null as "start" | "queue" | null, instances: 0, stops: 0, sends: 0 }));
+const runtime = vi.hoisted(() => ({
+  failAt: null as "start" | "queue" | null,
+  instances: 0,
+  stops: 0,
+  sends: 0,
+  sending: null as Promise<void> | null,
+  stopping: null as Promise<void> | null,
+}));
 vi.mock("pg-boss", () => ({
   PgBoss: class {
     constructor() {
@@ -20,9 +27,11 @@ vi.mock("pg-boss", () => ({
     }
     async stop() {
       runtime.stops++;
+      await runtime.stopping;
     }
     async send() {
       runtime.sends++;
+      await runtime.sending;
       return "generated-job";
     }
   },
@@ -33,8 +42,21 @@ beforeEach(() => {
   runtime.instances = 0;
   runtime.stops = 0;
   runtime.sends = 0;
+  runtime.sending = null;
+  runtime.stopping = null;
 });
-afterEach(stopQueue);
+const releases: Array<() => void> = [];
+afterEach(async () => {
+  for (const release of releases.splice(0)) release();
+  await stopQueue();
+});
+
+function gate() {
+  let release!: () => void;
+  const promise = new Promise<void>((done) => (release = done));
+  releases.push(release);
+  return { promise, release };
+}
 describe("queue startup recovery without a database", () => {
   it("disposes failed startup and allows the next producer to reconnect", async () => {
     runtime.failAt = "start";
@@ -53,5 +75,27 @@ describe("queue startup recovery without a database", () => {
     expect(await enqueue("refresh-catalogues", {})).toBe("generated-job");
     expect(runtime.instances).toBe(2);
     expect(runtime.sends).toBe(1);
+  });
+  it("finishes an in-flight producer before closing and reconnects later producers after the stop", async () => {
+    const send = gate(),
+      stop = gate();
+    runtime.sending = send.promise;
+    runtime.stopping = stop.promise;
+    const first = enqueue("match-user", { userId: "first" });
+    await vi.waitFor(() => expect(runtime.sends).toBe(1));
+    const closing = stopQueue();
+    const second = enqueue("match-user", { userId: "second" });
+    expect(runtime.instances).toBe(1);
+    expect(runtime.stops).toBe(0);
+    send.release();
+    await first;
+    await vi.waitFor(() => expect(runtime.stops).toBe(1));
+    expect(runtime.instances).toBe(1);
+    expect(runtime.sends).toBe(1);
+    stop.release();
+    await closing;
+    expect(await second).toBe("generated-job");
+    expect(runtime.instances).toBe(2);
+    expect(runtime.sends).toBe(2);
   });
 });

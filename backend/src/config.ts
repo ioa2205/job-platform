@@ -13,6 +13,8 @@ const schema = z.object({
   APP_NAME: z.string().min(1).default("Kasbim"),
   // Which parts of the backend this process runs: any of api, worker, bot.
   PROCESS_ROLES: z.string().default("api,worker,bot"),
+  // Opt-in for Railway Serverless: pause workers after signed-in activity ends. 0 = always on.
+  WORKER_IDLE_MINUTES: z.coerce.number().int().min(0).max(60).default(0),
   PORT: z.coerce.number().int().default(4000),
   HOST: z.string().default("0.0.0.0"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
@@ -118,6 +120,13 @@ function load(): Config {
     throw new Error(`Invalid environment configuration:\n${issues}`);
   }
   const cfg = parsed.data;
+  if (cfg.WORKER_IDLE_MINUTES > 0) {
+    const processRoles = cfg.PROCESS_ROLES.split(",").map((role) => role.trim());
+    if (!processRoles.includes("api") || !processRoles.includes("worker"))
+      throw new Error("WORKER_IDLE_MINUTES requires api and worker in the same process");
+    if (processRoles.includes("bot") && cfg.TELEGRAM_BOT_TOKEN && !cfg.TELEGRAM_WEBHOOK_URL)
+      throw new Error("WORKER_IDLE_MINUTES requires Telegram webhook mode; long polling prevents sleep");
+  }
   if (cfg.NODE_ENV === "production") {
     const problems: string[] = [];
     if (Buffer.from(cfg.DATA_ENCRYPTION_KEY, "base64").length !== 32) {
