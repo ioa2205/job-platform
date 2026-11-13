@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { jobsKeys } from "./queries";
-import { serverFilters, validateJobSearch, type JobSearch } from "./search";
+import {
+  cleanJobSearch,
+  hasActiveJobSearch,
+  hasSearchFilterParams,
+  readLastJobSearch,
+  saveLastJobSearch,
+  serverFilters,
+  validateJobSearch,
+  validateOptionalJobSearch,
+  type JobSearch,
+} from "./search";
 describe("temporary Jobs state", () => {
   it("validates hostile URLs, bounded values, and comparison identities", () => {
     const s = validateJobSearch({
@@ -37,5 +47,30 @@ describe("temporary Jobs state", () => {
     expect(keys).not.toContain(JSON.stringify(jobsKeys.feed("explore", base)));
     expect(serverFilters({ ...base, compare: "x" })).not.toHaveProperty("compare");
     expect(jobsKeys.feed("explore", { ...base, compare: "x" })).toEqual(jobsKeys.feed("explore", base));
+  });
+  it("preserves active search queries and filters across detail Back navigation", () => {
+    const search: JobSearch = {
+      tab: "new",
+      q: "Cybersecurity",
+      location: "Tashkent",
+      workFormat: "remote",
+      salaryMin: 5000000,
+    };
+    saveLastJobSearch(search);
+    expect(hasSearchFilterParams(search)).toBe(true);
+    expect(hasActiveJobSearch(search)).toBe(true);
+    expect(cleanJobSearch(search)).toEqual(search);
+    expect(readLastJobSearch()).toEqual(search);
+
+    expect(validateOptionalJobSearch({})).toEqual({});
+    expect(hasActiveJobSearch(validateOptionalJobSearch({}))).toBe(false);
+    expect(validateOptionalJobSearch({ q: "Sales", workFormat: "remote" })).toEqual({ q: "Sales", workFormat: "remote" });
+
+    // Default browse without filters keeps clean link state and resets remembered filters.
+    const cleared: JobSearch = { tab: "new" };
+    saveLastJobSearch(cleared);
+    expect(hasSearchFilterParams(cleared)).toBe(false);
+    expect(hasActiveJobSearch(cleared)).toBe(false);
+    expect(readLastJobSearch()).toEqual({ tab: "new" });
   });
 });

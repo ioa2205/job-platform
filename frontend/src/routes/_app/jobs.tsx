@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/Button";
 import { EmptyState, QueryState, Skeleton } from "@/components/States";
 import { feedTabs } from "@/features/jobs/format";
-import { validateJobSearch } from "@/features/jobs/search";
+import { saveLastJobSearch, validateJobSearch } from "@/features/jobs/search";
 import { DiscoveryControls, JobComparison, SavedSearches } from "@/features/jobs/DiscoveryControls";
 import { JobCard } from "@/features/jobs/JobCard";
 import { CatalogueUpdates } from "@/features/jobs/CatalogueUpdates";
@@ -33,6 +33,9 @@ function Page() {
   const counts = feed.data?.pages[0]?.counts;
   const hasResults = (feed.data?.pages[0]?.items.length ?? 0) > 0;
   const hasEvidence = feed.data?.pages[0]?.items.some((i) => i.match.assessment?.confidence !== "limited" && !!i.match.assessment) ?? false;
+  useEffect(() => {
+    saveLastJobSearch(search);
+  }, [search]);
   useEffect(() => {
     if (hasResults && tab === "new") featureEvent("shortlist_viewed", { hasEvidence });
   }, [hasResults, hasEvidence, tab]);
@@ -137,7 +140,13 @@ function Page() {
                             >
                               {t(search.compare?.split(",").includes(item.vacancy.id) ? "candidate.selected" : "candidate.compare")}
                             </Link>
-                            <JobCard item={item} tab={tab} now={now} preparedApplicationId={prepared.get(item.vacancy.id)} />
+                            <JobCard
+                              item={item}
+                              tab={tab}
+                              search={search}
+                              now={now}
+                              preparedApplicationId={prepared.get(item.vacancy.id)}
+                            />
                           </div>
                         ))}
                       </div>

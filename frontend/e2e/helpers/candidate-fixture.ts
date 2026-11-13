@@ -258,8 +258,15 @@ export async function candidateFixture(page: Page, locale: Locale) {
       const decisions: Record<string, string> = { new: "none", explore: "none", saved: "save", applied: "apply", skipped: "skip" };
       let items = rows.filter((r) => r.match.decision === decisions[tab]);
       const q = url.searchParams.get("q")?.toLowerCase();
+      const location = url.searchParams.get("location")?.toLowerCase();
+      const workFormat = url.searchParams.get("workFormat");
+      const statedSalary = url.searchParams.get("statedSalary") === "true";
+      const hasSearch = Boolean(q || location || (workFormat && workFormat !== "any") || statedSalary);
+      if (tab === "new" && !hasSearch) items = items.filter((r) => r.match.level !== "low" && r.match.assessment?.fit !== "insufficient");
       if (q) items = items.filter((r) => `${r.vacancy.title} ${r.vacancy.company}`.toLowerCase().includes(q));
-      if (url.searchParams.get("statedSalary") === "true") items = items.filter((r) => r.vacancy.salaryMin !== null);
+      if (location) items = items.filter((r) => (r.vacancy.city ?? "").toLowerCase().includes(location));
+      if (workFormat && workFormat !== "any") items = items.filter((r) => r.vacancy.workFormat === workFormat);
+      if (statedSalary) items = items.filter((r) => r.vacancy.salaryMin !== null);
       const offset = Number(url.searchParams.get("offset") ?? 0),
         limit = Number(url.searchParams.get("limit") ?? 20);
       return send({

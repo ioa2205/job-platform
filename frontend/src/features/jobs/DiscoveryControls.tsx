@@ -10,7 +10,7 @@ import { errorMessage } from "@/lib/errorMessage";
 import { AssessmentView } from "./Assessment";
 import { formatSalary, salaryBasis, workFormat, workSchedule } from "./format";
 import { vacancyQueryOptions } from "./queries";
-import { serverFilters, validateJobSearch, type JobSearch } from "./search";
+import { cleanJobSearch, hasSearchFilterParams, serverFilters, validateJobSearch, type JobSearch } from "./search";
 
 export const discoveryInput = "mt-2 min-h-12 w-full min-w-0 rounded-panel border-0 bg-canvas px-4 py-3 text-ink";
 export function DiscoveryControls({ search }: { search: JobSearch }) {
@@ -274,7 +274,11 @@ export function JobComparison({ search }: { search: JobSearch }) {
                 return (
                   <>
                     <h3 className="mt-2 font-semibold wrap-anywhere">
-                      <Link to="/jobs/$vacancyId" params={{ vacancyId: v.id }}>
+                      <Link
+                        to="/jobs/$vacancyId"
+                        params={{ vacancyId: v.id }}
+                        search={hasSearchFilterParams(search) ? cleanJobSearch(search) : undefined}
+                      >
                         {v.title}
                       </Link>
                     </h3>

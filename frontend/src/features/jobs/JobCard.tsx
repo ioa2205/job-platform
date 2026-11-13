@@ -10,20 +10,27 @@ import { errorMessage } from "@/lib/errorMessage";
 import { formatSalary, placeLine, warningFlags, type FeedTab } from "./format";
 import { NoteList } from "./NoteList";
 import { useDecision } from "./queries";
+import { cleanJobSearch, hasSearchFilterParams, saveLastJobSearch, type JobSearch } from "./search";
 import { SkipMenu } from "./SkipMenu";
 import { AssessmentView } from "./Assessment";
 
 export function JobCard({
   item: { match, vacancy },
   tab,
+  search,
   now,
   preparedApplicationId,
 }: {
   item: FeedItem;
   tab: FeedTab;
+  search?: JobSearch;
   now: number;
   preparedApplicationId?: string;
 }) {
+  const detailSearch = search && hasSearchFilterParams(search) ? cleanJobSearch(search) : undefined;
+  const rememberSearch = () => {
+    if (search) saveLastJobSearch(search);
+  };
   const i18n = useI18n();
   const { t, locale } = i18n;
   const decision = useDecision(match.id, vacancy.id);
@@ -39,6 +46,8 @@ export function JobCard({
             <Link
               to="/jobs/$vacancyId"
               params={{ vacancyId: vacancy.id }}
+              search={detailSearch}
+              onClick={rememberSearch}
               className="rounded after:absolute after:inset-0 after:rounded-card"
             >
               {vacancy.title}
@@ -129,7 +138,13 @@ export function JobCard({
             </Link>
           ) : (
             tab !== "skipped" && (
-              <Link to="/jobs/$vacancyId" params={{ vacancyId: vacancy.id }} className={buttonClass()}>
+              <Link
+                to="/jobs/$vacancyId"
+                params={{ vacancyId: vacancy.id }}
+                search={detailSearch}
+                onClick={rememberSearch}
+                className={buttonClass()}
+              >
                 {t(tab === "applied" ? "jobs.open" : "jobs.review")}
               </Link>
             )

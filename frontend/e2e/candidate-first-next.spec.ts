@@ -133,3 +133,50 @@ test("Jobs offers filter reset and retryable temporary failures", async ({ page 
   await page.goto("/jobs?tab=explore&q=temporary-failure");
   await expect(page.getByRole("button", { name: t("states.retry"), exact: true })).toBeVisible();
 });
+
+test("preserves search queries and filters when navigating into a job and back", async ({ page }) => {
+  const t = createTranslator("en").t;
+  const state = await candidateFixture(page, "en");
+  const sales = structuredClone(state.rows[0]!);
+  sales.vacancy.id = "99999999-1111-4111-8111-111111111111";
+  sales.vacancy.title = "B2B Sales Manager";
+  sales.vacancy.company = "Superclerk";
+  sales.vacancy.workFormat = "remote";
+  sales.match.id = "99999999-2222-4222-8222-222222222222";
+  sales.match.score = 15;
+  sales.match.level = "low";
+  sales.match.assessment = { ...sales.match.assessment!, fit: "insufficient", rank: 10 };
+  state.rows.unshift(sales);
+
+  await page.goto("/jobs");
+  // Default view shows profile-fitted jobs and hides low-fit roles.
+  await expect(page.getByRole("link", { name: /Frontend developer 1/ }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /B2B Sales Manager/ })).toHaveCount(0);
+
+  // Search outside profile fit + toggle remote filter.
+  const searchBox = page.getByPlaceholder(t("refinement.searchHint"));
+  await searchBox.fill("Sales");
+  await searchBox.press("Enter");
+  await page.getByRole("link", { name: t("refinement.remote"), exact: true }).click();
+  await expect(page).toHaveURL(/q=Sales/);
+  await expect(page).toHaveURL(/workFormat=remote/);
+  await expect(page.getByRole("link", { name: /B2B Sales Manager/ }).first()).toBeVisible();
+
+  // Navigate to detail and back via the in-page Back link.
+  await page.locator(`a[href^="/jobs/${sales.vacancy.id}"]`).first().click();
+  await expect(page).toHaveURL(new RegExp(`/jobs/${sales.vacancy.id}`));
+  await page.getByRole("link", { name: t("jobs.all"), exact: true }).click();
+  await expect(page).toHaveURL(/q=Sales/);
+  await expect(page).toHaveURL(/workFormat=remote/);
+  await expect(page.getByPlaceholder(t("refinement.searchHint"))).toHaveValue("Sales");
+  await expect(page.locator(`a[href^="/jobs/${sales.vacancy.id}"]`).first()).toBeVisible();
+
+  // Navigate to detail again and test browser history Back.
+  await page.locator(`a[href^="/jobs/${sales.vacancy.id}"]`).first().click();
+  await expect(page).toHaveURL(new RegExp(`/jobs/${sales.vacancy.id}`));
+  await page.goBack();
+  await expect(page).toHaveURL(/q=Sales/);
+  await expect(page).toHaveURL(/workFormat=remote/);
+  await expect(page.getByPlaceholder(t("refinement.searchHint"))).toHaveValue("Sales");
+  await expect(page.locator(`a[href^="/jobs/${sales.vacancy.id}"]`).first()).toBeVisible();
+});

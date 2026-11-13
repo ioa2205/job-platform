@@ -14,6 +14,13 @@ import { useApplicationsList } from "@/features/applications/queries";
 import { formatSalary, noteText, requiredLanguage, salaryBasis, warningFlags, workFormat, workSchedule } from "@/features/jobs/format";
 import { NoteList } from "@/features/jobs/NoteList";
 import { useDecision, vacancyQueryOptions } from "@/features/jobs/queries";
+import {
+  hasActiveJobSearch,
+  readLastJobSearch,
+  validateJobSearch,
+  validateOptionalJobSearch,
+  type JobSearch,
+} from "@/features/jobs/search";
 import { SkipMenu } from "@/features/jobs/SkipMenu";
 import { useI18n } from "@/i18n";
 import { formatAgo, formatDate, formatDay } from "@/lib/dates";
@@ -21,15 +28,22 @@ import { errorMessage } from "@/lib/errorMessage";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { useNow } from "@/lib/useNow";
 
-export const Route = createFileRoute("/_app/jobs_/$vacancyId")({ component: Page });
+export const Route = createFileRoute("/_app/jobs_/$vacancyId")({
+  validateSearch: validateOptionalJobSearch,
+  component: Page,
+});
 function Page() {
   const { t } = useI18n();
   const { vacancyId } = Route.useParams();
+  const routeSearch = Route.useSearch();
+  const backSearch: JobSearch = hasActiveJobSearch(routeSearch)
+    ? validateJobSearch({ ...readLastJobSearch(), ...routeSearch })
+    : readLastJobSearch();
   const query = useQuery(vacancyQueryOptions(vacancyId));
   useDocumentTitle(query.data?.vacancy.title ?? t("nav.jobs"));
   return (
     <>
-      <Link to="/jobs" search={{ tab: "new" }} className="mb-6 inline-flex min-h-11 items-center gap-2 font-semibold text-ink-2">
+      <Link to="/jobs" search={backSearch} className="mb-6 inline-flex min-h-11 items-center gap-2 font-semibold text-ink-2">
         <Icon name="arrowLeft" />
         {t("jobs.all")}
       </Link>
@@ -37,7 +51,7 @@ function Page() {
         <EmptyState
           title={t("jobs.notFound")}
           action={
-            <Link to="/jobs" search={{ tab: "new" }} className={buttonClass()}>
+            <Link to="/jobs" search={backSearch} className={buttonClass()}>
               {t("jobs.all")}
             </Link>
           }
@@ -52,14 +66,14 @@ function Page() {
             </div>
           }
         >
-          {(data) => <Detail key={data.vacancy.id} data={data} />}
+          {(data) => <Detail key={data.vacancy.id} data={data} backSearch={backSearch} />}
         </QueryState>
       )}
     </>
   );
 }
 
-function Detail({ data: { vacancy: v, match } }: { data: VacancyView }) {
+function Detail({ data: { vacancy: v, match }, backSearch }: { data: VacancyView; backSearch: JobSearch }) {
   const i18n = useI18n();
   const { t, locale } = i18n;
   const salary = formatSalary(v, i18n);
@@ -105,7 +119,7 @@ function Detail({ data: { vacancy: v, match } }: { data: VacancyView }) {
           </div>
         )}
       </header>
-      <MyRead vacancy={v} match={match} />
+      <MyRead vacancy={v} match={match} backSearch={backSearch} />
       <div className="min-w-0 space-y-5 lg:col-start-1 lg:row-start-2">
         <Post key={v.id} vacancy={v} now={now} />
         <p className="text-sm text-ink-3">
@@ -154,7 +168,7 @@ function Detail({ data: { vacancy: v, match } }: { data: VacancyView }) {
   );
 }
 
-function MyRead({ vacancy, match }: VacancyView) {
+function MyRead({ vacancy, match, backSearch }: VacancyView & { backSearch: JobSearch }) {
   const i18n = useI18n();
   const { t } = i18n;
   const navigate = useNavigate();
@@ -219,10 +233,7 @@ function MyRead({ vacancy, match }: VacancyView) {
                 <SkipMenu
                   busy={decision.isPending || starting}
                   onSkip={(reason) =>
-                    decision.mutate(
-                      { decision: "skip", reason },
-                      { onSuccess: () => void navigate({ to: "/jobs", search: { tab: "new" } }) },
-                    )
+                    decision.mutate({ decision: "skip", reason }, { onSuccess: () => void navigate({ to: "/jobs", search: backSearch }) })
                   }
                 >
                   <Button variant="night" className="bg-transparent!" busy={decision.isPending || starting}>
