@@ -15,18 +15,36 @@ export function SystemTab({ timezone }: { timezone: string }) {
 function SystemBody({ sys, timezone }: { sys: SystemReport; timezone: string }) {
   const [auditPage, setAuditPage] = useState(1);
   const auditQuery = useAudit(auditPage);
-  const { t, number, date, bytes, duration, ms } = useAdminFormats(timezone);
+  const {
+    t,
+    number,
+    date,
+    bytes,
+    duration,
+    ms,
+    configAiProviderLabel,
+    configSmsProviderLabel,
+    configTelegramModeLabel,
+    configAssessmentModeLabel,
+    processRoleLabel,
+    eventLabel,
+    entityTypeLabel,
+    auditDetailEntries,
+  } = useAdminFormats(timezone);
 
   const flagRows: Array<[string, string]> = [
-    [t("admin.aiProvider"), `${sys.config.aiProvider}${sys.config.activeAiProvider ? ` (${sys.config.activeAiProvider})` : ""}`],
+    [
+      t("admin.aiProvider"),
+      `${configAiProviderLabel(sys.config.aiProvider)}${sys.config.activeAiProvider ? ` (${configAiProviderLabel(sys.config.activeAiProvider)})` : ""}`,
+    ],
     [t("admin.budgetEnforced"), sys.config.budgetEnforced ? t("admin.yes") : t("admin.no")],
-    [t("admin.smsProvider"), sys.config.smsProvider],
+    [t("admin.smsProvider"), configSmsProviderLabel(sys.config.smsProvider)],
     [t("admin.smsPriced"), sys.config.smsPriced ? t("admin.yes") : t("admin.no")],
     [t("admin.gmailConfigured"), sys.config.gmailConfigured ? t("admin.yes") : t("admin.no")],
     [t("admin.hhConfigured"), sys.config.hhConfigured ? t("admin.yes") : t("admin.no")],
-    [t("admin.telegramMode"), sys.config.telegramMode],
+    [t("admin.telegramMode"), configTelegramModeLabel(sys.config.telegramMode)],
     [t("admin.metricsEnabled"), sys.config.metricsEnabled ? t("admin.yes") : t("admin.no")],
-    [t("admin.assessmentMode"), sys.config.assessmentMode],
+    [t("admin.assessmentMode"), configAssessmentModeLabel(sys.config.assessmentMode)],
   ];
 
   return (
@@ -59,7 +77,7 @@ function SystemBody({ sys, timezone }: { sys: SystemReport; timezone: string }) 
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-ink-3">{t("admin.processRoles")}</dt>
-              <dd>{sys.runtime.roles.join(", ") || t("admin.none")}</dd>
+              <dd>{sys.runtime.roles.map(processRoleLabel).join(", ") || t("admin.none")}</dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-ink-3">{t("admin.workerIdle")}</dt>
@@ -176,15 +194,15 @@ function SystemBody({ sys, timezone }: { sys: SystemReport; timezone: string }) 
                   <tr key={row.id}>
                     <td className="whitespace-nowrap">{date(row.at, true)}</td>
                     <td>{row.adminName ?? t("admin.unnamed")}</td>
-                    <td className="font-mono text-xs">{row.type}</td>
+                    <td title={row.type}>{eventLabel(row.type)}</td>
                     <td className="text-xs">
-                      {row.entityType ? `${row.entityType}${row.entityId ? `:${row.entityId.slice(0, 8)}` : ""}` : "—"}
+                      {row.entityType ? `${entityTypeLabel(row.entityType)}${row.entityId ? ` · ${row.entityId.slice(0, 8)}` : ""}` : "—"}
                     </td>
                     <td>
                       <div className="flex flex-wrap gap-1.5">
-                        {Object.entries(row.details).map(([k, v]) => (
-                          <span key={k} className="rounded-full bg-canvas px-2.5 py-0.5 text-xs text-ink-2">
-                            {k}: {Array.isArray(v) ? v.join(", ") : String(v)}
+                        {auditDetailEntries(row.details).map((d) => (
+                          <span key={d.key} className="rounded-full bg-canvas px-2.5 py-0.5 text-xs text-ink-2">
+                            {d.text}
                           </span>
                         ))}
                       </div>

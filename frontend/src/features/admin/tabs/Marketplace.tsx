@@ -12,7 +12,31 @@ export function MarketplaceTab({ days, timezone }: { days: number; timezone: str
 }
 
 function MarketplaceBody({ data, timezone }: { data: MarketplaceReport; timezone: string }) {
-  const { t, tCode, number, date, pct } = useAdminFormats(timezone);
+  const {
+    t,
+    tCode,
+    number,
+    date,
+    pct,
+    hours,
+    marketLabel,
+    vacancyStatusLabel,
+    cityLabel,
+    workFormatLabel,
+    scheduleLabel,
+    currencyLabel,
+    postLanguageLabel,
+    extractedByLabel,
+    listingStatusLabel,
+    processingReasonLabel,
+    matchLevelLabel,
+    matchDecisionLabel,
+    skipReasonLabel,
+    applicationOriginLabel,
+    interviewStatusLabel,
+    interviewOutcomeLabel,
+    interviewFormatLabel,
+  } = useAdminFormats(timezone);
 
   return (
     <>
@@ -82,37 +106,37 @@ function MarketplaceBody({ data, timezone }: { data: MarketplaceReport; timezone
 
       <div className="grid gap-6 xl:grid-cols-3">
         <Panel title={t("admin.activeByMarket")} note={t("admin.current")}>
-          <Bars items={data.vacancies.activeByMarket} label={(k) => k.toUpperCase()} />
+          <Bars items={data.vacancies.activeByMarket} label={marketLabel} />
         </Panel>
         <Panel title={t("admin.vacanciesByStatus")} note={t("admin.current")}>
-          <Bars items={data.vacancies.activeByStatus} label={(k) => k} />
+          <Bars items={data.vacancies.activeByStatus} label={vacancyStatusLabel} />
           <p className="mt-4 text-xs text-ink-3">
             {t("admin.expiredInPeriod")}: {number(data.vacancies.expiredInPeriod)}
           </p>
         </Panel>
         <Panel title={t("admin.topCities")} note={t("admin.current")}>
-          <Bars items={data.vacancies.topCities} label={(k) => k} />
+          <Bars items={data.vacancies.topCities} label={cityLabel} />
         </Panel>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-3">
         <Panel title={t("admin.workFormats")}>
-          <Bars items={data.vacancies.workFormats} label={(k) => k} />
+          <Bars items={data.vacancies.workFormats} label={workFormatLabel} />
         </Panel>
         <Panel title={t("admin.schedules")}>
-          <Bars items={data.vacancies.schedules} label={(k) => k} />
+          <Bars items={data.vacancies.schedules} label={scheduleLabel} />
         </Panel>
         <Panel title={t("admin.currencies")}>
-          <Bars items={data.vacancies.currencies} label={(k) => k} />
+          <Bars items={data.vacancies.currencies} label={currencyLabel} />
         </Panel>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Panel title={t("admin.languages")}>
-          <Bars items={data.vacancies.languages} label={(k) => k} />
+          <Bars items={data.vacancies.languages} label={postLanguageLabel} />
         </Panel>
         <Panel title={t("admin.extractedBy")}>
-          <Bars items={data.vacancies.extractedBy} label={(k) => k} />
+          <Bars items={data.vacancies.extractedBy} label={extractedByLabel} />
         </Panel>
       </div>
 
@@ -120,11 +144,11 @@ function MarketplaceBody({ data, timezone }: { data: MarketplaceReport; timezone
         <div className="grid gap-6 xl:grid-cols-2">
           <div>
             <h3 className="mb-3 text-sm font-semibold text-ink-2">{t("admin.pipelineStatuses")}</h3>
-            <Bars items={data.pipeline.statuses} label={(k) => k} />
+            <Bars items={data.pipeline.statuses} label={listingStatusLabel} />
           </div>
           <div>
             <h3 className="mb-3 text-sm font-semibold text-ink-2">{t("admin.processingReasons")}</h3>
-            <Bars items={data.pipeline.reasons} label={(k) => k} />
+            <Bars items={data.pipeline.reasons} label={processingReasonLabel} />
           </div>
         </div>
       </Panel>
@@ -133,15 +157,15 @@ function MarketplaceBody({ data, timezone }: { data: MarketplaceReport; timezone
         <div className="grid gap-6 xl:grid-cols-3">
           <div>
             <h3 className="mb-3 text-sm font-semibold text-ink-2">{t("admin.matchLevels")}</h3>
-            <Bars items={data.matches.levels} label={(k) => k} />
+            <Bars items={data.matches.levels} label={matchLevelLabel} />
           </div>
           <div>
             <h3 className="mb-3 text-sm font-semibold text-ink-2">{t("admin.matchDecisions")}</h3>
-            <Bars items={data.matches.decisions} label={(k) => k} />
+            <Bars items={data.matches.decisions} label={matchDecisionLabel} />
           </div>
           <div>
             <h3 className="mb-3 text-sm font-semibold text-ink-2">{t("admin.skipReasons")}</h3>
-            <Bars items={data.matches.skipReasons} label={(k) => k} />
+            <Bars items={data.matches.skipReasons} label={skipReasonLabel} />
           </div>
         </div>
       </Panel>
@@ -153,7 +177,7 @@ function MarketplaceBody({ data, timezone }: { data: MarketplaceReport; timezone
           <Stat label={t("admin.appUnconfirmed")} value={number(data.applications.unconfirmed)} note={t("admin.period")} />
           <Stat
             label={t("admin.medianHoursToSubmit")}
-            value={data.applications.medianHoursToSubmit === null ? t("admin.unavailable") : `${data.applications.medianHoursToSubmit} h`}
+            value={data.applications.medianHoursToSubmit === null ? t("admin.unavailable") : hours(data.applications.medianHoursToSubmit)}
             note={t("admin.period")}
           />
         </div>
@@ -162,7 +186,7 @@ function MarketplaceBody({ data, timezone }: { data: MarketplaceReport; timezone
           <div>
             <h3 className="mb-3 text-sm font-semibold text-ink-2">{t("admin.byChannelStatus")}</h3>
             {data.applications.byChannel.length ? (
-              <DataTable label={t("admin.byChannelStatus")} headers={[t("admin.channel"), t("admin.status"), t("admin.calls")]}>
+              <DataTable label={t("admin.byChannelStatus")} headers={[t("admin.channel"), t("admin.status"), t("admin.count")]}>
                 {data.applications.byChannel.map((row) => (
                   <tr key={`${row.channel}:${row.status}`}>
                     <td>{tCode("channels.name", row.channel)}</td>
@@ -178,11 +202,11 @@ function MarketplaceBody({ data, timezone }: { data: MarketplaceReport; timezone
           <div className="space-y-6">
             <div>
               <h3 className="mb-3 text-sm font-semibold text-ink-2">{t("admin.appOrigin")}</h3>
-              <Bars items={data.applications.origin} label={(k) => k} />
+              <Bars items={data.applications.origin} label={applicationOriginLabel} />
             </div>
             <div>
               <h3 className="mb-3 text-sm font-semibold text-ink-2">{t("admin.appOutcomes")}</h3>
-              <Bars items={data.applications.outcomes} label={(k) => k} />
+              <Bars items={data.applications.outcomes} label={(k) => tCode("applications.status", k)} />
             </div>
           </div>
         </div>
@@ -192,15 +216,15 @@ function MarketplaceBody({ data, timezone }: { data: MarketplaceReport; timezone
         <div className="grid gap-6 xl:grid-cols-3">
           <div>
             <h3 className="mb-3 text-sm font-semibold text-ink-2">{t("admin.interviewStatuses")}</h3>
-            <Bars items={data.interviews.statuses} label={(k) => k} />
+            <Bars items={data.interviews.statuses} label={interviewStatusLabel} />
           </div>
           <div>
             <h3 className="mb-3 text-sm font-semibold text-ink-2">{t("admin.interviewOutcomes")}</h3>
-            <Bars items={data.interviews.outcomes} label={(k) => k} />
+            <Bars items={data.interviews.outcomes} label={interviewOutcomeLabel} />
           </div>
           <div>
             <h3 className="mb-3 text-sm font-semibold text-ink-2">{t("admin.interviewFormats")}</h3>
-            <Bars items={data.interviews.formats} label={(k) => k} />
+            <Bars items={data.interviews.formats} label={interviewFormatLabel} />
           </div>
         </div>
       </Panel>

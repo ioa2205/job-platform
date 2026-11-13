@@ -280,8 +280,8 @@ function buildAiReport(days: number): AiReport {
       { date: "2026-09-29", ingestionUsd: 0.14, candidateUsd: 0.12, evaluationUsd: 0.04, totalUsd: 0.3, calls: 290, failures: 1 },
       { date: "2026-09-30", ingestionUsd: 0.1, candidateUsd: 0.13, evaluationUsd: 0.06, totalUsd: 0.29, calls: 294, failures: 2 },
     ],
-    errorKinds: [{ kind: "rate_limit", count: 3 }],
-    reasons: [{ reason: "matching", calls: 120, failures: 1, estimatedCostUsd: 0.18 }],
+    errorKinds: [{ kind: "rate_limited", count: 3 }],
+    reasons: [{ reason: "unstructured_fallback", calls: 120, failures: 1, estimatedCostUsd: 0.18 }],
     versions: [{ version: "v2", task: "vacancy_extract", calls: 580, failures: 3 }],
     unpricedModels: ["unknown-model"],
   };
@@ -330,7 +330,7 @@ function buildGrowthReport(days: number): GrowthReport {
       { name: "jobs", count: 310 },
     ],
     visit: { sessions: 1286, bounceRate: 0.28, pagesPerVisit: 3.1, medianDurationSec: 185, signedInShare: 0.62 },
-    featureEvents: [{ name: "match_saved", count: 210 }],
+    featureEvents: [{ name: "match.save", count: 210 }],
   };
 }
 
@@ -359,7 +359,7 @@ function buildMarketplaceReport(days: number): MarketplaceReport {
         { name: "ru", count: 440 },
         { name: "uz", count: 280 },
       ],
-      extractedBy: [{ name: "llm", count: 790 }],
+      extractedBy: [{ name: "gemini:gemini-3.8-flash", count: 790 }],
       scamFlagged: 4,
       expiredInPeriod: 31,
       merged: 19,
@@ -369,19 +369,19 @@ function buildMarketplaceReport(days: number): MarketplaceReport {
         { name: "extracted", count: 410 },
         { name: "failed", count: 3 },
       ],
-      reasons: [{ name: "budget", count: 2 }],
+      reasons: [{ name: "budget_exceeded", count: 2 }],
     },
     matches: {
       total: 540,
       levels: [{ name: "strong", count: 140 }],
-      decisions: [{ name: "saved", count: 95 }],
-      skipReasons: [{ name: "low_salary", count: 28 }],
+      decisions: [{ name: "save", count: 95 }],
+      skipReasons: [{ name: "salary", count: 28 }],
       alertsSent: 185,
     },
     applications: {
       total: 96,
       byChannel: [{ channel: "email", status: "submitted", count: 61 }],
-      origin: [{ name: "assistant", count: 74 }],
+      origin: [{ name: "autopilot", count: 74 }],
       failed: 2,
       unconfirmed: 4,
       medianHoursToSubmit: 1.5,
@@ -423,11 +423,11 @@ function buildSystemReport(): SystemReport {
       hhConfigured: true,
       telegramMode: "webhook",
       metricsEnabled: true,
-      assessmentMode: "llm",
+      assessmentMode: "shadow",
       timezone: "Asia/Tashkent",
     },
     database: { bytes: 52428800, version: "PostgreSQL 16", connections: { total: 10, active: 2 } },
-    queue: [{ queue: "vacancy-extract", created: 4, retry: 1, active: 2, failed24h: 1, oldestWaitingSec: 25 }],
+    queue: [{ queue: "collect-due-sources", created: 4, retry: 1, active: 2, failed24h: 1, oldestWaitingSec: 25 }],
     catalogue: [{ state: "ready", count: 112 }],
     httpSince: "2026-09-29T08:00:00Z",
     http: [{ route: "GET /api/v1/jobs", count: 1420, errors4xx: 4, errors5xx: 0, p50Ms: 18, p95Ms: 64 }],
@@ -520,7 +520,7 @@ function buildUserDetail(): UserDetailReport {
     recentEvents: [
       {
         id: "33333333-3333-4333-8333-333333333333",
-        type: "auth.login_succeeded",
+        type: "auth.login",
         actor: "user",
         entityType: "session",
         at: "2026-09-30T08:00:00Z",
@@ -747,6 +747,7 @@ test("admin growth, marketplace, directory drawer, operations and system audit f
 
   await page.getByRole("button", { name: "Marketplace", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Vacancy supply & hiring pipeline" })).toBeVisible();
+  await expect(page.getByText("Deferred: daily AI budget")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   await page.getByRole("button", { name: "People", exact: true }).click();
@@ -772,7 +773,7 @@ test("admin growth, marketplace, directory drawer, operations and system audit f
 
   await page.getByRole("button", { name: "System", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Runtime, database & audit trail" })).toBeVisible();
-  await expect(page.getByRole("table", { name: "Admin audit log" })).toContainText("admin.source_added");
+  await expect(page.getByRole("table", { name: "Admin audit log" })).toContainText("Job source added");
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   expect(errors).toEqual([]);

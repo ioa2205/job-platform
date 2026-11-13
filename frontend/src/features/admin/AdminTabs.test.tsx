@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type * as ApiModule from "@/api/client";
-import { I18nProvider } from "@/i18n";
+import { I18nProvider, type Locale } from "@/i18n";
 import type {
   AiReport,
   Analytics,
@@ -235,7 +235,7 @@ const aiFixture: AiReport = {
   ],
   dailyCost: [{ date: "2026-09-30", ingestionUsd: 0.1, candidateUsd: 0.05, evaluationUsd: 0, totalUsd: 0.15, calls: 22, failures: 1 }],
   errorKinds: [{ kind: "timeout", count: 1 }],
-  reasons: [{ reason: "ingestion", calls: 22, failures: 1, estimatedCostUsd: 0.15 }],
+  reasons: [{ reason: "unstructured_fallback", calls: 22, failures: 1, estimatedCostUsd: 0.15 }],
   versions: [{ version: "v2", task: "vacancy_extract", calls: 22, failures: 1 }],
   unpricedModels: [],
 };
@@ -264,7 +264,7 @@ const growthFixture: GrowthReport = {
   heatmap: Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => 1)),
   entryPages: [{ name: "jobs", count: 20 }],
   visit: { sessions: 20, bounceRate: 0.25, pagesPerVisit: 3.2, medianDurationSec: 95, signedInShare: 0.7 },
-  featureEvents: [{ name: "match_saved", count: 14 }],
+  featureEvents: [{ name: "match.save", count: 14 }],
 };
 
 const marketplaceFixture: MarketplaceReport = {
@@ -279,23 +279,23 @@ const marketplaceFixture: MarketplaceReport = {
     salaryDisclosedPct: 0.5,
     currencies: [{ name: "USD", count: 12 }],
     languages: [{ name: "ru", count: 22 }],
-    extractedBy: [{ name: "llm", count: 40 }],
+    extractedBy: [{ name: "gemini:gemini-2.5-flash", count: 40 }],
     scamFlagged: 1,
     expiredInPeriod: 3,
     merged: 2,
   },
-  pipeline: { statuses: [{ name: "extracted", count: 40 }], reasons: [{ name: "budget", count: 1 }] },
+  pipeline: { statuses: [{ name: "extracted", count: 40 }], reasons: [{ name: "budget_exceeded", count: 1 }] },
   matches: {
     total: 44,
     levels: [{ name: "strong", count: 12 }],
-    decisions: [{ name: "saved", count: 9 }],
+    decisions: [{ name: "save", count: 9 }],
     skipReasons: [{ name: "salary", count: 2 }],
     alertsSent: 15,
   },
   applications: {
     total: 12,
     byChannel: [{ channel: "email", status: "submitted", count: 9 }],
-    origin: [{ name: "assistant", count: 10 }],
+    origin: [{ name: "autopilot", count: 10 }],
     failed: 1,
     unconfirmed: 1,
     medianHoursToSubmit: 1.2,
@@ -335,11 +335,11 @@ const systemFixture: SystemReport = {
     hhConfigured: true,
     telegramMode: "off",
     metricsEnabled: true,
-    assessmentMode: "llm",
+    assessmentMode: "shadow",
     timezone: "Asia/Tashkent",
   },
   database: { bytes: 102400, version: "PostgreSQL 16", connections: { total: 5, active: 1 } },
-  queue: [{ queue: "vacancy-extract", created: 1, retry: 0, active: 0, failed24h: 1, oldestWaitingSec: 12 }],
+  queue: [{ queue: "collect-due-sources", created: 1, retry: 0, active: 0, failed24h: 1, oldestWaitingSec: 12 }],
   catalogue: [{ state: "ready", count: 7 }],
   httpSince: "2026-09-30T00:00:00Z",
   http: [{ route: "GET /health", count: 100, errors4xx: 0, errors5xx: 0, p50Ms: 3, p95Ms: 8 }],
@@ -482,18 +482,24 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function stubAdminFetch() {
+function stubAdminFetch(overrides?: {
+  growth?: Partial<GrowthReport>;
+  marketplace?: Partial<MarketplaceReport>;
+  system?: Partial<SystemReport>;
+  audit?: AuditReport;
+  detail?: UserDetailReport;
+}) {
   vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
     if (url.includes("/api/v1/admin/cost-items")) return Response.json({ items: costsFixture.costItems });
     if (url.includes("/api/v1/admin/costs")) return Response.json(costsFixture);
     if (url.includes("/api/v1/admin/ai")) return Response.json(aiFixture);
-    if (url.includes("/api/v1/admin/growth")) return Response.json(growthFixture);
-    if (url.includes("/api/v1/admin/marketplace")) return Response.json(marketplaceFixture);
-    if (url.includes("/api/v1/admin/system")) return Response.json(systemFixture);
-    if (url.includes("/api/v1/admin/audit")) return Response.json(auditFixture);
+    if (url.includes("/api/v1/admin/growth")) return Response.json({ ...growthFixture, ...overrides?.growth });
+    if (url.includes("/api/v1/admin/marketplace")) return Response.json({ ...marketplaceFixture, ...overrides?.marketplace });
+    if (url.includes("/api/v1/admin/system")) return Response.json({ ...systemFixture, ...overrides?.system });
+    if (url.includes("/api/v1/admin/audit")) return Response.json(overrides?.audit ?? auditFixture);
     if (url.includes("/api/v1/admin/directory")) return Response.json(directoryFixture);
-    if (url.includes("/api/v1/admin/users/")) return Response.json(userDetailFixture);
+    if (url.includes("/api/v1/admin/users/")) return Response.json(overrides?.detail ?? userDetailFixture);
     if (url.includes("/api/v1/admin/sources")) return Response.json(sourcesFixture);
     if (url.includes("/api/v1/admin/listings")) return Response.json(listingsFixture);
     if (url.includes("/api/v1/admin/channels")) return Response.json(channelsFixture);
@@ -501,12 +507,12 @@ function stubAdminFetch() {
   });
 }
 
-function renderWithProviders(ui: React.ReactElement) {
+function renderWithProviders(ui: React.ReactElement, locale: Locale = "en") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   clients.push(client);
   return render(
     <QueryClientProvider client={client}>
-      <I18nProvider initialLocale="en">{ui}</I18nProvider>
+      <I18nProvider initialLocale={locale}>{ui}</I18nProvider>
     </QueryClientProvider>,
   );
 }
@@ -575,6 +581,122 @@ describe("admin tabs render smoke tests", () => {
   it("renders SystemTab with audit rows", async () => {
     stubAdminFetch();
     renderWithProviders(<SystemTab timezone="Asia/Tashkent" />);
-    expect(await screen.findByText("admin.user_viewed", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByText("Viewed user details", {}, { timeout: 3000 })).toBeInTheDocument();
+  });
+
+  it("translates feature events, page categories, and pipeline statuses/reasons in uz-Latn without raw codes", async () => {
+    stubAdminFetch({
+      growth: {
+        featureEvents: [
+          { name: "candidate.plan_opened", count: 12 },
+          { name: "match.skip", count: 5 },
+        ],
+      },
+      marketplace: {
+        ...marketplaceFixture,
+        vacancies: {
+          ...marketplaceFixture.vacancies,
+          topCities: [{ name: "Tashkent", count: 35 }],
+          extractedBy: [{ name: "heuristic", count: 10 }],
+        },
+        pipeline: {
+          statuses: [
+            { name: "extracted", count: 19501 },
+            { name: "not_vacancy", count: 480 },
+            { name: "failed", count: 8 },
+            { name: "new", count: 1 },
+          ],
+          reasons: [
+            { name: "structured_source", count: 17802 },
+            { name: "ai_extracted", count: 379 },
+            { name: "explicit_seeker", count: 297 },
+            { name: "cache_hit", count: 135 },
+            { name: "rules", count: 16 },
+            { name: "quality_review", count: 6 },
+          ],
+        },
+      },
+    });
+
+    const trafficAnalytics: Analytics = {
+      ...analyticsFixture,
+      pages: [
+        { name: "onboarding", count: 14 },
+        { name: "applications", count: 9 },
+        { name: "interviews", count: 4 },
+      ],
+    };
+
+    const { unmount } = renderWithProviders(<TrafficTab data={trafficAnalytics} days={30} />, "uz-Latn");
+    expect(await screen.findByText("Harakatlar rejasi ochildi", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.getByText("Mos ish o‘tkazib yuborildi")).toBeInTheDocument();
+    expect(screen.getByText("Dastlabki sozlash")).toBeInTheDocument();
+    expect(screen.getByText("Arizalar")).toBeInTheDocument();
+    expect(screen.getByText("Suhbatlar")).toBeInTheDocument();
+    expect(screen.getByText("Soni")).toBeInTheDocument();
+    expect(screen.queryByText("candidate.plan_opened")).not.toBeInTheDocument();
+    expect(screen.queryByText("match.skip")).not.toBeInTheDocument();
+    unmount();
+
+    renderWithProviders(<MarketplaceTab days={30} timezone="Asia/Tashkent" />, "uz-Latn");
+    expect(await screen.findByText("Qayta ishlash natijalari", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.getByText("Ajratib olingan")).toBeInTheDocument();
+    expect(screen.getByText("Vakansiya emas")).toBeInTheDocument();
+    expect(screen.getByText("Tuzilgan manba (HH.uz)")).toBeInTheDocument();
+    expect(screen.getByText("SI orqali o‘qilgan")).toBeInTheDocument();
+    expect(screen.getByText("Toshkent")).toBeInTheDocument();
+    expect(screen.getAllByText("Qoidalar asosida")).toHaveLength(2);
+    expect(screen.queryByText("structured_source")).not.toBeInTheDocument();
+    expect(screen.queryByText("not_vacancy")).not.toBeInTheDocument();
+  });
+
+  it("translates queues, candidate-first exclusions, and audit details in ru and uz-Cyrl", async () => {
+    stubAdminFetch({
+      audit: {
+        items: [
+          {
+            id: "66666666-6666-4666-8666-666666666666",
+            at: "2026-09-30T07:00:00Z",
+            adminName: "Owner",
+            type: "admin.source_added",
+            entityType: "source",
+            entityId: USER_ID,
+            details: { handle: "@jobs", enabled: true },
+          },
+        ],
+        total: 1,
+        page: 1,
+        pageSize: 25,
+      },
+    });
+
+    const opsAnalytics: Analytics = {
+      ...analyticsFixture,
+      candidateFirst: {
+        events: [{ name: "candidate.plan_opened", count: 3 }],
+        confidence: [],
+        exclusions: [{ name: "literal_exclusion", count: 2 }],
+        cache: { candidateHits: 0, vacancyHits: 0, misses: 0 },
+        matchingPlanningAiCalls: 0,
+      },
+    };
+    const opsSystem: SystemReport = {
+      ...systemFixture,
+      queue: [{ queue: "collect-due-sources", created: 1, retry: 0, active: 0, failed24h: 0, oldestWaitingSec: 45 }],
+    };
+
+    const { unmount } = renderWithProviders(<OperationsTab data={opsAnalytics} system={opsSystem} />, "ru");
+    expect(await screen.findByText("Открыт план действий", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.getByText("Содержит исключённое слово")).toBeInTheDocument();
+    expect(screen.getByText("Сбор источников")).toBeInTheDocument();
+    expect(screen.getByText("Готово")).toBeInTheDocument();
+    expect(screen.queryByText(/\{word\}/)).not.toBeInTheDocument();
+    unmount();
+
+    renderWithProviders(<SystemTab timezone="Asia/Tashkent" />, "uz-Cyrl");
+    expect(await screen.findByText("Вакансия манбаси қўшилди", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.getByText("Манба · 11111111")).toBeInTheDocument();
+    expect(screen.getByText("Ҳолати: Ҳа")).toBeInTheDocument();
+    expect(screen.queryByText("admin.source_added")).not.toBeInTheDocument();
   });
 });

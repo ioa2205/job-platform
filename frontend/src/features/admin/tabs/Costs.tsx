@@ -65,7 +65,7 @@ export function CostsTab({ days, timezone }: { days: number; timezone: string })
 
 function CostsBody({ costs, items, timezone }: { costs: CostsReport; items: CostItem[]; timezone: string }) {
   const i18n = useI18n();
-  const { t, number, date, usd, uzs, bytes, pct, categoryLabel, periodLabel, locale } = useAdminFormats(timezone);
+  const { t, number, date, usd, uzs, bytes, pct, categoryLabel, periodLabel, scopeLabel } = useAdminFormats(timezone);
   const createMut = useCreateCostItem();
   const updateMut = useUpdateCostItem();
   const deleteMut = useDeleteCostItem();
@@ -351,7 +351,7 @@ function CostsBody({ costs, items, timezone }: { costs: CostsReport; items: Cost
               {costs.budgetHistory.slice(0, 30).map((b) => (
                 <tr key={`${b.day}-${b.scope}`}>
                   <td className="whitespace-nowrap">{b.day}</td>
-                  <td>{b.scope}</td>
+                  <td>{scopeLabel(b.scope)}</td>
                   <td className="tabular-nums">{usd(b.limitUsd)}</td>
                   <td className="tabular-nums">{usd(b.chargedUsd)}</td>
                   <td className="tabular-nums">{usd(b.reservedUsd)}</td>
@@ -433,7 +433,7 @@ function CostsBody({ costs, items, timezone }: { costs: CostsReport; items: Cost
 
       <Panel
         title={t("admin.costItemsTitle")}
-        note={`${t("admin.costItemsBody")} (${locale.toUpperCase()} · 1 USD = ${number(costs.usdUzsRate)} UZS)`}
+        note={`${t("admin.costItemsBody")} (1 USD = ${uzs(costs.usdUzsRate)})`}
         action={
           <Button onClick={openCreate}>
             <Icon name="plus" size={16} />

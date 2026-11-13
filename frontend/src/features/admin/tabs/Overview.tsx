@@ -19,7 +19,7 @@ export function OverviewTab({
   system?: SystemReport;
   onNavigateTab: (tab: AdminTab) => void;
 }) {
-  const { t, tCode, number, date, usd } = useAdminFormats(data.timezone);
+  const { t, tCode, number, date, usd, scopeLabel } = useAdminFormats(data.timezone);
 
   const aiCost = data.ai.length && !data.ai.some((row) => row.estimatedCostUsd !== null) ? null : data.estimatedCostUsd;
   const totalSpend = costs ? costs.totals.totalUsd : aiCost;
@@ -39,7 +39,7 @@ export function OverviewTab({
     if (b.limitUsd > 0) {
       const pct = Math.round(((b.chargedUsd + b.reservedUsd) / b.limitUsd) * 100);
       if (pct >= 80) {
-        alerts.push({ key: `budget-${b.scope}`, text: t("admin.alertBudget", { scope: tCode("admin", b.scope), pct }), target: "ai" });
+        alerts.push({ key: `budget-${b.scope}`, text: t("admin.alertBudget", { scope: scopeLabel(b.scope), pct }), target: "ai" });
       }
     }
   }

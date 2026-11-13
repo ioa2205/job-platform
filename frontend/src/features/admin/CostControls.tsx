@@ -1,9 +1,11 @@
 import { localeInfo, useI18n } from "@/i18n";
 import { DataTable, Panel, Stat } from "./components";
 import type { Analytics } from "./queries";
+import { useAdminFormats } from "./useAdminFormats";
 
 export function CostControls({ data }: { data: NonNullable<Analytics["costControls"]> }) {
-  const { t, tCode, locale, formatNumber: number } = useI18n();
+  const { t, locale, formatNumber: number } = useI18n();
+  const { scopeLabel: scope } = useAdminFormats();
   const usd = (n: number) =>
     new Intl.NumberFormat(localeInfo[locale].tag, {
       style: "currency",
@@ -11,7 +13,6 @@ export function CostControls({ data }: { data: NonNullable<Analytics["costContro
       minimumFractionDigits: 2,
       maximumFractionDigits: 4,
     }).format(n);
-  const scope = (name: string) => tCode("admin", name) ?? name;
   return (
     <>
       <Panel title={t("admin.costControls")} note={t("admin.costControlsBody")}>

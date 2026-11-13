@@ -11,10 +11,34 @@ export function formatUsd(locale: Locale, value: number | null, fallback = "—"
   }).format(value);
 }
 
-export function formatBytes(locale: Locale, bytes: number | null, fallback = "—"): string {
+export interface ByteUnitLabels {
+  b: string;
+  kb: string;
+  mb: string;
+  gb: string;
+  tb: string;
+}
+
+export interface DurationUnitLabels {
+  d: string;
+  h: string;
+  m: string;
+  s: string;
+}
+
+export interface MsUnitLabels {
+  ms: string;
+  s: string;
+}
+
+const DEFAULT_BYTE_UNITS: ByteUnitLabels = { b: "B", kb: "KB", mb: "MB", gb: "GB", tb: "TB" };
+const DEFAULT_DURATION_UNITS: DurationUnitLabels = { d: "d", h: "h", m: "m", s: "s" };
+const DEFAULT_MS_UNITS: MsUnitLabels = { ms: "ms", s: "s" };
+
+export function formatBytes(locale: Locale, bytes: number | null, fallback = "—", labels: ByteUnitLabels = DEFAULT_BYTE_UNITS): string {
   if (bytes === null || Number.isNaN(bytes) || bytes < 0) return fallback;
-  if (bytes < 1024) return `${Math.round(bytes)} B`;
-  const units = ["KB", "MB", "GB", "TB"];
+  if (bytes < 1024) return `${Math.round(bytes)} ${labels.b}`;
+  const units = [labels.kb, labels.mb, labels.gb, labels.tb];
   let val = bytes / 1024;
   let idx = 0;
   while (val >= 1024 && idx < units.length - 1) {
@@ -28,25 +52,35 @@ export function formatBytes(locale: Locale, bytes: number | null, fallback = "�
   return `${formatted} ${units[idx]}`;
 }
 
-export function formatDuration(seconds: number | null, fallback = "—"): string {
+export function formatDuration(
+  seconds: number | null,
+  fallback = "—",
+  labels: DurationUnitLabels = DEFAULT_DURATION_UNITS,
+  spaceBeforeUnit = false,
+): string {
   if (seconds === null || Number.isNaN(seconds) || seconds < 0) return fallback;
   const s = Math.round(seconds);
-  if (s < 60) return `${s}s`;
+  const sp = spaceBeforeUnit ? " " : "";
+  if (s < 60) return `${s}${sp}${labels.s}`;
   const mins = Math.floor(s / 60);
   const remS = s % 60;
-  if (mins < 60) return remS ? `${mins}m ${remS}s` : `${mins}m`;
+  if (mins < 60) {
+    return remS ? `${mins}${sp}${labels.m} ${remS}${sp}${labels.s}` : `${mins}${sp}${labels.m}`;
+  }
   const hrs = Math.floor(mins / 60);
   const remM = mins % 60;
-  if (hrs < 24) return remM ? `${hrs}h ${remM}m` : `${hrs}h`;
+  if (hrs < 24) {
+    return remM ? `${hrs}${sp}${labels.h} ${remM}${sp}${labels.m}` : `${hrs}${sp}${labels.h}`;
+  }
   const days = Math.floor(hrs / 24);
   const remH = hrs % 24;
-  return remH ? `${days}d ${remH}h` : `${days}d`;
+  return remH ? `${days}${sp}${labels.d} ${remH}${sp}${labels.h}` : `${days}${sp}${labels.d}`;
 }
 
-export function formatMs(ms: number | null, fallback = "—"): string {
+export function formatMs(ms: number | null, fallback = "—", labels: MsUnitLabels = DEFAULT_MS_UNITS): string {
   if (ms === null || Number.isNaN(ms) || ms < 0) return fallback;
-  if (ms < 1000) return `${Math.round(ms)} ms`;
-  return `${(ms / 1000).toFixed(2)} s`;
+  if (ms < 1000) return `${Math.round(ms)} ${labels.ms}`;
+  return `${(ms / 1000).toFixed(2)} ${labels.s}`;
 }
 
 export function formatPercent(locale: Locale, value: number | null, isFraction = true, fallback = "—"): string {

@@ -7,13 +7,6 @@ import { type GrowthReport, useGrowth } from "../queries";
 import { useAdminFormats } from "../useAdminFormats";
 
 const METHOD_COLORS = ["bg-ink", "bg-lime-deep", "bg-apricot-deep", "bg-lime", "bg-apricot"] as const;
-const LOCALE_LABELS: Record<string, string> = {
-  uz: "O‘zbekcha",
-  "uz-Latn": "O‘zbekcha",
-  "uz-Cyrl": "Ўзбекча",
-  ru: "Русский",
-  en: "English",
-};
 
 export function GrowthTab({ days, timezone }: { days: number; timezone: string }) {
   const growthQuery = useGrowth(days);
@@ -21,7 +14,7 @@ export function GrowthTab({ days, timezone }: { days: number; timezone: string }
 }
 
 function GrowthBody({ data, timezone }: { data: GrowthReport; timezone: string }) {
-  const { t, number, date, pct, funnelLabel } = useAdminFormats(timezone);
+  const { t, number, date, pct, funnelLabel, authMethodLabel, localeLabel, osLabel, browserLabel } = useAdminFormats(timezone);
 
   return (
     <>
@@ -69,7 +62,7 @@ function GrowthBody({ data, timezone }: { data: GrowthReport; timezone: string }
           <ShareBar
             segments={data.signupMethods.map((m, idx) => ({
               key: m.name,
-              label: m.name,
+              label: authMethodLabel(m.name),
               count: m.count,
               bgClass: METHOD_COLORS[idx % METHOD_COLORS.length]!,
             }))}
@@ -79,7 +72,7 @@ function GrowthBody({ data, timezone }: { data: GrowthReport; timezone: string }
           <ShareBar
             segments={data.loginMethods.map((m, idx) => ({
               key: m.name,
-              label: m.name,
+              label: authMethodLabel(m.name),
               count: m.count,
               bgClass: METHOD_COLORS[idx % METHOD_COLORS.length]!,
             }))}
@@ -138,7 +131,7 @@ function GrowthBody({ data, timezone }: { data: GrowthReport; timezone: string }
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Panel title={t("admin.localesTitle")} note={t("admin.current")}>
-          <Bars items={data.locales} label={(code) => LOCALE_LABELS[code] ?? code} />
+          <Bars items={data.locales} label={localeLabel} />
         </Panel>
         <Panel
           title={t("admin.devicesTitle")}
@@ -152,17 +145,17 @@ function GrowthBody({ data, timezone }: { data: GrowthReport; timezone: string }
           <div className="grid gap-6 sm:grid-cols-2">
             <div>
               <h3 className="mb-3 text-sm font-semibold text-ink-2">{t("admin.os")}</h3>
-              <Bars items={data.devices.os} label={(x) => x} />
+              <Bars items={data.devices.os} label={osLabel} />
             </div>
             <div>
               <h3 className="mb-3 text-sm font-semibold text-ink-2">{t("admin.browser")}</h3>
-              <Bars items={data.devices.browser} label={(x) => x} />
+              <Bars items={data.devices.browser} label={browserLabel} />
             </div>
           </div>
           {data.devices.methods.length > 0 && (
             <div className="mt-6">
               <h3 className="mb-3 text-sm font-semibold text-ink-2">{t("admin.sessionMethods")}</h3>
-              <Bars items={data.devices.methods} label={(x) => x} />
+              <Bars items={data.devices.methods} label={authMethodLabel} />
             </div>
           )}
         </Panel>

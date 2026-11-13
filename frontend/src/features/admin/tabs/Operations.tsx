@@ -28,7 +28,20 @@ const MARKETS = ["uz", "kz", "kg", "tj"] as const;
 
 export function OperationsTab({ data, system }: { data: Analytics; system?: SystemReport }) {
   const i18n = useI18n();
-  const { t, tCode, number, date, duration } = useAdminFormats(data.timezone);
+  const {
+    t,
+    tCode,
+    number,
+    date,
+    duration,
+    eventLabel,
+    exclusionLabel,
+    marketLabel,
+    listingStatusLabel,
+    processingReasonLabel,
+    queueLabel,
+    catalogueStateLabel,
+  } = useAdminFormats(data.timezone);
 
   const sourcesQuery = useSources();
   const [listingStatus, setListingStatus] = useState<ListingStatus>("failed");
@@ -148,7 +161,7 @@ export function OperationsTab({ data, system }: { data: Analytics; system?: Syst
           <ul className="mt-3 space-y-2">
             {data.candidateFirst.events.map((e) => (
               <li key={e.name} className="flex flex-wrap justify-between gap-3 text-sm">
-                <span>{e.name}</span>
+                <span title={e.name}>{eventLabel(e.name)}</span>
                 <span>{number(e.count)}</span>
               </li>
             ))}
@@ -157,7 +170,7 @@ export function OperationsTab({ data, system }: { data: Analytics; system?: Syst
           <ul className="mt-3 space-y-2">
             {data.candidateFirst.exclusions.map((e) => (
               <li key={e.name} className="flex flex-wrap justify-between gap-3 text-sm">
-                <span>{tCode("candidate.notes", e.name)}</span>
+                <span>{exclusionLabel(e.name)}</span>
                 <span>{number(e.count)}</span>
               </li>
             ))}
@@ -198,7 +211,7 @@ export function OperationsTab({ data, system }: { data: Analytics; system?: Syst
             >
               {MARKETS.map((m) => (
                 <option key={m} value={m}>
-                  {m.toUpperCase()}
+                  {marketLabel(m)}
                 </option>
               ))}
             </select>
@@ -244,7 +257,7 @@ export function OperationsTab({ data, system }: { data: Analytics; system?: Syst
                   <td>
                     <p className="font-medium">{source.title ?? source.handle}</p>
                     <p className="mt-1 text-xs break-all text-ink-3">
-                      {source.handle} · {source.market.toUpperCase()}
+                      {source.handle} · {marketLabel(source.market)}
                     </p>
                   </td>
                   <td>
@@ -300,7 +313,7 @@ export function OperationsTab({ data, system }: { data: Analytics; system?: Syst
             >
               {LISTING_STATUSES.map((s) => (
                 <option key={s} value={s}>
-                  {s}
+                  {listingStatusLabel(s)}
                 </option>
               ))}
             </select>
@@ -324,7 +337,9 @@ export function OperationsTab({ data, system }: { data: Analytics; system?: Syst
                 <td className="whitespace-nowrap">{item.source}</td>
                 <td className="whitespace-nowrap">{date(item.collectedAt, true)}</td>
                 <td className="tabular-nums">{number(item.attempts)}</td>
-                <td className="max-w-xs text-xs text-ink-2">{item.error ?? item.processingReason ?? "—"}</td>
+                <td className="max-w-xs text-xs text-ink-2">
+                  {item.error ?? (item.processingReason ? processingReasonLabel(item.processingReason) : "—")}
+                </td>
                 <td className="max-w-xs truncate text-xs text-ink-3">{item.preview}</td>
                 <td>
                   <Button variant="secondary" disabled={retryListingMut.isPending} onClick={() => void retryListing(item.id)}>
@@ -419,7 +434,7 @@ export function OperationsTab({ data, system }: { data: Analytics; system?: Syst
               >
                 {system.queue.map((q) => (
                   <tr key={q.queue}>
-                    <td className="font-mono text-xs">{q.queue}</td>
+                    <td title={q.queue}>{queueLabel(q.queue)}</td>
                     <td className="tabular-nums">{number(q.created)}</td>
                     <td className="tabular-nums">{number(q.retry)}</td>
                     <td className="tabular-nums">{number(q.active)}</td>
@@ -438,7 +453,7 @@ export function OperationsTab({ data, system }: { data: Analytics; system?: Syst
               <ul className="space-y-2.5 text-sm">
                 {system.catalogue.map((c) => (
                   <li key={c.state} className="flex justify-between gap-3 rounded-tile bg-canvas px-4 py-3">
-                    <span>{c.state}</span>
+                    <span>{catalogueStateLabel(c.state)}</span>
                     <span className="font-semibold tabular-nums">{number(c.count)}</span>
                   </li>
                 ))}
@@ -456,7 +471,7 @@ export function OperationsTab({ data, system }: { data: Analytics; system?: Syst
           if (!open) setResetTarget(null);
         }}
         title={t("admin.resetConfirmTitle")}
-        description={t("admin.resetConfirmBody", { channel: resetTarget ?? "" })}
+        description={t("admin.resetConfirmBody", { channel: resetTarget ? tCode("channels.name", resetTarget) : "" })}
         confirmLabel={t("admin.resetChannel")}
         busy={resetChannelMut.isPending}
         onConfirm={() => void confirmResetChannel()}

@@ -14,7 +14,7 @@ const PAUSED = ["all", "paused", "active"] as const;
 const SORTS = ["joined", "lastSeen", "tokens", "cost"] as const;
 
 export function PeopleTab({ timezone = "Asia/Tashkent" }: { timezone?: string }) {
-  const { t, tCode, number, date, usd } = useAdminFormats(timezone);
+  const { t, tCode, number, date, usd, authMethodLabel } = useAdminFormats(timezone);
   const [draft, setDraft] = useState("");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
@@ -78,7 +78,7 @@ export function PeopleTab({ timezone = "Asia/Tashkent" }: { timezone?: string })
           label={t("admin.filterMethod")}
           value={method}
           onChange={(v) => updateFilter(setMethod, v as typeof method)}
-          options={METHODS.map((v) => ({ value: v, label: v === "all" ? t("admin.all") : v }))}
+          options={METHODS.map((v) => ({ value: v, label: v === "all" ? t("admin.all") : authMethodLabel(v) }))}
         />
         <FilterSelect
           label={t("admin.filterGmail")}
@@ -171,7 +171,7 @@ export function PeopleTab({ timezone = "Asia/Tashkent" }: { timezone?: string })
                             .filter((m) => user.methods?.[m])
                             .map((m) => (
                               <span key={m} className="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-ink-2">
-                                {m}
+                                {authMethodLabel(m)}
                               </span>
                             ))}
                         </div>
@@ -284,7 +284,24 @@ function UserDetailBody({
   copied: boolean;
   onCopy: () => void;
 }) {
-  const { t, tCode, number, date, usd, bytes, taskLabel } = useAdminFormats(timezone);
+  const {
+    t,
+    tCode,
+    number,
+    date,
+    usd,
+    bytes,
+    taskLabel,
+    authMethodLabel,
+    localeLabel,
+    cityLabel,
+    salaryFloorText,
+    deviceLabel,
+    providerLabel,
+    connectionStatusLabel,
+    pageLabel,
+    eventLabel,
+  } = useAdminFormats(timezone);
   const a = detail.account;
 
   return (
@@ -303,7 +320,7 @@ function UserDetailBody({
         <h3 className="text-sm font-semibold">{t("admin.userDetailTitle")}</h3>
         <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-xs text-ink-3">Email</dt>
+            <dt className="text-xs text-ink-3">{t("admin.emailLabel")}</dt>
             <dd className="break-all">{a.email ?? t("admin.none")}</dd>
           </div>
           <div>
@@ -316,7 +333,7 @@ function UserDetailBody({
           </div>
           <div>
             <dt className="text-xs text-ink-3">{t("admin.locale")}</dt>
-            <dd>{a.locale}</dd>
+            <dd>{localeLabel(a.locale)}</dd>
           </div>
           <div>
             <dt className="text-xs text-ink-3">{t("admin.onboarding")}</dt>
@@ -339,7 +356,7 @@ function UserDetailBody({
                     : "rounded-full bg-canvas px-2.5 py-0.5 text-xs text-ink-3"
                 }
               >
-                {m}
+                {authMethodLabel(m)}
               </span>
             ))}
           </div>
@@ -406,13 +423,13 @@ function UserDetailBody({
             </div>
             <div>
               <dt className="text-ink-3">{t("admin.locations")}</dt>
-              <dd>{detail.preferences.locations.join(", ") || t("admin.none")}</dd>
+              <dd>{detail.preferences.locations.length ? detail.preferences.locations.map(cityLabel).join(", ") : t("admin.none")}</dd>
             </div>
             <div>
               <dt className="text-ink-3">{t("admin.salaryFloor")}</dt>
               <dd>
                 {detail.preferences.salaryMin !== null
-                  ? `${number(detail.preferences.salaryMin)} ${detail.preferences.salaryCurrency}/${detail.preferences.salaryPeriod}`
+                  ? salaryFloorText(detail.preferences.salaryMin, detail.preferences.salaryCurrency, detail.preferences.salaryPeriod)
                   : t("admin.none")}
               </dd>
             </div>
@@ -433,9 +450,9 @@ function UserDetailBody({
             <ul className="space-y-2 text-xs">
               {detail.sessions.slice(0, 8).map((s) => (
                 <li key={s.id} className="rounded-tile bg-canvas p-2.5">
-                  <p className="font-medium">{s.device ?? t("admin.unknown")}</p>
+                  <p className="font-medium">{deviceLabel(s.device)}</p>
                   <p className="text-ink-3">
-                    {s.method} · {date(s.lastUsedAt, true)}
+                    {authMethodLabel(s.method)} · {date(s.lastUsedAt, true)}
                   </p>
                 </li>
               ))}
@@ -451,7 +468,7 @@ function UserDetailBody({
               {detail.connections.map((c) => (
                 <li key={`${c.provider}:${c.accountEmail}`} className="rounded-tile bg-canvas p-2.5">
                   <p className="font-medium">
-                    {c.provider} · {c.status}
+                    {providerLabel(c.provider)} · {connectionStatusLabel(c.status)}
                   </p>
                   <p className="break-all text-ink-3">{c.accountEmail}</p>
                 </li>
@@ -465,14 +482,14 @@ function UserDetailBody({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Panel title={t("admin.pageViews90d")}>
-          <Bars items={detail.pageViews90d} label={(k) => tCode("admin", k === "other" ? "pageOther" : k)} />
+          <Bars items={detail.pageViews90d} label={pageLabel} />
         </Panel>
         <Panel title={t("admin.recentEventsTitle")}>
           {detail.recentEvents.length ? (
             <ul className="space-y-1.5 text-xs">
               {detail.recentEvents.slice(0, 12).map((e) => (
                 <li key={e.id} className="flex justify-between gap-2">
-                  <span className="font-mono">{e.type}</span>
+                  <span title={e.type}>{eventLabel(e.type)}</span>
                   <span className="shrink-0 text-ink-3">{date(e.at, true)}</span>
                 </li>
               ))}

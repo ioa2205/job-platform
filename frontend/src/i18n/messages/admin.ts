@@ -1,3 +1,4 @@
+import { adminCodesEn, adminCodesRu, adminCodesUzLatn } from "./admin-codes";
 import { insightsEn, insightsRu, insightsUzLatn } from "./admin-insights";
 import { transliterate } from "./applications";
 import { costsEn, costsRu, costsUz } from "./costs";
@@ -5,6 +6,7 @@ import { costsEn, costsRu, costsUz } from "./costs";
 export const adminEn = {
   ...costsEn,
   ...insightsEn,
+  ...adminCodesEn,
   incomplete: "Still setting up",
   vacancy_extract: "Read vacancies",
   cv_extract: "Read CVs",
@@ -144,6 +146,7 @@ export const adminEn = {
 export const adminRu = {
   ...costsRu,
   ...insightsRu,
+  ...adminCodesRu,
   incomplete: "Ещё настраивают",
   vacancy_extract: "Разбор вакансий",
   cv_extract: "Разбор резюме",
@@ -283,6 +286,7 @@ export const adminRu = {
 export const adminUzLatn = {
   ...costsUz,
   ...insightsUzLatn,
+  ...adminCodesUzLatn,
   incomplete: "Hali sozlanmoqda",
   vacancy_extract: "Vakansiyalarni o‘qish",
   cv_extract: "Rezyumelarni o‘qish",
@@ -299,7 +303,7 @@ export const adminUzLatn = {
   traffic: "Tashriflar",
   ai: "SI sarfi",
   people: "Foydalanuvchilar",
-  operations: "Tizim holati",
+  operations: "Jarayonlar",
   back: "Ilovani ochish",
   days: "Oxirgi {days} kun",
   range: "Hisobot davri",

@@ -8,7 +8,7 @@ import { useAdminFormats } from "../useAdminFormats";
 
 export function AiTab({ data, days }: { data: Analytics; days: number }) {
   const aiQuery = useAiReport(days);
-  const { t, number, date, usd, ms, pct, taskLabel } = useAdminFormats(data.timezone);
+  const { t, number, date, usd, ms, pct, taskLabel, aiErrorKindLabel, aiReasonLabel, versionLabel } = useAdminFormats(data.timezone);
 
   const report = aiQuery.data;
   const fallbackTotals = data.ai.reduce(
@@ -197,7 +197,7 @@ export function AiTab({ data, days }: { data: Analytics; days: number }) {
       {report && (
         <div className="grid gap-6 xl:grid-cols-3">
           <Panel title={t("admin.errorKindsTitle")} note={t("admin.errorKindsBody")}>
-            <Bars items={report.errorKinds.map((e) => ({ name: e.kind, count: e.count }))} label={(k) => k} />
+            <Bars items={report.errorKinds.map((e) => ({ name: e.kind, count: e.count }))} label={aiErrorKindLabel} />
           </Panel>
 
           <Panel title={t("admin.reasonsTitle")}>
@@ -205,7 +205,7 @@ export function AiTab({ data, days }: { data: Analytics; days: number }) {
               <DataTable label={t("admin.reasonsTitle")} headers={[t("admin.reason"), t("admin.calls"), t("admin.cost")]}>
                 {report.reasons.map((r) => (
                   <tr key={r.reason}>
-                    <td>{r.reason}</td>
+                    <td>{aiReasonLabel(r.reason)}</td>
                     <td className="tabular-nums">{number(r.calls)}</td>
                     <td className="whitespace-nowrap tabular-nums">{usd(r.estimatedCostUsd)}</td>
                   </tr>
@@ -222,7 +222,7 @@ export function AiTab({ data, days }: { data: Analytics; days: number }) {
                 {report.versions.map((v) => (
                   <tr key={`${v.task}:${v.version}`}>
                     <td>{taskLabel(v.task)}</td>
-                    <td className="font-mono text-xs">{v.version}</td>
+                    <td className={v.version === "unversioned" ? undefined : "font-mono text-xs"}>{versionLabel(v.version)}</td>
                     <td className="tabular-nums">{number(v.calls)}</td>
                   </tr>
                 ))}

@@ -30,6 +30,10 @@ describe("admin formatting helpers", () => {
     expect(formatPercent("en", null, true, "—")).toBe("—");
     expect(formatPercent("en", 0.254, true)).toBe("25.4%");
     expect(formatPercent("en", 42, false)).toBe("42%");
+
+    expect(formatBytes("ru", 2048, "—", { b: "Б", kb: "КБ", mb: "МБ", gb: "ГБ", tb: "ТБ" })).toBe("2 КБ");
+    expect(formatDuration(125, "—", { d: "kun", h: "soat", m: "daq", s: "son" }, true)).toBe("2 daq 5 son");
+    expect(formatMs(2450, "—", { ms: "мс", s: "с" })).toBe("2.45 с");
   });
 
   it("computes signed period deltas safely", () => {

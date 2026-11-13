@@ -8,11 +8,9 @@ import { useAdminFormats } from "../useAdminFormats";
 export function TrafficTab({ data, days }: { data: Analytics; days: number }) {
   const growthQuery = useGrowth(days);
   const growth = growthQuery.data;
-  const { t, tCode, number, date, duration, pct } = useAdminFormats(data.timezone);
+  const { t, number, date, duration, pct, pageLabel, eventLabel, taskLabel } = useAdminFormats(data.timezone);
 
   const dayLabels = [t("admin.mon"), t("admin.tue"), t("admin.wed"), t("admin.thu"), t("admin.fri"), t("admin.sat"), t("admin.sun")];
-
-  const pageLabel = (key: string) => tCode("admin", key === "other" ? "pageOther" : key);
 
   return (
     <>
@@ -63,7 +61,7 @@ export function TrafficTab({ data, days }: { data: Analytics; days: number }) {
           <Bars items={data.pages} label={pageLabel} />
         </Panel>
         <Panel title={t("admin.onboarding")} note={t("admin.current")}>
-          <Bars items={data.onboarding} label={pageLabel} />
+          <Bars items={data.onboarding} label={taskLabel} />
         </Panel>
       </div>
 
@@ -97,10 +95,10 @@ export function TrafficTab({ data, days }: { data: Analytics; days: number }) {
             }
           >
             {growth.featureEvents.length ? (
-              <DataTable label={t("admin.featureEventsTitle")} headers={[t("admin.auditAction"), t("admin.calls")]}>
+              <DataTable label={t("admin.featureEventsTitle")} headers={[t("admin.auditAction"), t("admin.count")]}>
                 {growth.featureEvents.map((e) => (
                   <tr key={e.name}>
-                    <td className="font-mono text-xs">{e.name}</td>
+                    <td title={e.name}>{eventLabel(e.name)}</td>
                     <td className="tabular-nums">{number(e.count)}</td>
                   </tr>
                 ))}
