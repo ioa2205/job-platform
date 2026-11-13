@@ -44,7 +44,7 @@ export function AccountMenu({ user, withLanguages, className }: { user: User; wi
         </MenuItem>
         {user.role === "admin" && (
           <MenuItem asChild>
-            <Link to="/admin">
+            <Link to="/admin" search={{ tab: "overview", days: 30 }}>
               <Icon name="shield" className="text-ink-3" />
               {t("admin.admin")}
             </Link>

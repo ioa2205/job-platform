@@ -1,23 +1,93 @@
 import { useId, type ReactNode } from "react";
 import { useI18n } from "@/i18n";
-import { formatDate } from "@/lib/dates";
 import { cn } from "@/lib/cn";
-import type { Analytics } from "./queries";
+import { formatDate } from "@/lib/dates";
+import type { DeltaResult } from "../format";
+import type { Analytics } from "../queries";
 
-export function Panel({ title, note, children, className }: { title: string; note?: string; children: ReactNode; className?: string }) {
+export function Panel({
+  title,
+  note,
+  action,
+  children,
+  className,
+}: {
+  title: string;
+  note?: string;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <section className={cn("min-w-0 rounded-card bg-surface p-5 sm:p-7", className)}>
-      <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
-      {note && <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-3">{note}</p>}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+          {note && <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-3">{note}</p>}
+        </div>
+        {action && <div className="shrink-0">{action}</div>}
+      </div>
       <div className="mt-6">{children}</div>
     </section>
   );
 }
 
-export function Stat({ label, value, note, accent = false }: { label: string; value: string; note: string; accent?: boolean }) {
+export function Delta({ delta, note, invert = false }: { delta: DeltaResult | null | undefined; note?: string; invert?: boolean }) {
+  const { t, formatNumber } = useI18n();
+  if (!delta) return null;
+  const arrow = delta.direction === "up" ? "▲" : delta.direction === "down" ? "▼" : "•";
+  const good = invert ? delta.direction === "down" : delta.direction === "up";
+  const bad = invert ? delta.direction === "up" : delta.direction === "down";
+  const pctText =
+    delta.pct === null
+      ? delta.diff > 0
+        ? `+${formatNumber(delta.diff)}`
+        : delta.diff < 0
+          ? `${formatNumber(delta.diff)}`
+          : "0%"
+      : `${delta.pct > 0 ? "+" : ""}${formatNumber(delta.pct)}%`;
+
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums",
+        delta.direction === "flat"
+          ? "bg-canvas text-ink-3"
+          : good
+            ? "bg-lime-soft text-lime-ink"
+            : bad
+              ? "bg-apricot-soft text-apricot-ink"
+              : "bg-canvas text-ink-3",
+      )}
+      title={note ?? t("admin.vsPrevious")}
+    >
+      <span aria-hidden="true">{arrow}</span>
+      <span>{pctText}</span>
+    </span>
+  );
+}
+
+export function Stat({
+  label,
+  value,
+  note,
+  accent = false,
+  delta,
+  invertDelta = false,
+}: {
+  label: string;
+  value: string;
+  note: string;
+  accent?: boolean;
+  delta?: DeltaResult | null;
+  invertDelta?: boolean;
+}) {
   return (
     <div className={cn("flex min-w-0 flex-col rounded-card p-5 sm:p-6", accent ? "bg-lime" : "bg-surface")}>
-      <p className="text-sm font-medium text-ink-2">{label}</p>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-sm font-medium text-ink-2">{label}</p>
+        {delta && <Delta delta={delta} invert={invertDelta} />}
+      </div>
       <p
         className={cn(
           "my-3 font-display leading-tight font-medium tracking-tight tabular-nums",
@@ -34,6 +104,43 @@ export function Stat({ label, value, note, accent = false }: { label: string; va
       </p>
       <p className="mt-auto text-xs text-ink-3">{note}</p>
     </div>
+  );
+}
+
+export function SectionNote({ children, tone = "info" }: { children: ReactNode; tone?: "info" | "warn" }) {
+  return (
+    <p
+      className={cn(
+        "rounded-panel px-5 py-4 text-sm leading-relaxed",
+        tone === "warn" ? "bg-apricot-soft text-apricot-ink" : "bg-surface text-ink-3",
+      )}
+    >
+      {children}
+    </p>
+  );
+}
+
+export function Sparkline({ values, label, className }: { values: number[]; label: string; className?: string }) {
+  const id = useId();
+  if (values.length < 2) return null;
+  const max = Math.max(...values);
+  const min = Math.min(...values);
+  const span = Math.max(1e-9, max - min);
+  const w = 96;
+  const h = 28;
+  const points = values
+    .map((v, i) => {
+      const x = (i / (values.length - 1)) * w;
+      const y = h - 3 - ((v - min) / span) * (h - 6);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+
+  return (
+    <svg role="img" aria-labelledby={id} viewBox={`0 0 ${w} ${h}`} className={cn("h-7 w-24 shrink-0 overflow-visible", className)}>
+      <title id={id}>{label}</title>
+      <polyline fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points={points} />
+    </svg>
   );
 }
 
@@ -73,8 +180,8 @@ export function Bars({ items, label }: { items: { name: string; count: number }[
       {items.map((i) => (
         <li key={i.name}>
           <div className="mb-2 flex justify-between gap-4 text-sm">
-            <span>{label(i.name)}</span>
-            <span className="font-semibold tabular-nums">{formatNumber(i.count)}</span>
+            <span className="min-w-0 break-words">{label(i.name)}</span>
+            <span className="shrink-0 font-semibold tabular-nums">{formatNumber(i.count)}</span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-canvas">
             <div className="h-full rounded-full bg-lime-deep" style={{ width: `${(i.count / max) * 100}%` }} />
@@ -93,9 +200,10 @@ export function Trend({ data, mode = "traffic" }: { data: Analytics; mode?: "tra
   const max = Math.max(1, ...data.daily.flatMap((d) => [d[series[0]] ?? 0, d[series[1]] ?? 0]));
   const width = 780,
     height = 210,
-    step = width / data.daily.length;
+    step = width / Math.max(1, data.daily.length);
   const date = (value: string) => formatDate(value, locale, { month: "short", day: "numeric", timeZone: "UTC" });
   const hasData = data.daily.some((d) => d[series[0]] || d[series[1]]);
+  const labelIndices = data.daily.length > 2 ? [0, Math.floor((data.daily.length - 1) / 2), data.daily.length - 1] : [0];
   return (
     <div>
       <div className="mb-5 flex flex-wrap gap-5 text-xs text-ink-2">
@@ -136,7 +244,7 @@ export function Trend({ data, mode = "traffic" }: { data: Analytics; mode?: "tra
               ))}
             </g>
           ))}
-          {[0, Math.floor((data.daily.length - 1) / 2), data.daily.length - 1].map((i, j) => (
+          {labelIndices.map((i, j) => (
             <text
               key={i}
               x={j === 2 ? 830 : j === 0 ? 50 : 440}
@@ -144,7 +252,7 @@ export function Trend({ data, mode = "traffic" }: { data: Analytics; mode?: "tra
               textAnchor={j === 2 ? "end" : j === 0 ? "start" : "middle"}
               className="fill-ink-3 text-[12px]"
             >
-              {date(data.daily[i]!.date)}
+              {data.daily[i] ? date(data.daily[i]!.date) : ""}
             </text>
           ))}
         </svg>

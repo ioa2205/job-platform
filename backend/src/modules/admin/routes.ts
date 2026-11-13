@@ -15,7 +15,15 @@ import { enqueue } from "../../jobs/queue.js";
 import { listChannelHealth, resetChannel } from "../assistant/health.js";
 import { recordEvent } from "../events/service.js";
 import { parseChannelHandle } from "../sources/telegram.js";
+import { aiReportRoutes } from "./ai-report.js";
 import { analyticsRoutes } from "./analytics.js";
+import { auditRoutes } from "./audit.js";
+import { costItemRoutes } from "./cost-items.js";
+import { costsReportRoutes } from "./costs-report.js";
+import { growthRoutes } from "./growth.js";
+import { marketplaceRoutes } from "./marketplace.js";
+import { systemRoutes } from "./system.js";
+import { userDetailRoutes } from "./user-detail.js";
 
 const SourceOut = z.object({
   id: z.uuid(),
@@ -30,6 +38,28 @@ const SourceOut = z.object({
   lastError: z.string().nullable(),
   consecutiveFailures: z.number(),
   itemsCollected: z.number(),
+});
+
+const ListingOut = z.object({
+  id: z.uuid(),
+  url: z.string().nullable(),
+  status: z.string(),
+  error: z.string().nullable(),
+  attempts: z.number(),
+  processingReason: z.string().nullable(),
+  retryAfter: z.string().nullable(),
+  collectedAt: z.string(),
+  source: z.string(),
+  preview: z.string(),
+});
+
+const ChannelOut = z.object({
+  channel: z.string(),
+  consecutiveFailures: z.number(),
+  degradedUntil: z.string().nullable(),
+  lastError: z.string().nullable(),
+  lastFailureAt: z.string().nullable(),
+  lastSuccessAt: z.string().nullable(),
 });
 
 type SourceRow = typeof sources.$inferSelect;
@@ -48,6 +78,14 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
   });
   app.addHook("preHandler", requireAdmin);
   await app.register(analyticsRoutes);
+  await app.register(costItemRoutes);
+  await app.register(costsReportRoutes);
+  await app.register(aiReportRoutes);
+  await app.register(growthRoutes);
+  await app.register(marketplaceRoutes);
+  await app.register(systemRoutes);
+  await app.register(auditRoutes);
+  await app.register(userDetailRoutes);
 
   app.get("/overview", { schema: { tags: ["admin"] } }, async () => {
     const day = new Date(Date.now() - 86_400_000);
@@ -158,10 +196,24 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
     },
   );
 
-  app.post("/sources/:id/collect", { schema: { tags: ["admin"], params: z.object({ id: z.uuid() }) } }, async (request, reply) => {
-    await enqueue("collect-source", { sourceId: request.params.id });
-    return reply.status(202).send();
-  });
+  app.post(
+    "/sources/:id/collect",
+    { schema: { tags: ["admin"], params: z.object({ id: z.uuid() }), response: { 202: z.void() } } },
+    async (request, reply) => {
+      const [row] = await db.select({ id: sources.id, handle: sources.handle }).from(sources).where(eq(sources.id, request.params.id));
+      if (!row) throw notFound("Source");
+      await enqueue("collect-source", { sourceId: row.id });
+      await recordEvent({
+        userId: currentUser(request).id,
+        actor: "admin",
+        type: "admin.source_collect",
+        entityType: "source",
+        entityId: row.id,
+        data: { handle: row.handle },
+      });
+      return reply.status(202).send();
+    },
+  );
 
   app.get(
     "/listings",
@@ -172,6 +224,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
           status: z.enum(["new", "failed", "not_vacancy", "extracted", "deferred"]).default("failed"),
           limit: z.coerce.number().int().min(1).max(100).default(50),
         }),
+        response: { 200: z.object({ items: z.array(ListingOut) }) },
       },
     },
     async (request) => {
@@ -193,20 +246,37 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
         .where(eq(listings.status, request.query.status))
         .orderBy(desc(listings.collectedAt))
         .limit(request.query.limit);
-      return { items: rows.map((r) => ({ ...r, collectedAt: r.collectedAt.toISOString() })) };
+      return {
+        items: rows.map((r) => ({
+          ...r,
+          retryAfter: r.retryAfter ? r.retryAfter.toISOString() : null,
+          collectedAt: r.collectedAt.toISOString(),
+        })),
+      };
     },
   );
 
-  app.post("/listings/:id/retry", { schema: { tags: ["admin"], params: z.object({ id: z.uuid() }) } }, async (request, reply) => {
-    const [row] = await db
-      .update(listings)
-      .set({ status: "new", error: null })
-      .where(eq(listings.id, request.params.id))
-      .returning({ id: listings.id });
-    if (!row) throw notFound("Listing");
-    await enqueue("process-listing", { listingId: row.id, force: true });
-    return reply.status(202).send();
-  });
+  app.post(
+    "/listings/:id/retry",
+    { schema: { tags: ["admin"], params: z.object({ id: z.uuid() }), response: { 202: z.void() } } },
+    async (request, reply) => {
+      const [row] = await db
+        .update(listings)
+        .set({ status: "new", error: null })
+        .where(eq(listings.id, request.params.id))
+        .returning({ id: listings.id });
+      if (!row) throw notFound("Listing");
+      await enqueue("process-listing", { listingId: row.id, force: true });
+      await recordEvent({
+        userId: currentUser(request).id,
+        actor: "admin",
+        type: "admin.listing_retried",
+        entityType: "listing",
+        entityId: row.id,
+      });
+      return reply.status(202).send();
+    },
+  );
 
   app.get(
     "/users",
@@ -273,6 +343,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags: ["admin"],
         description: "Health of automatic sending channels. A degraded channel is at Prepare for everyone until degradedUntil.",
+        response: { 200: z.object({ items: z.array(ChannelOut) }) },
       },
     },
     async () => {
@@ -297,6 +368,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
         tags: ["admin"],
         description: "Brings a degraded channel back to automatic sending (after the cause is fixed).",
         params: z.object({ channel: z.enum(["email", "hh", "telegram", "form", "url", "phone"]) }),
+        response: { 204: z.void() },
       },
     },
     async (request, reply) => {

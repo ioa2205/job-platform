@@ -1,8 +1,10 @@
+import { insightsEn, insightsRu, insightsUzLatn } from "./admin-insights";
 import { transliterate } from "./applications";
 import { costsEn, costsRu, costsUz } from "./costs";
 
 export const adminEn = {
   ...costsEn,
+  ...insightsEn,
   incomplete: "Still setting up",
   vacancy_extract: "Read vacancies",
   cv_extract: "Read CVs",
@@ -141,6 +143,7 @@ export const adminEn = {
 } as const;
 export const adminRu = {
   ...costsRu,
+  ...insightsRu,
   incomplete: "Ещё настраивают",
   vacancy_extract: "Разбор вакансий",
   cv_extract: "Разбор резюме",
@@ -279,6 +282,7 @@ export const adminRu = {
 };
 export const adminUzLatn = {
   ...costsUz,
+  ...insightsUzLatn,
   incomplete: "Hali sozlanmoqda",
   vacancy_extract: "Vakansiyalarni o‘qish",
   cv_extract: "Rezyumelarni o‘qish",

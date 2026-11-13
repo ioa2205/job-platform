@@ -1,0 +1,240 @@
+import { Button } from "@/components/Button";
+import { Icon } from "@/components/Icon";
+import { Bars, DataTable, Panel, SectionNote, StackedBars, Stat, Trend } from "../components";
+import { CostControls } from "../CostControls";
+import { downloadCsv } from "../export";
+import { type Analytics, useAiReport } from "../queries";
+import { useAdminFormats } from "../useAdminFormats";
+
+export function AiTab({ data, days }: { data: Analytics; days: number }) {
+  const aiQuery = useAiReport(days);
+  const { t, number, date, usd, ms, pct, taskLabel } = useAdminFormats(data.timezone);
+
+  const report = aiQuery.data;
+  const fallbackTotals = data.ai.reduce(
+    (sum, a) => ({
+      input: sum.input + a.inputTokens,
+      output: sum.output + a.outputTokens,
+      calls: sum.calls + a.calls,
+      failures: sum.failures + a.failures,
+    }),
+    { input: 0, output: 0, calls: 0, failures: 0 },
+  );
+
+  const inputTokens = report?.summary.inputTokens ?? fallbackTotals.input;
+  const outputTokens = report?.summary.outputTokens ?? fallbackTotals.output;
+  const totalCalls = report?.summary.calls ?? fallbackTotals.calls;
+  const totalFailures = report?.summary.failures ?? fallbackTotals.failures;
+  const totalUsd =
+    report?.summary.estimatedCostUsd ??
+    (data.ai.length && !data.ai.some((row) => row.estimatedCostUsd !== null) ? null : data.estimatedCostUsd);
+  const unpriced = report?.unpricedModels ?? data.unpricedModels;
+
+  const taskRows =
+    report?.byTaskModel ??
+    data.ai.map((r) => ({
+      ...r,
+      failureRate: r.calls ? r.failures / r.calls : 0,
+      cachedInputTokens: 0,
+      visibleOutputTokens: r.outputTokens,
+      thinkingTokens: 0,
+      unknownUsage: 0,
+      p50LatencyMs: null,
+      p95LatencyMs: null,
+      maxLatencyMs: null,
+    }));
+
+  return (
+    <>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Stat label={t("admin.input")} value={number(inputTokens)} note={t("admin.period")} accent />
+        <Stat label={t("admin.output")} value={number(outputTokens)} note={t("admin.period")} />
+        <Stat label={t("admin.calls")} value={number(totalCalls)} note={`${t("admin.failures")}: ${number(totalFailures)}`} />
+        <Stat label={t("admin.cost")} value={usd(totalUsd)} note={t("admin.period")} />
+      </div>
+
+      {report && (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <Stat label={t("admin.cachedInputTokens")} value={number(report.summary.cachedInputTokens)} note={t("admin.tokenSplitTitle")} />
+          <Stat
+            label={t("admin.visibleOutputTokens")}
+            value={number(report.summary.visibleOutputTokens)}
+            note={t("admin.tokenSplitTitle")}
+          />
+          <Stat label={t("admin.thinkingTokens")} value={number(report.summary.thinkingTokens)} note={t("admin.tokenSplitTitle")} />
+          <Stat
+            label={t("admin.latencyTitle")}
+            value={ms(report.summary.p95LatencyMs)}
+            note={`${t("admin.avgLatency")}: ${ms(report.summary.avgLatencyMs)} · ${t("admin.p50Latency")}: ${ms(report.summary.p50LatencyMs)}`}
+          />
+        </div>
+      )}
+
+      {unpriced.length > 0 && <SectionNote tone="warn">{t("admin.unpriced", { models: unpriced.join(", ") })}</SectionNote>}
+
+      <Panel title={t("admin.tokensChart")} note={t("admin.aiBody")}>
+        <Trend data={data} mode="tokens" />
+      </Panel>
+
+      {report && (
+        <Panel
+          title={t("admin.dailyScopeCostTitle")}
+          note={t("admin.dailyScopeCostBody")}
+          action={
+            <Button
+              variant="secondary"
+              onClick={() =>
+                downloadCsv(
+                  report.dailyCost,
+                  [
+                    { key: "date", label: "date" },
+                    { key: "ingestionUsd", label: "ingestionUsd" },
+                    { key: "candidateUsd", label: "candidateUsd" },
+                    { key: "evaluationUsd", label: "evaluationUsd" },
+                    { key: "totalUsd", label: "totalUsd" },
+                    { key: "calls", label: "calls" },
+                    { key: "failures", label: "failures" },
+                  ],
+                  `admin-ai-daily-${report.window.days}d.csv`,
+                )
+              }
+            >
+              <Icon name="download" size={16} />
+              {t("admin.exportCsv")}
+            </Button>
+          }
+        >
+          <StackedBars
+            title={t("admin.dailyScopeCostTitle")}
+            formatValue={(v) => usd(v)}
+            points={report.dailyCost.map((d) => ({
+              label: date(d.date),
+              rawDate: d.date,
+              values: { ingestionUsd: d.ingestionUsd, candidateUsd: d.candidateUsd, evaluationUsd: d.evaluationUsd },
+            }))}
+            segments={[
+              { key: "ingestionUsd", label: t("admin.ingestion"), fillClass: "fill-lime-deep", dotClass: "bg-lime-deep" },
+              { key: "candidateUsd", label: t("admin.candidate"), fillClass: "fill-apricot-deep", dotClass: "bg-apricot-deep" },
+              { key: "evaluationUsd", label: t("admin.evaluation"), fillClass: "fill-ink", dotClass: "bg-ink" },
+            ]}
+          />
+        </Panel>
+      )}
+
+      {data.costControls && <CostControls data={data.costControls} />}
+
+      <Panel
+        title={t("admin.aiBreakdown")}
+        action={
+          <Button
+            variant="secondary"
+            onClick={() =>
+              downloadCsv(
+                taskRows,
+                [
+                  { key: "task", label: "task" },
+                  { key: "provider", label: "provider" },
+                  { key: "model", label: "model" },
+                  { key: "calls", label: "calls" },
+                  { key: "failures", label: "failures" },
+                  { key: "inputTokens", label: "inputTokens" },
+                  { key: "cachedInputTokens", label: "cachedInputTokens" },
+                  { key: "visibleOutputTokens", label: "visibleOutputTokens" },
+                  { key: "thinkingTokens", label: "thinkingTokens" },
+                  { key: "p50LatencyMs", label: "p50LatencyMs" },
+                  { key: "p95LatencyMs", label: "p95LatencyMs" },
+                  { key: "estimatedCostUsd", label: "estimatedCostUsd" },
+                ],
+                `admin-ai-tasks-${days}d.csv`,
+              )
+            }
+          >
+            <Icon name="download" size={16} />
+            {t("admin.exportCsv")}
+          </Button>
+        }
+      >
+        <DataTable
+          label={t("admin.aiBreakdown")}
+          headers={[
+            t("admin.task"),
+            t("admin.model"),
+            t("admin.calls"),
+            t("admin.failureRate"),
+            t("admin.input"),
+            t("admin.cachedInputTokens"),
+            t("admin.output"),
+            t("admin.thinkingTokens"),
+            t("admin.p50Latency"),
+            t("admin.p95Latency"),
+            t("admin.cost"),
+          ]}
+        >
+          {taskRows.map((row) => (
+            <tr key={`${row.task}:${row.provider}:${row.model}`}>
+              <td>{taskLabel(row.task)}</td>
+              <td>
+                <span className="whitespace-nowrap">{row.model}</span>
+                <span className="block text-xs text-ink-3">{row.provider}</span>
+              </td>
+              <td className="tabular-nums">{number(row.calls)}</td>
+              <td className={row.failures ? "font-medium text-danger tabular-nums" : "tabular-nums"}>
+                {number(row.failures)} ({pct(row.failureRate)})
+              </td>
+              <td className="tabular-nums">{number(row.inputTokens)}</td>
+              <td className="tabular-nums">{number(row.cachedInputTokens)}</td>
+              <td className="tabular-nums">{number(row.visibleOutputTokens)}</td>
+              <td className="tabular-nums">{number(row.thinkingTokens)}</td>
+              <td className="whitespace-nowrap tabular-nums">{ms(row.p50LatencyMs)}</td>
+              <td className="whitespace-nowrap tabular-nums">{ms(row.p95LatencyMs)}</td>
+              <td className="whitespace-nowrap tabular-nums">{usd(row.estimatedCostUsd)}</td>
+            </tr>
+          ))}
+        </DataTable>
+        {!taskRows.length && <p className="py-5 text-sm text-ink-3">{t("admin.noData")}</p>}
+      </Panel>
+
+      {report && (
+        <div className="grid gap-6 xl:grid-cols-3">
+          <Panel title={t("admin.errorKindsTitle")} note={t("admin.errorKindsBody")}>
+            <Bars items={report.errorKinds.map((e) => ({ name: e.kind, count: e.count }))} label={(k) => k} />
+          </Panel>
+
+          <Panel title={t("admin.reasonsTitle")}>
+            {report.reasons.length ? (
+              <DataTable label={t("admin.reasonsTitle")} headers={[t("admin.reason"), t("admin.calls"), t("admin.cost")]}>
+                {report.reasons.map((r) => (
+                  <tr key={r.reason}>
+                    <td>{r.reason}</td>
+                    <td className="tabular-nums">{number(r.calls)}</td>
+                    <td className="whitespace-nowrap tabular-nums">{usd(r.estimatedCostUsd)}</td>
+                  </tr>
+                ))}
+              </DataTable>
+            ) : (
+              <p className="py-4 text-sm text-ink-3">{t("admin.noData")}</p>
+            )}
+          </Panel>
+
+          <Panel title={t("admin.versionsTitle")}>
+            {report.versions.length ? (
+              <DataTable label={t("admin.versionsTitle")} headers={[t("admin.task"), t("admin.promptVersion"), t("admin.calls")]}>
+                {report.versions.map((v) => (
+                  <tr key={`${v.task}:${v.version}`}>
+                    <td>{taskLabel(v.task)}</td>
+                    <td className="font-mono text-xs">{v.version}</td>
+                    <td className="tabular-nums">{number(v.calls)}</td>
+                  </tr>
+                ))}
+              </DataTable>
+            ) : (
+              <p className="py-4 text-sm text-ink-3">{t("admin.noData")}</p>
+            )}
+          </Panel>
+        </div>
+      )}
+
+      <SectionNote>{t("admin.aiNote")}</SectionNote>
+    </>
+  );
+}

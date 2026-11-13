@@ -20,29 +20,33 @@ export type Market = "uz" | "kz" | "kg" | "tj";
 
 // ── Accounts ────────────────────────────────────────────────────────────────
 
-export const users = pgTable("users", {
-  id: id(),
-  email: text("email").unique(),
-  passwordHash: text("password_hash"),
-  telegramId: bigint("telegram_id", { mode: "number" }).unique(),
-  telegramUsername: text("telegram_username"),
-  // The Google account used for "Sign in with Google" (Google's stable account id, not the email).
-  googleSub: text("google_sub").unique(),
-  // Verified mobile number (+998XXXXXXXXX), for signing in with an SMS code.
-  phone: text("phone").unique(),
-  phoneVerifiedAt: timestamp("phone_verified_at", { withTimezone: true }),
-  displayName: text("display_name"),
-  avatar: jsonb("avatar").$type<{ storageKey: string; version: string }>(),
-  locale: text("locale").$type<Locale>().notNull().default("uz"),
-  role: text("role").$type<"candidate" | "admin">().notNull().default("candidate"),
-  // Candidate paused the assistant: no alerts, no background actions.
-  paused: boolean("paused").notNull().default(false),
-  onboardingStep: text("onboarding_step").$type<"cv" | "facts" | "preferences" | "done">().notNull().default("cv"),
-  discoveryReady: boolean("discovery_ready").notNull().default(false),
-  discoveryDraft: jsonb("discovery_draft").$type<{ targetRole?: string; location?: string } | null>(),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-});
+export const users = pgTable(
+  "users",
+  {
+    id: id(),
+    email: text("email").unique(),
+    passwordHash: text("password_hash"),
+    telegramId: bigint("telegram_id", { mode: "number" }).unique(),
+    telegramUsername: text("telegram_username"),
+    // The Google account used for "Sign in with Google" (Google's stable account id, not the email).
+    googleSub: text("google_sub").unique(),
+    // Verified mobile number (+998XXXXXXXXX), for signing in with an SMS code.
+    phone: text("phone").unique(),
+    phoneVerifiedAt: timestamp("phone_verified_at", { withTimezone: true }),
+    displayName: text("display_name"),
+    avatar: jsonb("avatar").$type<{ storageKey: string; version: string }>(),
+    locale: text("locale").$type<Locale>().notNull().default("uz"),
+    role: text("role").$type<"candidate" | "admin">().notNull().default("candidate"),
+    // Candidate paused the assistant: no alerts, no background actions.
+    paused: boolean("paused").notNull().default(false),
+    onboardingStep: text("onboarding_step").$type<"cv" | "facts" | "preferences" | "done">().notNull().default("cv"),
+    discoveryReady: boolean("discovery_ready").notNull().default(false),
+    discoveryDraft: jsonb("discovery_draft").$type<{ targetRole?: string; location?: string } | null>(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("users_created_idx").on(t.createdAt)],
+);
 
 export type SignInMethod =
   | "password"
@@ -413,6 +417,7 @@ export const vacancies = pgTable(
     index("vacancies_fingerprint_idx").on(t.fingerprint),
     index("vacancies_status_seen_idx").on(t.status, t.lastSeenAt),
     index("vacancies_match_scan_idx").on(t.status, t.lastSeenAt, t.id),
+    index("vacancies_created_idx").on(t.createdAt),
     index("vacancies_search_trgm_idx").using("gin", sql`${t.searchText} gin_trgm_ops`),
     index("vacancies_discovery_trgm_idx").using("gin", sql`${t.discoveryText} gin_trgm_ops`),
   ],
@@ -467,6 +472,7 @@ export const matches = pgTable(
     uniqueIndex("matches_user_vacancy_idx").on(t.userId, t.vacancyId),
     index("matches_user_feed_idx").on(t.userId, t.decision, t.score),
     index("matches_user_updated_idx").on(t.userId, t.updatedAt),
+    index("matches_created_idx").on(t.createdAt),
   ],
 );
 
@@ -548,7 +554,11 @@ export const events = pgTable(
     data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
     createdAt: createdAt(),
   },
-  (t) => [index("events_user_idx").on(t.userId, t.createdAt)],
+  (t) => [
+    index("events_user_idx").on(t.userId, t.createdAt),
+    index("events_type_created_idx").on(t.type, t.createdAt),
+    index("events_actor_created_idx").on(t.actor, t.createdAt),
+  ],
 );
 
 /** AI usage per call, for cost tracking per candidate and per task. */
@@ -608,13 +618,58 @@ export const pageViews = pgTable(
     page: text("page").notNull(),
     createdAt: createdAt(),
   },
-  (t) => [index("page_views_created_idx").on(t.createdAt), index("page_views_session_idx").on(t.sessionId)],
+  (t) => [
+    index("page_views_created_idx").on(t.createdAt),
+    index("page_views_session_idx").on(t.sessionId),
+    index("page_views_user_created_idx").on(t.userId, t.createdAt),
+  ],
 );
 
 export const analyticsMeta = pgTable("analytics_meta", {
   key: text("key").primaryKey(),
   startedAt: createdAt(),
 });
+
+/** Metered non-AI services (SMS today; extensible). Money is stored in integer micro-units of `currency`. */
+export const usageMeters = pgTable(
+  "usage_meters",
+  {
+    id: id(),
+    service: text("service").$type<"sms">().notNull(),
+    units: integer("units").notNull().default(1),
+    unitPriceMicros: bigint("unit_price_micros", { mode: "number" }),
+    currency: text("currency").$type<"UZS" | "USD">().notNull(),
+    ok: boolean("ok").notNull(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    meta: jsonb("meta").$type<{ purpose?: string; provider?: string }>().notNull().default({}),
+    createdAt: createdAt(),
+  },
+  (t) => [index("usage_meters_created_idx").on(t.service, t.createdAt)],
+);
+
+export type CostCategory = "hosting" | "database" | "storage" | "domain" | "sms" | "ai" | "email" | "tools" | "marketing" | "other";
+
+export type CostPeriod = "monthly" | "yearly" | "one_time";
+
+/** Owner-entered fixed, subscription and one-off platform costs for unit economics in /admin. */
+export const adminCostItems = pgTable(
+  "admin_cost_items",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    category: text("category").$type<CostCategory>().notNull(),
+    amountMicros: bigint("amount_micros", { mode: "number" }).notNull(),
+    currency: text("currency").$type<"USD" | "UZS">().notNull(),
+    period: text("period").$type<CostPeriod>().notNull(),
+    startsOn: text("starts_on").notNull(),
+    endsOn: text("ends_on"),
+    notes: text("notes"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("admin_cost_items_dates_idx").on(t.startsOn, t.endsOn)],
+);
 
 /**
  * Failed sign-in attempts, keyed by a hash of the email (also for emails with no account, so throttling
@@ -772,6 +827,7 @@ export const applications = pgTable(
     // One application per job per candidate (duplicates of a job are merged into one vacancy).
     uniqueIndex("applications_user_vacancy_idx").on(t.userId, t.vacancyId),
     index("applications_user_status_idx").on(t.userId, t.status, t.statusChangedAt),
+    index("applications_created_idx").on(t.createdAt),
   ],
 );
 

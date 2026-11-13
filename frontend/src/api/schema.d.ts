@@ -8952,6 +8952,14 @@ export interface paths {
                                 matches: number;
                                 interviews: number;
                             };
+                            previous: {
+                                visits: number | null;
+                                activeAccounts: number | null;
+                                registrations: number;
+                                applications: number;
+                                submitted: number;
+                                estimatedCostUsd: number;
+                            };
                             daily: {
                                 date: string;
                                 visits: number | null;
@@ -9017,6 +9025,12 @@ export interface paths {
                 query?: {
                     q?: string;
                     page?: number;
+                    role?: "all" | "candidate" | "admin";
+                    step?: "all" | "cv" | "facts" | "preferences" | "done";
+                    method?: "all" | "email" | "telegram" | "google" | "phone";
+                    gmail?: "all" | "active" | "needs_reconnect" | "none";
+                    paused?: "all" | "paused" | "active";
+                    sort?: "joined" | "lastSeen" | "tokens" | "cost";
                 };
                 header?: never;
                 path?: never;
@@ -9037,6 +9051,7 @@ export interface paths {
                                 email: string | null;
                                 displayName: string | null;
                                 telegramUsername: string | null;
+                                locale: string;
                                 /** @enum {string} */
                                 role: "candidate" | "admin";
                                 onboardingStep: string;
@@ -9044,10 +9059,1073 @@ export interface paths {
                                 createdAt: string;
                                 lastSeenAt: string | null;
                                 tokens: number;
+                                costUsd: number;
+                                applications: number;
+                                matches: number;
+                                methods: {
+                                    email: boolean;
+                                    telegram: boolean;
+                                    google: boolean;
+                                    phone: boolean;
+                                };
                             }[];
                             total: number;
                             page: number;
                             pageSize: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cost-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                category: "hosting" | "database" | "storage" | "domain" | "sms" | "ai" | "email" | "tools" | "marketing" | "other";
+                                amount: number;
+                                /** @enum {string} */
+                                currency: "USD" | "UZS";
+                                usdEquivalent: number;
+                                /** @enum {string} */
+                                period: "monthly" | "yearly" | "one_time";
+                                startsOn: string;
+                                endsOn: string | null;
+                                notes: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @enum {string} */
+                        category: "hosting" | "database" | "storage" | "domain" | "sms" | "ai" | "email" | "tools" | "marketing" | "other";
+                        amount: number;
+                        /**
+                         * @default USD
+                         * @enum {string}
+                         */
+                        currency?: "USD" | "UZS";
+                        /** @enum {string} */
+                        period: "monthly" | "yearly" | "one_time";
+                        startsOn: string;
+                        endsOn?: string | null;
+                        notes?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            item: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                category: "hosting" | "database" | "storage" | "domain" | "sms" | "ai" | "email" | "tools" | "marketing" | "other";
+                                amount: number;
+                                /** @enum {string} */
+                                currency: "USD" | "UZS";
+                                usdEquivalent: number;
+                                /** @enum {string} */
+                                period: "monthly" | "yearly" | "one_time";
+                                startsOn: string;
+                                endsOn: string | null;
+                                notes: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cost-items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        /** @enum {string} */
+                        category?: "hosting" | "database" | "storage" | "domain" | "sms" | "ai" | "email" | "tools" | "marketing" | "other";
+                        amount?: number;
+                        /** @enum {string} */
+                        currency?: "USD" | "UZS";
+                        /** @enum {string} */
+                        period?: "monthly" | "yearly" | "one_time";
+                        startsOn?: string;
+                        endsOn?: string | null;
+                        notes?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            item: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                category: "hosting" | "database" | "storage" | "domain" | "sms" | "ai" | "email" | "tools" | "marketing" | "other";
+                                amount: number;
+                                /** @enum {string} */
+                                currency: "USD" | "UZS";
+                                usdEquivalent: number;
+                                /** @enum {string} */
+                                period: "monthly" | "yearly" | "one_time";
+                                startsOn: string;
+                                endsOn: string | null;
+                                notes: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/admin/costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    days?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            window: {
+                                days: number;
+                                timezone: string;
+                                from: string;
+                                to: string;
+                            };
+                            usdUzsRate: number;
+                            totals: {
+                                aiUsd: number;
+                                smsUsd: number | null;
+                                fixedUsd: number;
+                                totalUsd: number;
+                                unpricedAiCalls: number;
+                                unpricedSmsCount: number;
+                            };
+                            daily: {
+                                date: string;
+                                aiUsd: number;
+                                smsUsd: number;
+                                fixedUsd: number;
+                                totalUsd: number;
+                            }[];
+                            monthToDate: {
+                                month: string;
+                                dayOfMonth: number;
+                                daysInMonth: number;
+                                aiUsd: number;
+                                smsUsd: number | null;
+                                fixedUsd: number;
+                                totalUsd: number;
+                                projectedMonthEndUsd: number;
+                            };
+                            byCategory: {
+                                category: string;
+                                usd: number;
+                            }[];
+                            unit: {
+                                activeCandidates: number;
+                                registrations: number;
+                                applicationsPrepared: number;
+                                applicationsSubmitted: number;
+                                newVacancies: number;
+                                aiCalls: number;
+                                ingestionUsd: number;
+                                candidateUsd: number;
+                                evaluationUsd: number;
+                                perActiveCandidate: number | null;
+                                perRegistration: number | null;
+                                perApplicationPrepared: number | null;
+                                perSubmitted: number | null;
+                                per1000NewVacancies: number | null;
+                                ingestionShare: number | null;
+                            };
+                            budgetHistory: {
+                                day: string;
+                                scope: string;
+                                limitUsd: number;
+                                chargedUsd: number;
+                                reservedUsd: number;
+                            }[];
+                            budgetHits: {
+                                usersAtLimitDays: number;
+                                budgetExceededErrors: number;
+                                deferredByBudget: number;
+                            };
+                            topCandidates: {
+                                /** Format: uuid */
+                                userId: string;
+                                displayName: string | null;
+                                email: string | null;
+                                telegramUsername: string | null;
+                                calls: number;
+                                inputTokens: number;
+                                outputTokens: number;
+                                estimatedCostUsd: number;
+                            }[];
+                            sms: {
+                                sent: number;
+                                failed: number;
+                                pricedUnits: number;
+                                unpricedUnits: number;
+                                configuredPriceUzs: number | null;
+                                usd: number | null;
+                            };
+                            storage: {
+                                databaseBytes: number;
+                                documentsBytes: number;
+                                documents: number;
+                                tables: {
+                                    name: string;
+                                    bytes: number;
+                                    rows: number;
+                                }[];
+                            };
+                            unpricedModels: string[];
+                            costItems: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                category: "hosting" | "database" | "storage" | "domain" | "sms" | "ai" | "email" | "tools" | "marketing" | "other";
+                                amount: number;
+                                /** @enum {string} */
+                                currency: "USD" | "UZS";
+                                usdEquivalent: number;
+                                /** @enum {string} */
+                                period: "monthly" | "yearly" | "one_time";
+                                startsOn: string;
+                                endsOn: string | null;
+                                notes: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    days?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            window: {
+                                days: number;
+                                timezone: string;
+                                from: string;
+                                to: string;
+                            };
+                            summary: {
+                                calls: number;
+                                failures: number;
+                                failureRate: number;
+                                inputTokens: number;
+                                cachedInputTokens: number;
+                                visibleOutputTokens: number;
+                                thinkingTokens: number;
+                                outputTokens: number;
+                                unknownUsage: number;
+                                estimatedCostUsd: number;
+                                avgLatencyMs: number | null;
+                                p50LatencyMs: number | null;
+                                p95LatencyMs: number | null;
+                            };
+                            byTaskModel: {
+                                task: string;
+                                provider: string;
+                                model: string;
+                                calls: number;
+                                failures: number;
+                                failureRate: number;
+                                inputTokens: number;
+                                cachedInputTokens: number;
+                                visibleOutputTokens: number;
+                                thinkingTokens: number;
+                                outputTokens: number;
+                                unknownUsage: number;
+                                estimatedCostUsd: number | null;
+                                p50LatencyMs: number | null;
+                                p95LatencyMs: number | null;
+                                maxLatencyMs: number | null;
+                            }[];
+                            dailyCost: {
+                                date: string;
+                                ingestionUsd: number;
+                                candidateUsd: number;
+                                evaluationUsd: number;
+                                totalUsd: number;
+                                calls: number;
+                                failures: number;
+                            }[];
+                            errorKinds: {
+                                kind: string;
+                                count: number;
+                            }[];
+                            reasons: {
+                                reason: string;
+                                calls: number;
+                                failures: number;
+                                estimatedCostUsd: number;
+                            }[];
+                            versions: {
+                                version: string;
+                                task: string;
+                                calls: number;
+                                failures: number;
+                            }[];
+                            unpricedModels: string[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/growth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Cohort funnel, signup/login method mix, DAU/WAU/MAU, retention cohorts, device mix and traffic engagement. */
+        get: {
+            parameters: {
+                query?: {
+                    days?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            window: {
+                                days: number;
+                                timezone: string;
+                                from: string;
+                                to: string;
+                            };
+                            collectionStartedAt: string | null;
+                            funnel: {
+                                step: string;
+                                count: number;
+                            }[];
+                            signupMethods: {
+                                name: string;
+                                count: number;
+                            }[];
+                            loginMethods: {
+                                name: string;
+                                count: number;
+                            }[];
+                            activeSeries: {
+                                date: string;
+                                dau: number;
+                                wau: number;
+                                mau: number;
+                            }[];
+                            stickiness: number | null;
+                            retention: {
+                                cohortWeek: string;
+                                size: number;
+                                weeks: number[];
+                            }[];
+                            locales: {
+                                name: string;
+                                count: number;
+                            }[];
+                            readiness: {
+                                total: number;
+                                onboarded: number;
+                                discoveryReady: number;
+                                paused: number;
+                            };
+                            devices: {
+                                sessions: number;
+                                os: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                                browser: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                                methods: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                                miniAppShare: number | null;
+                            };
+                            heatmap: number[][];
+                            entryPages: {
+                                name: string;
+                                count: number;
+                            }[];
+                            visit: {
+                                sessions: number;
+                                bounceRate: number | null;
+                                pagesPerVisit: number | null;
+                                medianDurationSec: number | null;
+                                signedInShare: number | null;
+                            };
+                            featureEvents: {
+                                name: string;
+                                count: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/marketplace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Vacancies, ingestion pipeline, matches, applications, interviews and offer breakdowns. */
+        get: {
+            parameters: {
+                query?: {
+                    days?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            window: {
+                                days: number;
+                                timezone: string;
+                                from: string;
+                                to: string;
+                            };
+                            vacancies: {
+                                newDaily: {
+                                    date: string;
+                                    hh: number;
+                                    telegram: number;
+                                    manual: number;
+                                    total: number;
+                                }[];
+                                activeByMarket: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                                activeByStatus: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                                topCities: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                                workFormats: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                                schedules: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                                salaryDisclosedPct: number | null;
+                                currencies: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                                languages: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                                extractedBy: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                                scamFlagged: number;
+                                expiredInPeriod: number;
+                                merged: number;
+                            };
+                            pipeline: {
+                                statuses: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                                reasons: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                            };
+                            matches: {
+                                total: number;
+                                levels: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                                decisions: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                                skipReasons: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                                alertsSent: number;
+                            };
+                            applications: {
+                                total: number;
+                                byChannel: {
+                                    channel: string;
+                                    status: string;
+                                    count: number;
+                                }[];
+                                origin: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                                failed: number;
+                                unconfirmed: number;
+                                medianHoursToSubmit: number | null;
+                                outcomes: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                            };
+                            interviews: {
+                                total: number;
+                                statuses: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                                outcomes: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                                formats: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                            };
+                            offers: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/system": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Runtime info, non-secret config flags, database size, job queue backlog, HTTP latency and security signals. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            generatedAt: string;
+                            runtime: {
+                                version: string;
+                                deploymentId: string | null;
+                                node: string;
+                                uptimeSec: number;
+                                rssBytes: number;
+                                heapUsedBytes: number;
+                                roles: string[];
+                                workerIdleMinutes: number;
+                            };
+                            config: {
+                                aiProvider: string;
+                                aiEnabled: boolean;
+                                activeAiProvider: string | null;
+                                mainModel: string | null;
+                                fastModel: string | null;
+                                budgetEnforced: boolean;
+                                smsProvider: string;
+                                smsPriced: boolean;
+                                gmailConfigured: boolean;
+                                hhConfigured: boolean;
+                                /** @enum {string} */
+                                telegramMode: "webhook" | "polling" | "off";
+                                metricsEnabled: boolean;
+                                assessmentMode: string;
+                                timezone: string;
+                            };
+                            database: {
+                                bytes: number;
+                                version: string;
+                                connections: {
+                                    total: number;
+                                    active: number;
+                                };
+                            };
+                            queue: {
+                                queue: string;
+                                created: number;
+                                retry: number;
+                                active: number;
+                                failed24h: number;
+                                oldestWaitingSec: number | null;
+                            }[];
+                            catalogue: {
+                                state: string;
+                                count: number;
+                            }[];
+                            httpSince: string;
+                            http: {
+                                route: string;
+                                count: number;
+                                errors4xx: number;
+                                errors5xx: number;
+                                p50Ms: number;
+                                p95Ms: number;
+                            }[];
+                            security: {
+                                authFailures24h: number;
+                                loginFailed24h: number;
+                                activeSessions: number;
+                                newSessions24h: number;
+                                smsSent24h: number;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Paginated admin audit log with strictly whitelisted detail fields. */
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                at: string;
+                                adminName: string | null;
+                                type: string;
+                                entityType: string | null;
+                                entityId: string | null;
+                                details: {
+                                    [key: string]: string | number | boolean | string[];
+                                };
+                            }[];
+                            total: number;
+                            page: number;
+                            pageSize: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/detail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Privacy-preserving support summary for one user (audited; phone masked; no secrets or raw CV text). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            account: {
+                                /** Format: uuid */
+                                id: string;
+                                displayName: string | null;
+                                email: string | null;
+                                telegramUsername: string | null;
+                                phoneMasked: string | null;
+                                locale: string;
+                                /** @enum {string} */
+                                role: "candidate" | "admin";
+                                onboardingStep: string;
+                                discoveryReady: boolean;
+                                paused: boolean;
+                                createdAt: string;
+                                updatedAt: string;
+                                lastSeenAt: string | null;
+                                methods: {
+                                    password: boolean;
+                                    telegram: boolean;
+                                    google: boolean;
+                                    phone: boolean;
+                                };
+                            };
+                            sessions: {
+                                /** Format: uuid */
+                                id: string;
+                                device: string | null;
+                                method: string;
+                                createdAt: string;
+                                lastUsedAt: string;
+                                expiresAt: string;
+                            }[];
+                            connections: {
+                                provider: string;
+                                accountEmail: string;
+                                status: string;
+                                scopesCount: number;
+                                connectedAt: string;
+                                lastUsedAt: string | null;
+                            }[];
+                            preferences: {
+                                targetRoles: string[];
+                                locations: string[];
+                                salaryMin: number | null;
+                                salaryCurrency: string;
+                                salaryPeriod: string;
+                                workFormats: string[];
+                                instantAlerts: boolean;
+                                digestHour: number | null;
+                            } | null;
+                            profile: {
+                                factsByKindStatus: {
+                                    kind: string;
+                                    status: string;
+                                    count: number;
+                                }[];
+                                documents: {
+                                    total: number;
+                                    processed: number;
+                                    failed: number;
+                                    uploaded: number;
+                                    processing: number;
+                                    bytes: number;
+                                };
+                                answersCount: number;
+                            };
+                            matches: {
+                                total: number;
+                                byDecision: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                                byLevel: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                            };
+                            applications: {
+                                total: number;
+                                byStatus: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                                byChannel: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                            };
+                            interviews: {
+                                total: number;
+                                byStatus: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                                byOutcome: {
+                                    name: string;
+                                    count: number;
+                                }[];
+                            };
+                            ai: {
+                                lifetime: {
+                                    calls: number;
+                                    failures: number;
+                                    inputTokens: number;
+                                    outputTokens: number;
+                                    estimatedCostUsd: number;
+                                };
+                                last30d: {
+                                    calls: number;
+                                    failures: number;
+                                    inputTokens: number;
+                                    outputTokens: number;
+                                    estimatedCostUsd: number;
+                                };
+                                byTask: {
+                                    task: string;
+                                    calls: number;
+                                    failures: number;
+                                    inputTokens: number;
+                                    outputTokens: number;
+                                    estimatedCostUsd: number | null;
+                                }[];
+                                budgetToday: {
+                                    day: string;
+                                    chargedUsd: number;
+                                    reservedUsd: number;
+                                    limitUsd: number;
+                                };
+                            };
+                            pageViews90d: {
+                                name: string;
+                                count: number;
+                            }[];
+                            recentEvents: {
+                                /** Format: uuid */
+                                id: string;
+                                type: string;
+                                actor: string;
+                                entityType: string | null;
+                                at: string;
+                            }[];
                         };
                     };
                 };
@@ -9274,11 +10352,13 @@ export interface paths {
             requestBody?: never;
             responses: {
                 /** @description Default Response */
-                200: {
+                202: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": unknown;
+                    };
                 };
             };
         };
@@ -9312,7 +10392,23 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                url: string | null;
+                                status: string;
+                                error: string | null;
+                                attempts: number;
+                                processingReason: string | null;
+                                retryAfter: string | null;
+                                collectedAt: string;
+                                source: string;
+                                preview: string;
+                            }[];
+                        };
+                    };
                 };
             };
         };
@@ -9345,11 +10441,13 @@ export interface paths {
             requestBody?: never;
             responses: {
                 /** @description Default Response */
-                200: {
+                202: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": unknown;
+                    };
                 };
             };
         };
@@ -9452,7 +10550,18 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            items: {
+                                channel: string;
+                                consecutiveFailures: number;
+                                degradedUntil: string | null;
+                                lastError: string | null;
+                                lastFailureAt: string | null;
+                                lastSuccessAt: string | null;
+                            }[];
+                        };
+                    };
                 };
             };
         };
@@ -9486,11 +10595,13 @@ export interface paths {
             requestBody?: never;
             responses: {
                 /** @description Default Response */
-                200: {
+                204: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": unknown;
+                    };
                 };
             };
         };
