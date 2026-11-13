@@ -22,7 +22,7 @@ export const ensureDatabaseReady = createDatabaseReadiness(async () => {
     fetch_types: false,
     prepare: false,
     onnotice: () => {},
-    connection: { application_name: "kasbim_readiness" },
+    connection: { application_name: "ish_readiness" },
   });
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {

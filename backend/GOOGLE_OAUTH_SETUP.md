@@ -4,9 +4,9 @@ This app uses one **Web application OAuth client** for Google sign-in and Gmail 
 
 ## 1. Create credentials for this app
 
-1. Open [Google Cloud Console](https://console.cloud.google.com/) and create a separate project for Kasbim. A separate project gives this app its own consent screen instead of showing the other platform's name.
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and create a separate project for ISH. A separate project gives this app its own consent screen instead of showing the other platform's name.
 2. Under **APIs & Services → Library**, enable **Gmail API** if you want to test sending applications through Gmail. Basic Google sign-in does not need Gmail API.
-3. Go to **Google Auth Platform → Branding → Get started**. Set the app name to **Kasbim**, your support email, and your contact email.
+3. Go to **Google Auth Platform → Branding → Get started**. Set the app name to **ISH**, your support email, and your contact email.
 4. Choose **External** audience for personal Gmail accounts. Keep the publishing status **Testing**, then add your Google email and any other testers under **Audience → Test users**.
 5. Under **Data Access → Add or remove scopes**, select:
    - `openid`
@@ -23,7 +23,7 @@ Sources: [Google consent setup](https://developers.google.com/workspace/guides/c
 Go to **Google Auth Platform → Clients → Create client**:
 
 - Application type: **Web application**.
-- Name: **Kasbim local development**.
+- Name: **ISH local development**.
 - Authorized JavaScript origins: this app uses server-side redirects, so this field can remain empty.
 - Authorized redirect URIs: add **both** URLs below, exactly, without trailing slashes.
 
@@ -56,7 +56,7 @@ Restart the backend after saving `.env`. In a terminal running the backend, stop
 ## 4. Test both flows
 
 1. Open **http://localhost:5173** using `localhost` consistently, rather than switching to `127.0.0.1`.
-2. Test **Continue with Google**. The consent screen should identify Kasbim. If your Google email already belongs to an email/password account, sign in with that account first and link Google under **Settings → Account → Login methods**.
+2. Test **Continue with Google**. The consent screen should identify ISH. If your Google email already belongs to an email/password account, sign in with that account first and link Google under **Settings → Account → Login methods**.
 3. Open **Settings → Account** and connect Gmail separately. Grant sending permission using an email listed as a test user. Existing Gmail connections made with the old client need a fresh connection under the new client; refresh tokens do not transfer between clients.
 4. For a real sending test, use a vacancy addressed to an inbox you control and review the application before sending. The assistant's **test mode** records a send without delivering mail; turn it off only when you intend to test delivery.
 

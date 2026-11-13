@@ -5,7 +5,7 @@ import type * as HttpModule from "../src/lib/http.js";
 // is removed below and the bot is not started.
 vi.hoisted(() => {
   process.env.TELEGRAM_BOT_TOKEN = "123456:test-token";
-  process.env.TELEGRAM_BOT_USERNAME = "kasbim_test_bot";
+  process.env.TELEGRAM_BOT_USERNAME = "ish_test_bot";
   process.env.GOOGLE_CLIENT_ID = "g-client";
   process.env.GOOGLE_CLIENT_SECRET = "g-secret";
 });
@@ -70,7 +70,7 @@ describe("phone number sign-in", () => {
     expect(start.status).toBe(202);
     expect(start.body).toEqual({ resendAfterSeconds: 60, expiresInSeconds: 300 });
     expect(sms[0]!.phone).toBe("+998901234567");
-    expect(sms[0]!.text).toMatch(/^Kasbim: kirish kodi \d{6}\./);
+    expect(sms[0]!.text).toMatch(/^ISH: kirish kodi \d{6}\./);
 
     const again = await c.req("POST", "/api/v1/auth/phone/start", { phone: "+998901234567" });
     expect(again.status).toBe(429);
@@ -162,7 +162,7 @@ describe("confirm in Telegram", () => {
     const start = await c.req("POST", "/api/v1/auth/telegram/start", undefined, { "user-agent": chrome });
     expect(start.status).toBe(200);
     const code = new URL(start.body.url).searchParams.get("start")!.replace(/^login_/, "");
-    expect(start.body.url).toMatch(/^https:\/\/t\.me\/kasbim_test_bot\?start=login_/);
+    expect(start.body.url).toMatch(/^https:\/\/t\.me\/ish_test_bot\?start=login_/);
     const poll = () => c.req("POST", "/api/v1/auth/telegram/poll", { requestId: start.body.requestId, pollToken: start.body.pollToken });
     expect((await poll()).status).toBe(202);
 

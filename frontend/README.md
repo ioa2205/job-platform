@@ -30,7 +30,7 @@ pnpm dev                          # http://localhost:5173 — /api is proxied to
 | `pnpm e2e`          | Playwright end-to-end tests (desktop and phone) against the running backend                   |
 | `pnpm api:generate` | Regenerate `src/api/schema.d.ts` from the backend's OpenAPI (`/docs/json`); commit the result |
 
-Settings (all public, bundled into the app) are in `.env.example`: `VITE_API_URL` (empty = same origin), `VITE_APP_NAME` ("ish" is a placeholder until the owner picks the name).
+Settings (all public, bundled into the app) are in `.env.example`: `VITE_API_URL` (empty = same origin), `VITE_APP_NAME` (defaults to `ISH`).
 
 ## How it is organized
 

@@ -1,7 +1,7 @@
 export const config = {
   apiUrl: (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, ""),
-  /** Product name. "ish" is a placeholder until the owner picks the final name; this one variable changes it everywhere. */
-  appName: import.meta.env.VITE_APP_NAME || "ish",
+  /** Product name. This one variable changes it everywhere. */
+  appName: import.meta.env.VITE_APP_NAME || "ISH",
   /** Confirmed support account, without "@". Empty shows the unresolved-contact disclosure. */
   supportTelegram: (import.meta.env.VITE_SUPPORT_TELEGRAM || "").replace(/^@/, ""),
 } as const;

@@ -8,9 +8,8 @@ const bool = z.enum(["true", "false", "1", "0", ""]).transform((v) => v === "tru
 
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  // Product name shown in the API reference and sent in outbound User-Agent headers. A working name until the
-  // trademark and domain are settled (PLAN.md → Decisions), so it is configuration, not code.
-  APP_NAME: z.string().min(1).default("Kasbim"),
+  // Product name shown in the API reference and sent in outbound User-Agent headers.
+  APP_NAME: z.string().min(1).default("ISH"),
   // Which parts of the backend this process runs: any of api, worker, bot.
   PROCESS_ROLES: z.string().default("api,worker,bot"),
   // Opt-in for Railway Serverless: pause workers after signed-in activity ends. 0 = always on.
@@ -69,7 +68,7 @@ const schema = z.object({
   HH_CLIENT_ID: z.string().default(""),
   HH_CLIENT_SECRET: z.string().default(""),
   HH_APP_TOKEN: z.string().default(""),
-  // HH asks for the app name and a contact email, e.g. "Kasbim/1.0 (support@example.com)". Empty = APP_NAME only.
+  // HH asks for the app name and a contact email, e.g. "ISH/1.0 (support@ish.uz)". Empty = APP_NAME only.
   HH_USER_AGENT: z.string().default(""),
   HH_HOST: z.string().default("hh.uz"),
 
@@ -89,7 +88,7 @@ const schema = z.object({
   // Sender name registered with Eskiz; "4546" is Eskiz's default.
   ESKIZ_FROM: z.string().default("4546"),
   // Operators in Uzbekistan deliver only approved texts: register this exact template with Eskiz. {code} is replaced.
-  SMS_CODE_TEMPLATE: z.string().default("Kasbim: kirish kodi {code}. Kodni hech kimga bermang."),
+  SMS_CODE_TEMPLATE: z.string().default("ISH: kirish kodi {code}. Kodni hech kimga bermang."),
   // Price per sent SMS in UZS for admin cost reports; 0 = price not configured.
   SMS_PRICE_UZS: z.coerce.number().nonnegative().default(0),
 

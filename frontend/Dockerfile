@@ -4,7 +4,7 @@ RUN corepack enable && corepack prepare pnpm@10.33.0 --activate
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
-ARG VITE_APP_NAME=ish
+ARG VITE_APP_NAME=ISH
 ARG VITE_SUPPORT_TELEGRAM
 ENV VITE_API_URL=""
 RUN pnpm build

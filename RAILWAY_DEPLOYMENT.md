@@ -70,7 +70,7 @@ TELEGRAM_WEBHOOK_URL=https://frontend-production-af1a.up.railway.app/telegram/we
 
 With the owner's approval, existing Gemini, Google OAuth, Telegram, and HeadHunter credentials are copied from the local backend configuration into Railway's backend variables. They are not bundled into the frontend. SMS remains off because no SMS provider is configured.
 
-The frontend has `PORT=8080`, `API_UPSTREAM=http://backend.railway.internal:4000`, `VITE_APP_NAME=ish`, and `VITE_SUPPORT_TELEGRAM=ish_support`. `NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE=1` limits Nginx workers to the container's CPU allocation. Its production API URL is empty to use the same origin. The support username is a placeholder and should be replaced with the real support account.
+The frontend has `PORT=8080`, `API_UPSTREAM=http://backend.railway.internal:4000`, `VITE_APP_NAME=ISH`, and `VITE_SUPPORT_TELEGRAM=ish_support`. `NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE=1` limits Nginx workers to the container's CPU allocation. Its production API URL is empty to use the same origin. The support username is a placeholder and should be replaced with the real support account.
 
 ## Google changes required
 
