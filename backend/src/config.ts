@@ -90,6 +90,8 @@ const schema = z.object({
   ESKIZ_FROM: z.string().default("4546"),
   // Operators in Uzbekistan deliver only approved texts: register this exact template with Eskiz. {code} is replaced.
   SMS_CODE_TEMPLATE: z.string().default("Kasbim: kirish kodi {code}. Kodni hech kimga bermang."),
+  // Price per sent SMS in UZS for admin cost reports; 0 = price not configured.
+  SMS_PRICE_UZS: z.coerce.number().nonnegative().default(0),
 
   // Collection and matching.
   COLLECT_INTERVAL_MINUTES: z.coerce.number().int().min(1).default(5),

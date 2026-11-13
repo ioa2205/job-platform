@@ -36,3 +36,14 @@ Provide a private `/admin` workspace matching the existing D09 design. Admin acc
 - Frontend: 108 unit tests passed. Desktop and phone browser checks cover all five views, filters, CSV download, empty search results, candidate rejection, API errors and page overflow. Screenshots were inspected and large-number wrapping corrected.
 - Production: backend deployment `4f351b74-a45b-433e-8ec6-542fd82d3792` and frontend deployment `6cfbb74c-8ba6-496b-9760-a9bc27047fe0` succeeded. Live checks confirmed 7/30/90-day reports, owner admin role, authenticated directory/source/report responses, anonymous rejection, no-store report headers and the browser login redirect without JavaScript errors. The temporary verification account and session were deleted.
 - Traffic collection began on 30 September 2026 at 17:48 Asia/Tashkent. The owner account `ioa22052005@gmail.com` has admin access.
+
+## Admin Insights v2 (implemented)
+
+- **Schema & telemetry (`backend/src/db/0020_admin_insights.sql`)**:
+  - `admin_cost_items` for owner-entered fixed/amortized costs (`USD` or `UZS`, `monthly`/`yearly`/`one_time`, active date range, notes), `sms_usage` for phone verification OTP volume and pricing state (`SMS_PRICE_UZS`, `0` = unpriced), and `admin_audit_logs` for audited admin reads (`admin.user_viewed`) and mutations.
+  - Additive `ai_usage` columns (`cached_input_tokens`, `visible_output_tokens`, `thinking_tokens`, `latency_ms`, `error_kind`, `prompt_version`, `trigger_reason`) and in-process HTTP route metrics in `src/http/metrics.ts`.
+- **Backend API (`backend/src/modules/admin/`)**:
+  - `GET /api/v1/admin/analytics` (enriched with `previous` period deltas), `GET /api/v1/admin/costs`, full CRUD on `/api/v1/admin/cost-items`, `GET /api/v1/admin/ai`, `GET /api/v1/admin/growth`, `GET /api/v1/admin/marketplace`, `GET /api/v1/admin/system`, `GET /api/v1/admin/audit`, filtered/sorted `GET /api/v1/admin/directory`, read-only audited `GET /api/v1/admin/users/:id/detail` (phone masked, no secrets/raw UAs/raw CVs), plus `GET /api/v1/admin/listings`, `POST /api/v1/admin/listings/:id/retry`, and `GET /api/v1/admin/channels`.
+- **Frontend `/admin` console (`frontend/src/features/admin/`)**:
+  - Nine URL-persisted tabs (`?tab=...&days=1|7|30|90`): **Overview**, **Costs**, **AI usage**, **Growth**, **Traffic**, **Marketplace**, **People** (filters/sort + audited Candidate summary drawer), **Operations**, and **System**.
+  - Accessible custom SVG/HTML charts (`Charts.tsx`), CRUD dialogs (`Costs` item modal + channel reset confirmation), formula-safe CSV export on aggregate tables (never on People directory), and full four-script i18n catalogs (`admin-insights.ts`).

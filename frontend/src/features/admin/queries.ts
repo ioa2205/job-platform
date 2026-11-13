@@ -1,28 +1,207 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "@/api/client";
 import type { paths } from "@/api/schema";
 
 export type Analytics = paths["/api/v1/admin/analytics"]["get"]["responses"][200]["content"]["application/json"];
+export type DirectoryReport = paths["/api/v1/admin/directory"]["get"]["responses"][200]["content"]["application/json"];
+export type DirectoryQueryParams = NonNullable<paths["/api/v1/admin/directory"]["get"]["parameters"]["query"]>;
+export type DirectoryItem = DirectoryReport["items"][number];
+
+export type CostsReport = paths["/api/v1/admin/costs"]["get"]["responses"][200]["content"]["application/json"];
+export type CostItemsReport = paths["/api/v1/admin/cost-items"]["get"]["responses"][200]["content"]["application/json"];
+export type CostItem = CostItemsReport["items"][number];
+export type CostItemCreateInput = paths["/api/v1/admin/cost-items"]["post"]["requestBody"]["content"]["application/json"];
+export type CostItemUpdateInput = paths["/api/v1/admin/cost-items/{id}"]["patch"]["requestBody"]["content"]["application/json"];
+
+export type AiReport = paths["/api/v1/admin/ai"]["get"]["responses"][200]["content"]["application/json"];
+export type GrowthReport = paths["/api/v1/admin/growth"]["get"]["responses"][200]["content"]["application/json"];
+export type MarketplaceReport = paths["/api/v1/admin/marketplace"]["get"]["responses"][200]["content"]["application/json"];
+export type SystemReport = paths["/api/v1/admin/system"]["get"]["responses"][200]["content"]["application/json"];
+export type AuditReport = paths["/api/v1/admin/audit"]["get"]["responses"][200]["content"]["application/json"];
+export type UserDetailReport = paths["/api/v1/admin/users/{id}/detail"]["get"]["responses"][200]["content"]["application/json"];
+
+export type SourcesReport = paths["/api/v1/admin/sources"]["get"]["responses"][200]["content"]["application/json"];
+export type AddSourceInput = paths["/api/v1/admin/sources"]["post"]["requestBody"]["content"]["application/json"];
+export type ListingsReport = paths["/api/v1/admin/listings"]["get"]["responses"][200]["content"]["application/json"];
+export type ListingStatus = NonNullable<NonNullable<paths["/api/v1/admin/listings"]["get"]["parameters"]["query"]>["status"]>;
+export type ChannelsReport = paths["/api/v1/admin/channels"]["get"]["responses"][200]["content"]["application/json"];
+export type SendingChannel = paths["/api/v1/admin/channels/{channel}/reset"]["post"]["parameters"]["path"]["channel"];
+
 export function useAnalytics(days: number) {
   return useQuery({
     queryKey: ["admin", "analytics", days],
-    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/analytics", { params: { query: { days: days as 7 | 30 | 90 } }, signal })),
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/analytics", { params: { query: { days } }, signal })),
     staleTime: 30_000,
     refetchInterval: 60_000,
   });
 }
-export function useDirectory(q: string, page: number) {
+
+export function useDirectory(filtersOrQuery: string | DirectoryQueryParams, pageArg = 1) {
+  const query: DirectoryQueryParams = typeof filtersOrQuery === "string" ? { q: filtersOrQuery, page: pageArg } : filtersOrQuery;
   return useQuery({
-    queryKey: ["admin", "directory", q, page],
-    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/directory", { params: { query: { q, page } }, signal })),
+    queryKey: ["admin", "directory", query],
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/directory", { params: { query }, signal })),
     staleTime: 30_000,
   });
 }
+
+export function useUserDetail(userId: string | null) {
+  return useQuery({
+    queryKey: ["admin", "user-detail", userId],
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/users/{id}/detail", { params: { path: { id: userId! } }, signal })),
+    enabled: Boolean(userId),
+    staleTime: 30_000,
+  });
+}
+
+export function useCosts(days: number) {
+  return useQuery({
+    queryKey: ["admin", "costs", days],
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/costs", { params: { query: { days } }, signal })),
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
+}
+
+export function useCostItems() {
+  return useQuery({
+    queryKey: ["admin", "cost-items"],
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/cost-items", { signal })),
+    staleTime: 30_000,
+  });
+}
+
+export function useAiReport(days: number) {
+  return useQuery({
+    queryKey: ["admin", "ai", days],
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/ai", { params: { query: { days } }, signal })),
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
+}
+
+export function useGrowth(days: number) {
+  return useQuery({
+    queryKey: ["admin", "growth", days],
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/growth", { params: { query: { days } }, signal })),
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
+}
+
+export function useMarketplace(days: number) {
+  return useQuery({
+    queryKey: ["admin", "marketplace", days],
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/marketplace", { params: { query: { days } }, signal })),
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
+}
+
+export function useSystem() {
+  return useQuery({
+    queryKey: ["admin", "system"],
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/system", { signal })),
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+  });
+}
+
+export function useAudit(page: number) {
+  return useQuery({
+    queryKey: ["admin", "audit", page],
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/audit", { params: { query: { page } }, signal })),
+    staleTime: 15_000,
+  });
+}
+
 export function useSources() {
   return useQuery({
     queryKey: ["admin", "sources"],
     queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/sources", { signal })),
     staleTime: 30_000,
     refetchInterval: 60_000,
+  });
+}
+
+export function useListings(status: ListingStatus, limit = 30) {
+  return useQuery({
+    queryKey: ["admin", "listings", status, limit],
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/listings", { params: { query: { status, limit } }, signal })),
+    staleTime: 15_000,
+  });
+}
+
+export function useChannelsHealth() {
+  return useQuery({
+    queryKey: ["admin", "channels"],
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/channels", { signal })),
+    staleTime: 15_000,
+  });
+}
+
+export function useCreateCostItem() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CostItemCreateInput) => unwrap(api.POST("/api/v1/admin/cost-items", { body })),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["admin"] }),
+  });
+}
+
+export function useUpdateCostItem() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: CostItemUpdateInput }) =>
+      unwrap(api.PATCH("/api/v1/admin/cost-items/{id}", { params: { path: { id } }, body })),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["admin"] }),
+  });
+}
+
+export function useDeleteCostItem() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => unwrap(api.DELETE("/api/v1/admin/cost-items/{id}", { params: { path: { id } } })),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["admin"] }),
+  });
+}
+
+export function useAddSource() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: AddSourceInput) => unwrap(api.POST("/api/v1/admin/sources", { body })),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["admin"] }),
+  });
+}
+
+export function useToggleSource() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
+      unwrap(api.PATCH("/api/v1/admin/sources/{id}", { params: { path: { id } }, body: { enabled } })),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["admin"] }),
+  });
+}
+
+export function useCollectSource() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => unwrap(api.POST("/api/v1/admin/sources/{id}/collect", { params: { path: { id } } })),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["admin"] }),
+  });
+}
+
+export function useRetryListing() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => unwrap(api.POST("/api/v1/admin/listings/{id}/retry", { params: { path: { id } } })),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["admin"] }),
+  });
+}
+
+export function useResetChannel() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (channel: SendingChannel) => unwrap(api.POST("/api/v1/admin/channels/{channel}/reset", { params: { path: { channel } } })),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["admin"] }),
   });
 }

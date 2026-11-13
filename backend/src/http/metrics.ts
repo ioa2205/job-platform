@@ -1,7 +1,7 @@
 /**
- * GET /metrics in the Prometheus text format, for monitoring and alerts: HTTP traffic and latency per route,
- * background job backlog and failures, source health, channel health, and AI calls. Off unless METRICS_TOKEN is
- * set; scrapers send it as a bearer token. Counters are per process (run one scrape target per API process).
+ * In-process HTTP traffic and latency collector, plus optional GET /metrics in the Prometheus text format.
+ * Latency percentiles are always recorded in memory (bounded to the last 500 samples per route) for /admin/system;
+ * GET /metrics stays off unless METRICS_TOKEN is set.
  */
 import { timingSafeEqual } from "node:crypto";
 import type { FastifyInstance } from "fastify";
@@ -10,11 +10,55 @@ import { config } from "../config.js";
 import { sqlClient } from "../db/client.js";
 import { logger } from "../logger.js";
 
+const MAX_SAMPLES = 500;
 type Key = string;
+type DurationBucket = {
+  sum: number;
+  count: number;
+  errors4xx: number;
+  errors5xx: number;
+  samples: number[];
+  cursor: number;
+};
+
+const startedAt = new Date();
 const requests = new Map<Key, number>();
-const durations = new Map<string, { sum: number; count: number }>();
+const durations = new Map<string, DurationBucket>();
 
 const label = (v: string) => v.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, " ");
+
+function percentile(sorted: number[], p: number): number {
+  if (!sorted.length) return 0;
+  const idx = Math.min(sorted.length - 1, Math.max(0, Math.floor((sorted.length - 1) * p)));
+  return Math.round(sorted[idx]! * 10) / 10;
+}
+
+export type HttpRouteStats = {
+  route: string;
+  count: number;
+  errors4xx: number;
+  errors5xx: number;
+  p50Ms: number;
+  p95Ms: number;
+};
+
+/** Snapshot of HTTP traffic recorded since this process started. */
+export function httpStats(): { since: string; routes: HttpRouteStats[] } {
+  const routes: HttpRouteStats[] = [];
+  for (const [route, bucket] of durations) {
+    const sorted = [...bucket.samples].sort((a, b) => a - b);
+    routes.push({
+      route,
+      count: bucket.count,
+      errors4xx: bucket.errors4xx,
+      errors5xx: bucket.errors5xx,
+      p50Ms: percentile(sorted, 0.5),
+      p95Ms: percentile(sorted, 0.95),
+    });
+  }
+  routes.sort((a, b) => b.count - a.count || a.route.localeCompare(b.route));
+  return { since: startedAt.toISOString(), routes };
+}
 
 function tokenOk(header: string | undefined): boolean {
   const given = Buffer.from(/^Bearer (.+)$/.exec(header ?? "")?.[1] ?? "");
@@ -76,18 +120,30 @@ async function gauges(): Promise<string[]> {
 }
 
 export const metricsPlugin = fp(async (app: FastifyInstance) => {
-  if (!config.METRICS_TOKEN) return;
-
   app.addHook("onResponse", async (request, reply) => {
     const route = request.routeOptions.url ?? "unmatched";
     if (route === "/metrics") return;
     const key = `${request.method} ${route} ${reply.statusCode}`;
     requests.set(key, (requests.get(key) ?? 0) + 1);
-    const d = durations.get(route) ?? { sum: 0, count: 0 };
-    d.sum += reply.elapsedTime / 1000;
+    let d = durations.get(route);
+    if (!d) {
+      d = { sum: 0, count: 0, errors4xx: 0, errors5xx: 0, samples: [], cursor: 0 };
+      durations.set(route, d);
+    }
+    const ms = Number.isFinite(reply.elapsedTime) ? reply.elapsedTime : 0;
+    d.sum += ms / 1000;
     d.count++;
-    durations.set(route, d);
+    if (reply.statusCode >= 500) d.errors5xx++;
+    else if (reply.statusCode >= 400) d.errors4xx++;
+    if (d.samples.length < MAX_SAMPLES) {
+      d.samples.push(ms);
+    } else {
+      d.samples[d.cursor] = ms;
+      d.cursor = (d.cursor + 1) % MAX_SAMPLES;
+    }
   });
+
+  if (!config.METRICS_TOKEN) return;
 
   app.get("/metrics", { schema: { hide: true } }, async (request, reply) => {
     if (!tokenOk(request.headers.authorization)) return reply.status(404).send();

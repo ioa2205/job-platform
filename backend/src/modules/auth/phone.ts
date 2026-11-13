@@ -8,7 +8,7 @@ import { randomInt, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, gt, isNull, lt, sql } from "drizzle-orm";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
-import { phoneCodes, users, type Locale } from "../../db/schema.js";
+import { phoneCodes, usageMeters, users, type Locale } from "../../db/schema.js";
 import { SmsError, smsProvider } from "../../lib/sms.js";
 import { keyedHash } from "../../lib/storage.js";
 import { normalizePhone } from "../../lib/text.js";
@@ -80,14 +80,42 @@ export async function startPhoneCode(
     expiresAt: new Date(now.getTime() + CODE_TTL_MINUTES * 60_000),
     createdAt: now,
   });
+  let smsOk = false;
   try {
     await sms.send(phone, config.SMS_CODE_TEMPLATE.replace("{code}", code));
+    smsOk = true;
   } catch (err) {
     logger.error({ err: err instanceof Error ? err.message : err }, "Could not send SMS code");
     if (err instanceof SmsError) throw new PhoneError("sms_unavailable", "The SMS could not be sent. Try again or sign in with Telegram.");
     throw err;
+  } finally {
+    await recordSmsUsage({ ok: smsOk, purpose, provider: sms.name, userId, now });
   }
   return { resendAfterSeconds: RESEND_SECONDS, expiresInSeconds: CODE_TTL_MINUTES * 60 };
+}
+
+async function recordSmsUsage(input: {
+  ok: boolean;
+  purpose: "login" | "verify";
+  provider: string;
+  userId: string | null;
+  now: Date;
+}): Promise<void> {
+  try {
+    const unitPriceMicros = config.SMS_PRICE_UZS > 0 ? Math.round(config.SMS_PRICE_UZS * 1_000_000) : null;
+    await db.insert(usageMeters).values({
+      service: "sms",
+      units: 1,
+      unitPriceMicros,
+      currency: "UZS",
+      ok: input.ok,
+      userId: input.userId,
+      meta: { purpose: input.purpose, provider: input.provider },
+      createdAt: input.now,
+    });
+  } catch (err) {
+    logger.error({ err: err instanceof Error ? err.message : err }, "Failed to record SMS usage meter");
+  }
 }
 
 async function consumeCode(phone: string, code: string, purpose: "login" | "verify", userId: string | null, now: Date): Promise<void> {

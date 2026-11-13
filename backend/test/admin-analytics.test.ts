@@ -50,7 +50,8 @@ describe("admin analytics access and directory", () => {
     const { client } = await account("admin");
     const { user } = await account();
     await db.update(users).set({ displayName: "A%_person" }).where(eq(users.id, user.id));
-    for (const days of [0, 1, 91, "bad"]) expect((await client.req("GET", `/api/v1/admin/analytics?days=${days}`)).status).toBe(400);
+    for (const days of [0, 2, 91, "bad"]) expect((await client.req("GET", `/api/v1/admin/analytics?days=${days}`)).status).toBe(400);
+    expect((await client.req("GET", "/api/v1/admin/analytics?days=1")).status).toBe(200);
     const report = await client.req("GET", "/api/v1/admin/analytics?days=7");
     expect(report.body.daily).toHaveLength(7);
     const directory = await client.req("GET", "/api/v1/admin/directory?q=%25_");
@@ -58,7 +59,23 @@ describe("admin analytics access and directory", () => {
     expect(directory.body.total).toBe(1);
     expect(directory.body.items[0].id).toBe(user.id);
     expect(Object.keys(directory.body.items[0]).sort()).toEqual(
-      ["id", "email", "displayName", "telegramUsername", "role", "onboardingStep", "paused", "createdAt", "lastSeenAt", "tokens"].sort(),
+      [
+        "id",
+        "email",
+        "displayName",
+        "telegramUsername",
+        "locale",
+        "role",
+        "onboardingStep",
+        "paused",
+        "createdAt",
+        "lastSeenAt",
+        "tokens",
+        "costUsd",
+        "applications",
+        "matches",
+        "methods",
+      ].sort(),
     );
     expect((await client.req("GET", "/api/v1/admin/directory?page=0")).status).toBe(400);
   });
