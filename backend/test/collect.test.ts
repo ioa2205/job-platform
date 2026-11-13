@@ -152,6 +152,91 @@ describe("rule-based vacancy extraction", () => {
     const methods = mergeApplyMethods([], extractContacts("Murojaat: @hr_anor\n\n@toshkent_ish — obuna bo'ling"));
     expect(withoutChannels(methods, new Set(["toshkent_ish"]))).toEqual([{ type: "telegram", value: "hr_anor" }]);
   });
+
+  it("extracts deterministic templates without AI and returns null for unstructured or multi-job posts", () => {
+    const clickPost = [
+      "B2B Sales Manager! (Ingliz tilida)",
+      "",
+      "— Ish holati: #aktiv",
+      "— Kompaniya: Superclerk",
+      "— Hudud: Toshkent shahar",
+      "— Ish turi: offline",
+      "— Maosh: 700 $",
+      "",
+      "— Talablar:",
+      "• Sotuv bo'yicha 1 yillik tajriba;",
+      "",
+      "— Murojaat uchun: @superclerk_hr",
+      "",
+      "@click_jobs — Ish oluvchi va beruvchilarni uchrashtiramiz!",
+      "",
+      "Kanalda e'lon joylash uchun: 👉 @click_jobs_admin",
+    ].join("\n");
+    const clickRes = __test.deterministicExtract({ text: clickPost, images: [], url: null });
+    expect(clickRes).toMatchObject({
+      kind: "vacancy",
+      extractedBy: "heuristic",
+      vacancies: [
+        {
+          title: "B2B Sales Manager",
+          company: "Superclerk",
+          salaryMin: 700,
+          salaryMax: 700,
+          salaryCurrency: "USD",
+          city: "Tashkent",
+          workFormat: "office",
+          applyMethods: [{ type: "telegram", value: "superclerk_hr" }],
+        },
+      ],
+    });
+
+    const ustozPost = [
+      "Xodim kerak:",
+      "",
+      "🏢 Idora: Shift Academy",
+      "📚 Texnologiya: Html, Css, Javascript, React",
+      "🇺🇿 Telegram: @shift_hr",
+      "🌐 Hudud: Buxoro",
+      "🕰 Ish vaqti: 9:00-18:00",
+      "💰 Maosh: $500",
+      "‼️ Qo`shimcha: Mentor kerak",
+      "",
+      "👉 @UstozShogird kanaliga ulanish",
+    ].join("\n");
+    const ustozRes = __test.deterministicExtract({ text: ustozPost, images: [], url: null });
+    expect(ustozRes).toMatchObject({
+      kind: "vacancy",
+      vacancies: [{ title: "Mentor", company: "Shift Academy", city: "Bukhara", salaryMin: 500, salaryCurrency: "USD" }],
+    });
+
+    const toshkentPost = [
+      "#ish",
+      '"Ironex" kompaniyasiga AutoCAD konstruktor ishga taklif qilinadi.',
+      "",
+      "Talablar:",
+      "• AutoCAD dasturini yaxshi bilish",
+      "",
+      "Oylik: kelishiladi",
+      "Manzil: Uchtepa tumani",
+      "Tel: +998 90 123 45 67",
+      "👉 @Toshkent_ish",
+    ].join("\n");
+    expect(__test.deterministicExtract({ text: toshkentPost, images: [], url: null })).toMatchObject({
+      kind: "vacancy",
+      vacancies: [{ title: "AutoCAD konstruktor", company: "Ironex", city: "Tashkent", salaryNegotiable: true }],
+    });
+
+    const adPost =
+      "📊 Открыт набор на Data Analytics 3.0 — бесплатную образовательную программу от TBC Uzbekistan.\nhttps://go.tbcbank.uz/itjobs-data";
+    expect(__test.deterministicExtract({ text: adPost, images: [], url: null })).toMatchObject({
+      kind: "advertisement",
+      vacancies: [],
+    });
+
+    const unstructuredPost =
+      "BILLZ is looking for a Middle Backend Engineer to build scalable microservices in Golang with PostgreSQL. Apply at @billz_hr.";
+    expect(__test.deterministicExtract({ text: unstructuredPost, images: [], url: null })).toBeNull();
+  });
 });
 
 describe("outbound link safety", () => {

@@ -19,6 +19,8 @@ import { enqueue } from "../src/jobs/queue.js";
 vi.mock("../src/jobs/queue.js", () => ({ enqueue: vi.fn().mockResolvedValue("test-job") }));
 
 const TEXT = "Xodim kerak!\nLavozim: Buxgalter\nKompaniya: Anor\nMaosh: 5-7 mln so'm\nManzil: Toshkent\nRezyume: hr@anor.example";
+const UNSTRUCTURED_TEXT =
+  "Anor jamoasi Toshkentdagi bo'limiga tajribali buxgalterni qidirmoqda. 5-7 mln so'm maosh taklif qilinadi, rezyumeni hr@anor.example manziliga yuboring.";
 const vacancy = {
   title: "Buxgalter",
   company: "Anor",
@@ -83,7 +85,7 @@ afterEach(() => {
   Object.assign(config, original);
   setAiProvider(null);
 });
-async function listing(id: string, text = TEXT, postedAt: Date | null = new Date()) {
+async function listing(id: string, text = UNSTRUCTURED_TEXT, postedAt: Date | null = new Date()) {
   const [s] = await db.insert(sources).values({ kind: "telegram_channel", handle: "cost_test" }).onConflictDoNothing().returning();
   const sourceId = s?.id ?? (await db.query.sources.findFirst({ where: eq(sources.handle, "cost_test") }))!.id;
   return (
@@ -193,21 +195,48 @@ describe("vacancy processing cost controls", () => {
     await processListing(b.id);
     expect(provider.tiers).toHaveLength(1);
   });
-  it("escalates bad Lite output once and records the failed response's tokens", async () => {
+  it("handles unreadable unstructured jobs cleanly on gemini-3.1-flash-lite without escalating to main", async () => {
     provider.badFast = true;
     const a = await listing("1");
-    expect((await processListing(a.id)).status).toBe("extracted");
-    expect(provider.tiers).toEqual(["fast", "main"]);
+    expect((await processListing(a.id)).status).toBe("failed");
+    expect(provider.tiers).toEqual(["fast"]);
     const usage = await db.select().from(aiUsage);
-    expect(usage.find((r) => !r.ok)).toMatchObject({ inputTokens: 100, outputTokens: 50, usageKnown: true });
-    expect(usage.find((r) => r.ok)).toMatchObject({ reason: "quality_escalation" });
+    expect(usage).toHaveLength(1);
+    expect(usage[0]).toMatchObject({ ok: false, model: "gemini-3.1-flash-lite", inputTokens: 100, outputTokens: 50, usageKnown: true });
+    provider.badFast = false;
+    expect((await processListing(a.id, { force: true })).status).toBe("extracted");
+    expect(provider.tiers).toEqual(["fast", "fast"]);
   });
-  it("retains unreadable jobs for review without repeated paid retries or silent heuristics", async () => {
+  it("retains permanently bad unstructured jobs for review without repeated retries", async () => {
     provider.badAll = true;
     const a = await listing("1");
     expect((await processListing(a.id)).status).toBe("failed");
     await processListing(a.id);
-    expect(provider.tiers).toEqual(["fast", "main"]);
+    expect(provider.tiers).toEqual(["fast"]);
+  });
+  it("extracts structured channel templates and filters non-job posts without AI calls", async () => {
+    const kv = await listing("kv", TEXT);
+    const nonJob = await listing("rubric", "#kayfiyat\n\nHaliyam oylik tashamagan buxgalterlarga jo'natib qo'yamiz.\n\n👉 @Toshkent_ish");
+    const seeker = await listing(
+      "shogird",
+      "Shogird kerak:\n\n🎓 Ustoz: Aziz\n📚 Texnologiya: React, TypeScript\n🇺🇿 Telegram: @mentor_uz\n🌐 Hudud: Toshkent sh\n💰 Narxi: 500 ming",
+    );
+    const unstructured = await listing("prose");
+
+    expect(await processListing(kv.id)).toMatchObject({ status: "extracted" });
+    expect(await processListing(nonJob.id)).toMatchObject({ status: "not_vacancy" });
+    expect(await processListing(seeker.id)).toMatchObject({ status: "not_vacancy" });
+    expect(await processListing(unstructured.id)).toMatchObject({ status: "extracted" });
+
+    expect((await db.query.listings.findFirst({ where: eq(listings.id, kv.id) }))!.processingReason).toBe("rules");
+    expect((await db.query.listings.findFirst({ where: eq(listings.id, nonJob.id) }))!.processingReason).toBe("rules");
+    expect((await db.query.listings.findFirst({ where: eq(listings.id, seeker.id) }))!.processingReason).toBe("rules");
+    expect((await db.query.listings.findFirst({ where: eq(listings.id, unstructured.id) }))!.processingReason).toBe("ai_extracted");
+
+    expect(provider.tiers).toEqual(["fast"]);
+    const usage = await db.select().from(aiUsage);
+    expect(usage).toHaveLength(1);
+    expect(usage[0]).toMatchObject({ model: "gemini-3.1-flash-lite", listingId: unstructured.id });
   });
   it("does not escalate transport failures to a more expensive model", async () => {
     provider.failTransport = true;
@@ -216,10 +245,10 @@ describe("vacancy processing cost controls", () => {
     expect(provider.tiers).toEqual(["fast"]);
   });
   it("defers old automatic imports, preserves raw text, and allows explicit review", async () => {
-    const a = await listing("1", TEXT, new Date(Date.now() - 45 * 86400000));
+    const a = await listing("1", UNSTRUCTURED_TEXT, new Date(Date.now() - 45 * 86400000));
     expect((await processListing(a.id)).status).toBe("deferred");
     expect(provider.tiers).toHaveLength(0);
-    expect((await db.query.listings.findFirst({ where: eq(listings.id, a.id) }))!.rawText).toBe(TEXT);
+    expect((await db.query.listings.findFirst({ where: eq(listings.id, a.id) }))!.rawText).toBe(UNSTRUCTURED_TEXT);
     expect((await processListing(a.id, { force: true })).status).toBe("extracted");
   });
   it("keeps budget-deferred work for the next day and never sends the paid request", async () => {
@@ -248,12 +277,14 @@ describe("vacancy processing cost controls", () => {
     expect(extractionKey(input)).not.toBe(extractionKey({ ...input, text: TEXT.replace("5-7", "7-9") }));
     expect(extractionKey(input)).not.toBe(extractionKey({ ...input, images: [{ type: "image", mediaType: "image/png", data: "a" }] }));
   });
-  it("sends image-dependent posts directly to the main model", async () => {
+  it("sends image-dependent posts to gemini-3.1-flash-lite with structured output", async () => {
     const a = await listing("1", "Xodim kerak!");
     expect((await processListing(a.id, { extraImages: [{ type: "image", mediaType: "image/png", data: "fixture" }] })).status).toBe(
       "extracted",
     );
-    expect(provider.tiers).toEqual(["main"]);
+    expect(provider.tiers).toEqual(["fast"]);
+    const usage = await db.select().from(aiUsage);
+    expect(usage[0]).toMatchObject({ model: "gemini-3.1-flash-lite", reason: "image_fallback" });
   });
   it("returns source attribution and separate budgets in admin analytics", async () => {
     const a = await listing("1");

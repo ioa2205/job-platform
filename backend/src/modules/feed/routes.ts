@@ -194,12 +194,16 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
         confidence === "any" ? undefined : sql`${matches.assessment}->>'confidence' = ${confidence}`,
       );
       const common = and(eq(matches.userId, user.id), visibleVacancy(user.id));
+      const hasActiveSearch = Boolean(
+        terms.length || location || workFormat !== "any" || statedSalary === "true" || salaryMin || days || confidence !== "any",
+      );
       // Historical decisions remain reachable even after a preference or status change.
+      // When candidates actively search or filter on the default tab, include jobs outside their profile shortlist.
       const where = and(
         common,
         eq(matches.decision, decision),
         filters,
-        tab === "new" || tab === "explore" ? and(eligible, live, tab === "new" ? shortlist : undefined) : undefined,
+        tab === "new" || tab === "explore" ? and(eligible, live, tab === "new" && !hasActiveSearch ? shortlist : undefined) : undefined,
       );
       const rows = await db
         .select({ match: matches, vacancy: vacancies })

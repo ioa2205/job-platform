@@ -10,6 +10,7 @@ import {
   aiUsage,
   applications,
   dailyPlanChoices,
+  facts,
   interviews,
   listings,
   matches,
@@ -136,6 +137,71 @@ describe("isolated candidate discovery, persistence and access control", () => {
     ).toBe(200);
     expect((await a.c.req("DELETE", `/api/v1/saved-searches/${save.body.id}`)).status).toBe(200);
     expect(await db.select().from(savedSearches)).toHaveLength(0);
+  });
+  it("surfaces jobs outside profile shortlist when searching or filtering on the default tab", async () => {
+    const { c, id } = await account("fit-search@example.com");
+    await c.req("PUT", "/api/v1/profile/preferences", {
+      targetRoles: ["Full Stack Engineer"],
+      salaryMin: null,
+      salaryCurrency: "UZS",
+      salaryPeriod: "month",
+      locations: [],
+      workFormats: [],
+      schedules: [],
+      dealBreakers: [],
+      blockedCompanies: [],
+      alertMinScore: 60,
+      instantAlerts: false,
+      digestHour: 9,
+    });
+    await db.insert(facts).values({
+      userId: id,
+      kind: "skill",
+      source: "candidate",
+      status: "confirmed",
+      text: "TypeScript and React",
+      data: { name: "TypeScript" },
+    });
+    const inserted = await db
+      .insert(vacancies)
+      .values([
+        {
+          title: "Senior Full Stack Engineer",
+          company: "Uzum",
+          skills: ["TypeScript", "React"],
+          fingerprint: "fs-1",
+          searchText: "senior full stack engineer react typescript node",
+          discoveryText: "senior full stack engineer react typescript node uzum",
+        },
+        {
+          title: "B2B Sales Manager",
+          company: "Superclerk",
+          fingerprint: "sales-1",
+          searchText: "b2b sales manager cold calling crm superclerk",
+          discoveryText: "b2b sales manager cold calling crm superclerk",
+        },
+        {
+          title: "Cybersecurity Analyst",
+          company: "SecOps UZ",
+          fingerprint: "sec-1",
+          searchText: "cybersecurity analyst soc pentest secops",
+          discoveryText: "cybersecurity analyst soc pentest secops",
+        },
+      ])
+      .returning();
+    await matchUser(id);
+
+    const defaultFeed = await c.req("GET", "/api/v1/feed?tab=new");
+    expect(defaultFeed.status).toBe(200);
+    expect(defaultFeed.body.items.map((item: any) => item.vacancy.id)).toEqual([inserted[0]!.id]);
+
+    const salesFeed = await c.req("GET", "/api/v1/feed?tab=new&q=Sales");
+    expect(salesFeed.status).toBe(200);
+    expect(salesFeed.body.items.map((item: any) => item.vacancy.id)).toEqual([inserted[1]!.id]);
+
+    const cyberFeed = await c.req("GET", "/api/v1/feed?tab=new&q=Cybersecurity");
+    expect(cyberFeed.status).toBe(200);
+    expect(cyberFeed.body.items.map((item: any) => item.vacancy.id)).toEqual([inserted[2]!.id]);
   });
   it("persists plan choices per account and reconciles moved interviews without sending", async () => {
     const a = await account("plan-a@example.com"),

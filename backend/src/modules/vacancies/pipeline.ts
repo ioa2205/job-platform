@@ -17,7 +17,7 @@ import { normalize, trigramSimilarity } from "../../lib/text.js";
 import { logger } from "../../logger.js";
 import { parsePostLink } from "../sources/telegram.js";
 import { fetchHhVacancy, hhToVacancy } from "../sources/hh.js";
-import { extractVacancies, type ExtractedVacancy, type ExtractionResult } from "./extract.js";
+import { deterministicExtract, extractVacancies, type ExtractedVacancy, type ExtractionResult } from "./extract.js";
 import { canonicalRole } from "../../lib/roles.js";
 import { canonicalSkill } from "../../lib/skills.js";
 import { publicVacancy, visibleVacancy } from "./visibility.js";
@@ -319,11 +319,17 @@ export async function processListing(listingId: string, opts: { extraImages?: Ai
       const images = needsImages ? await loadImages(listing.imageUrls, opts.extraImages ?? []) : [];
       if (needsImages && !images.length) throw new AiError("provider_error", "Post images could not be loaded", true);
       const input = { text: rawText, images, url: listing.url };
-      const extracted = await cachedExtraction(input, () =>
-        extractVacancies(input, listing.addedByUserId, { listingId, sourceId: listing.sourceId }),
-      );
-      result = extracted.result;
-      processingReason = extracted.hit ? "cache_hit" : result.extractedBy === "heuristic" ? "rules" : "ai_extracted";
+      const deterministic = deterministicExtract(input);
+      if (deterministic) {
+        result = deterministic;
+        processingReason = "rules";
+      } else {
+        const extracted = await cachedExtraction(input, () =>
+          extractVacancies(input, listing.addedByUserId, { listingId, sourceId: listing.sourceId }),
+        );
+        result = extracted.result;
+        processingReason = extracted.hit ? "cache_hit" : result.extractedBy === "heuristic" ? "rules" : "ai_extracted";
+      }
     }
     if (result.kind !== "vacancy" || result.vacancies.length === 0) {
       await db
