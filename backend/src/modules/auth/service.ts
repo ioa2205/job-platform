@@ -31,7 +31,14 @@ export type User = typeof users.$inferSelect;
 export class AuthError extends Error {
   constructor(
     readonly code:
-      "invalid_credentials" | "email_taken" | "weak_password" | "invalid_code" | "telegram_in_use" | "not_found" | "too_many_attempts",
+      | "invalid_credentials"
+      | "email_taken"
+      | "weak_password"
+      | "invalid_code"
+      | "telegram_in_use"
+      | "not_found"
+      | "too_many_attempts"
+      | "reauth_required",
     message: string,
   ) {
     super(message);
@@ -151,21 +158,35 @@ export async function revokeOwnSession(userId: string, sessionId: string): Promi
   return rows.length > 0;
 }
 
-/** Resolves a session token to its user; extends the session when it is more than a day old (sliding expiry). */
+/** However often it is used, a session ends this long after sign-in; the candidate then signs in again. */
+export const MAX_SESSION_AGE_MS = 90 * 86_400_000;
+
+/**
+ * Resolves a session token to its user; extends the session when it is more than a day old (sliding expiry),
+ * never beyond MAX_SESSION_AGE_MS from sign-in.
+ */
 export async function userForSession(token: string): Promise<{ user: User; sessionId: string } | null> {
   if (!token || token.length > 100) return null;
+  const now = Date.now();
   const row = await db
     .select({ user: users, session: sessions })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
-    .where(and(eq(sessions.tokenHash, sha256(token)), gt(sessions.expiresAt, new Date())))
+    .where(
+      and(
+        eq(sessions.tokenHash, sha256(token)),
+        gt(sessions.expiresAt, new Date(now)),
+        gt(sessions.createdAt, new Date(now - MAX_SESSION_AGE_MS)),
+      ),
+    )
     .limit(1);
   const found = row[0];
   if (!found) return null;
-  if (Date.now() - found.session.lastUsedAt.getTime() > 86_400_000) {
+  if (now - found.session.lastUsedAt.getTime() > 86_400_000) {
+    const hardEnd = found.session.createdAt.getTime() + MAX_SESSION_AGE_MS;
     await db
       .update(sessions)
-      .set({ lastUsedAt: new Date(), expiresAt: new Date(Date.now() + config.SESSION_TTL_DAYS * 86_400_000) })
+      .set({ lastUsedAt: new Date(now), expiresAt: new Date(Math.min(now + config.SESSION_TTL_DAYS * 86_400_000, hardEnd)) })
       .where(eq(sessions.id, found.session.id));
   }
   return { user: found.user, sessionId: found.session.id };
@@ -239,18 +260,43 @@ export async function login(emailRaw: string, password: string): Promise<User> {
   return user;
 }
 
-/** Re-checks the password before destructive actions (account deletion). */
-export async function confirmPassword(user: User, password: string | undefined): Promise<void> {
-  if (!user.passwordHash) return; // Telegram-only accounts have no password to re-enter
-  if (!password || !(await verifyPassword(password, user.passwordHash))) {
-    throw new AuthError("invalid_credentials", "Password is incorrect");
+/** Accounts without a password prove it is them by having signed in within this window. */
+export const REAUTH_WINDOW_MS = 10 * 60_000;
+
+async function requireRecentSignIn(sessionId: string): Promise<void> {
+  const session = await db.query.sessions.findFirst({ where: eq(sessions.id, sessionId), columns: { createdAt: true } });
+  if (!session || Date.now() - session.createdAt.getTime() > REAUTH_WINDOW_MS) {
+    throw new AuthError("reauth_required", "For your safety, sign in again, then retry within 10 minutes");
   }
 }
 
-export async function changePassword(user: User, current: string | null, next: string, keepSessionId: string) {
-  if (user.passwordHash && (!current || !(await verifyPassword(current, user.passwordHash)))) {
-    throw new AuthError("invalid_credentials", "Current password is incorrect");
+/** Checks a re-entered password with the same failure limit as sign-in, so a session holder cannot guess it. */
+async function verifyReenteredPassword(user: User & { passwordHash: string }, password: string | null | undefined, message: string) {
+  const keyHash = sha256(`reauth:${user.id}`);
+  const since = new Date(Date.now() - FAILED_LOGIN_WINDOW_MS);
+  const failures = await db.$count(authFailures, and(eq(authFailures.keyHash, keyHash), gt(authFailures.createdAt, since)));
+  if (failures >= MAX_FAILED_LOGINS) throw new AuthError("too_many_attempts", "Too many wrong passwords. Try again in 15 minutes.");
+  if (!password || !(await verifyPassword(password, user.passwordHash))) {
+    await db.insert(authFailures).values({ keyHash });
+    throw new AuthError("invalid_credentials", message);
   }
+  await db.delete(authFailures).where(eq(authFailures.keyHash, keyHash));
+}
+
+/**
+ * Confirms it is the account owner before destructive actions (account deletion): the password when there is one,
+ * otherwise a sign-in within the last 10 minutes.
+ */
+export async function confirmPassword(user: User, password: string | undefined, sessionId: string): Promise<void> {
+  if (!user.passwordHash) return requireRecentSignIn(sessionId);
+  await verifyReenteredPassword({ ...user, passwordHash: user.passwordHash }, password, "Password is incorrect");
+}
+
+export async function changePassword(user: User, current: string | null, next: string, keepSessionId: string) {
+  // Adding a first password needs a fresh sign-in: otherwise a stolen session could add a permanent way in.
+  if (user.passwordHash)
+    await verifyReenteredPassword({ ...user, passwordHash: user.passwordHash }, current, "Current password is incorrect");
+  else await requireRecentSignIn(keepSessionId);
   const problem = validatePassword(next, user.email ?? undefined);
   if (problem) throw new AuthError("weak_password", problem);
   await db

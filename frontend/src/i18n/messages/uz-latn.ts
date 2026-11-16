@@ -901,6 +901,7 @@ export const uzLatn: Messages = {
     too_many_codes: "Bu raqamga juda ko‘p kod yuborildi. Bir soatdan keyin urinib ko‘ring.",
     invalid_code: "Kod noto‘g‘ri. SMSni tekshirib, qaytadan urinib ko‘ring.",
     too_many_attempts: "Urinishlar juda ko‘p. Bir necha daqiqa kutib, qaytadan urinib ko‘ring.",
+    reauth_required: "Xavfsizlik uchun chiqib, qaytadan kiring va buni 10 daqiqa ichida bajaring.",
     sms_unavailable: "Hozir SMS yuborib bo‘lmaydi. Telegram orqali kirib ko‘ring.",
     phone_in_use: "Bu raqam boshqa hisobga tegishli.",
     telegram_unavailable: "Hozir Telegram orqali kirib bo‘lmaydi.",
