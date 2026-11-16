@@ -128,7 +128,9 @@ export function claimsFromIdToken(idToken: string | null): GoogleIdentity | null
   try {
     const p = JSON.parse(Buffer.from(idToken.split(".")[1] ?? "", "base64url").toString("utf8")) as Record<string, unknown>;
     if (typeof p.sub !== "string" || !p.sub) return null;
-    if (p.aud !== undefined && p.aud !== config.GOOGLE_CLIENT_ID) return null;
+    // Issued by Google for this client only (Google always sets both claims).
+    if (p.aud !== config.GOOGLE_CLIENT_ID) return null;
+    if (p.iss !== "https://accounts.google.com" && p.iss !== "accounts.google.com") return null;
     const verified = p.email_verified === true || p.email_verified === "true";
     return {
       sub: p.sub,

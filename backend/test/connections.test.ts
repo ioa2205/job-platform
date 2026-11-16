@@ -25,7 +25,9 @@ vi.mock("../src/lib/http.js", async (importOriginal) => {
   const idToken = (email: string) =>
     [
       "x",
-      Buffer.from(JSON.stringify({ sub: "google-sub-1", aud: "g-client", email, email_verified: true })).toString("base64url"),
+      Buffer.from(
+        JSON.stringify({ sub: "google-sub-1", aud: "g-client", iss: "https://accounts.google.com", email, email_verified: true }),
+      ).toString("base64url"),
       "sig",
     ].join(".");
   return {
@@ -229,5 +231,19 @@ describe("MIME", () => {
     expect(cyr).toContain(`Subject: =?UTF-8?B?${Buffer.from("Резюме — бухгалтер").toString("base64")}?=`);
     expect(() => buildMime({ from: "d@example.com", to: "a@x.com, b@y.com", subject: "s", text: "t" })).toThrow();
     expect(() => buildMime({ from: "d@example.com", to: "a@x.com\r\nBcc: b@y.com", subject: "s", text: "t" })).toThrow();
+  });
+});
+
+describe("Google ID token claims", () => {
+  const token = (claims: Record<string, unknown>) => ["h", Buffer.from(JSON.stringify(claims)).toString("base64url"), "s"].join(".");
+  it("accepts only tokens issued by Google for this client", async () => {
+    const { claimsFromIdToken } = await import("../src/modules/connections/google.js");
+    const base = { sub: "1", email: "a@gmail.com", email_verified: true };
+    expect(claimsFromIdToken(token({ ...base, aud: "g-client", iss: "https://accounts.google.com" }))?.sub).toBe("1");
+    expect(claimsFromIdToken(token({ ...base, aud: "g-client", iss: "accounts.google.com" }))?.sub).toBe("1");
+    expect(claimsFromIdToken(token({ ...base, iss: "https://accounts.google.com" }))).toBeNull();
+    expect(claimsFromIdToken(token({ ...base, aud: "other-client", iss: "https://accounts.google.com" }))).toBeNull();
+    expect(claimsFromIdToken(token({ ...base, aud: "g-client" }))).toBeNull();
+    expect(claimsFromIdToken(token({ ...base, aud: "g-client", iss: "https://evil.example" }))).toBeNull();
   });
 });

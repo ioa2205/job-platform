@@ -21,7 +21,11 @@ vi.mock("../src/lib/http.js", async (importOriginal) => {
       if (url !== "https://oauth2.googleapis.com/token") throw new Error(`Unexpected request to ${url}`);
       const p = new URLSearchParams(opts.body ?? "");
       if (p.get("redirect_uri") !== "http://localhost:4000/api/v1/auth/google/callback") throw new Error("wrong redirect");
-      const idToken = ["h", Buffer.from(JSON.stringify({ aud: "g-client", ...google.identity })).toString("base64url"), "s"].join(".");
+      const idToken = [
+        "h",
+        Buffer.from(JSON.stringify({ aud: "g-client", iss: "https://accounts.google.com", ...google.identity })).toString("base64url"),
+        "s",
+      ].join(".");
       const body = { access_token: "a", expires_in: 3600, scope: "openid email profile", id_token: idToken };
       return { status: 200, body: Buffer.from(JSON.stringify(body)), contentType: "application/json" };
     }),
