@@ -7,9 +7,15 @@ import { and, desc, eq, gt, isNull, lt, ne } from "drizzle-orm";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
 import {
+  answers,
+  applications,
   authFailures,
+  connectedAccounts,
+  documents,
   facts,
+  interviews,
   oneTimeCodes,
+  preferences,
   sessions,
   users,
   type Locale,
@@ -312,16 +318,58 @@ export async function consumeOneTimeCode(code: string, purpose: OneTimeCodePurpo
   return row.userId;
 }
 
+/** The account a one-time code belongs to, without using the code up (for a confirmation prompt). */
+export async function peekOneTimeCode(code: string, purpose: OneTimeCodePurpose): Promise<User | null> {
+  if (!code || code.length > 100) return null;
+  const [row] = await db
+    .select({ user: users })
+    .from(oneTimeCodes)
+    .innerJoin(users, eq(users.id, oneTimeCodes.userId))
+    .where(
+      and(
+        eq(oneTimeCodes.codeHash, sha256(code)),
+        eq(oneTimeCodes.purpose, purpose),
+        isNull(oneTimeCodes.usedAt),
+        gt(oneTimeCodes.expiresAt, new Date()),
+      ),
+    )
+    .limit(1);
+  return row?.user ?? null;
+}
+
+/** "Aziz (a***@gmail.com)": enough for the owner to recognise their profile, without revealing it in full. */
+export function describeAccountForConfirmation(u: Pick<User, "displayName" | "email" | "phone">): string {
+  const email = u.email ? `${u.email.slice(0, 1)}***@${u.email.split("@")[1] ?? ""}` : null;
+  const phone = u.phone ? `${u.phone.slice(0, 4)}•••••${u.phone.slice(-4)}` : null;
+  const contact = email ?? phone;
+  const name = u.displayName?.trim().slice(0, 60) || null;
+  return name && contact ? `${name} (${contact})` : (name ?? contact ?? "—");
+}
+
+/** True when an account holds anything the candidate could lose: sign-in methods, profile, documents or history. */
+async function holdsAccountData(u: User): Promise<boolean> {
+  if (u.email || u.phone || u.googleSub || u.passwordHash) return true;
+  const owned = await Promise.all([
+    db.select({ id: facts.id }).from(facts).where(eq(facts.userId, u.id)).limit(1),
+    db.select({ id: documents.id }).from(documents).where(eq(documents.userId, u.id)).limit(1),
+    db.select({ id: applications.id }).from(applications).where(eq(applications.userId, u.id)).limit(1),
+    db.select({ id: connectedAccounts.id }).from(connectedAccounts).where(eq(connectedAccounts.userId, u.id)).limit(1),
+    db.select({ id: answers.id }).from(answers).where(eq(answers.userId, u.id)).limit(1),
+    db.select({ id: preferences.userId }).from(preferences).where(eq(preferences.userId, u.id)).limit(1),
+    db.select({ id: interviews.id }).from(interviews).where(eq(interviews.userId, u.id)).limit(1),
+  ]);
+  return owned.some((rows) => rows.length > 0);
+}
+
 /**
  * Links a Telegram account to an existing (web) account.
- * If this Telegram user already has a separate account created from the bot and it holds no profile data,
- * that empty account is removed; otherwise linking is refused to avoid losing data.
+ * If this Telegram user already has a separate account created from the bot and it holds nothing the candidate
+ * could lose, that empty account is removed; otherwise linking is refused to avoid losing data.
  */
 export async function linkTelegram(userId: string, tg: TelegramUser): Promise<void> {
   const other = await db.query.users.findFirst({ where: eq(users.telegramId, tg.id) });
   if (other && other.id !== userId) {
-    const hasData = other.email || (await db.query.facts.findFirst({ where: eq(facts.userId, other.id) }));
-    if (hasData) throw new AuthError("telegram_in_use", "This Telegram account is already linked to another profile");
+    if (await holdsAccountData(other)) throw new AuthError("telegram_in_use", "This Telegram account is already linked to another profile");
     await db.delete(users).where(eq(users.id, other.id));
   }
   await db

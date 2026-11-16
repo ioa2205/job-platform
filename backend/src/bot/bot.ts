@@ -12,7 +12,16 @@ import { matches, users, vacancies, type Locale } from "../db/schema.js";
 import { noteText, t } from "../i18n.js";
 import { fetchTrusted } from "../lib/http.js";
 import { logger } from "../logger.js";
-import { AuthError, consumeOneTimeCode, createOneTimeCode, linkTelegram, userForTelegram, type User } from "../modules/auth/service.js";
+import {
+  AuthError,
+  consumeOneTimeCode,
+  createOneTimeCode,
+  describeAccountForConfirmation,
+  linkTelegram,
+  peekOneTimeCode,
+  userForTelegram,
+  type User,
+} from "../modules/auth/service.js";
 import { renderCvPdf } from "../modules/applications/pdf.js";
 import { materialsAreCurrent } from "../modules/applications/materials.js";
 import { restoreSourceProjectLinks } from "../modules/profile/cv-source-links.js";
@@ -43,12 +52,20 @@ const SENT_RE = new RegExp(`^a:(${UUID}):sent$`);
 const UNDO_RE = new RegExp(`^u:(${UUID})$`);
 const CHECK_IN_RE = new RegExp(`^f:(${UUID}):(responded|interview|rejected|waiting)$`);
 const LOGIN_RE = new RegExp(`^lr:(${UUID}):(ok|no)$`);
+// Link codes are randomToken(24): 32 base64url characters, so "lk:<code>:ok" fits Telegram's 64-byte callback data.
+const LINK_CODE_RE = /^[\w-]{20,48}$/;
+const LINK_RE = /^lk:([\w-]{20,48}):(ok|no)$/;
 
 // Per-user limit for vacancy checks (each may call the AI provider).
 const recentChecks = new Map<number, number[]>();
+const CHECK_WINDOW_MS = 10 * 60_000;
 function allowCheck(telegramId: number): boolean {
   const now = Date.now();
-  const list = (recentChecks.get(telegramId) ?? []).filter((ts) => now - ts < 10 * 60_000);
+  // Forget people with no recent checks so the map stays bounded.
+  if (recentChecks.size > 5_000) {
+    for (const [id, stamps] of recentChecks) if (stamps.every((ts) => now - ts >= CHECK_WINDOW_MS)) recentChecks.delete(id);
+  }
+  const list = (recentChecks.get(telegramId) ?? []).filter((ts) => now - ts < CHECK_WINDOW_MS);
   if (list.length >= 15) return false;
   list.push(now);
   recentChecks.set(telegramId, list);
@@ -57,6 +74,8 @@ function allowCheck(telegramId: number): boolean {
 
 async function account(ctx: Context): Promise<User | null> {
   if (!ctx.from || ctx.from.is_bot) return null;
+  // The assistant is personal: ignore groups and channels (no implicit accounts, AI calls or match cards there).
+  if (ctx.chat?.type !== "private") return null;
   return userForTelegram({
     id: ctx.from.id,
     first_name: ctx.from.first_name,
@@ -184,14 +203,17 @@ export function createBot(options: { apiRoot?: string } = {}): Bot {
     if (!user) return;
     const payload = ctx.match?.trim() ?? "";
     if (payload.startsWith("link_")) {
-      try {
-        const webUserId = await consumeOneTimeCode(payload.slice(5), "telegram_link");
-        await linkTelegram(webUserId, { id: ctx.from!.id, username: ctx.from!.username });
-        const linked = await db.query.users.findFirst({ where: eq(users.id, webUserId) });
-        return ctx.reply(t(linked?.locale ?? user.locale, "link_success"));
-      } catch (err) {
-        return ctx.reply(t(user.locale, err instanceof AuthError && err.code === "telegram_in_use" ? "telegram_in_use" : "link_failed"));
-      }
+      // Never link on Start alone: a link someone else sent would attach this Telegram to their profile.
+      // Show which profile asked and link only after the candidate confirms.
+      const code = payload.slice(5);
+      const target = LINK_CODE_RE.test(code) ? await peekOneTimeCode(code, "telegram_link") : null;
+      if (!target) return ctx.reply(t(user.locale, "link_failed"));
+      if (target.id === user.id) return ctx.reply(t(user.locale, "link_success"));
+      return ctx.reply(t(user.locale, "link_confirm_prompt", { app: config.APP_NAME, account: describeAccountForConfirmation(target) }), {
+        reply_markup: new InlineKeyboard()
+          .text(`✅ ${t(user.locale, "login_confirm")}`, `lk:${code}:ok`)
+          .text(t(user.locale, "login_not_me"), `lk:${code}:no`),
+      });
     }
     if (payload.startsWith("login_")) {
       // "Confirm in Telegram" from the website: ask before signing the browser in.
@@ -348,6 +370,27 @@ export function createBot(options: { apiRoot?: string } = {}): Bot {
     await ctx.answerCallbackQuery();
     await ctx.editMessageReplyMarkup({ reply_markup: undefined }).catch(() => undefined);
     await ctx.reply(t(user.locale, !done ? "login_expired" : confirm ? "login_confirmed" : "login_declined"));
+  });
+
+  bot.callbackQuery(LINK_RE, async (ctx) => {
+    const user = await account(ctx);
+    if (!user) return;
+    const [, code, answer] = ctx.match as RegExpMatchArray as [string, string, "ok" | "no"];
+    await ctx.answerCallbackQuery();
+    await ctx.editMessageReplyMarkup({ reply_markup: undefined }).catch(() => undefined);
+    if (answer === "no") {
+      // Use the code up so the same link cannot be tried again.
+      await consumeOneTimeCode(code, "telegram_link").catch(() => undefined);
+      return ctx.reply(t(user.locale, "link_declined"));
+    }
+    try {
+      const webUserId = await consumeOneTimeCode(code, "telegram_link");
+      await linkTelegram(webUserId, { id: ctx.from.id, username: ctx.from.username });
+      const linked = await db.query.users.findFirst({ where: eq(users.id, webUserId) });
+      return ctx.reply(t(linked?.locale ?? user.locale, "link_success"));
+    } catch (err) {
+      return ctx.reply(t(user.locale, err instanceof AuthError && err.code === "telegram_in_use" ? "telegram_in_use" : "link_failed"));
+    }
   });
 
   bot.callbackQuery(CHECK_IN_RE, async (ctx) => {
