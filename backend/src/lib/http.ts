@@ -5,7 +5,7 @@
  *   addresses (SSRF protection), re-checks every redirect, and caps size and time.
  */
 import dns from "node:dns";
-import { isIP } from "node:net";
+import { BlockList, isIP } from "node:net";
 import { Agent, fetch as undiciFetch } from "undici";
 import { config } from "../config.js";
 
@@ -59,10 +59,6 @@ export async function fetchTrusted(url: string, opts: FetchOptions = {}): Promis
 
 // ── SSRF protection ─────────────────────────────────────────────────────────
 
-function ipv4ToInt(ip: string): number {
-  return ip.split(".").reduce((acc, octet) => (acc << 8) + Number(octet), 0) >>> 0;
-}
-
 const BLOCKED_V4: Array<[string, number]> = [
   ["0.0.0.0", 8],
   ["10.0.0.0", 8],
@@ -80,25 +76,27 @@ const BLOCKED_V4: Array<[string, number]> = [
   ["240.0.0.0", 4],
 ];
 
+const BLOCKED_V6: Array<[string, number]> = [
+  ["::", 96], // unspecified, loopback and deprecated IPv4-compatible addresses
+  ["64:ff9b::", 96], // NAT64 (embeds an IPv4 address)
+  ["64:ff9b:1::", 48], // local-use NAT64
+  ["100::", 64], // discard
+  ["2001:db8::", 32], // documentation
+  ["fc00::", 7], // unique local
+  ["fe80::", 10], // link-local
+  ["ff00::", 8], // multicast
+];
+
+// net.BlockList understands IPv4-mapped IPv6 in every notation (::ffff:7f00:1 as well as ::ffff:127.0.0.1),
+// which matters because the URL parser rewrites [::ffff:127.0.0.1] to the hex form.
+const blockedAddresses = new BlockList();
+for (const [base, bits] of BLOCKED_V4) blockedAddresses.addSubnet(base, bits, "ipv4");
+for (const [base, bits] of BLOCKED_V6) blockedAddresses.addSubnet(base, bits, "ipv6");
+
 export function isPublicAddress(ip: string): boolean {
   const version = isIP(ip);
-  if (version === 4) {
-    const n = ipv4ToInt(ip);
-    return !BLOCKED_V4.some(([base, bits]) => {
-      const mask = bits === 0 ? 0 : (~0 << (32 - bits)) >>> 0;
-      return (n & mask) === (ipv4ToInt(base) & mask);
-    });
-  }
-  if (version === 6) {
-    const lower = ip.toLowerCase();
-    if (lower === "::" || lower === "::1") return false;
-    const mapped = lower.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-    if (mapped) return isPublicAddress(mapped[1]!);
-    // fc00::/7 unique local, fe80::/10 link-local, ff00::/8 multicast
-    if (/^(fc|fd)/.test(lower) || /^fe[89ab]/.test(lower) || lower.startsWith("ff")) return false;
-    return true;
-  }
-  return false;
+  if (!version) return false;
+  return !blockedAddresses.check(ip, version === 6 ? "ipv6" : "ipv4");
 }
 
 /**
