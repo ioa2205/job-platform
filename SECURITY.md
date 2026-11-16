@@ -11,25 +11,29 @@ This summarizes the current backend controls. Keep it accurate when behavior cha
 **Accounts and sessions**
 - Passwords: scrypt hashing with per-password salt; at least 10 characters; common passwords and passwords containing the email name are refused.
 - Sign-in throttling per IP and per account (by a hash of the email, applied to unknown emails the same way so it reveals nothing). Identical responses and timing for wrong passwords and unknown accounts.
-- Sessions are random 256-bit tokens in an `httpOnly`, `SameSite=Lax` cookie (`__Host-` prefixed and `Secure` in production). Only a SHA-256 hash is stored. Changing the password revokes all other sessions.
-- Telegram sign-in data (Mini App and Login Widget) is verified with the bot token's HMAC and must be less than 24 hours old.
+- Sessions are random 256-bit tokens in an `httpOnly`, `SameSite=Lax` cookie (`__Host-` prefixed and `Secure` in production). Only a SHA-256 hash is stored. Changing the password revokes all other sessions. A session slides with use but ends 90 days after sign-in.
+- Telegram sign-in data (Mini App and Login Widget) is verified with the bot token's HMAC and must be less than 1 hour old.
+- Linking Telegram from a `t.me/...?start=link_…` link asks for confirmation in the bot and names the profile; an existing Telegram account is only replaced when it holds nothing the candidate could lose. The bot only works in private chats.
+- SMS codes: 6 digits, 5 minutes, 5 attempts per code; per number at most 5 codes an hour, 10 a day and 15 wrong codes a day.
 - Admin rights can only be granted from the server command line.
-- Deleting an account requires re-entering the password.
+- Deleting an account requires re-entering the password; accounts without one must have signed in within the last 10 minutes, which also applies to adding a first password. Wrong re-entered passwords count toward the sign-in lockout.
 
 **Requests**
 - CSRF: state-changing requests need a custom header (forcing a CORS preflight) and an allowed `Origin`.
 - CORS allowlist, security headers (strict CSP for the JSON API, HSTS in production, `nosniff`, frame denial), global and per-route rate limits, 1 MB JSON body limit.
+- The web app's Nginx sends a CSP (own origin plus the telegram.org Mini App script; framing only by Telegram's web clients), `nosniff`, `Referrer-Policy`, HSTS and `Permissions-Policy`.
+- In production the API answers only requests that came through the frontend's Nginx (shared `PROXY_SHARED_SECRET` header), so the client IP used for rate limits comes from a known proxy chain (`TRUST_PROXY_HOPS`). Health checks stay open.
 - All input validated by schemas; errors never expose internals (unknown errors return a generic message with a request ID).
 
 **Data**
-- Uploaded documents are encrypted at rest with AES-256-GCM (random IV per file); file types are identified by content, not name; size-limited.
+- Uploaded documents are encrypted at rest with AES-256-GCM (random IV per file); file types are identified by content, not name; size-limited. DOCX files are unpacked with a hard 40 MB cap before parsing (decompression bombs) and PDFs over 30 pages are refused. Profile entry details are limited to 16 KB.
 - Emails, phone numbers and ID-like numbers are removed from CV text before it is sent to an AI provider.
 - Logs redact cookies, authorization headers, passwords and tokens.
 - Candidates can export all their data and permanently delete their account.
 - Each candidate can only read and change their own data (tested).
 
 **Outbound requests and AI**
-- Links submitted by users are fetched with SSRF protection: only http/https on standard ports, no credentials in URLs, and every connection's resolved address is checked against private, loopback and link-local ranges (including after redirects, closing DNS rebinding).
+- Links submitted by users are fetched with SSRF protection: only http/https on standard ports, no credentials in URLs, and every address (IP literals in any notation, including IPv4-mapped IPv6 such as `[::ffff:7f00:1]`, and every connection's resolved address) is checked against private, loopback, link-local, NAT64 and other reserved ranges, including after redirects (closing DNS rebinding).
 - Posts and CVs are treated as untrusted input to AI models: no tool access, schema-constrained output, prompts instruct the model to ignore embedded instructions.
 
 **Supply chain and operations**
@@ -38,6 +42,6 @@ This summarizes the current backend controls. Keep it accurate when behavior cha
 
 ## Known limitations
 
-- Email addresses are not verified yet (no email provider). Recovery works through a linked Telegram account.
+- Email addresses are not verified yet (no email provider). Recovery works through a linked Telegram account. Until verification exists, registration reveals whether an email already has an account (rate-limited); see SECURITY_AUDIT.md L-5.
 - Documents are stored on the local disk; an S3-compatible adapter is planned.
 - Personal-data law review (storage location in Uzbekistan, cross-border processing by AI providers) is pending — see PLAN.md M0.

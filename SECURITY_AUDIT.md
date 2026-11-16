@@ -1,0 +1,373 @@
+# Security audit — ISH (Job_platform)
+
+- **Date:** 16 November 2026
+- **Commit reviewed:** `aba1ddf` (`main`)
+- **Scope:** `backend/src` (HTTP API, auth, bot, workers, outbound HTTP, storage, AI integration), `frontend/src`, `frontend/nginx`, Dockerfiles, CI workflow, deployment notes.
+- **Method:** Manual code review. One local check was run for H-1: a temporary script outside the repo called the unmodified `fetchUntrusted` against a server bound to 127.0.0.1. No project code was changed.
+- **Not covered:** dependency CVEs (`pnpm audit` already runs in CI), an in-depth review of admin-only report modules, and prompt-injection testing beyond reading the prompts.
+- **Fixes:** branch `security/audit-fixes`, 16 November 2026. Line numbers in the findings below refer to the reviewed commit `aba1ddf` (the code before the fixes).
+
+## Status
+
+| ID | Severity | Finding | Status | Fix commit | How it was verified |
+|----|----------|---------|--------|------------|---------------------|
+| [H-1](#h-1--high--ssrf-filter-bypass-with-ipv4-mapped-ipv6-literals) | High | SSRF filter bypass with IPv4-mapped IPv6 literals | **Fixed** | `0780a30` | The original reproduction is now blocked; 12 new address cases and 5 URL cases in `backend/test/collect.test.ts` |
+| [M-1](#m-1--medium--telegram-link-codes-can-attach-a-victims-telegram-to-an-attackers-account) | Medium | Telegram link codes can attach a victim's Telegram to an attacker's account | **Fixed** | `2044d97` | `backend/test/telegram-link.test.ts` drives the real bot handlers: prompt, Confirm, "Not me", data-holding account kept |
+| [M-2](#m-2--medium--per-ip-rate-limits-are-keyed-on-railway-proxies-not-visitors) | Medium | Per-IP rate limits are keyed on Railway proxies, not visitors (revised after a live check) | **Fixed** (needs two Railway variables, see the finding) | `24122b1` | `backend/test/proxy.test.ts`; production Nginx image run locally against the API |
+| [M-3](#m-3--medium--crafted-docx-or-pdf-uploads-can-take-down-the-whole-service) | Medium | Crafted DOCX or PDF uploads can take down the whole service | **Fixed** | `12f6d6c` | `backend/test/document-limits.test.ts` (real DOCX still read, 60 MB bomb refused, 31-page PDF refused); real Word files pass |
+| [L-1](#l-1--low--sensitive-account-actions-lack-re-authentication) | Low | Sensitive account actions lack re-authentication | **Fixed** | `37d8d48` | `backend/test/account-security.test.ts` |
+| [L-2](#l-2--low--telegram-bot-works-in-group-chats-and-creates-accounts-implicitly) | Low | Telegram bot works in group chats and creates accounts implicitly | **Fixed** | `2044d97` | Group-chat case in `backend/test/telegram-link.test.ts` |
+| [L-3](#l-3--low--profile-fact-data-has-no-size-limit) | Low | Profile fact `data` has no size limit | **Fixed** | `d6970c2` | `backend/test/abuse-limits.test.ts`, including 50,000-level nesting answered with 400, not 500 |
+| [L-4](#l-4--low--sms-code-guessing-has-no-daily-cap) | Low | SMS code guessing has no daily cap | **Fixed** | `d6970c2` | `backend/test/abuse-limits.test.ts` |
+| [L-5](#l-5--low--account-enumeration-through-registration-and-phone-checks) | Low | Account enumeration through registration and phone checks | **Accepted** until email verification exists | — | Documented in `SECURITY.md` → Known limitations |
+| [L-6](#l-6--low--the-web-app-is-served-without-security-headers) | Low | The web app is served without security headers | **Fixed** (CSP enforced, not report-only) | `24122b1` | Production Nginx image run locally: headers on HTML and assets, zero CSP violations across 16 signed-in and signed-out pages |
+| [I-1](#informational) | Info | `SECURITY.md` out of date | **Fixed** | docs commit | — |
+| [I-2](#informational) | Info | Google ID token `aud` optional | **Fixed** (`aud` and `iss` required) | `5946dae` | New claims test in `backend/test/connections.test.ts` |
+| [I-3](#informational) | Info | Session lookup before rate limiting | **Fixed** (malformed tokens skip the database) | `24122b1` | `backend/test/proxy.test.ts` |
+| [I-4](#informational) | Info | Sessions have no absolute lifetime | **Fixed** (90 days from sign-in) | `37d8d48` | `backend/test/account-security.test.ts` |
+| [I-5](#informational) | Info | Untracked log export not ignored | **Fixed** | `5946dae` | `.gitignore` |
+
+Full checks after the fixes: backend `pnpm check` (typecheck, lint, **372 tests / 47 files**), Prettier and build; frontend typecheck, lint, **152 unit tests**, Prettier and build. All pass.
+
+**Behaviour changes users may notice** (all deliberate, all small):
+- Linking Telegram from the web now needs one extra tap (Confirm) in the bot.
+- The bot no longer answers in group chats.
+- Accounts without a password must have signed in within 10 minutes to delete the account or add a first password; the web app shows a translated message if not.
+- Sessions end 90 days after sign-in; the Telegram Mini App signs in again automatically.
+- DOCX CVs that unpack to more than 40 MB and PDFs over 30 pages are refused as unreadable.
+
+There are no Critical findings. The codebase is in good shape overall. See [What is already solid](#what-is-already-solid).
+
+---
+
+## H-1 · High · SSRF filter bypass with IPv4-mapped IPv6 literals
+
+**Status: fixed in `0780a30`.** `isPublicAddress` now uses `net.BlockList` with the ranges proposed below; the original reproduction is refused.
+
+**Where**
+- `backend/src/lib/http.ts:92-100`: in the IPv6 branch, `isPublicAddress` only recognises the dotted form `::ffff:a.b.c.d` (regex on line 95).
+- `backend/src/lib/http.ts:137`: `assertPublicUrl` is the only check applied when the host is an IP literal.
+- Reachable from:
+  - `backend/src/modules/feed/routes.ts:397` (`POST /api/v1/vacancies/manual`, any signed-in user)
+  - `backend/src/bot/bot.ts:402` (any Telegram user who messages the bot, since an account is created automatically)
+
+  Both go through `backend/src/modules/vacancies/manual.ts:39`.
+
+**Risk**
+The URL parser rewrites `http://[::ffff:127.0.0.1]/` to the hostname `::ffff:7f00:1`. The regex on line 95 does not match that hex form, so the address counts as public. The host is an IP literal, so Node connects directly and never calls the `safeLookup` DNS hook (line 108). Nothing else catches it.
+
+As a result, the server will fetch any IPv4 address on ports 80 and 443. That includes:
+- loopback
+- RFC 1918 private networks (`[::ffff:a00:1]` = 10.0.0.1)
+- link-local and cloud metadata (`[::ffff:a9fe:a9fe]` = 169.254.169.254)
+
+Redirect hops pass through the same check, so a public URL that returns a 302 to a mapped literal also gets through. The fetched text is stored in `listings.raw_text` and sent to the AI extractor, and parts of it can come back to the attacker as vacancy fields. Even when nothing is extracted, the response shows whether the request succeeded.
+
+The existing test at `backend/test/collect.test.ts:252` only checks the dotted form, which is never what the URL parser produces.
+
+**Evidence**
+Local run against the unmodified module:
+
+```text
+http://127.0.0.1/              -> BLOCKED  "Links to private networks are not allowed"
+http://[::ffff:127.0.0.1]/     -> FETCHED  200 "INTERNAL-ONLY-SECRET"   (server bound to 127.0.0.1 only)
+```
+
+**Suggested fix (non-breaking)**
+Replace the hand-written range matching with Node's built-in `net.BlockList`. It recognises IPv4-mapped IPv6 in every notation, and public addresses (including mapped public ones such as `::ffff:808:808`) are still allowed. This was checked on Node 24.
+
+```ts
+import { BlockList, isIP } from "node:net";
+
+const blocked = new BlockList();
+for (const [base, bits] of BLOCKED_V4) blocked.addSubnet(base, bits, "ipv4");
+for (const [base, bits] of [
+  ["::", 96], // unspecified, loopback and deprecated IPv4-compatible addresses
+  ["64:ff9b::", 96], // NAT64
+  ["64:ff9b:1::", 48], // local-use NAT64
+  ["100::", 64], // discard
+  ["2001:db8::", 32], // documentation
+  ["fc00::", 7], // unique local
+  ["fe80::", 10], // link-local
+  ["ff00::", 8], // multicast
+] as const) {
+  blocked.addSubnet(base, bits, "ipv6");
+}
+
+export function isPublicAddress(ip: string): boolean {
+  const version = isIP(ip);
+  if (!version) return false;
+  return !blocked.check(ip, version === 6 ? "ipv6" : "ipv4");
+}
+```
+
+Add these test cases to `collect.test.ts`:
+- **Should be blocked:** `::ffff:7f00:1`, `::ffff:a9fe:a9fe`, `::ffff:a00:1`, `::7f00:1`, `64:ff9b::a9fe:a9fe`, and `fetchUntrusted("http://[::ffff:127.0.0.1]/")` rejecting with "Links to private networks are not allowed".
+- **Should stay allowed:** `::ffff:808:808`.
+
+After the fix, update `SECURITY.md:32` if needed.
+
+---
+
+## M-1 · Medium · Telegram link codes can attach a victim's Telegram to an attacker's account
+
+**Status: fixed in `2044d97`.** The bot names the profile and links only on Confirm; "Not me" uses the code up; a Telegram account holding any sign-in method, profile data, documents, applications, answers, preferences, interviews or connected mailboxes is never replaced.
+
+**Where**
+- `backend/src/modules/auth/routes.ts:326-337`: `POST /auth/me/telegram-link` issues `t.me/<bot>?start=link_<code>`, valid for 15 minutes.
+- `backend/src/bot/bot.ts:186-195`: the bot consumes the code and links immediately, without asking for confirmation.
+- `backend/src/modules/auth/service.ts:320-332`: `linkTelegram` deletes the Telegram user's existing account if `hasData` is false (lines 323-325).
+
+**Risk**
+Whoever presses Start on a link code has their Telegram attached to the account that created the code. An attacker can generate a code on their own web account and send the link to a target, for example "open this to get job alerts".
+
+If the target's Telegram account has no email and no profile facts, the target's account is deleted and their Telegram is linked to the attacker's account. That condition holds for anyone who just started the bot or is partway through onboarding. From then on:
+- The target's bot and Mini App sessions sign into the attacker's account.
+- The CV, contact details and preferences the target enters are visible to the attacker on the web.
+
+The `hasData` check also ignores uploaded documents, a phone number, Google sign-in, preferences, applications and a connected Gmail. An account that holds any of these can still be silently deleted.
+
+The "Confirm in Telegram" sign-in (`login_` payload, `bot.ts:196-208`) already asks for confirmation; linking does not.
+
+**Suggested fix (non-breaking: legitimate users gain one tap)**
+1. When the bot receives `link_<code>`, look the code up without consuming it. Reply with a prompt that names the web account (display name and a masked email such as `a***@gmail.com`) and offers Confirm and "Not me" buttons, using callback data `lk:<code>:ok` (35 bytes, within Telegram's 64-byte limit). Consume the code and call `linkTelegram` only on Confirm.
+2. In `linkTelegram`, only delete the other account when it holds nothing: no email, phone, `googleSub`, `passwordHash`, documents, preferences, applications or connected accounts. Otherwise refuse with `telegram_in_use`, as happens today.
+3. Add a test: a link code from user A, used by a Telegram user who owns an account with only a document, must not delete that account.
+
+---
+
+## M-2 · Medium · Per-IP rate limits are keyed on Railway proxies, not visitors
+
+> **Revised during fixing.** The first version of this finding said the client IP could be spoofed through the backend's public domain. A live check showed that is **not** possible: Railway ignores a client-supplied `X-Forwarded-For`. The check found a different problem with the same setting, described here.
+
+**Where**
+- `backend/src/http/server.ts:53`: `trustProxy: (_addr, hop) => hop < TRUST_PROXY_HOPS`
+- `backend/src/http/server.ts:87-88`: the rate limiter keys anonymous requests on `request.ip`
+- `RAILWAY_DEPLOYMENT.md:60`: `TRUST_PROXY_HOPS=2`
+- The backend also has a public domain, `backend-production-4ff5.up.railway.app`, that serves the whole API.
+
+**Evidence (production, 16 November 2026)**
+The rate limiter reports `x-ratelimit-remaining` for the key it used:
+
+| Path | Requests | `x-ratelimit-remaining` | Meaning |
+|------|----------|-------------------------|---------|
+| Backend domain, spoofed `X-Forwarded-For` `.7`, `.7`, `.8`, none | 4 | 299, 298, 297, 296 | One stable key: spoofing has no effect |
+| Frontend domain (via Nginx), spoofed `.7`, `.7`, `.9`, `.5` | 4 | 299, 299, 299, 298 | The key changes between requests from the same visitor |
+
+**Risk**
+Through the frontend, a request passes two Railway proxies and Nginx before reaching the backend. With `TRUST_PROXY_HOPS=2`, the backend stops one hop short and uses a Railway proxy's address as the "client" IP. So every per-IP limit is shared by everyone whose traffic goes through the same Railway proxy, and one visitor's traffic is spread over several buckets:
+- Abuse protection is weaker than configured: anonymous limits, `/auth/login`, `/auth/register`, `/auth/phone/start`, `/auth/recover`.
+- Unrelated visitors can be throttled together, for example at the strict sign-in limit of 30 per minute.
+
+Raising the count to 3 on its own would be unsafe, because direct requests to the backend's public domain pass one proxy fewer, and the backend would then trust a header the client wrote.
+
+**Fix (commit `24122b1`)**
+- Nginx now adds `X-Proxy-Secret: $PROXY_SHARED_SECRET` to every proxied request; a value sent by the client is overwritten. The Docker image defaults it to empty, so the config always renders.
+- When the backend has the same `PROXY_SHARED_SECRET`, it refuses `/api/*` and `/telegram/webhook` requests without it (`403 direct_access`). The check uses the matched route, so percent-encoded paths cannot slip past it, and compares in constant time. Health checks stay open on the backend domain.
+- Only the proxy path can reach the API, so `TRUST_PROXY_HOPS=3` is now safe and correct.
+- With the variable unset (local development, tests), behaviour is unchanged.
+
+**Deployment** (`RAILWAY_DEPLOYMENT.md`): set `PROXY_SHARED_SECRET` on the frontend, wait for its deploy, then set the same value plus `TRUST_PROXY_HOPS=3` on the backend.
+
+**Verified locally** with the production Nginx image in front of the API:
+- through Nginx: 200;
+- direct to the API: 403 `direct_access`;
+- `/health/live` direct: 200;
+- a forged `X-Proxy-Secret` from the client is replaced;
+- an Nginx started without the variable still serves the app.
+
+---
+
+## M-3 · Medium · Crafted DOCX or PDF uploads can take down the whole service
+
+**Status: fixed in `12f6d6c`.** New `backend/src/lib/zip-limits.ts` inflates every DOCX entry with a hard cap (40 MB total, 1,000 entries) before mammoth runs; PDFs over 30 pages are refused. Both end as `unreadable` without retries. Worker-thread isolation was not added: the pre-checks remove the known bomb paths, and the remaining PDF parser risk is noted below.
+
+**Where**
+- `backend/src/modules/profile/cv.ts:101-125`: PDF parsing with unpdf (pdf.js) walks every page and annotation.
+- `backend/src/modules/profile/cv.ts:132-133`: DOCX parsing with mammoth inflates the archive in memory, twice (`extractRawText` and `convertToHtml`).
+- `backend/src/modules/profile/routes.ts:276-303`: upload route, up to `MAX_UPLOAD_MB` (10 MB) and 10 uploads per hour per account.
+- `backend/src/jobs/queue.ts:42`: `process-document` retries up to 3 times.
+
+**Risk**
+A DOCX is a ZIP archive. A 10 MB file can contain a `word/document.xml` that inflates to gigabytes, and mammoth/JSZip decompress it fully into memory. A PDF can declare thousands of pages or deeply nested objects, and the loop over `pdf.numPages` processes all of them.
+
+Production runs the API, workers and bot in one process (`PROCESS_ROLES=api,worker,bot`, `RAILWAY_DEPLOYMENT.md:54`), so running out of memory takes down the whole service. The job also stays queued and is retried after its 600-second expiry, so a single upload can crash the service several times. Accounts are free, and each account can upload 10 files an hour.
+
+This was not reproduced, because confirming it means crashing a process. The finding is based on how these libraries handle input.
+
+**Suggested fix (non-breaking: real CVs are far below these limits)**
+- **DOCX:** before calling mammoth, read the ZIP central directory without extracting anything (`yauzl`, or a ~40-line parser). Reject the file if:
+  - the total uncompressed size is over about 50 MB,
+  - any entry's compression ratio is over 100:1, or
+  - there are more than 1,000 entries.
+- **PDF:** reject `pdf.numPages > 50` ("too long for a CV") before extracting text.
+- **Isolation:** run `readDocument` in a `worker_threads` Worker with `resourceLimits: { maxOldGenerationSizeMb: 256 }` and a timeout of about 30 seconds. A malicious file then only kills that thread, and the document is marked `failed`.
+- **Retries:** treat parse failures as permanent. Mark the document failed instead of throwing, so pg-boss does not retry.
+
+---
+
+## L-1 · Low · Sensitive account actions lack re-authentication
+
+**Status: fixed in `37d8d48`.** Passwordless accounts need a sign-in within 10 minutes to delete the account or add a first password (`403 reauth_required`, translated in all four web app languages); wrong re-entered passwords count toward the 10-per-15-minutes lockout.
+
+**Where**
+- `backend/src/modules/auth/service.ts:238`: `confirmPassword` returns early for accounts without a password.
+- `backend/src/modules/auth/service.ts:245`: `changePassword` sets a first password without any proof of identity.
+- `backend/src/modules/auth/routes.ts:237-250`: `POST /me/password`.
+- `backend/src/modules/auth/routes.ts:401-429`: `DELETE /me`.
+
+**Risk**
+With only a stolen or left-open session, an attacker can:
+- Delete a Telegram, phone or Google account permanently (`DELETE /auth/me` needs only `confirm: "DELETE"`).
+- Add a password to a Google-created account, which has an email. The attacker keeps access after the owner clicks "Sign out other devices", because they can sign in again with that password.
+- Guess the current password of a password account. Re-entry attempts are not counted; only the per-user route limit applies (30 per minute, about 43,000 per day).
+
+**Suggested fix (non-breaking: only these rare actions gain a step)**
+- For accounts without a password, require a recent sign-in for `DELETE /me` and for setting a first password. For example, require the current session's `createdAt` to be within 10 minutes and otherwise return `reauth_required`; the web app already has every sign-in flow. Alternatively, send a confirmation through the bot, as the login flow does.
+- Record failed re-entries in `auth_failures` under `sha256("reauth:" + userId)` and stop after 10 in 15 minutes, as `login` does.
+- When a first password is set, notify the user through Telegram if it is linked.
+
+---
+
+## L-2 · Low · Telegram bot works in group chats and creates accounts implicitly
+
+**Status: fixed in `2044d97`.** The bot ignores every chat that is not private, and prunes its per-user check map.
+
+**Where**
+- `backend/src/bot/bot.ts:58-67`: `account()` creates an account for any sender.
+- `backend/src/bot/bot.ts:402`: every text or photo message is treated as a vacancy to check.
+- `backend/src/bot/bot.ts:48-56`: the `recentChecks` map is never pruned.
+
+**Risk**
+If the bot is added to a group:
+- every member who writes in the group gets an account,
+- every message triggers vacancy extraction, which can call the AI (up to 15 per member per 10 minutes, charged to the shared ingestion budget), and
+- match cards are posted into the group.
+
+Separately, `recentChecks` keeps one entry for every Telegram user ever seen, so memory grows slowly.
+
+**Suggested fix (non-breaking for one-to-one use)**
+- Register handlers with `bot.chatType("private")`, or return `null` from `account()` when `ctx.chat?.type !== "private"`.
+- Disable group joining in BotFather (`/setjoingroups` → Disable).
+- In `allowCheck`, delete map entries whose timestamp list becomes empty.
+
+---
+
+## L-3 · Low · Profile fact `data` has no size limit
+
+**Status: fixed in `d6970c2`.** `data` is limited to 16 KB and 6 nesting levels (the largest real entry in the local database is 540 bytes); the depth check is iterative and runs first.
+
+**Where**
+`backend/src/modules/profile/routes.ts:382` (`POST /profile/facts`) and `:415` (`PATCH /profile/facts/:id`). Both accept `z.record(z.string(), z.unknown())`.
+
+**Risk**
+Each request can store close to 1 MB of arbitrary JSON (the body limit), and an account can have up to 300 facts. That is about 300 MB per free account. The data is loaded again every time the matching and CV code builds a profile, which multiplies memory and CPU cost.
+
+**Suggested fix (non-breaking)**
+Add `.refine((d) => JSON.stringify(d).length <= 16_384, "Entry is too large")` and a depth limit. Before choosing the number, check what real data looks like with `select max(pg_column_size(data)) from facts`.
+
+---
+
+## L-4 · Low · SMS code guessing has no daily cap
+
+**Status: fixed in `d6970c2`.** At most 10 codes and 15 wrong codes per number per 24 hours. Owner notification on reaching the cap was not added.
+
+**Where**
+`backend/src/modules/auth/phone.ts:21-22, 67, 137`
+
+**Risk**
+The limits are 5 codes per hour per number and 5 attempts per code, which allows 25 guesses per hour and about 600 per day. Against a single number, that is a 0.06% chance of success per day, or about 1.8% per month for a patient attacker. Each code also costs an SMS. SMS is currently disabled in production (`RAILWAY_DEPLOYMENT.md:71`), so this applies only once it is enabled.
+
+**Suggested fix (non-breaking)**
+- Cap codes at about 10 per number per 24 hours.
+- After about 15 failed codes in 24 hours, suspend phone sign-in for that number for a day.
+- Notify the account owner through Telegram when the cap is reached.
+
+---
+
+## L-5 · Low · Account enumeration through registration and phone checks
+
+**Status: accepted** until email verification exists (recorded in `SECURITY.md`).
+
+**Where**
+- `backend/src/modules/auth/service.ts:193`: register returns `409 email_taken`.
+- `backend/src/modules/auth/phone.ts:53-56`: `/auth/me/phone/start` returns `phone_in_use`.
+- `backend/src/modules/auth/google-signin.ts:95-97`: `account_exists`.
+
+**Risk**
+Sign-in hides whether an account exists, but registration and phone verification reveal it, within the existing rate limits (and see M-2). This is a known trade-off while email addresses are unverified (`SECURITY.md` → Known limitations).
+
+**Suggested fix**
+Accept this for now. When email verification ships, make registration answer identically for new and existing emails ("check your inbox"). Keep the per-IP limits; with M-2 fixed they now apply per visitor.
+
+---
+
+## L-6 · Low · The web app is served without security headers
+
+**Status: fixed in `24122b1`, with the CSP enforced rather than report-only.** The production Nginx image was run locally; 16 signed-in and signed-out pages showed no CSP violations. The headers live in `frontend/nginx/security-headers.conf`.
+
+**Where**
+- `frontend/nginx/default.conf.template:39-47`
+- `frontend/src/features/telegram/boot.ts:13-14`: this comment says the host CSP must restrict `script-src`, but no CSP is set.
+
+**Risk**
+The JSON API sets strict headers through helmet, but the HTML app itself is served by nginx with none of the following:
+- `Content-Security-Policy`
+- `frame-ancestors` / `X-Frame-Options`
+- `X-Content-Type-Options`
+- `Referrer-Policy`
+- `Strict-Transport-Security`
+
+Framing a signed-in user is largely blocked already: the session cookie is `SameSite=Lax`, so it is not sent inside a cross-site iframe. The main loss is that a CSP would limit the damage from any future XSS bug; none was found.
+
+**Suggested fix (non-breaking with a report-only rollout)**
+1. Put the headers in an include file (for example `/etc/nginx/snippets/security-headers.conf`) and `include` it inside `location /` and `location /assets/`. In nginx, `add_header` in a location block replaces the server-level headers, and both locations already set `Cache-Control`. Do not add these headers to `/api/`, which gets its own from helmet.
+
+   ```nginx
+   add_header Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'self' https://web.telegram.org https://*.telegram.org; base-uri 'self'; form-action 'self'; object-src 'none'" always;
+   add_header X-Content-Type-Options "nosniff" always;
+   add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+   add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+   add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+   ```
+
+2. `frame-ancestors` includes Telegram's web client so the Mini App keeps working on web.telegram.org. Run with `-Report-Only` for a while, fix any reported violations, then switch to `Content-Security-Policy`.
+
+---
+
+## Informational
+
+- **I-1 · `SECURITY.md` is out of date.** *Fixed: SECURITY.md now describes the current controls.*
+  - Line 15 says Telegram sign-in data may be up to 24 hours old; the code (`backend/src/modules/auth/telegram.ts:17`) allows 1 hour, which is stricter.
+  - Line 32 describes the SSRF protection as complete; see H-1.
+
+  Update both after the fixes.
+- **I-2 · Google ID token audience check is optional.** *Fixed in `5946dae`: `aud` and `iss` are required.* `backend/src/modules/connections/google.ts:131` only compares `aud` when it is present. The token comes straight from Google's token endpoint over TLS, so this is acceptable. Making `aud === GOOGLE_CLIENT_ID` and `iss ∈ {accounts.google.com, https://accounts.google.com}` mandatory costs nothing and is safer if the code is ever reused.
+- **I-3 · The session lookup runs before rate limiting.** *Fixed in `24122b1`: only 43-character base64url tokens reach the database. A separate per-IP limiter on `onRequest` was not added.* `backend/src/http/security.ts:58-64` queries the database in `onRequest` for any request that has a cookie. The rate limiter runs later, in `preHandler` (`server.ts:87`), so a flood of requests with random cookies costs one query each even after they are throttled.
+  - Skip the lookup unless the token matches `/^[\w-]{43}$/`.
+  - Consider a coarse per-IP limiter on `onRequest`.
+- **I-4 · Sessions have no absolute lifetime.** *Fixed in `37d8d48`: sessions end 90 days after sign-in.* `backend/src/modules/auth/service.ts:159-163` extends the expiry on every use, so a session used daily never expires. Consider an absolute cap, for example 90 days from `createdAt`.
+- **I-5 · Untracked files in the repository root.** *Fixed in `5946dae`: both are in `.gitignore`.* `logs.1792988221368.json` is a Railway production log export. It contains project and service IDs and request paths; no secrets or personal data were found. `standalone-preview/` contains a zip. Neither is committed, but neither is in `.gitignore` either. Add `logs.*.json` and `standalone-preview/` to `.gitignore` to prevent an accidental commit.
+
+---
+
+## What is already solid
+
+These areas were reviewed and no issues were found:
+
+- **Sessions:** 256-bit random tokens with only a SHA-256 hash stored; `httpOnly`, `Secure`, `__Host-` cookies in production; other sessions revoked on password change; tokens handed out only to native clients (`X-Client: native` without `Origin`, which CORS blocks browsers from sending).
+- **CSRF / CORS:** a custom header plus an `Origin` allowlist on every unsafe method; an exact CORS allowlist with credentials; `Origin: null` is rejected.
+- **Object-level access control:** every candidate route scopes reads and writes by `userId`. This covers applications, interviews, follow-ups, facts, documents, saved searches, sessions, connections and answers. Bot callbacks re-check ownership (`ownedMatch`, `getApplication`). Vacancies that candidates add stay private to them (`modules/vacancies/visibility.ts`), and the public `/public/jobs` endpoint returns only an explicit set of non-personal fields.
+- **Admin:** `requireAdmin` is applied at plugin level, so it covers every sub-route; the admin role can only be granted from the CLI.
+- **Injection:** Drizzle parameterises all queries. `sql.raw` and `unsafe` appear only in local scripts, with internal names. Email headers are stripped of line breaks (`lib/mime.ts`). Telegram HTML output is escaped. The ICS export escapes text fields.
+- **OAuth:** PKCE with a server-derived verifier, and state in a `__Host-` httpOnly cookie. The Gmail connect state is bound to the signed-in user. Google sign-in never merges accounts by email.
+- **Telegram auth:** HMAC verified with constant-time comparison and a 1-hour freshness window. The webhook is protected by its secret token (required to be 32+ characters in production).
+- **Files:** types are detected from content; files are encrypted with AES-256-GCM using a random IV; the storage-key regex prevents path traversal; photos are re-encoded with a pixel limit.
+- **Frontend:** no `dangerouslySetInnerHTML`. React 19 blocks `javascript:` URLs, and vacancy and CV links are additionally restricted to http(s). Post-login redirects only go to paths inside the app. No tokens are kept in browser storage, and magic-link codes are removed from the address bar before use.
+- **Operations:** logs drop query strings and redact credentials. The container runs as `node`. Production refuses to start with unsafe settings. CI runs typecheck, lint, tests and `pnpm audit --audit-level high`.
+
+## Residual risk after the fixes
+
+- **PDF parsing** still runs in the API/worker process. The page cap stops page-count bombs, but a crafted PDF with huge compressed content streams could still use a lot of memory. If that is ever seen, move `readDocument` into a `worker_threads` Worker with `resourceLimits`.
+- **Account enumeration** through registration (L-5) remains until email verification exists.
+- **M-2** depends on `PROXY_SHARED_SECRET` being set on both Railway services and `TRUST_PROXY_HOPS=3` on the backend. Without the secret, keep `TRUST_PROXY_HOPS=2`.
