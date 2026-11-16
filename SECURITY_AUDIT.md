@@ -13,7 +13,7 @@
 |----|----------|---------|--------|------------|---------------------|
 | [H-1](#h-1--high--ssrf-filter-bypass-with-ipv4-mapped-ipv6-literals) | High | SSRF filter bypass with IPv4-mapped IPv6 literals | **Fixed** | `0780a30` | The original reproduction is now blocked; 12 new address cases and 5 URL cases in `backend/test/collect.test.ts` |
 | [M-1](#m-1--medium--telegram-link-codes-can-attach-a-victims-telegram-to-an-attackers-account) | Medium | Telegram link codes can attach a victim's Telegram to an attacker's account | **Fixed** | `2044d97` | `backend/test/telegram-link.test.ts` drives the real bot handlers: prompt, Confirm, "Not me", data-holding account kept |
-| [M-2](#m-2--medium--per-ip-rate-limits-are-keyed-on-railway-proxies-not-visitors) | Medium | Per-IP rate limits are keyed on Railway proxies, not visitors (revised after a live check) | **Fixed** (needs two Railway variables, see the finding) | `24122b1` | `backend/test/proxy.test.ts`; production Nginx image run locally against the API |
+| [M-2](#m-2--medium--per-ip-rate-limits-are-keyed-on-railway-proxies-not-visitors) | Medium | Per-IP rate limits are keyed on Railway proxies, not visitors (revised after a live check) | **Fixed and enabled in production** | `24122b1` | `backend/test/proxy.test.ts`; production Nginx image run locally; live checks after enabling (see [Production verification](#production-verification)) |
 | [M-3](#m-3--medium--crafted-docx-or-pdf-uploads-can-take-down-the-whole-service) | Medium | Crafted DOCX or PDF uploads can take down the whole service | **Fixed** | `12f6d6c` | `backend/test/document-limits.test.ts` (real DOCX still read, 60 MB bomb refused, 31-page PDF refused); real Word files pass |
 | [L-1](#l-1--low--sensitive-account-actions-lack-re-authentication) | Low | Sensitive account actions lack re-authentication | **Fixed** | `37d8d48` | `backend/test/account-security.test.ts` |
 | [L-2](#l-2--low--telegram-bot-works-in-group-chats-and-creates-accounts-implicitly) | Low | Telegram bot works in group chats and creates accounts implicitly | **Fixed** | `2044d97` | Group-chat case in `backend/test/telegram-link.test.ts` |
@@ -366,8 +366,29 @@ These areas were reviewed and no issues were found:
 - **Frontend:** no `dangerouslySetInnerHTML`. React 19 blocks `javascript:` URLs, and vacancy and CV links are additionally restricted to http(s). Post-login redirects only go to paths inside the app. No tokens are kept in browser storage, and magic-link codes are removed from the address bar before use.
 - **Operations:** logs drop query strings and redact credentials. The container runs as `node`. Production refuses to start with unsafe settings. CI runs typecheck, lint, tests and `pnpm audit --audit-level high`.
 
+## Production verification
+
+16 November 2026, after [ioa2205/job-platform#12](https://github.com/ioa2205/job-platform/pull/12) was merged (`79fd99a`) and Railway deployed both services:
+1. **Code deploy:** backend and frontend deployments succeeded. The web app's HTML carries the CSP, HSTS and `nosniff` headers. The API answers through the web app (`/auth/config` 200, `/public/jobs` 200), and private routes still return 401 anonymously.
+2. **Enabling M-2:** a 48-character `PROXY_SHARED_SECRET` was set on the frontend first, then, after that deploy succeeded, on the backend together with `TRUST_PROXY_HOPS=3`. The two values were confirmed identical by hash; the value was never printed or stored in the repository.
+3. **Results:**
+
+   | Check | Result |
+   |-------|--------|
+   | API through the web app address | 200 |
+   | Health through the web app address | 200 |
+   | Private route, signed out | 401 |
+   | Backend domain `/api/v1/auth/config`, direct | 403 `direct_access` |
+   | Backend domain with a guessed `X-Proxy-Secret` | 403 |
+   | Backend domain `/telegram/webhook`, direct | 403 |
+   | Backend domain `/health/ready` | 200 |
+   | Rate-limit key across 5 requests via the web app, three without and two with different spoofed `X-Forwarded-For` values | `x-ratelimit-remaining` 296 → 295 → 294 → 293 → 292: one stable per-visitor key, spoofing ignored |
+   | Telegram `getWebhookInfo` | URL is the web app's `/telegram/webhook`, 0 pending updates, no delivery error |
+
+Not checked in production: a real Telegram message to the bot after the change (no message arrived during the check), signed-in user flows, and the Telegram Mini App on a phone.
+
 ## Residual risk after the fixes
 
 - **PDF parsing** still runs in the API/worker process. The page cap stops page-count bombs, but a crafted PDF with huge compressed content streams could still use a lot of memory. If that is ever seen, move `readDocument` into a `worker_threads` Worker with `resourceLimits`.
 - **Account enumeration** through registration (L-5) remains until email verification exists.
-- **M-2** depends on `PROXY_SHARED_SECRET` being set on both Railway services and `TRUST_PROXY_HOPS=3` on the backend. Without the secret, keep `TRUST_PROXY_HOPS=2`.
+- **M-2** relies on `PROXY_SHARED_SECRET` staying set, with the same value, on both Railway services, and `TRUST_PROXY_HOPS=3` on the backend (all set on 16 November 2026). If the secret is ever removed from the backend, set `TRUST_PROXY_HOPS=2` back.
