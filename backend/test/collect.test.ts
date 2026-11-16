@@ -251,10 +251,35 @@ describe("outbound link safety", () => {
       "fd00::1",
       "::ffff:127.0.0.1",
       "0.0.0.0",
+      // IPv4-mapped IPv6 in the hex form the URL parser produces, and other IPv4-embedding ranges.
+      "::ffff:7f00:1",
+      "::ffff:a9fe:a9fe",
+      "::ffff:a00:1",
+      "::ffff:c0a8:1",
+      "::7f00:1",
+      "::",
+      "64:ff9b::a9fe:a9fe",
+      "fe80::1",
+      "ff02::1",
+      "not-an-ip",
     ]) {
       expect(isPublicAddress(ip), ip).toBe(false);
     }
-    for (const ip of ["8.8.8.8", "185.199.108.153", "2a00:1450:4001:80b::200e"]) expect(isPublicAddress(ip), ip).toBe(true);
+    for (const ip of ["8.8.8.8", "185.199.108.153", "2a00:1450:4001:80b::200e", "::ffff:808:808"]) {
+      expect(isPublicAddress(ip), ip).toBe(true);
+    }
+  });
+
+  it("refuses IPv6 literals that point at private IPv4 addresses", async () => {
+    for (const url of [
+      "http://[::ffff:127.0.0.1]/",
+      "http://[::ffff:7f00:1]/",
+      "http://[::ffff:169.254.169.254]/latest/meta-data",
+      "http://[::ffff:10.0.0.1]/",
+      "http://[64:ff9b::a9fe:a9fe]/",
+    ]) {
+      await expect(fetchUntrusted(url), url).rejects.toThrow(/private/);
+    }
   });
 
   it("refuses links to private networks and odd schemes", async () => {

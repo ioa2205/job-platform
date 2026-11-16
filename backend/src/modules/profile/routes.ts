@@ -107,6 +107,26 @@ const PreferencesBody = z.object({
   digestHour: z.number().int().min(0).max(23).nullable(),
 });
 
+/** Structured details of a profile entry. Real entries are well under 1 KB; the cap keeps one account small. */
+export const FACT_DATA_MAX_BYTES = 16 * 1024;
+/** True when objects/arrays nest deeper than `limit` (iterative, so hostile input cannot overflow the stack). */
+function nestedDeeperThan(value: unknown, limit: number): boolean {
+  const stack: Array<[unknown, number]> = [[value, 0]];
+  while (stack.length) {
+    const [item, level] = stack.pop()!;
+    if (!item || typeof item !== "object") continue;
+    if (level >= limit) return true;
+    for (const child of Object.values(item)) stack.push([child, level + 1]);
+  }
+  return false;
+}
+const FactData = z.record(z.string(), z.unknown()).superRefine((data, ctx) => {
+  // Depth first: it is iterative, and it keeps JSON.stringify away from hostile nesting.
+  if (nestedDeeperThan(data, 6)) ctx.addIssue({ code: "custom", message: "Entry details are nested too deeply" });
+  else if (Buffer.byteLength(JSON.stringify(data)) > FACT_DATA_MAX_BYTES)
+    ctx.addIssue({ code: "custom", message: "Entry details are too large" });
+});
+
 type FactRow = typeof facts.$inferSelect;
 type DocRow = typeof documents.$inferSelect;
 
@@ -379,7 +399,7 @@ export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: ["profile"],
-        body: z.object({ kind: FactKind, text: z.string().trim().min(1).max(4000), data: z.record(z.string(), z.unknown()).optional() }),
+        body: z.object({ kind: FactKind, text: z.string().trim().min(1).max(4000), data: FactData.optional() }),
         response: { 201: z.object({ fact: FactOut }) },
       },
     },
@@ -412,7 +432,7 @@ export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
         params: z.object({ id: z.uuid() }),
         body: z.object({
           text: z.string().trim().min(1).max(4000).optional(),
-          data: z.record(z.string(), z.unknown()).optional(),
+          data: FactData.optional(),
           status: z.enum(["confirmed", "rejected"]).optional(),
         }),
         response: { 200: z.object({ fact: FactOut }) },

@@ -902,6 +902,7 @@ export const en = {
     too_many_codes: "Too many codes for this number. Try again in an hour.",
     invalid_code: "That code isn’t right. Check the SMS and try again.",
     too_many_attempts: "Too many attempts. Wait a few minutes and try again.",
+    reauth_required: "For your safety, sign out and sign in again, then do this within 10 minutes.",
     sms_unavailable: "SMS can’t be sent right now. Try Telegram instead.",
     phone_in_use: "This number belongs to another account.",
     telegram_unavailable: "Signing in with Telegram isn’t available right now.",

@@ -15,6 +15,9 @@ server {
     proxy_set_header X-Forwarded-Host $host;
     proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    # Proves to the backend that a request came through this proxy (backend PROXY_SHARED_SECRET).
+    # Any value a client sends is replaced; an empty value sends no header (local runs without the secret).
+    proxy_set_header X-Proxy-Secret "${PROXY_SHARED_SECRET}";
     proxy_read_timeout 120s;
 
     location /api/ {
@@ -37,11 +40,13 @@ server {
     }
 
     location /assets/ {
+        include /etc/nginx/snippets/security-headers.conf;
         try_files $uri =404;
         add_header Cache-Control "public, max-age=31536000, immutable";
     }
 
     location / {
+        include /etc/nginx/snippets/security-headers.conf;
         try_files $uri $uri/ /index.html;
         add_header Cache-Control "no-cache";
     }

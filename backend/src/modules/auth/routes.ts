@@ -49,9 +49,11 @@ function authFailure(err: unknown): never {
         ? 401
         : err.code === "too_many_attempts"
           ? 429
-          : err.code === "email_taken" || err.code === "telegram_in_use"
-            ? 409
-            : 400;
+          : err.code === "reauth_required"
+            ? 403
+            : err.code === "email_taken" || err.code === "telegram_in_use"
+              ? 409
+              : 400;
     throw new ApiError(status, err.code, err.message);
   }
   throw err;
@@ -412,7 +414,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request, reply) => {
       const user = currentUser(request);
       if (request.body.confirm !== "DELETE") throw badRequest("Confirmation missing");
-      await confirmPassword(user, request.body.password).catch(authFailure);
+      await confirmPassword(user, request.body.password, request.auth!.sessionId).catch(authFailure);
       for (const c of await listConnections(user.id)) await disconnect(user.id, c.provider).catch(() => undefined);
       const docs = await db.select({ storageKey: documents.storageKey }).from(documents).where(eq(documents.userId, user.id));
       for (const d of docs) await deleteFile(d.storageKey).catch(() => undefined);

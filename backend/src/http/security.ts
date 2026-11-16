@@ -12,6 +12,7 @@
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import fp from "fastify-plugin";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { config, corsOrigins } from "../config.js";
 import { userForSession, type User } from "../modules/auth/service.js";
 import { ApiError, forbidden, unauthorized } from "./errors.js";
@@ -47,6 +48,13 @@ export const securityPlugin = fp(async (app: FastifyInstance) => {
   app.decorateRequest("auth", null);
 
   app.addHook("onRequest", async (request) => {
+    if (
+      config.PROXY_SHARED_SECRET &&
+      behindProxyOnly(request.routeOptions.url ?? request.url) &&
+      !proxySecretOk(request.headers["x-proxy-secret"])
+    ) {
+      throw new ApiError(403, "direct_access", "Use the web app address to reach the API");
+    }
     if (request.url === TELEGRAM_WEBHOOK_PATH) return;
     if (!SAFE_METHODS.has(request.method)) {
       const origin = request.headers.origin;
@@ -55,15 +63,33 @@ export const securityPlugin = fp(async (app: FastifyInstance) => {
         throw new ApiError(403, "csrf", "Missing X-Requested-With header");
       }
     }
+    // Only well-formed tokens reach the database, so junk cookies cost nothing before rate limiting.
     const token = request.cookies[SESSION_COOKIE];
-    if (token) request.auth = await userForSession(token);
+    if (token) request.auth = SESSION_TOKEN_RE.test(token) ? await userForSession(token) : null;
     else {
       // Native apps (no Origin header, no cookie) send the session token as a bearer token.
       const bearer = /^Bearer ([\w-]{20,100})$/.exec(request.headers.authorization ?? "")?.[1];
-      if (bearer && !request.headers.origin) request.auth = await userForSession(bearer);
+      if (bearer && !request.headers.origin && SESSION_TOKEN_RE.test(bearer)) request.auth = await userForSession(bearer);
     }
   });
 });
+
+/** Session tokens are randomToken(32): 43 base64url characters. */
+const SESSION_TOKEN_RE = /^[\w-]{43}$/;
+
+/** Paths that must arrive through the frontend proxy when PROXY_SHARED_SECRET is set; health checks stay open. */
+function behindProxyOnly(route: string): boolean {
+  // The matched route pattern, so percent-encoded paths cannot slip past the prefix check.
+  const path = route.split("?")[0]!;
+  return path.startsWith("/api/") || path === TELEGRAM_WEBHOOK_PATH;
+}
+
+function proxySecretOk(header: string | string[] | undefined): boolean {
+  if (typeof header !== "string") return false;
+  const given = createHash("sha256").update(header).digest();
+  const expected = createHash("sha256").update(config.PROXY_SHARED_SECRET).digest();
+  return timingSafeEqual(given, expected);
+}
 
 export async function requireUser(request: FastifyRequest) {
   if (!request.auth) throw unauthorized();

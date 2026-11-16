@@ -18,6 +18,7 @@ import { extractContacts, redactPersonalData } from "../../lib/text.js";
 import { recordEvent } from "../events/service.js";
 import { linkType, webLink } from "./contacts.js";
 import { attachProjectLinks, type SourceLink } from "../../lib/cv-layout.js";
+import { ArchiveLimitError, assertZipWithinLimits, DOCX_LIMITS } from "../../lib/zip-limits.js";
 import { invalidateProfile } from "../matching/service.js";
 
 const CvSchema = z.object({
@@ -93,12 +94,19 @@ Copy only what the CV states. Never add skills, employers, dates or achievements
 Unknown values are null. Keep job titles, company names and descriptions in the CV's original language.
 Personal contact details were replaced with placeholders such as [email]; ignore them.`;
 
+/** CVs are a few pages; parsing every page of a crafted PDF with thousands of them would stall the worker. */
+export const MAX_PDF_PAGES = 30;
+
 export type ReadResult = { text: string; parts: AiPart[]; links?: string[]; linkTargets?: SourceLink[] };
 
 /** Gets text (and, for scans and photos, the file itself for AI vision) out of an uploaded document. */
 export async function readDocument(data: Buffer, mimeType: string): Promise<ReadResult> {
   if (mimeType === "application/pdf") {
     const pdf = await getDocumentProxy(new Uint8Array(data));
+    if (pdf.numPages > MAX_PDF_PAGES) {
+      await pdf.loadingTask.destroy();
+      throw new CvReadError("unreadable", "This file is too long for a CV");
+    }
     const { text } = await extractText(pdf, { mergePages: true });
     const clean = String(text)
       .replace(/[ \t]+\n/g, "\n")
@@ -129,6 +137,13 @@ export async function readDocument(data: Buffer, mimeType: string): Promise<Read
     return { text: clean, links, linkTargets, parts: clean.length < 200 ? [{ type: "pdf", data: data.toString("base64") }] : [] };
   }
   if (mimeType.includes("wordprocessingml")) {
+    // Unpack with a hard size cap first: mammoth inflates every part in memory.
+    try {
+      assertZipWithinLimits(data, DOCX_LIMITS);
+    } catch (err) {
+      if (err instanceof ArchiveLimitError) throw new CvReadError("unreadable", "The file could not be read");
+      throw err;
+    }
     const { value } = await mammoth.extractRawText({ buffer: data });
     const html = await mammoth.convertToHtml({ buffer: data });
     const $ = load(html.value);

@@ -57,7 +57,8 @@ HOST=::
 DATABASE_URL=${{Postgres.DATABASE_URL}}
 AUTO_MIGRATE=false
 COOKIE_SECURE=true
-TRUST_PROXY_HOPS=2
+TRUST_PROXY_HOPS=3
+PROXY_SHARED_SECRET=<same value as the frontend service>
 UPLOAD_DIR=/app/uploads
 WEB_APP_URL=https://frontend-production-af1a.up.railway.app
 CORS_ORIGINS=https://frontend-production-af1a.up.railway.app
@@ -66,7 +67,7 @@ GOOGLE_LOGIN_REDIRECT_URL=https://frontend-production-af1a.up.railway.app/api/v1
 TELEGRAM_WEBHOOK_URL=https://frontend-production-af1a.up.railway.app/telegram/webhook
 ```
 
-`DATA_ENCRYPTION_KEY` and `TELEGRAM_WEBHOOK_SECRET` are generated for Railway and stored only in its backend variables. Keep the encryption key stable across deploys: changing it makes existing encrypted files and connected-account tokens unreadable.
+`DATA_ENCRYPTION_KEY` and `TELEGRAM_WEBHOOK_SECRET` are generated for Railway and stored only in its backend variables. `PROXY_SHARED_SECRET` (48 random characters) is set on **both** the frontend and backend services with the same value: Nginx adds it to every proxied request as `X-Proxy-Secret`, and the backend then refuses `/api/*` and `/telegram/webhook` requests without it, so the public backend domain only serves health checks. Requests reach the backend through two Railway proxies plus Nginx, hence `TRUST_PROXY_HOPS=3` (it must only be raised together with the secret). First-time setup order: set it on the frontend, wait for that deploy, then set it (and `TRUST_PROXY_HOPS=3`) on the backend. Rotating it means API calls are refused between the two redeploys (about a minute), so do it at a quiet time. To turn the check off, remove it from the backend first and set `TRUST_PROXY_HOPS=2`. Keep the encryption key stable across deploys: changing it makes existing encrypted files and connected-account tokens unreadable.
 
 With the owner's approval, existing Gemini, Google OAuth, Telegram, and HeadHunter credentials are copied from the local backend configuration into Railway's backend variables. They are not bundled into the frontend. SMS remains off because no SMS provider is configured.
 
