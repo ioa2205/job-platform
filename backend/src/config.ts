@@ -107,6 +107,10 @@ const schema = z.object({
   SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
   // Number of reverse proxies in front of the API (for correct client IPs in rate limits).
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
+  // Shared with the frontend's Nginx, which adds it as X-Proxy-Secret. When set, /api and the Telegram webhook
+  // only answer requests that came through that proxy, so client IPs from X-Forwarded-For can be trusted.
+  // Empty = any caller may reach the API directly (development).
+  PROXY_SHARED_SECRET: z.string().default(""),
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(10).default(300),
   // Sign-in, registration and password endpoints, per IP.
   AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(30),
@@ -144,6 +148,7 @@ function load(): Config {
     if (cfg.TELEGRAM_WEBHOOK_URL && cfg.TELEGRAM_WEBHOOK_SECRET.length < 32)
       problems.push("TELEGRAM_WEBHOOK_SECRET must be at least 32 characters");
     if (cfg.METRICS_TOKEN && cfg.METRICS_TOKEN.length < 32) problems.push("METRICS_TOKEN must be at least 32 characters");
+    if (cfg.PROXY_SHARED_SECRET && cfg.PROXY_SHARED_SECRET.length < 32) problems.push("PROXY_SHARED_SECRET must be at least 32 characters");
     if (problems.length) throw new Error(`Unsafe production configuration:\n  ${problems.join("\n  ")}`);
   }
   return cfg;
