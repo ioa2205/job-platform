@@ -20,6 +20,19 @@ export const CODE_TTL_MINUTES = 5;
 export const RESEND_SECONDS = 60;
 const MAX_PER_HOUR = 5;
 const MAX_ATTEMPTS = 5;
+// Daily caps per number bound how many guesses anyone gets at a 6-digit code (and how many SMS we pay for).
+export const MAX_CODES_PER_DAY = 10;
+export const MAX_FAILED_PER_DAY = 15;
+const DAY_MS = 86_400_000;
+
+/** Wrong codes entered for this number in the last 24 hours, across all its codes. */
+async function failedAttemptsToday(phone: string, now: Date): Promise<number> {
+  const [row] = await db
+    .select({ failed: sql<number>`coalesce(sum(${phoneCodes.attempts}), 0)::int` })
+    .from(phoneCodes)
+    .where(and(eq(phoneCodes.phone, phone), gt(phoneCodes.createdAt, new Date(now.getTime() - DAY_MS))));
+  return row?.failed ?? 0;
+}
 
 export class PhoneError extends Error {
   constructor(
@@ -54,17 +67,23 @@ export async function startPhoneCode(
     const owner = await db.query.users.findFirst({ where: eq(users.phone, phone), columns: { id: true } });
     if (owner && owner.id !== userId) throw new PhoneError("phone_in_use", "This number belongs to another account");
   }
-  const recent = await db
+  const today = await db
     .select({ createdAt: phoneCodes.createdAt })
     .from(phoneCodes)
-    .where(and(eq(phoneCodes.phone, phone), gt(phoneCodes.createdAt, new Date(now.getTime() - 3600_000))))
+    .where(and(eq(phoneCodes.phone, phone), gt(phoneCodes.createdAt, new Date(now.getTime() - DAY_MS))))
     .orderBy(desc(phoneCodes.createdAt));
+  const recent = today.filter((c) => now.getTime() - c.createdAt.getTime() < 3600_000);
   const last = recent[0];
   if (last && now.getTime() - last.createdAt.getTime() < RESEND_SECONDS * 1000) {
     const wait = Math.ceil((RESEND_SECONDS * 1000 - (now.getTime() - last.createdAt.getTime())) / 1000);
     throw new PhoneError("too_soon", `Wait ${wait} seconds before asking for a new code`, wait);
   }
   if (recent.length >= MAX_PER_HOUR) throw new PhoneError("too_many_codes", "Too many codes for this number. Try again in an hour.", 3600);
+  if (today.length >= MAX_CODES_PER_DAY || (await failedAttemptsToday(phone, now)) >= MAX_FAILED_PER_DAY) {
+    const oldest = today.at(-1)?.createdAt.getTime() ?? now.getTime();
+    const wait = Math.max(60, Math.ceil((oldest + DAY_MS - now.getTime()) / 1000));
+    throw new PhoneError("too_many_codes", "Too many codes for this number today. Try again tomorrow or sign in another way.", wait);
+  }
 
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   // A new code replaces older ones.
@@ -134,6 +153,9 @@ async function consumeCode(phone: string, code: string, purpose: "login" | "veri
     .orderBy(desc(phoneCodes.createdAt))
     .limit(1);
   if (!row) throw new PhoneError("invalid_code", "The code is wrong or has expired. Ask for a new one.");
+  if ((await failedAttemptsToday(phone, now)) >= MAX_FAILED_PER_DAY) {
+    throw new PhoneError("too_many_attempts", "Too many wrong codes for this number today. Try again tomorrow or sign in another way.");
+  }
   if (row.attempts >= MAX_ATTEMPTS) throw new PhoneError("too_many_attempts", "Too many wrong codes. Ask for a new one.");
   const expected = Buffer.from(row.codeHash);
   const given = Buffer.from(hashCode(phone, code.replace(/\D/g, "")));
