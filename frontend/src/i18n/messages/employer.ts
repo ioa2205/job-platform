@@ -40,6 +40,8 @@ export const employerEn = {
     team: "Invite a colleague",
     suspended:
       "This company is suspended. You can look around, but nothing can be changed. Write to support if you think this is a mistake.",
+    suspendedReason: "Suspended because: {reason}.",
+    suspendedOther: "another reason",
   },
   start: {
     eyebrow: "Hiring",
@@ -82,6 +84,8 @@ export const employerEn = {
     save: "Save the profile",
     saved: "Profile saved.",
     readOnly: "Only an owner can change the profile.",
+    identityNote:
+      "Changing the name, who is hiring, the website, Telegram or phone sends the company back to “not verified”, so candidates never see a mark for details nobody checked.",
   },
   company: {
     title: "Company",
@@ -89,13 +93,55 @@ export const employerEn = {
     profile: "Profile",
     verification: "Verification",
     verificationState: {
-      unverified:
-        "Not verified yet. Verification opens soon: a person on our team will check that the company exists and that you represent it.",
+      unverified: "Not verified yet.",
       pending: "Being checked by a person on our team.",
       verified: "Verified: our team checked that the company exists and that you represent it.",
       rejected: "We couldn’t verify the company.",
     },
     suspended: "This company is suspended. Its profile and team can’t be changed.",
+  },
+  verify: {
+    intro:
+      "A person on our team checks that the company exists and that you represent it. Verified companies get the “Verified employer” mark, their vacancies go live without waiting for a check, and they can keep more vacancies live.",
+    ask: "Ask for verification",
+    again: "Ask again",
+    legalName: "Legal name",
+    legalNameHelp: "As registered, for example “Oila Market” MChJ.",
+    stir: "STIR (tax number)",
+    stirHelp: "9 digits.",
+    proof: "How can we confirm you represent the company?",
+    proofHelp: "For example: “Call the office number on our website” or “I post from @company_hr”. Up to 500 characters.",
+    submit: "Send for verification",
+    sent: "Sent. A person on our team will check it.",
+    sentOn: "Sent on {date}. We’ll tell you here and in Telegram when it’s checked.",
+    verifiedOn: "Verified on {date}.",
+    reason: "Reason: {reason}.",
+    ownerOnly: "Only an owner of the company can ask for verification.",
+    errorLimit: "Verification can be asked for at most 3 times in 30 days. Please try again later.",
+    errorState: "Verification was already asked for. Reload the page to see where it stands.",
+    reasons: {
+      not_found_in_registry: "the STIR was not found in the state registry",
+      cannot_confirm_representative: "we couldn’t confirm that you represent the company",
+      details_mismatch: "the details didn’t match",
+      outside_scope: "the company is outside what the service covers",
+    },
+    reasonOther: "another reason; write to support if you need details",
+  },
+  suspension: {
+    fraud: "signs of fraud",
+    misleading_vacancies: "misleading vacancies",
+    abuse: "abuse of candidates or the service",
+    impersonation: "pretending to be another company",
+  },
+  inbox: {
+    verified: "{company} is verified. Your vacancies will carry the “Verified employer” mark.",
+    rejected: "We couldn’t verify {company}: {reason}. You can correct the details and ask again.",
+    unverified: "{company} is no longer marked as verified. You can ask again on the company page.",
+    review: {
+      company: "A new company is waiting for verification.",
+      posting: "A new vacancy is waiting for a check.",
+      report: "A vacancy was reported.",
+    },
   },
   team: {
     title: "Team",
@@ -196,6 +242,8 @@ export const employerRu = {
     profile: "Заполнить профиль компании",
     team: "Пригласить коллегу",
     suspended: "Работа компании приостановлена. Смотреть можно, но изменить ничего нельзя. Если это ошибка, напишите в поддержку.",
+    suspendedReason: "Причина: {reason}.",
+    suspendedOther: "другая причина",
   },
   start: {
     eyebrow: "Найм",
@@ -238,6 +286,8 @@ export const employerRu = {
     save: "Сохранить профиль",
     saved: "Профиль сохранён.",
     readOnly: "Изменять профиль может только владелец.",
+    identityNote:
+      "Если изменить название, тип работодателя, сайт, Telegram или телефон, компания снова станет «не проверенной»: кандидаты не увидят отметку для данных, которые никто не проверял.",
   },
   company: {
     title: "Компания",
@@ -245,13 +295,55 @@ export const employerRu = {
     profile: "Профиль",
     verification: "Проверка",
     verificationState: {
-      unverified:
-        "Пока не проверена. Проверка скоро откроется: человек из нашей команды убедится, что компания существует и вы её представляете.",
+      unverified: "Пока не проверена.",
       pending: "Человек из нашей команды проверяет компанию.",
       verified: "Проверена: наша команда убедилась, что компания существует и вы её представляете.",
       rejected: "Нам не удалось проверить компанию.",
     },
     suspended: "Работа компании приостановлена. Профиль и команду изменить нельзя.",
+  },
+  verify: {
+    intro:
+      "Человек из нашей команды проверяет, что компания существует и вы её представляете. У проверенных компаний есть отметка «Проверенный работодатель», их вакансии публикуются без ожидания проверки, и активных вакансий может быть больше.",
+    ask: "Запросить проверку",
+    again: "Запросить снова",
+    legalName: "Юридическое название",
+    legalNameHelp: "Как в регистрации, например ООО «Oila Market».",
+    stir: "СТИР (ИНН)",
+    stirHelp: "9 цифр.",
+    proof: "Как нам убедиться, что вы представляете компанию?",
+    proofHelp: "Например: «Позвоните в офис по номеру с нашего сайта» или «Я публикую вакансии с @company_hr». До 500 символов.",
+    submit: "Отправить на проверку",
+    sent: "Отправлено. Человек из нашей команды проверит.",
+    sentOn: "Отправлено {date}. Когда проверим, сообщим здесь и в Telegram.",
+    verifiedOn: "Проверена {date}.",
+    reason: "Причина: {reason}.",
+    ownerOnly: "Запросить проверку может только владелец компании.",
+    errorLimit: "Проверку можно запросить не больше 3 раз за 30 дней. Попробуйте позже.",
+    errorState: "Проверка уже запрошена. Обновите страницу, чтобы увидеть её состояние.",
+    reasons: {
+      not_found_in_registry: "СТИР не найден в государственном реестре",
+      cannot_confirm_representative: "не удалось подтвердить, что вы представляете компанию",
+      details_mismatch: "данные не совпали",
+      outside_scope: "компания вне рамок сервиса",
+    },
+    reasonOther: "другая причина; за подробностями напишите в поддержку",
+  },
+  suspension: {
+    fraud: "признаки мошенничества",
+    misleading_vacancies: "вводящие в заблуждение вакансии",
+    abuse: "злоупотребления по отношению к кандидатам или сервису",
+    impersonation: "выдача себя за другую компанию",
+  },
+  inbox: {
+    verified: "Компания {company} проверена. У ваших вакансий будет отметка «Проверенный работодатель».",
+    rejected: "Не удалось проверить компанию {company}: {reason}. Исправьте данные и запросите снова.",
+    unverified: "Компания {company} больше не отмечена как проверенная. Запросить проверку можно на странице компании.",
+    review: {
+      company: "Новая компания ждёт проверки.",
+      posting: "Новая вакансия ждёт проверки.",
+      report: "На вакансию пожаловались.",
+    },
   },
   team: {
     title: "Команда",
@@ -354,6 +446,8 @@ export const employerUz = {
     team: "Hamkasbni taklif qilish",
     suspended:
       "Bu kompaniya faoliyati to‘xtatilgan. Ko‘rish mumkin, lekin hech narsani o‘zgartirib bo‘lmaydi. Xato deb o‘ylasangiz, yordam xizmatiga yozing.",
+    suspendedReason: "Sabab: {reason}.",
+    suspendedOther: "boshqa sabab",
   },
   start: {
     eyebrow: "Ishga olish",
@@ -396,6 +490,8 @@ export const employerUz = {
     save: "Saqlash",
     saved: "Saqlandi.",
     readOnly: "Sahifani faqat kompaniya egasi o‘zgartira oladi.",
+    identityNote:
+      "Nom, ish beruvchi turi, sayt, Telegram yoki telefon o‘zgartirilsa, kompaniya yana «tasdiqlanmagan» bo‘ladi: nomzodlar hech kim tekshirmagan ma’lumotlar uchun belgini ko‘rmaydi.",
   },
   company: {
     title: "Kompaniya",
@@ -403,13 +499,55 @@ export const employerUz = {
     profile: "Sahifa",
     verification: "Tasdiqlash",
     verificationState: {
-      unverified:
-        "Hali tasdiqlanmagan. Tasdiqlash tez orada ochiladi: jamoamizdan bir kishi kompaniya mavjudligini va siz uning vakili ekaningizni tekshiradi.",
+      unverified: "Hali tasdiqlanmagan.",
       pending: "Jamoamizdan bir kishi kompaniyani tekshirmoqda.",
       verified: "Tasdiqlangan: jamoamiz kompaniya mavjudligini va siz uning vakili ekaningizni tekshirdi.",
       rejected: "Kompaniyani tasdiqlay olmadik.",
     },
     suspended: "Bu kompaniya faoliyati to‘xtatilgan. Sahifa va jamoani o‘zgartirib bo‘lmaydi.",
+  },
+  verify: {
+    intro:
+      "Jamoamizdan bir kishi kompaniya mavjudligini va siz uning vakili ekaningizni tekshiradi. Tasdiqlangan kompaniyalarda «Tasdiqlangan ish beruvchi» belgisi bo‘ladi, vakansiyalari tekshiruvni kutmasdan e’lon qilinadi va faol vakansiyalari ko‘proq bo‘lishi mumkin.",
+    ask: "Tasdiqlashni so‘rash",
+    again: "Qayta so‘rash",
+    legalName: "Yuridik nomi",
+    legalNameHelp: "Ro‘yxatdan o‘tgandagidek, masalan «Oila Market» MChJ.",
+    stir: "STIR",
+    stirHelp: "9 ta raqam.",
+    proof: "Kompaniya vakili ekaningizni qanday tekshirsak bo‘ladi?",
+    proofHelp: "Masalan: «Saytimizdagi ofis raqamiga qo‘ng‘iroq qiling» yoki «Vakansiyalarni @company_hr dan joylayman». 500 belgigacha.",
+    submit: "Tekshiruvga yuborish",
+    sent: "Yuborildi. Jamoamizdan bir kishi tekshiradi.",
+    sentOn: "{date} kuni yuborilgan. Tekshirganimizda shu yerda va Telegramda xabar beramiz.",
+    verifiedOn: "{date} kuni tasdiqlangan.",
+    reason: "Sabab: {reason}.",
+    ownerOnly: "Tasdiqlashni faqat kompaniya egasi so‘ray oladi.",
+    errorLimit: "Tasdiqlashni 30 kunda ko‘pi bilan 3 marta so‘rash mumkin. Keyinroq urinib ko‘ring.",
+    errorState: "Tasdiqlash allaqachon so‘ralgan. Holatini ko‘rish uchun sahifani yangilang.",
+    reasons: {
+      not_found_in_registry: "STIR davlat reyestrida topilmadi",
+      cannot_confirm_representative: "kompaniya vakili ekaningizni tasdiqlay olmadik",
+      details_mismatch: "ma’lumotlar mos kelmadi",
+      outside_scope: "kompaniya xizmat doirasidan tashqarida",
+    },
+    reasonOther: "boshqa sabab; batafsil bilish uchun yordam xizmatiga yozing",
+  },
+  suspension: {
+    fraud: "firibgarlik belgilari",
+    misleading_vacancies: "chalg‘ituvchi vakansiyalar",
+    abuse: "nomzodlar yoki xizmatga nisbatan suiiste’mol",
+    impersonation: "boshqa kompaniya nomidan chiqish",
+  },
+  inbox: {
+    verified: "{company} tasdiqlandi. Vakansiyalaringizda «Tasdiqlangan ish beruvchi» belgisi bo‘ladi.",
+    rejected: "{company} kompaniyasini tasdiqlay olmadik: {reason}. Ma’lumotlarni to‘g‘rilab, qayta so‘rashingiz mumkin.",
+    unverified: "{company} endi tasdiqlangan deb belgilanmagan. Kompaniya sahifasida qayta so‘rashingiz mumkin.",
+    review: {
+      company: "Tasdiqlashni kutayotgan yangi kompaniya bor.",
+      posting: "Tekshiruvni kutayotgan yangi vakansiya bor.",
+      report: "Vakansiya ustidan shikoyat tushdi.",
+    },
   },
   team: {
     title: "Jamoa",
@@ -512,6 +650,8 @@ export const employerCyrl = {
     team: "Ҳамкасбни таклиф қилиш",
     suspended:
       "Бу компания фаолияти тўхтатилган. Кўриш мумкин, лекин ҳеч нарсани ўзгартириб бўлмайди. Хато деб ўйласангиз, ёрдам хизматига ёзинг.",
+    suspendedReason: "Сабаб: {reason}.",
+    suspendedOther: "бошқа сабаб",
   },
   start: {
     eyebrow: "Ишга олиш",
@@ -554,6 +694,8 @@ export const employerCyrl = {
     save: "Сақлаш",
     saved: "Сақланди.",
     readOnly: "Саҳифани фақат компания эгаси ўзгартира олади.",
+    identityNote:
+      "Ном, иш берувчи тури, сайт, Telegram ёки телефон ўзгартирилса, компания яна «тасдиқланмаган» бўлади: номзодлар ҳеч ким текширмаган маълумотлар учун белгини кўрмайди.",
   },
   company: {
     title: "Компания",
@@ -561,13 +703,55 @@ export const employerCyrl = {
     profile: "Саҳифа",
     verification: "Тасдиқлаш",
     verificationState: {
-      unverified:
-        "Ҳали тасдиқланмаган. Тасдиқлаш тез орада очилади: жамоамиздан бир киши компания мавжудлигини ва сиз унинг вакили эканингизни текширади.",
+      unverified: "Ҳали тасдиқланмаган.",
       pending: "Жамоамиздан бир киши компанияни текширмоқда.",
       verified: "Тасдиқланган: жамоамиз компания мавжудлигини ва сиз унинг вакили эканингизни текширди.",
       rejected: "Компанияни тасдиқлай олмадик.",
     },
     suspended: "Бу компания фаолияти тўхтатилган. Саҳифа ва жамоани ўзгартириб бўлмайди.",
+  },
+  verify: {
+    intro:
+      "Жамоамиздан бир киши компания мавжудлигини ва сиз унинг вакили эканингизни текширади. Тасдиқланган компанияларда «Тасдиқланган иш берувчи» белгиси бўлади, вакансиялари текширувни кутмасдан эълон қилинади ва фаол вакансиялари кўпроқ бўлиши мумкин.",
+    ask: "Тасдиқлашни сўраш",
+    again: "Қайта сўраш",
+    legalName: "Юридик номи",
+    legalNameHelp: "Рўйхатдан ўтгандагидек, масалан «Оила Маркет» МЧЖ.",
+    stir: "СТИР",
+    stirHelp: "9 та рақам.",
+    proof: "Компания вакили эканингизни қандай текширсак бўлади?",
+    proofHelp: "Масалан: «Сайтимиздаги офис рақамига қўнғироқ қилинг» ёки «Вакансияларни ўз каналимиздан жойлайман». 500 белгигача.",
+    submit: "Текширувга юбориш",
+    sent: "Юборилди. Жамоамиздан бир киши текширади.",
+    sentOn: "{date} куни юборилган. Текширганимизда шу ерда ва Telegramда хабар берамиз.",
+    verifiedOn: "{date} куни тасдиқланган.",
+    reason: "Сабаб: {reason}.",
+    ownerOnly: "Тасдиқлашни фақат компания эгаси сўрай олади.",
+    errorLimit: "Тасдиқлашни 30 кунда кўпи билан 3 марта сўраш мумкин. Кейинроқ уриниб кўринг.",
+    errorState: "Тасдиқлаш аллақачон сўралган. Ҳолатини кўриш учун саҳифани янгиланг.",
+    reasons: {
+      not_found_in_registry: "СТИР давлат реестрида топилмади",
+      cannot_confirm_representative: "компания вакили эканингизни тасдиқлай олмадик",
+      details_mismatch: "маълумотлар мос келмади",
+      outside_scope: "компания хизмат доирасидан ташқарида",
+    },
+    reasonOther: "бошқа сабаб; батафсил билиш учун ёрдам хизматига ёзинг",
+  },
+  suspension: {
+    fraud: "фирибгарлик белгилари",
+    misleading_vacancies: "чалғитувчи вакансиялар",
+    abuse: "номзодлар ёки хизматга нисбатан суиистеъмол",
+    impersonation: "бошқа компания номидан чиқиш",
+  },
+  inbox: {
+    verified: "{company} тасдиқланди. Вакансияларингизда «Тасдиқланган иш берувчи» белгиси бўлади.",
+    rejected: "{company} компаниясини тасдиқлай олмадик: {reason}. Маълумотларни тўғрилаб, қайта сўрашингиз мумкин.",
+    unverified: "{company} энди тасдиқланган деб белгиланмаган. Компания саҳифасида қайта сўрашингиз мумкин.",
+    review: {
+      company: "Тасдиқлашни кутаётган янги компания бор.",
+      posting: "Текширувни кутаётган янги вакансия бор.",
+      report: "Вакансия устидан шикоят тушди.",
+    },
   },
   team: {
     title: "Жамоа",

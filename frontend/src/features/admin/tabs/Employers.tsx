@@ -1,0 +1,566 @@
+import { useState } from "react";
+import { Button } from "@/components/Button";
+import { EmptyState, QueryState } from "@/components/States";
+import { useI18n } from "@/i18n";
+import { cn } from "@/lib/cn";
+import { errorMessage } from "@/lib/errorMessage";
+import { ConfirmDialog, DataTable, Drawer, Panel, SectionNote } from "../components";
+import {
+  REFUSAL_REASONS,
+  SUSPENSION_REASONS,
+  type AdminCompaniesQuery,
+  type AdminCompany,
+  type AdminCompanyDetail,
+  type RefusalReason,
+  type SuspensionReason,
+  useAdminCompanies,
+  useAdminCompany,
+  useDecideCompany,
+  useSuspendCompany,
+} from "../queries";
+import { useAdminFormats } from "../useAdminFormats";
+
+type Target = { id: string; name: string };
+type Action = { kind: "approve" | "refuse" | "unverify" | "restore"; company: Target } | { kind: "suspend"; company: Target };
+
+const VERIFICATIONS = ["all", "pending", "verified", "unverified", "rejected"] as const;
+const SUSPENSIONS = ["all", "true", "false"] as const;
+
+const stateTone: Record<AdminCompany["verification"], string> = {
+  verified: "bg-lime-soft text-lime-ink",
+  pending: "bg-apricot-soft text-apricot-ink",
+  unverified: "bg-canvas text-ink-2",
+  rejected: "bg-canvas text-ink-2",
+};
+
+function StateTag({ company }: { company: Pick<AdminCompany, "verification" | "suspended"> }) {
+  const { t } = useI18n();
+  return (
+    <span className="flex flex-wrap gap-1">
+      <span className={cn("rounded-full px-2 py-1 text-xs whitespace-nowrap", stateTone[company.verification])}>
+        {t(`admin.emp_state_${company.verification}`)}
+      </span>
+      {company.suspended && (
+        <span className="rounded-full bg-danger-soft px-2 py-1 text-xs whitespace-nowrap text-danger">{t("admin.empSuspendedTag")}</span>
+      )}
+    </span>
+  );
+}
+
+const selectClass = "mt-1 w-full rounded-tile bg-canvas px-3 py-2.5 text-sm font-medium text-ink";
+
+/** One dialog for every decision: the reason select and the note appear only where the action needs them. */
+function ActionDialog({ action, onClose }: { action: Action | null; onClose: () => void }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const decide = useDecideCompany();
+  const suspend = useSuspendCompany();
+  const [reason, setReason] = useState("");
+  const [note, setNote] = useState("");
+  const busy = decide.isPending || suspend.isPending;
+  const error = decide.error ?? suspend.error;
+
+  const close = () => {
+    setReason("");
+    setNote("");
+    decide.reset();
+    suspend.reset();
+    onClose();
+  };
+
+  if (!action) return null;
+  const name = action.company.name;
+  const copy = {
+    approve: { title: t("admin.empApproveTitle", { company: name }), body: t("admin.empApproveBody"), label: t("admin.empApprove") },
+    refuse: { title: t("admin.empRefuseTitle", { company: name }), body: t("admin.empRefuseBody"), label: t("admin.empRefuse") },
+    unverify: { title: t("admin.empUnverifyTitle", { company: name }), body: t("admin.empUnverifyBody"), label: t("admin.empUnverify") },
+    suspend: { title: t("admin.empSuspendTitle", { company: name }), body: t("admin.empSuspendBody"), label: t("admin.empSuspend") },
+    restore: { title: t("admin.empRestoreTitle", { company: name }), body: t("admin.empRestoreBody"), label: t("admin.empRestore") },
+  }[action.kind];
+  const needsReason = action.kind === "refuse" || action.kind === "suspend";
+  const reasons = action.kind === "refuse" ? REFUSAL_REASONS : SUSPENSION_REASONS;
+  const withNote = action.kind === "approve" || action.kind === "refuse" || action.kind === "unverify";
+
+  const confirm = () => {
+    const id = action.company.id;
+    const trimmed = note.trim() || undefined;
+    const done = { onSuccess: close };
+    switch (action.kind) {
+      case "approve":
+        return decide.mutate({ id, body: { decision: "verified", note: trimmed } }, done);
+      case "unverify":
+        return decide.mutate({ id, body: { decision: "unverified", note: trimmed } }, done);
+      case "refuse":
+        return decide.mutate({ id, body: { decision: "rejected", reason: reason as RefusalReason, note: trimmed } }, done);
+      case "suspend":
+        return suspend.mutate({ id, body: { suspended: true, reason: reason as SuspensionReason } }, done);
+      case "restore":
+        return suspend.mutate({ id, body: { suspended: false } }, done);
+    }
+  };
+
+  return (
+    <ConfirmDialog
+      open
+      onOpenChange={(open) => !open && !busy && close()}
+      title={copy.title}
+      description={copy.body}
+      confirmLabel={copy.label}
+      busy={busy}
+      confirmDisabled={needsReason && !reason}
+      error={error ? errorMessage(i18n, error) : null}
+      onConfirm={confirm}
+    >
+      {(needsReason || withNote) && (
+        <>
+          {needsReason && (
+            <label className="block text-sm">
+              <span className="font-medium">{t("admin.empReason")}</span>
+              <select value={reason} onChange={(e) => setReason(e.target.value)} className={selectClass} required>
+                <option value="" disabled>
+                  {t("admin.empChooseReason")}
+                </option>
+                {reasons.map((r) => (
+                  <option key={r} value={r}>
+                    {t(action.kind === "refuse" ? `admin.emp_reason_${r as RefusalReason}` : `admin.emp_susp_${r as SuspensionReason}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {withNote && (
+            <label className="block text-sm">
+              <span className="font-medium">{t("admin.empNote")}</span>
+              <textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                maxLength={300}
+                rows={2}
+                className="mt-1 w-full rounded-tile bg-canvas px-3 py-2.5 text-sm leading-relaxed"
+              />
+              <span className="mt-1 block text-xs text-ink-3">{t("admin.empNoteHelp")}</span>
+            </label>
+          )}
+        </>
+      )}
+    </ConfirmDialog>
+  );
+}
+
+/** The verification queue on an apricot panel, oldest request first, like "Needs attention" on Overview. */
+function Queue({ timezone, onAction, onOpen }: { timezone: string; onAction: (a: Action) => void; onOpen: (id: string) => void }) {
+  const { t, date } = useAdminFormats(timezone);
+  const query = useAdminCompanies({ verification: "pending", suspended: "false", page: 1 });
+  return (
+    <section aria-labelledby="emp-queue" className="rounded-card bg-apricot-soft p-5 sm:p-6">
+      <h2 id="emp-queue" className="text-base font-semibold text-apricot-ink">
+        {t("admin.empQueue")}
+      </h2>
+      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-apricot-ink">{t("admin.empQueueBody")}</p>
+      <div className="mt-5">
+        <QueryState query={query}>
+          {(data) =>
+            data.items.length ? (
+              <ul className="grid gap-3 xl:grid-cols-2">
+                {data.items.map((c) => (
+                  <li key={c.id} className="min-w-0 rounded-panel bg-surface p-5">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onOpen(c.id)}
+                        className="min-w-0 cursor-pointer text-left font-semibold break-words underline decoration-ink/20 underline-offset-4 hover:decoration-ink"
+                      >
+                        {c.name}
+                      </button>
+                      {c.request && (
+                        <span className="text-xs text-ink-3">{t("admin.empRequested", { date: date(c.request.requestedAt, true) })}</span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs text-ink-3">
+                      {t(`admin.emp_kind_${c.kind}`)}
+                      {c.city ? ` · ${c.city}` : ""}
+                    </p>
+                    {c.request && (
+                      <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+                        <div className="min-w-0">
+                          <dt className="text-xs text-ink-3">{t("admin.empLegalName")}</dt>
+                          <dd className="break-words">{c.request.legalName}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs text-ink-3">{t("admin.empStir")}</dt>
+                          <dd className="tabular-nums">{c.request.stir}</dd>
+                        </div>
+                        <div className="min-w-0 sm:col-span-2">
+                          <dt className="text-xs text-ink-3">{t("admin.empProof")}</dt>
+                          <dd className="leading-relaxed break-words whitespace-pre-wrap">{c.request.proof}</dd>
+                        </div>
+                      </dl>
+                    )}
+                    {c.duplicateStir && (
+                      <p className="mt-3 rounded-tile bg-apricot-soft px-3 py-2 text-xs text-apricot-ink">{t("admin.empDuplicateStir")}</p>
+                    )}
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <Button onClick={() => onAction({ kind: "approve", company: c })}>{t("admin.empApprove")}</Button>
+                      <Button variant="secondary" onClick={() => onAction({ kind: "refuse", company: c })}>
+                        {t("admin.empRefuse")}
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-apricot-ink">{t("admin.empQueueEmpty")}</p>
+            )
+          }
+        </QueryState>
+      </div>
+    </section>
+  );
+}
+
+function CompanyDetailBody({
+  detail,
+  timezone,
+  onAction,
+}: {
+  detail: AdminCompanyDetail;
+  timezone: string;
+  onAction: (a: Action) => void;
+}) {
+  const { t, tCode, date, eventLabel, auditDetailEntries } = useAdminFormats(timezone);
+  const c = detail.company;
+  const target = { id: c.id, name: c.name };
+  const countEntries = [...Object.entries(detail.postings), ...Object.entries(detail.submissions)];
+  const profile: Array<[string, string | null]> = [
+    [t("admin.empKindLabel"), t(`admin.emp_kind_${c.kind}`)],
+    [t("admin.empLegalName"), c.legalName],
+    [t("admin.empStir"), c.stir],
+    [t("admin.empCity"), c.city],
+    [t("employer.form.industry"), c.industry],
+    [t("employer.form.size"), c.size],
+    [t("employer.form.website"), c.website],
+    [t("employer.form.telegram"), c.telegram],
+    [t("employer.form.phone"), c.phone],
+    [t("admin.empCreated"), date(c.createdAt)],
+  ];
+
+  return (
+    <div className="space-y-6 pb-4">
+      <SectionNote tone="warn">{t("admin.auditNotice")}</SectionNote>
+
+      <section className="space-y-3 rounded-panel bg-surface p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-sm font-semibold">{t("admin.empVerification")}</h3>
+          <StateTag company={c} />
+        </div>
+        {c.verification === "verified" && c.verifiedAt && (
+          <p className="text-sm text-ink-2">
+            {c.verifiedByName
+              ? t("admin.empVerifiedBy", { date: date(c.verifiedAt), name: c.verifiedByName })
+              : t("admin.empVerifiedOn", { date: date(c.verifiedAt) })}
+          </p>
+        )}
+        {c.verification === "rejected" && c.reviewReason && (
+          <p className="text-sm text-ink-2">
+            {t("admin.empReviewReason", { reason: tCode("admin", `emp_reason_${c.reviewReason}`) ?? c.reviewReason })}
+          </p>
+        )}
+        {c.suspended && c.suspendedAt && (
+          <p className="text-sm text-danger">
+            {t("admin.empSuspendedSince", {
+              date: date(c.suspendedAt),
+              reason: (c.suspendedReason && tCode("admin", `emp_susp_${c.suspendedReason}`)) ?? t("admin.none"),
+            })}
+          </p>
+        )}
+        {c.request && (
+          <div className="rounded-tile bg-canvas p-4 text-sm">
+            <p className="text-xs font-semibold text-ink-3">
+              {t("admin.empRequestTitle")} · {date(c.request.requestedAt, true)}
+            </p>
+            <p className="mt-2 break-words">
+              {c.request.legalName} · <span className="tabular-nums">{c.request.stir}</span>
+            </p>
+            <p className="mt-1 leading-relaxed break-words whitespace-pre-wrap text-ink-2">{c.request.proof}</p>
+          </div>
+        )}
+        {c.duplicateStir && (
+          <p className="rounded-tile bg-apricot-soft px-3 py-2 text-xs text-apricot-ink">{t("admin.empDuplicateStir")}</p>
+        )}
+        <div className="flex flex-wrap gap-2 pt-1">
+          {c.verification === "pending" && (
+            <>
+              <Button onClick={() => onAction({ kind: "approve", company: target })}>{t("admin.empApprove")}</Button>
+              <Button variant="secondary" onClick={() => onAction({ kind: "refuse", company: target })}>
+                {t("admin.empRefuse")}
+              </Button>
+            </>
+          )}
+          {(c.verification === "unverified" || c.verification === "rejected") && (
+            <Button variant="secondary" onClick={() => onAction({ kind: "approve", company: target })}>
+              {t("admin.empVerifyNow")}
+            </Button>
+          )}
+          {c.verification === "verified" && (
+            <Button variant="secondary" onClick={() => onAction({ kind: "unverify", company: target })}>
+              {t("admin.empUnverify")}
+            </Button>
+          )}
+          {c.suspended ? (
+            <Button variant="secondary" onClick={() => onAction({ kind: "restore", company: target })}>
+              {t("admin.empRestore")}
+            </Button>
+          ) : (
+            <Button variant="secondary" className="text-danger" onClick={() => onAction({ kind: "suspend", company: target })}>
+              {t("admin.empSuspend")}
+            </Button>
+          )}
+        </div>
+      </section>
+
+      <section className="rounded-panel bg-surface p-5">
+        <h3 className="text-sm font-semibold">{t("admin.empProfile")}</h3>
+        <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+          {profile.map(([label, value]) => (
+            <div key={label} className="min-w-0">
+              <dt className="text-xs text-ink-3">{label}</dt>
+              <dd className="break-words">{value ?? t("admin.none")}</dd>
+            </div>
+          ))}
+        </dl>
+        {c.about && <p className="mt-4 text-sm leading-relaxed break-words whitespace-pre-wrap text-ink-2">{c.about}</p>}
+      </section>
+
+      <section className="rounded-panel bg-surface p-5">
+        <h3 className="text-sm font-semibold">{t("admin.empMembersTitle")}</h3>
+        <ul className="mt-3 space-y-3 text-sm">
+          {detail.members.map((m) => (
+            <li key={m.userId} className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="min-w-0 break-words">
+                <span className="font-medium">{m.displayName ?? t("admin.unnamed")}</span>
+                <span className="text-ink-3"> · {t(`admin.emp_role_${m.role}`)}</span>
+              </span>
+              <span className="text-xs text-ink-3">
+                {[m.phoneMasked, m.telegramUsername ? `@${m.telegramUsername}` : null, date(m.joinedAt)].filter(Boolean).join(" · ")}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="rounded-panel bg-surface p-5">
+        <h3 className="text-sm font-semibold">{t("admin.empCounts")}</h3>
+        {countEntries.length ? (
+          <ul className="mt-3 flex flex-wrap gap-2 text-xs">
+            {countEntries.map(([key, n]) => (
+              <li key={key} className="rounded-full bg-canvas px-3 py-1">
+                {key}: {n}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2 text-sm text-ink-3">{t("admin.empCountsEmpty")}</p>
+        )}
+      </section>
+
+      <section className="rounded-panel bg-surface p-5">
+        <h3 className="text-sm font-semibold">{t("admin.empHistory")}</h3>
+        {detail.history.length ? (
+          <ol className="mt-3 space-y-3 text-sm">
+            {detail.history.map((e) => {
+              const details = auditDetailEntries(e.details);
+              return (
+                <li key={e.id} className="min-w-0">
+                  <p>
+                    <span className="font-medium">{eventLabel(e.type)}</span>
+                    <span className="text-ink-3">
+                      {" "}
+                      · {e.actorName ?? t("admin.unnamed")} · {date(e.at, true)}
+                    </span>
+                  </p>
+                  {details.length > 0 && <p className="mt-0.5 text-xs text-ink-3">{details.map((d) => d.text).join(" · ")}</p>}
+                  {e.note && <p className="mt-1 text-xs break-words text-ink-2">“{e.note}”</p>}
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <p className="mt-2 text-sm text-ink-3">{t("admin.empHistoryEmpty")}</p>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function CompanyDrawer({
+  id,
+  timezone,
+  onClose,
+  onAction,
+}: {
+  id: string | null;
+  timezone: string;
+  onClose: () => void;
+  onAction: (a: Action) => void;
+}) {
+  const { t } = useAdminFormats(timezone);
+  const query = useAdminCompany(id);
+  return (
+    <Drawer
+      open={Boolean(id)}
+      onOpenChange={(open) => !open && onClose()}
+      title={query.data?.company.name ?? t("admin.employers")}
+      subtitle={query.data?.company.id ?? id ?? undefined}
+    >
+      {id && (
+        <QueryState query={query}>{(detail) => <CompanyDetailBody detail={detail} timezone={timezone} onAction={onAction} />}</QueryState>
+      )}
+    </Drawer>
+  );
+}
+
+export function EmployersTab({ timezone = "Asia/Tashkent" }: { timezone?: string }) {
+  const { t, number, date } = useAdminFormats(timezone);
+  const [draft, setDraft] = useState("");
+  const [q, setQ] = useState("");
+  const [page, setPage] = useState(1);
+  const [verification, setVerification] = useState<(typeof VERIFICATIONS)[number]>("all");
+  const [suspended, setSuspended] = useState<(typeof SUSPENSIONS)[number]>("all");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [action, setAction] = useState<Action | null>(null);
+
+  const query: AdminCompaniesQuery = {
+    q,
+    page,
+    ...(verification === "all" ? {} : { verification }),
+    ...(suspended === "all" ? {} : { suspended }),
+  };
+  const list = useAdminCompanies(query);
+  const filtered = q !== "" || verification !== "all" || suspended !== "all";
+
+  return (
+    <div className="space-y-6">
+      <Queue timezone={timezone} onAction={setAction} onOpen={setOpenId} />
+
+      <form
+        className="flex flex-wrap gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setQ(draft.trim());
+          setPage(1);
+        }}
+      >
+        <label className="min-w-0 flex-1">
+          <span className="sr-only">{t("admin.empSearch")}</span>
+          <input
+            type="search"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={t("admin.empSearch")}
+            maxLength={100}
+            className="h-12 w-full min-w-48 rounded-full bg-surface px-5 text-sm"
+          />
+        </label>
+        <Button type="submit">{t("admin.searchButton")}</Button>
+      </form>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block rounded-tile bg-surface px-3.5 py-2 text-xs">
+          <span className="block text-ink-3">{t("admin.empFilterVerification")}</span>
+          <select
+            value={verification}
+            onChange={(e) => {
+              setVerification(e.target.value as typeof verification);
+              setPage(1);
+            }}
+            className="mt-1 w-full bg-transparent text-sm font-medium text-ink outline-none"
+          >
+            {VERIFICATIONS.map((v) => (
+              <option key={v} value={v}>
+                {v === "all" ? t("admin.all") : t(`admin.emp_state_${v}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block rounded-tile bg-surface px-3.5 py-2 text-xs">
+          <span className="block text-ink-3">{t("admin.empFilterSuspended")}</span>
+          <select
+            value={suspended}
+            onChange={(e) => {
+              setSuspended(e.target.value as typeof suspended);
+              setPage(1);
+            }}
+            className="mt-1 w-full bg-transparent text-sm font-medium text-ink outline-none"
+          >
+            {SUSPENSIONS.map((v) => (
+              <option key={v} value={v}>
+                {v === "all" ? t("admin.all") : v === "true" ? t("admin.empSuspendedOnly") : t("admin.empActiveOnly")}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <QueryState query={list}>
+        {(data) => (
+          <>
+            <Panel title={t("admin.empDirectory")} note={t("admin.empPagination", { page: data.page, total: data.total })}>
+              {data.items.length ? (
+                <DataTable
+                  label={t("admin.empDirectory")}
+                  headers={[
+                    t("admin.empName"),
+                    t("admin.empState"),
+                    t("admin.empCity"),
+                    t("admin.empMembers"),
+                    t("admin.empLivePostings"),
+                    t("admin.empCreated"),
+                  ]}
+                >
+                  {data.items.map((c) => (
+                    <tr key={c.id}>
+                      <td>
+                        <button
+                          type="button"
+                          onClick={() => setOpenId(c.id)}
+                          className="cursor-pointer text-left font-medium break-words underline decoration-ink/20 underline-offset-4 hover:decoration-ink"
+                        >
+                          {c.name}
+                        </button>
+                        <p className="mt-1 text-xs text-ink-3">{t(`admin.emp_kind_${c.kind}`)}</p>
+                      </td>
+                      <td>
+                        <StateTag company={c} />
+                        {c.duplicateStir && <p className="mt-1 text-xs text-apricot-ink">{t("admin.empStir")} ⚠</p>}
+                      </td>
+                      <td>{c.city ?? t("admin.none")}</td>
+                      <td className="tabular-nums">{number(c.membersCount)}</td>
+                      <td className="tabular-nums">{number(c.livePostings)}</td>
+                      <td className="whitespace-nowrap">{date(c.createdAt)}</td>
+                    </tr>
+                  ))}
+                </DataTable>
+              ) : filtered ? (
+                <EmptyState title={t("admin.empNoMatches")} />
+              ) : (
+                <EmptyState title={t("admin.empNoCompanies")} body={t("admin.empNoCompaniesBody")} />
+              )}
+            </Panel>
+            <div className="flex items-center justify-between gap-3">
+              <Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                {t("admin.previous")}
+              </Button>
+              <span className="text-xs text-ink-3">{t("admin.empPagination", { page: data.page, total: data.total })}</span>
+              <Button variant="secondary" disabled={page * data.pageSize >= data.total} onClick={() => setPage((p) => p + 1)}>
+                {t("admin.next")}
+              </Button>
+            </div>
+          </>
+        )}
+      </QueryState>
+
+      <CompanyDrawer id={openId} timezone={timezone} onClose={() => setOpenId(null)} onAction={setAction} />
+      <ActionDialog action={action} onClose={() => setAction(null)} />
+    </div>
+  );
+}

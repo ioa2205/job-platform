@@ -52,6 +52,9 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   busy = false,
+  confirmDisabled = false,
+  error,
+  children,
   onConfirm,
 }: {
   open: boolean;
@@ -60,6 +63,11 @@ export function ConfirmDialog({
   description: string;
   confirmLabel: string;
   busy?: boolean;
+  confirmDisabled?: boolean;
+  /** Shown above the buttons when the action failed. */
+  error?: string | null;
+  /** Extra fields, such as a reason, between the description and the buttons. */
+  children?: ReactNode;
   onConfirm: () => void;
 }) {
   const { t } = useI18n();
@@ -70,13 +78,19 @@ export function ConfirmDialog({
         <AlertDialog.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-card bg-surface p-7 shadow-menu">
           <AlertDialog.Title className="text-xl font-semibold">{title}</AlertDialog.Title>
           <AlertDialog.Description className="mt-2 text-sm leading-relaxed text-ink-2">{description}</AlertDialog.Description>
+          {children && <div className="mt-5 space-y-4">{children}</div>}
+          {error && (
+            <p role="alert" className="mt-4 text-sm text-danger">
+              {error}
+            </p>
+          )}
           <div className="mt-6 flex flex-wrap gap-2">
             <AlertDialog.Cancel asChild>
               <Button variant="secondary" disabled={busy}>
                 {t("admin.cancel")}
               </Button>
             </AlertDialog.Cancel>
-            <Button busy={busy} onClick={onConfirm}>
+            <Button busy={busy} disabled={confirmDisabled} onClick={onConfirm}>
               {confirmLabel}
             </Button>
           </div>

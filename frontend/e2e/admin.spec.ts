@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { User } from "../src/api/types";
 import type {
+  AdminCompany,
+  AdminCompanyDetail,
   AiReport,
   Analytics,
   AuditReport,
@@ -73,6 +75,7 @@ function report(days = 30): Analytics {
       activeVacancies: 842,
       queuedListings: 12,
       failedListings: 3,
+      companiesPending: 0,
     },
     period: {
       visits: 1286,
@@ -809,4 +812,165 @@ test("admin API errors show a retry state rather than empty statistics", async (
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(page.getByRole("button", { name: /Try again|Retry/ })).toBeVisible();
   await expect(page.getByText("1,286", { exact: true })).toHaveCount(0);
+});
+
+function companyRow(id: string, name: string, extra: Partial<AdminCompany> = {}): AdminCompany {
+  return {
+    id,
+    name,
+    kind: "company",
+    city: "Toshkent",
+    verification: "pending",
+    suspended: false,
+    membersCount: 2,
+    livePostings: 0,
+    createdAt: "2026-09-20T08:00:00Z",
+    duplicateStir: false,
+    request: {
+      legalName: `${name} MChJ`,
+      stir: "301234567",
+      proof: "Call the office number on our website and ask for HR.",
+      requestedAt: "2026-09-29T08:00:00Z",
+    },
+    ...extra,
+  };
+}
+
+/** Stateful fake of the Employers API: decisions and suspension change what the next request returns. */
+async function setupEmployers(page: Page) {
+  const companies = [
+    companyRow("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "Oila Market", { duplicateStir: true }),
+    companyRow("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "Qurilish Servis Toshkent Xususiy Korxonasi", { kind: "agency" }),
+  ];
+  const posts: Array<{ url: string; body: unknown }> = [];
+  const pending = () => companies.filter((c) => c.verification === "pending" && !c.suspended).length;
+  await page.route("**/api/v1/admin/analytics?*", (route) => {
+    const data = report(30);
+    return route.fulfill({ json: { ...data, current: { ...data.current, companiesPending: pending() } } });
+  });
+  await page.route("**/api/v1/admin/companies?*", (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const items = companies.filter(
+      (c) =>
+        (!params.get("verification") || c.verification === params.get("verification")) &&
+        (!params.get("suspended") || String(c.suspended) === params.get("suspended")),
+    );
+    return route.fulfill({ json: { items, total: items.length, page: 1, pageSize: 25 } });
+  });
+  await page.route(/\/api\/v1\/admin\/companies\/[0-9a-f-]+(\/(verification|suspension))?$/, (route) => {
+    const url = new URL(route.request().url());
+    const [, , , , , id, action] = url.pathname.split("/");
+    const company = companies.find((c) => c.id === id)!;
+    if (route.request().method() === "POST") {
+      const body = route.request().postDataJSON() as { decision?: AdminCompany["verification"]; suspended?: boolean };
+      posts.push({ url: url.pathname, body });
+      if (action === "verification") company.verification = body.decision!;
+      if (action === "suspension") company.suspended = body.suspended!;
+      return route.fulfill({ json: { company } });
+    }
+    const detail: AdminCompanyDetail = {
+      company: {
+        ...company,
+        legalName: company.request?.legalName ?? null,
+        stir: company.request?.stir ?? null,
+        industry: "Retail",
+        size: "11-50",
+        about: "Groceries in Chilonzor.",
+        website: "https://oila.example.uz",
+        telegram: "@oila_hr",
+        phone: "+998901234567",
+        market: "uz",
+        verifiedAt: company.verification === "verified" ? "2026-09-30T08:00:00Z" : null,
+        verifiedByName: company.verification === "verified" ? "Platform owner" : null,
+        reviewReason: null,
+        suspendedAt: company.suspended ? "2026-09-30T08:00:00Z" : null,
+        suspendedReason: company.suspended ? "fraud" : null,
+      },
+      members: [
+        {
+          userId: owner.id,
+          displayName: "Dilnoza Karimova",
+          role: "owner",
+          phoneMasked: "+998 ** *** 45 67",
+          telegramUsername: "dilnoza",
+          joinedAt: "2026-09-20T08:00:00Z",
+        },
+      ],
+      postings: {},
+      submissions: {},
+      history: [
+        {
+          id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+          at: "2026-09-29T08:00:00Z",
+          actor: "employer",
+          actorName: "Dilnoza Karimova",
+          type: "company.verification_requested",
+          details: { verification: "pending" },
+          note: null,
+        },
+      ],
+    };
+    return route.fulfill({ json: detail });
+  });
+  return posts;
+}
+
+test("admin Employers: verify and refuse from the queue, then suspend from the drawer", async ({ page, isMobile }, testInfo) => {
+  // The narrowest phone the plan supports.
+  if (isMobile) await page.setViewportSize({ width: 360, height: 780 });
+  await setup(page);
+  const posts = await setupEmployers(page);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+
+  await page.goto("/admin");
+  await expect(page.getByRole("region", { name: "Needs attention" })).toContainText("Companies waiting for verification: 2");
+  await page.getByRole("button", { name: "Open Employers" }).click();
+  await expect(page).toHaveURL(/tab=employers/);
+
+  const queue = page.getByRole("region", { name: "Waiting for verification" });
+  await expect(queue).toContainText("Oila Market MChJ");
+  await expect(queue).toContainText("301234567");
+  await expect(queue).toContainText("Call the office number on our website");
+  await expect(queue).toContainText("Another company uses the same STIR");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath("admin-employers.png"), fullPage: true });
+
+  await queue.getByRole("button", { name: "Verify" }).first().click();
+  let dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("Verify Oila Market?");
+  await dialog.getByLabel("Internal note").fill("Called the office");
+  await dialog.getByRole("button", { name: "Verify" }).click();
+  await expect(dialog).toBeHidden();
+  expect(posts[0]).toEqual({
+    url: "/api/v1/admin/companies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/verification",
+    body: { decision: "verified", note: "Called the office" },
+  });
+
+  await queue.getByRole("button", { name: "Refuse" }).click();
+  dialog = page.getByRole("alertdialog");
+  await expect(dialog.getByRole("button", { name: "Refuse" })).toBeDisabled();
+  await dialog.getByLabel("Reason").selectOption("details_mismatch");
+  await dialog.getByRole("button", { name: "Refuse" }).click();
+  await expect(dialog).toBeHidden();
+  expect(posts[1]?.body).toEqual({ decision: "rejected", reason: "details_mismatch" });
+  await expect(queue).toContainText("Nobody is waiting");
+
+  const table = page.getByRole("table", { name: "All companies" });
+  await expect(table).toContainText("Verified");
+  await expect(table).toContainText("Refused");
+  await table.getByRole("button", { name: "Oila Market" }).click();
+  const drawer = page.getByRole("dialog");
+  await expect(drawer).toContainText("+998 ** *** 45 67");
+  await expect(drawer).toContainText("Verification requested");
+  await drawer.getByRole("button", { name: "Suspend" }).click();
+  dialog = page.getByRole("alertdialog");
+  await dialog.getByLabel("Reason").selectOption("fraud");
+  await dialog.getByRole("button", { name: "Suspend" }).click();
+  await expect(dialog).toBeHidden();
+  expect(posts[2]?.body).toEqual({ suspended: true, reason: "fraud" });
+  await expect(drawer.getByRole("button", { name: "Restore" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath("admin-employers-drawer.png"), fullPage: true });
+  expect(errors).toEqual([]);
 });

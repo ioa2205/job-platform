@@ -61,6 +61,18 @@ export function companyView(company: Company, role: CompanyRole) {
     telegram: company.telegram,
     phone: company.phone,
     market: company.market,
+    // Verification state for the company page (M2). The request is the members' own text; the reason is a code.
+    verificationRequest: company.verificationRequest
+      ? {
+          legalName: company.verificationRequest.legalName,
+          stir: company.verificationRequest.stir,
+          proof: company.verificationRequest.proof,
+          requestedAt: company.verificationRequest.requestedAt,
+        }
+      : null,
+    verifiedAt: company.verifiedAt?.toISOString() ?? null,
+    reviewReason: company.reviewReason,
+    suspendedReason: company.suspendedAt ? company.suspendedReason : null,
     createdAt: company.createdAt.toISOString(),
     updatedAt: company.updatedAt.toISOString(),
   };
@@ -133,14 +145,32 @@ export async function createCompany(userId: string, input: ProfileInput & { name
   return company;
 }
 
+/**
+ * The fields a verification vouches for: who the company is and where candidates reach it. Changing one of them
+ * on a verified or pending company sets it back to unverified, so the badge never covers details nobody checked.
+ */
+export const IDENTITY_FIELDS = ["name", "kind", "website", "telegram", "phone"] as const;
+
 export async function updateCompany(userId: string, companyId: string, input: ProfileInput): Promise<Company> {
   const values = cleanProfile(input);
-  const [row] = await db
-    .update(companies)
-    .set({ ...values, updatedAt: new Date() })
-    .where(eq(companies.id, companyId))
-    .returning();
-  if (!row) throw companyNotFound();
+  const result = await db.transaction(async (tx) => {
+    // Locked like membership changes, so a verification decision cannot interleave with an identity edit.
+    await lockCompany(tx, companyId);
+    const [current] = await tx.select().from(companies).where(eq(companies.id, companyId)).limit(1);
+    if (!current) throw companyNotFound();
+    const changedIdentity = IDENTITY_FIELDS.filter((field) => field in values && values[field] !== current[field]);
+    const reset = changedIdentity.length > 0 && (current.verification === "verified" || current.verification === "pending");
+    const [row] = await tx
+      .update(companies)
+      .set({
+        ...values,
+        ...(reset ? { verification: "unverified" as const, verifiedAt: null, verifiedBy: null } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(companies.id, companyId))
+      .returning();
+    return { row: row!, reset: reset ? { from: current.verification, fields: changedIdentity } : null };
+  });
   await recordEvent({
     userId,
     actor: "employer",
@@ -149,7 +179,78 @@ export async function updateCompany(userId: string, companyId: string, input: Pr
     entityId: companyId,
     data: { fields: Object.keys(values).sort() },
   });
-  return row;
+  if (result.reset) {
+    await recordEvent({
+      userId,
+      actor: "employer",
+      type: "company.verification_reset",
+      entityType: "company",
+      entityId: companyId,
+      data: { verification: "unverified", status: result.reset.from, fields: [...result.reset.fields] },
+    });
+  }
+  return result.row;
+}
+
+// ── Verification (M2) ───────────────────────────────────────────────────────
+
+export const MAX_VERIFICATION_REQUESTS = 3;
+export const VERIFICATION_WINDOW_DAYS = 30;
+
+export type VerificationInput = { legalName: string; stir: string; proof: string };
+
+/**
+ * An owner asks an admin to verify the company. Allowed from `unverified` and `rejected`, at most three times per
+ * company in 30 days (counted from history, so a refusal does not reset it). Admins are told through
+ * `notifyAdminsOfReview`, which the caller runs after this returns.
+ */
+export async function requestVerification(userId: string, companyId: string, input: VerificationInput): Promise<Company> {
+  const now = new Date();
+  return db.transaction(async (tx) => {
+    await lockCompany(tx, companyId);
+    const [company] = await tx.select().from(companies).where(eq(companies.id, companyId)).limit(1);
+    if (!company) throw companyNotFound();
+    // Re-checked under the lock: an admin may have suspended the company after the route's access check.
+    if (company.suspendedAt) throw new ApiError(403, "company_suspended", "This company is suspended. Changes are not possible.");
+    if (company.verification !== "unverified" && company.verification !== "rejected") {
+      throw new ApiError(409, "invalid_transition", "Verification was already requested or granted for this company");
+    }
+    const [recent] = await tx
+      .select({ n: count() })
+      .from(events)
+      .where(
+        and(
+          eq(events.type, "company.verification_requested"),
+          eq(events.entityId, companyId),
+          gt(events.createdAt, new Date(now.getTime() - VERIFICATION_WINDOW_DAYS * 86_400_000)),
+        ),
+      );
+    if ((recent?.n ?? 0) >= MAX_VERIFICATION_REQUESTS) {
+      throw new ApiError(429, "rate_limited", "Verification can be requested at most 3 times in 30 days. Please try again later.");
+    }
+    const [row] = await tx
+      .update(companies)
+      .set({
+        verification: "pending",
+        legalName: input.legalName,
+        stir: input.stir,
+        verificationRequest: { ...input, requestedBy: userId, requestedAt: now.toISOString() },
+        reviewReason: null,
+        updatedAt: now,
+      })
+      .where(eq(companies.id, companyId))
+      .returning();
+    // Inside the transaction: the limit above counts these rows, so they must not be lost.
+    await tx.insert(events).values({
+      userId,
+      actor: "employer",
+      type: "company.verification_requested",
+      entityType: "company",
+      entityId: companyId,
+      data: { verification: "pending" },
+    });
+    return row!;
+  });
 }
 
 // ── Members ─────────────────────────────────────────────────────────────────

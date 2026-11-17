@@ -4,35 +4,13 @@ import { QueryState, Skeleton } from "@/components/States";
 import { CompanyForm } from "@/features/employer/CompanyForm";
 import { companyQueryOptions } from "@/features/employer/queries";
 import { Team } from "@/features/employer/Team";
-import type { Company } from "@/features/employer/types";
+import { VerificationPanel } from "@/features/employer/VerificationPanel";
 import { useWorkspace } from "@/features/employer/workspace";
 import { useI18n } from "@/i18n";
-import { cn } from "@/lib/cn";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 
 /** Company (like Account settings, D09-S01): profile, verification, team. */
 export const Route = createFileRoute("/employer/company")({ component: CompanyPage });
-
-const verificationTone: Record<Company["verification"], string> = {
-  verified: "bg-lime-soft text-lime-ink",
-  pending: "bg-apricot-soft text-apricot-ink",
-  unverified: "bg-surface text-ink-2",
-  rejected: "bg-surface text-ink-2",
-};
-
-function Verification({ company }: { company: Company }) {
-  const { t } = useI18n();
-  return (
-    <section id="verification" aria-labelledby="verification-title" className="scroll-mt-24 space-y-4">
-      <h2 id="verification-title" className="text-xl font-semibold">
-        {t("employer.company.verification")}
-      </h2>
-      <p className={cn("rounded-card p-5 text-[0.9375rem] leading-relaxed sm:p-8", verificationTone[company.verification])}>
-        {t(`employer.company.verificationState.${company.verification}`)}
-      </p>
-    </section>
-  );
-}
 
 function CompanyPage() {
   const { t } = useI18n();
@@ -55,7 +33,7 @@ function CompanyPage() {
               <CompanyForm key={data.id} company={data} editable={data.role === "owner" && !data.suspended} />
             </section>
             <div className="min-w-0 space-y-12">
-              <Verification company={data} />
+              <VerificationPanel company={data} />
               <Team company={data} me={me.id} />
             </div>
           </div>

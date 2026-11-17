@@ -3,7 +3,7 @@
  * Notification; delivery channels (Telegram today; push and email later) decide how to show it.
  * Each notification carries a small snapshot (title, company) so the in-app inbox can show it without joins.
  */
-import type { ApplicationChannel } from "../../db/schema.js";
+import type { ApplicationChannel, CompanyVerification } from "../../db/schema.js";
 
 type VacancyRef = { vacancyId: string; title: string; company: string | null };
 
@@ -25,9 +25,27 @@ export type Notification =
       title: string;
       company: string | null;
     }
-  | { kind: "weekly_report"; matched: number; applied: number; responses: number; interviews: number };
+  | { kind: "weekly_report"; matched: number; applied: number; responses: number; interviews: number }
+  // Hiring workspace (EMPLOYER_ADMIN_PLAN.md M2): sent to the company's owners after an admin decision.
+  | {
+      kind: "employer_company_reviewed";
+      companyId: string;
+      companyName: string;
+      verification: Exclude<CompanyVerification, "pending">;
+      reason: string | null;
+    }
+  // Sent to every admin when a queue gets new work; at most one per queue per hour (`notifyAdminsOfReview`).
+  | { kind: "admin_review_needed"; queue: ReviewQueue };
+
+export type ReviewQueue = "company" | "posting" | "report";
 
 export type NotificationKind = Notification["kind"];
+
+/**
+ * Notifications about the hiring workspace or the admin's queues. They are not about the person's own job search,
+ * so the candidate "pause" switch does not hold them back.
+ */
+export const WORKSPACE_KINDS = new Set<NotificationKind>(["employer_company_reviewed", "admin_review_needed"]);
 
 /**
  * Sent even while the candidate has paused the assistant: they report something already under way or

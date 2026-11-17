@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, type ReactNode } from "react";
 import type { User } from "@/api/types";
@@ -14,6 +15,7 @@ import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { config } from "@/lib/config";
 import { employerNavItems } from "./nav";
+import { companyQueryOptions } from "./queries";
 import { chooseCompany } from "./selection";
 import type { CompanySummary } from "./types";
 
@@ -202,6 +204,20 @@ function EmployerTabBar() {
   );
 }
 
+/** Shown on every page of a suspended company, with the reason when the company details have loaded. */
+function SuspendedBanner({ companyId }: { companyId: string }) {
+  const { t, tCode } = useI18n();
+  const company = useQuery(companyQueryOptions(companyId));
+  const code = company.data?.suspendedReason;
+  const reason = code ? (tCode("employer.suspension", code) ?? t("employer.overview.suspendedOther")) : null;
+  return (
+    <div role="status" className="mb-6 space-y-1 rounded-panel bg-danger-soft px-5 py-4 text-[0.9375rem] leading-relaxed text-danger">
+      <p className="font-semibold">{t("employer.overview.suspended")}</p>
+      {reason && <p>{t("employer.overview.suspendedReason", { reason })}</p>}
+    </div>
+  );
+}
+
 /**
  * The hiring workspace frame, built like the candidate AppShell from the same pieces: skip link, top bar,
  * offline banner, the page, the phone tab bar and the live region. There is no candidate setup banner here.
@@ -252,11 +268,7 @@ export function EmployerShell({
           pageGutter,
         )}
       >
-        {selected?.suspended && (
-          <p role="status" className="mb-6 rounded-panel bg-danger-soft px-5 py-4 text-[0.9375rem] leading-relaxed text-danger">
-            {t("employer.overview.suspended")}
-          </p>
-        )}
+        {selected?.suspended && <SuspendedBanner companyId={selected.id} />}
         {children}
       </main>
       {selected && <EmployerTabBar />}

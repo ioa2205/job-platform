@@ -74,6 +74,21 @@ test("an employer creates a company, edits it, invites a recruiter, and switches
   await expect(page.getByLabel(/^City/)).toHaveValue("Tashkent");
   await noHorizontalOverflow(page);
 
+  // Verification (M2): the owner asks; the company is then being checked, and the pill says so.
+  await expect(page.getByText(/A person on our team checks that the company exists/)).toBeVisible();
+  await page.getByLabel("Legal name").fill("Oila Market MChJ");
+  await page.getByLabel(/^STIR/).fill("301 234 56");
+  await expect(page.getByRole("button", { name: "Send for verification" })).toBeDisabled();
+  await page.getByLabel(/^STIR/).fill("301 234 567");
+  await page.getByLabel("How can we confirm you represent the company?").fill("Call the office number on oila.uz and ask for HR.");
+  await page.getByRole("button", { name: "Send for verification" }).click();
+  await expect(page.getByText("Being checked by a person on our team.")).toBeVisible();
+  await expect(page.getByText(/^Sent on /)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send for verification" })).toHaveCount(0);
+  await expect(page.getByText(/sends the company back to “not verified”/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Oila Market: Being checked" })).toBeVisible();
+  await noHorizontalOverflow(page);
+
   // Invite: a link is shown, and a second account joins with it as a recruiter.
   await page.getByRole("button", { name: "Create a link" }).click();
   const link = await page.getByLabel("Invite link").inputValue();
@@ -87,8 +102,9 @@ test("an employer creates a company, edits it, invites a recruiter, and switches
     await colleague.getByRole("button", { name: "Join the company" }).click();
     await expect(colleague).toHaveURL(/\/employer$/);
     await expect(colleague.getByRole("heading", { level: 1, name: "Welcome, Oila Market." })).toBeVisible();
-    await colleague.getByRole("link", { name: /Oila Market: Not verified/ }).click();
+    await colleague.getByRole("link", { name: /Oila Market: Being checked/ }).click();
     await expect(colleague.getByText("Only an owner can change the profile.")).toBeVisible();
+    await expect(colleague.getByText("Being checked by a person on our team.")).toBeVisible();
     await noHorizontalOverflow(colleague);
     await page.reload();
     await expect(page.getByText("Rustam Recruiter")).toBeVisible();

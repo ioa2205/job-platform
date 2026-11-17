@@ -19,11 +19,13 @@ import {
   createInvite,
   listMembers,
   removeMember,
+  requestVerification,
   setWorkspace,
   updateCompany,
   type ProfileInput,
 } from "./service.js";
 import { ApiError } from "../../http/errors.js";
+import { notifyAdminsOfReview } from "../admin/review-alerts.js";
 
 const KINDS = ["company", "agency", "individual"] as const satisfies readonly CompanyKind[];
 const SIZES = ["1-10", "11-50", "51-200", "201-1000", "1000+"] as const satisfies readonly CompanySize[];
@@ -49,6 +51,10 @@ const CompanyOut = CompanySummaryOut.extend({
   telegram: z.string().nullable(),
   phone: z.string().nullable(),
   market: z.string(),
+  verificationRequest: z.object({ legalName: z.string(), stir: z.string(), proof: z.string(), requestedAt: z.string() }).nullable(),
+  verifiedAt: z.string().nullable(),
+  reviewReason: z.string().nullable(),
+  suspendedReason: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -113,6 +119,19 @@ function normalizeProfile(body: z.infer<typeof ProfileBody>): ProfileInput {
   };
 }
 
+/** The 9-digit tax number (STIR / INN). Spaces and dashes typed for readability are removed. */
+const Stir = z
+  .string()
+  .max(20)
+  .transform((v) => v.replace(/[\s-]/g, ""))
+  .refine((v) => /^\d{9}$/.test(v), "STIR must be 9 digits");
+
+const VerificationBody = z.object({
+  legalName: z.string().trim().min(2).max(200).refine(noNul, "Invalid name"),
+  stir: Stir,
+  proof: z.string().trim().min(5).max(500).refine(noNul, "Invalid text"),
+});
+
 const CompanyParams = z.object({ companyId: z.uuid() });
 const MemberParams = z.object({ companyId: z.uuid(), userId: z.uuid() });
 
@@ -173,6 +192,28 @@ export const employerRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request) => {
       const { role } = await companyAccess(request, request.params.companyId, { write: true, owner: true });
       const company = await updateCompany(currentUser(request).id, request.params.companyId, normalizeProfile(request.body));
+      return { company: companyView(company, role) };
+    },
+  );
+
+  app.post(
+    "/companies/:companyId/verification",
+    {
+      config: { rateLimit: { max: 10, timeWindow: "1 hour" } },
+      schema: {
+        tags: ["employer"],
+        description:
+          "Asks an admin to verify the company (owners only): legal name, 9-digit STIR and how the admin can confirm that " +
+          "the account represents the company. Allowed while unverified or refused; at most 3 requests in 30 days.",
+        params: CompanyParams,
+        body: VerificationBody,
+        response: { 200: z.object({ company: CompanyOut }) },
+      },
+    },
+    async (request) => {
+      const { role } = await companyAccess(request, request.params.companyId, { write: true, owner: true });
+      const company = await requestVerification(currentUser(request).id, request.params.companyId, request.body);
+      await notifyAdminsOfReview("company");
       return { company: companyView(company, role) };
     },
   );

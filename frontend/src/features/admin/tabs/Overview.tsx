@@ -50,6 +50,9 @@ export function OverviewTab({
   if (data.current.gmailReconnect > 0) {
     alerts.push({ key: "gmail", text: t("admin.alertGmail", { count: data.current.gmailReconnect }), target: "people" });
   }
+  if (data.current.companiesPending > 0) {
+    alerts.push({ key: "companies", text: t("admin.alertCompanies", { count: data.current.companiesPending }), target: "employers" });
+  }
   const failedJobs = system?.queue.reduce((sum, q) => sum + q.failed24h, 0) ?? 0;
   if (failedJobs > 0) {
     alerts.push({ key: "queue", text: t("admin.alertQueue", { count: failedJobs }), target: "operations" });
@@ -127,6 +130,11 @@ export function OverviewTab({
               </ul>
             </div>
             <div className="flex flex-wrap gap-2">
+              {data.current.companiesPending > 0 && (
+                <Button variant="secondary" onClick={() => onNavigateTab("employers")}>
+                  {t("admin.openEmployers")}
+                </Button>
+              )}
               <Button variant="secondary" onClick={() => onNavigateTab("operations")}>
                 {t("admin.openOperations")}
               </Button>

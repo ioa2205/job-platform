@@ -73,6 +73,7 @@ describe("admin CSV export escaping", () => {
 describe("admin URL search parser", () => {
   it("defaults invalid tabs/days and preserves valid selections", () => {
     expect(parseAdminSearch({})).toEqual({ tab: "overview", days: 30 });
+    expect(parseAdminSearch({ tab: "employers" })).toEqual({ tab: "employers", days: 30 });
     expect(parseAdminSearch({ tab: "unknown", days: "999" })).toEqual({ tab: "overview", days: 30 });
     expect(parseAdminSearch({ tab: "costs", days: "7" })).toEqual({ tab: "costs", days: 7 });
     expect(parseAdminSearch({ tab: "system", days: 1 })).toEqual({ tab: "system", days: 1 });

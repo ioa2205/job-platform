@@ -1,4 +1,5 @@
 import { adminCodesEn, adminCodesRu, adminCodesUzLatn } from "./admin-codes";
+import { adminEmployersEn, adminEmployersRu, adminEmployersUzLatn } from "./admin-employers";
 import { insightsEn, insightsRu, insightsUzLatn } from "./admin-insights";
 import { transliterate } from "./applications";
 import { costsEn, costsRu, costsUz } from "./costs";
@@ -7,6 +8,7 @@ export const adminEn = {
   ...costsEn,
   ...insightsEn,
   ...adminCodesEn,
+  ...adminEmployersEn,
   incomplete: "Still setting up",
   vacancy_extract: "Read vacancies",
   cv_extract: "Read CVs",
@@ -147,6 +149,7 @@ export const adminRu = {
   ...costsRu,
   ...insightsRu,
   ...adminCodesRu,
+  ...adminEmployersRu,
   incomplete: "Ещё настраивают",
   vacancy_extract: "Разбор вакансий",
   cv_extract: "Разбор резюме",
@@ -287,6 +290,7 @@ export const adminUzLatn = {
   ...costsUz,
   ...insightsUzLatn,
   ...adminCodesUzLatn,
+  ...adminEmployersUzLatn,
   incomplete: "Hali sozlanmoqda",
   vacancy_extract: "Vakansiyalarni o‘qish",
   cv_extract: "Rezyumelarni o‘qish",

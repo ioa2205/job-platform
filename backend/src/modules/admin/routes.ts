@@ -20,6 +20,7 @@ import { analyticsRoutes } from "./analytics.js";
 import { auditRoutes } from "./audit.js";
 import { costItemRoutes } from "./cost-items.js";
 import { costsReportRoutes } from "./costs-report.js";
+import { employerAdminRoutes } from "./employers.js";
 import { growthRoutes } from "./growth.js";
 import { marketplaceRoutes } from "./marketplace.js";
 import { systemRoutes } from "./system.js";
@@ -86,6 +87,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
   await app.register(systemRoutes);
   await app.register(auditRoutes);
   await app.register(userDetailRoutes);
+  await app.register(employerAdminRoutes);
 
   app.get("/overview", { schema: { tags: ["admin"] } }, async () => {
     const day = new Date(Date.now() - 86_400_000);

@@ -53,6 +53,16 @@ export function notificationText(item: NotificationItem, i18n: Translator): stri
         responses: number(data, "responses"),
         interviews: number(data, "interviews"),
       });
+    case "employer_company_reviewed": {
+      const name = string(data, "companyName") || company;
+      const verification = string(data, "verification");
+      if (verification === "verified") return i18n.t("employer.inbox.verified", { company: name });
+      if (verification === "unverified") return i18n.t("employer.inbox.unverified", { company: name });
+      const reason = i18n.tCode("employer.verify.reasons", string(data, "reason")) ?? i18n.t("employer.verify.reasonOther");
+      return i18n.t("employer.inbox.rejected", { company: name, reason });
+    }
+    case "admin_review_needed":
+      return i18n.tCode("employer.inbox.review", string(data, "queue")) ?? i18n.t("notifications.kind.unknown");
     default:
       return i18n.t("notifications.kind.unknown");
   }
@@ -67,6 +77,8 @@ export function notificationTarget(item: NotificationItem): string {
   if (item.kind === "channel_degraded") return "/settings/assistant";
   if (item.kind === "mailbox_disconnected") return "/settings/account";
   if (item.kind === "weekly_report") return "/applications";
+  if (item.kind === "employer_company_reviewed") return "/employer/company";
+  if (item.kind === "admin_review_needed") return "/admin";
   return "/jobs";
 }
 

@@ -1,0 +1,419 @@
+/**
+ * Admin · Employers (EMPLOYER_ADMIN_PLAN.md M2): every company, verification decisions and suspension.
+ *
+ * Registered inside `adminRoutes`, so it inherits `requireAdmin` and `no-store`. Admin tabs are available whatever
+ * EMPLOYER_SIDE says. Every mutation records an `actor: "admin"` event with the company as the entity; the audit
+ * log shows only whitelisted detail keys. The admin never sees candidates' CVs here: submissions are counts only.
+ */
+import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
+import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
+import { z } from "zod";
+import { db } from "../../db/client.js";
+import { companies, companyMembers, events, users, type CompanyVerification } from "../../db/schema.js";
+import { ApiError, notFound } from "../../http/errors.js";
+import { currentUser } from "../../http/security.js";
+import { recordEvent } from "../events/service.js";
+import { notify } from "../notifications/service.js";
+import { sanitizeAuditDetails } from "./audit.js";
+import { maskPhone } from "./user-detail.js";
+import { nonNeg } from "./window.js";
+
+export const PAGE_SIZE = 25;
+
+/** Why a verification was refused. Shown to the owner, translated from the code. */
+export const REFUSAL_REASONS = [
+  "not_found_in_registry",
+  "cannot_confirm_representative",
+  "details_mismatch",
+  "outside_scope",
+  "other",
+] as const;
+
+/** Why a company was suspended. Shown to its members on the workspace banner, translated from the code. */
+export const SUSPENSION_REASONS = ["fraud", "misleading_vacancies", "abuse", "impersonation", "other"] as const;
+
+const Verification = z.enum(["unverified", "pending", "verified", "rejected"]);
+const Kind = z.enum(["company", "agency", "individual"]);
+
+const RequestOut = z.object({ legalName: z.string(), stir: z.string(), proof: z.string(), requestedAt: z.string() });
+
+export const AdminCompanyRow = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  kind: Kind,
+  city: z.string().nullable(),
+  verification: Verification,
+  suspended: z.boolean(),
+  membersCount: nonNeg,
+  livePostings: nonNeg,
+  createdAt: z.string(),
+  duplicateStir: z.boolean(),
+  // The owner's request, for the "Waiting for verification" queue. `requestedBy` stays out of every response.
+  request: RequestOut.nullable(),
+});
+
+const AdminCompanyDetail = z.object({
+  company: AdminCompanyRow.extend({
+    legalName: z.string().nullable(),
+    stir: z.string().nullable(),
+    industry: z.string().nullable(),
+    size: z.string().nullable(),
+    about: z.string().nullable(),
+    website: z.string().nullable(),
+    telegram: z.string().nullable(),
+    phone: z.string().nullable(),
+    market: z.string(),
+    verifiedAt: z.string().nullable(),
+    verifiedByName: z.string().nullable(),
+    reviewReason: z.string().nullable(),
+    suspendedAt: z.string().nullable(),
+    suspendedReason: z.string().nullable(),
+  }),
+  members: z.array(
+    z.object({
+      userId: z.uuid(),
+      displayName: z.string().nullable(),
+      role: z.enum(["owner", "recruiter"]),
+      phoneMasked: z.string().nullable(),
+      telegramUsername: z.string().nullable(),
+      joinedAt: z.string(),
+    }),
+  ),
+  // Filled once postings (M3) and applications on the platform (M5) exist. Counts only, never content.
+  postings: z.record(z.string(), nonNeg),
+  submissions: z.record(z.string(), nonNeg),
+  history: z.array(
+    z.object({
+      id: z.uuid(),
+      at: z.string(),
+      actor: z.enum(["admin", "employer"]),
+      actorName: z.string().nullable(),
+      type: z.string(),
+      details: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.array(z.string())])),
+      // The admin's internal note on a verification decision. Admin-only; never in the audit log.
+      note: z.string().nullable(),
+    }),
+  ),
+});
+
+type Row = z.infer<typeof AdminCompanyRow>;
+type CompanyRecord = typeof companies.$inferSelect;
+
+const iso = (d: Date | null) => (d ? d.toISOString() : null);
+
+function rowOut(c: CompanyRecord, extra: { membersCount: number; duplicateStir: boolean }): Row {
+  return {
+    id: c.id,
+    name: c.name,
+    kind: c.kind,
+    city: c.city,
+    verification: c.verification,
+    suspended: !!c.suspendedAt,
+    membersCount: extra.membersCount,
+    // Postings arrive in M3; until then no company has a live posting.
+    livePostings: 0,
+    createdAt: c.createdAt.toISOString(),
+    duplicateStir: extra.duplicateStir,
+    request: c.verificationRequest
+      ? {
+          legalName: c.verificationRequest.legalName,
+          stir: c.verificationRequest.stir,
+          proof: c.verificationRequest.proof,
+          requestedAt: c.verificationRequest.requestedAt,
+        }
+      : null,
+  };
+}
+
+// Correlated subqueries name the outer table explicitly: Drizzle may render a bare column name there.
+const membersCount = sql<number>`(select count(*)::int from company_members m where m.company_id = "companies"."id")`.mapWith(Number);
+// The same STIR on another company is shown, not refused: a group of companies or a re-registration can share it.
+const duplicateStir = sql<boolean>`("companies"."stir" is not null and exists (
+  select 1 from companies other where other.stir = "companies"."stir" and other.id <> "companies"."id"
+))`.mapWith(Boolean);
+
+async function companyRows(where: SQL | undefined, order: SQL[], limit: number, offset = 0) {
+  const rows = await db
+    .select({ company: companies, membersCount, duplicateStir })
+    .from(companies)
+    .where(where)
+    .orderBy(...order)
+    .limit(limit)
+    .offset(offset);
+  return rows.map((r) => ({ record: r.company, row: rowOut(r.company, r) }));
+}
+
+async function companyRow(id: string) {
+  const [found] = await companyRows(eq(companies.id, id), [asc(companies.id)], 1);
+  if (!found) throw notFound("Company");
+  return found;
+}
+
+const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+
+function listWhere(filters: { verification?: CompanyVerification; suspended?: boolean; q: string }): SQL | undefined {
+  const parts: SQL[] = [];
+  if (filters.verification) parts.push(eq(companies.verification, filters.verification));
+  if (filters.suspended !== undefined) parts.push(filters.suspended ? isNotNull(companies.suspendedAt) : isNull(companies.suspendedAt));
+  const q = filters.q.trim();
+  if (q) {
+    const pattern = `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
+    const digits = q.replace(/[\s-]/g, "");
+    const match = or(
+      ilike(companies.name, pattern),
+      ilike(companies.legalName, pattern),
+      /^\d{9}$/.test(digits) ? eq(companies.stir, digits) : undefined,
+      isUuid(q) ? eq(companies.id, q) : undefined,
+    );
+    if (match) parts.push(match);
+  }
+  return parts.length ? and(...parts) : undefined;
+}
+
+/** Notifies every owner of the company. A delivery failure must not undo the decision. */
+async function notifyOwners(company: CompanyRecord, verification: Exclude<CompanyVerification, "pending">, reason: string | null) {
+  const owners = await db
+    .select({ userId: companyMembers.userId })
+    .from(companyMembers)
+    .where(and(eq(companyMembers.companyId, company.id), eq(companyMembers.role, "owner")));
+  for (const { userId } of owners) {
+    await notify(userId, { kind: "employer_company_reviewed", companyId: company.id, companyName: company.name, verification, reason });
+  }
+}
+
+const invalidTransition = (message: string) => new ApiError(409, "invalid_transition", message);
+
+const BoolParam = z.enum(["true", "false"]).transform((v) => v === "true");
+const IdParams = z.object({ id: z.uuid() });
+
+export const employerAdminRoutes: FastifyPluginAsyncZod = async (app) => {
+  app.get(
+    "/companies",
+    {
+      schema: {
+        tags: ["admin"],
+        description:
+          "Every company, 25 per page. With verification=pending the oldest request comes first; otherwise the newest " +
+          "company. q searches the name and legal name, an exact 9-digit STIR or a company id.",
+        querystring: z.object({
+          verification: Verification.optional(),
+          suspended: BoolParam.optional(),
+          q: z.string().trim().max(100).default(""),
+          page: z.coerce.number().int().min(1).max(10000).default(1),
+        }),
+        response: {
+          200: z.object({
+            items: z.array(AdminCompanyRow),
+            total: nonNeg,
+            page: z.number().int().positive(),
+            pageSize: z.number().int().positive(),
+          }),
+        },
+      },
+    },
+    async (request) => {
+      const { verification, suspended, q, page } = request.query;
+      const where = listWhere({ verification, suspended, q });
+      const order =
+        verification === "pending"
+          ? [sql`${companies.verificationRequest}->>'requestedAt' asc`, asc(companies.id)]
+          : [desc(companies.createdAt), asc(companies.id)];
+      const [[total], rows] = await Promise.all([
+        db
+          .select({ n: sql<number>`count(*)::int` })
+          .from(companies)
+          .where(where),
+        companyRows(where, order, PAGE_SIZE, (page - 1) * PAGE_SIZE),
+      ]);
+      return { items: rows.map((r) => r.row), total: total?.n ?? 0, page, pageSize: PAGE_SIZE };
+    },
+  );
+
+  app.get(
+    "/companies/:id",
+    {
+      schema: {
+        tags: ["admin"],
+        description:
+          "One company: profile, verification request, members (masked phone, Telegram username), counts of postings and " +
+          "applications, and the last 20 admin and employer events. Recorded as admin.company_viewed.",
+        params: IdParams,
+        response: { 200: AdminCompanyDetail },
+      },
+    },
+    async (request) => {
+      const { record: c, row } = await companyRow(request.params.id);
+      const [members, history, verifier] = await Promise.all([
+        db
+          .select({
+            userId: companyMembers.userId,
+            displayName: users.displayName,
+            role: companyMembers.role,
+            phone: users.phone,
+            telegramUsername: users.telegramUsername,
+            joinedAt: companyMembers.createdAt,
+          })
+          .from(companyMembers)
+          .innerJoin(users, eq(users.id, companyMembers.userId))
+          .where(eq(companyMembers.companyId, c.id))
+          .orderBy(sql`case when ${companyMembers.role} = 'owner' then 0 else 1 end`, asc(companyMembers.createdAt)),
+        db
+          .select({
+            id: events.id,
+            at: events.createdAt,
+            actor: events.actor,
+            actorName: sql<string | null>`coalesce(${users.displayName}, ${users.telegramUsername})`,
+            type: events.type,
+            data: events.data,
+          })
+          .from(events)
+          .leftJoin(users, eq(users.id, events.userId))
+          .where(and(eq(events.entityType, "company"), eq(events.entityId, c.id), inArray(events.actor, ["admin", "employer"])))
+          .orderBy(desc(events.createdAt), desc(events.id))
+          .limit(20),
+        c.verifiedBy ? db.select({ name: users.displayName }).from(users).where(eq(users.id, c.verifiedBy)).limit(1) : Promise.resolve([]),
+      ]);
+      await recordEvent({
+        userId: currentUser(request).id,
+        actor: "admin",
+        type: "admin.company_viewed",
+        entityType: "company",
+        entityId: c.id,
+      });
+      return {
+        company: {
+          ...row,
+          legalName: c.legalName,
+          stir: c.stir,
+          industry: c.industry,
+          size: c.size,
+          about: c.about,
+          website: c.website,
+          telegram: c.telegram,
+          phone: c.phone,
+          market: c.market,
+          verifiedAt: iso(c.verifiedAt),
+          verifiedByName: verifier[0]?.name ?? null,
+          reviewReason: c.reviewReason,
+          suspendedAt: iso(c.suspendedAt),
+          suspendedReason: c.suspendedReason,
+        },
+        members: members.map((m) => ({
+          userId: m.userId,
+          displayName: m.displayName,
+          role: m.role,
+          phoneMasked: maskPhone(m.phone),
+          telegramUsername: m.telegramUsername,
+          joinedAt: m.joinedAt.toISOString(),
+        })),
+        postings: {},
+        submissions: {},
+        history: history.map((e) => ({
+          id: e.id,
+          at: e.at.toISOString(),
+          actor: e.actor as "admin" | "employer",
+          actorName: e.actorName,
+          type: e.type,
+          details: sanitizeAuditDetails(e.data),
+          note: e.actor === "admin" && typeof e.data.note === "string" ? e.data.note : null,
+        })),
+      };
+    },
+  );
+
+  app.post(
+    "/companies/:id/verification",
+    {
+      schema: {
+        tags: ["admin"],
+        description:
+          "Verify or refuse a company, or set a verified company back to unverified. A refusal needs a reason code; " +
+          "the note is internal. Every owner is notified.",
+        params: IdParams,
+        body: z.object({
+          decision: z.enum(["verified", "rejected", "unverified"]),
+          reason: z.enum(REFUSAL_REASONS).optional(),
+          note: z.string().trim().max(300).optional(),
+        }),
+        response: { 200: z.object({ company: AdminCompanyRow }) },
+      },
+    },
+    async (request) => {
+      const { decision, reason, note } = request.body;
+      const admin = currentUser(request);
+      if (decision === "rejected" && !reason) throw new ApiError(400, "reason_required", "Choose why the company is refused");
+      const now = new Date();
+      // Each decision is allowed only from the states listed, checked in the same statement as the change.
+      const from: CompanyVerification[] =
+        decision === "verified" ? ["unverified", "pending", "rejected"] : decision === "rejected" ? ["pending"] : ["verified"];
+      const values =
+        decision === "verified"
+          ? { verification: decision, verifiedAt: now, verifiedBy: admin.id, reviewReason: null }
+          : decision === "rejected"
+            ? { verification: decision, verifiedAt: null, verifiedBy: null, reviewReason: reason! }
+            : { verification: decision, verifiedAt: null, verifiedBy: null, reviewReason: null };
+      const [updated] = await db
+        .update(companies)
+        .set({ ...values, updatedAt: now })
+        .where(and(eq(companies.id, request.params.id), inArray(companies.verification, from)))
+        .returning();
+      if (!updated) {
+        await companyRow(request.params.id); // 404 for an unknown company
+        throw invalidTransition(`A company cannot be set to ${decision} from its current state`);
+      }
+      await recordEvent({
+        userId: admin.id,
+        actor: "admin",
+        type: "admin.company_verification",
+        entityType: "company",
+        entityId: updated.id,
+        data: { decision, verification: decision, ...(reason ? { reason } : {}), ...(note ? { note } : {}) },
+      });
+      await notifyOwners(updated, decision, decision === "rejected" ? reason! : null);
+      return { company: (await companyRow(updated.id)).row };
+    },
+  );
+
+  app.post(
+    "/companies/:id/suspension",
+    {
+      schema: {
+        tags: ["admin"],
+        description:
+          "Suspend or restore a company. Suspending needs a reason code and blocks every change by its members " +
+          "(company_suspended). Restoring does not republish anything.",
+        params: IdParams,
+        body: z.object({ suspended: z.boolean(), reason: z.enum(SUSPENSION_REASONS).optional() }),
+        response: { 200: z.object({ company: AdminCompanyRow }) },
+      },
+    },
+    async (request) => {
+      const { suspended, reason } = request.body;
+      if (suspended && !reason) throw new ApiError(400, "reason_required", "Choose why the company is suspended");
+      const now = new Date();
+      const [updated] = await db
+        .update(companies)
+        .set(
+          suspended
+            ? { suspendedAt: now, suspendedReason: reason!, updatedAt: now }
+            : { suspendedAt: null, suspendedReason: null, updatedAt: now },
+        )
+        .where(and(eq(companies.id, request.params.id), suspended ? isNull(companies.suspendedAt) : isNotNull(companies.suspendedAt)))
+        .returning();
+      if (!updated) {
+        await companyRow(request.params.id);
+        throw invalidTransition(suspended ? "The company is already suspended" : "The company is not suspended");
+      }
+      // Postings (M3) add vacancies.companyId; suspending must then also set the company's live vacancies to expired.
+      await recordEvent({
+        userId: currentUser(request).id,
+        actor: "admin",
+        type: "admin.company_suspension",
+        entityType: "company",
+        entityId: updated.id,
+        data: { suspended, ...(reason ? { reason } : {}) },
+      });
+      return { company: (await companyRow(updated.id)).row };
+    },
+  );
+};

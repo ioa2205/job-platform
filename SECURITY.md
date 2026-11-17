@@ -36,6 +36,8 @@ This summarizes the current backend controls. Keep it accurate when behavior cha
 - The hiring workspace is behind `EMPLOYER_SIDE` (default `off`). While it is off, every `/api/v1/employer/*` route answers 404 before authentication and clients show no employer entry point.
 - Being an employer is membership of a company (`owner` or `recruiter`), not an account role, so it grants nothing outside that company. Company routes check membership in the same query as the company id; a company the caller does not belong to is indistinguishable from one that does not exist (404).
 - Only owners change the profile or the team; a company always keeps at least one owner. Suspended companies accept no changes.
+- Verification is set only by an admin after checking the STIR and that the account represents the company. Owners may ask at most 3 times in 30 days. Changing the company's name, kind, website, Telegram or phone sets a verified or pending company back to unverified.
+- Admins can suspend a company with a reason code; every change by its members is then refused (`company_suspended`). Every admin decision is recorded in the audit log with codes only; internal notes stay out of it. Admin views show members' phones masked.
 - Invite links are single use, expire after 7 days, are stored only as SHA-256 hashes, are rate-limited when accepted, and stop working when the owner who made them is removed or demoted.
 - Colleagues see each other's display name and role only, never email, phone or Telegram.
 - Deleting an account is refused while it is the only owner of a company that has other members; a company whose only member deletes their account is deleted with it. The account export includes the person's companies.

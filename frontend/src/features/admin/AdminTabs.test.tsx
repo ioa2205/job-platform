@@ -50,6 +50,7 @@ const analyticsFixture: Analytics = {
     activeVacancies: 40,
     queuedListings: 2,
     failedListings: 1,
+    companiesPending: 0,
   },
   period: {
     visits: 120,

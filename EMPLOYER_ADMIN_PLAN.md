@@ -1,6 +1,6 @@
 # Employer and admin sides — build plan
 
-Written 17 November 2026. Status: **M1 built** (17 November 2026, behind `EMPLOYER_SIDE=off`); M2–M8 not started. Progress is tracked in the checklist at the end of this file.
+Written 17 November 2026. Status: **M1 and M2 built** (17 November 2026, behind `EMPLOYER_SIDE=off`); M3–M8 not started. Progress is tracked in the checklist at the end of this file.
 
 This plan adds a hiring workspace for employers (HR, recruiters, small-business owners) and the admin tools needed to run it safely. It was written after reading `CLAUDE.md`, `PROGRESS.md`, `PLAN.md`, `track_design.md`, the D09 designs and the current code. It describes the repository as it was on that date; check the code before relying on a file or function named here.
 
@@ -269,9 +269,9 @@ Tests: `backend/test/admin-employers.test.ts` (candidate and employer accounts g
 
 Done when
 
-- [ ] An owner can request verification; the admin gets a Telegram message, approves or refuses in `/admin`, and the owner gets the result in the app and in Telegram.
-- [ ] Suspending a company blocks every employer write for it with `company_suspended` and shows a banner in its workspace.
-- [ ] Every admin action appears in the audit log with safe details only.
+- [x] An owner can request verification; the admin gets a Telegram message, approves or refuses in `/admin`, and the owner gets the result in the app and in Telegram.
+- [x] Suspending a company blocks every employer write for it with `company_suspended` and shows a banner in its workspace.
+- [x] Every admin action appears in the audit log with safe details only.
 
 ---
 
@@ -596,7 +596,7 @@ Each has a default that the plan already uses. Implementation does not wait for 
 ## 13. Progress
 
 - [x] M1 — Hiring workspace and company profile
-- [ ] M2 — Admin · Employers: verification and suspension
+- [x] M2 — Admin · Employers: verification and suspension
 - [ ] M3 — Vacancy postings: create, review, live
 - [ ] M4 — Admin · safety tools: takedown, reports, account suspension
 - [ ] M5 — Applications on the platform

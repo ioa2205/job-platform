@@ -9075,6 +9075,15 @@ export interface paths {
                                 telegram: string | null;
                                 phone: string | null;
                                 market: string;
+                                verificationRequest: {
+                                    legalName: string;
+                                    stir: string;
+                                    proof: string;
+                                    requestedAt: string;
+                                } | null;
+                                verifiedAt: string | null;
+                                reviewReason: string | null;
+                                suspendedReason: string | null;
                                 createdAt: string;
                                 updatedAt: string;
                             };
@@ -9134,6 +9143,15 @@ export interface paths {
                                 telegram: string | null;
                                 phone: string | null;
                                 market: string;
+                                verificationRequest: {
+                                    legalName: string;
+                                    stir: string;
+                                    proof: string;
+                                    requestedAt: string;
+                                } | null;
+                                verifiedAt: string | null;
+                                reviewReason: string | null;
+                                suspendedReason: string | null;
                                 createdAt: string;
                                 updatedAt: string;
                             };
@@ -9202,6 +9220,15 @@ export interface paths {
                                 telegram: string | null;
                                 phone: string | null;
                                 market: string;
+                                verificationRequest: {
+                                    legalName: string;
+                                    stir: string;
+                                    proof: string;
+                                    requestedAt: string;
+                                } | null;
+                                verifiedAt: string | null;
+                                reviewReason: string | null;
+                                suspendedReason: string | null;
                                 createdAt: string;
                                 updatedAt: string;
                             };
@@ -9210,6 +9237,85 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Asks an admin to verify the company (owners only): legal name, 9-digit STIR and how the admin can confirm that the account represents the company. Allowed while unverified or refused; at most 3 requests in 30 days. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        legalName: string;
+                        stir: string;
+                        proof: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            company: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                role: "owner" | "recruiter";
+                                /** @enum {string} */
+                                verification: "unverified" | "pending" | "verified" | "rejected";
+                                suspended: boolean;
+                                /** @enum {string} */
+                                kind: "company" | "agency" | "individual";
+                                industry: string | null;
+                                /** @enum {string|null} */
+                                size: "1-10" | "11-50" | "51-200" | "201-1000" | "1000+" | null;
+                                city: string | null;
+                                about: string | null;
+                                website: string | null;
+                                telegram: string | null;
+                                phone: string | null;
+                                market: string;
+                                verificationRequest: {
+                                    legalName: string;
+                                    stir: string;
+                                    proof: string;
+                                    requestedAt: string;
+                                } | null;
+                                verifiedAt: string | null;
+                                reviewReason: string | null;
+                                suspendedReason: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/employer/companies/{companyId}/members": {
@@ -9435,6 +9541,15 @@ export interface paths {
                                 telegram: string | null;
                                 phone: string | null;
                                 market: string;
+                                verificationRequest: {
+                                    legalName: string;
+                                    stir: string;
+                                    proof: string;
+                                    requestedAt: string;
+                                } | null;
+                                verifiedAt: string | null;
+                                reviewReason: string | null;
+                                suspendedReason: string | null;
                                 createdAt: string;
                                 updatedAt: string;
                             };
@@ -9591,6 +9706,7 @@ export interface paths {
                                 activeVacancies: number;
                                 queuedListings: number;
                                 failedListings: number;
+                                companiesPending: number;
                             };
                             period: {
                                 visits: number;
@@ -10784,6 +10900,313 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every company, 25 per page. With verification=pending the oldest request comes first; otherwise the newest company. q searches the name and legal name, an exact 9-digit STIR or a company id. */
+        get: {
+            parameters: {
+                query?: {
+                    verification?: "unverified" | "pending" | "verified" | "rejected";
+                    suspended?: "true" | "false";
+                    q?: string;
+                    page?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "company" | "agency" | "individual";
+                                city: string | null;
+                                /** @enum {string} */
+                                verification: "unverified" | "pending" | "verified" | "rejected";
+                                suspended: boolean;
+                                membersCount: number;
+                                livePostings: number;
+                                createdAt: string;
+                                duplicateStir: boolean;
+                                request: {
+                                    legalName: string;
+                                    stir: string;
+                                    proof: string;
+                                    requestedAt: string;
+                                } | null;
+                            }[];
+                            total: number;
+                            page: number;
+                            pageSize: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/companies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One company: profile, verification request, members (masked phone, Telegram username), counts of postings and applications, and the last 20 admin and employer events. Recorded as admin.company_viewed. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            company: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "company" | "agency" | "individual";
+                                city: string | null;
+                                /** @enum {string} */
+                                verification: "unverified" | "pending" | "verified" | "rejected";
+                                suspended: boolean;
+                                membersCount: number;
+                                livePostings: number;
+                                createdAt: string;
+                                duplicateStir: boolean;
+                                request: {
+                                    legalName: string;
+                                    stir: string;
+                                    proof: string;
+                                    requestedAt: string;
+                                } | null;
+                                legalName: string | null;
+                                stir: string | null;
+                                industry: string | null;
+                                size: string | null;
+                                about: string | null;
+                                website: string | null;
+                                telegram: string | null;
+                                phone: string | null;
+                                market: string;
+                                verifiedAt: string | null;
+                                verifiedByName: string | null;
+                                reviewReason: string | null;
+                                suspendedAt: string | null;
+                                suspendedReason: string | null;
+                            };
+                            members: {
+                                /** Format: uuid */
+                                userId: string;
+                                displayName: string | null;
+                                /** @enum {string} */
+                                role: "owner" | "recruiter";
+                                phoneMasked: string | null;
+                                telegramUsername: string | null;
+                                joinedAt: string;
+                            }[];
+                            postings: {
+                                [key: string]: number;
+                            };
+                            submissions: {
+                                [key: string]: number;
+                            };
+                            history: {
+                                /** Format: uuid */
+                                id: string;
+                                at: string;
+                                /** @enum {string} */
+                                actor: "admin" | "employer";
+                                actorName: string | null;
+                                type: string;
+                                details: {
+                                    [key: string]: string | number | boolean | string[];
+                                };
+                                note: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/companies/{id}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Verify or refuse a company, or set a verified company back to unverified. A refusal needs a reason code; the note is internal. Every owner is notified. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "verified" | "rejected" | "unverified";
+                        /** @enum {string} */
+                        reason?: "not_found_in_registry" | "cannot_confirm_representative" | "details_mismatch" | "outside_scope" | "other";
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            company: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "company" | "agency" | "individual";
+                                city: string | null;
+                                /** @enum {string} */
+                                verification: "unverified" | "pending" | "verified" | "rejected";
+                                suspended: boolean;
+                                membersCount: number;
+                                livePostings: number;
+                                createdAt: string;
+                                duplicateStir: boolean;
+                                request: {
+                                    legalName: string;
+                                    stir: string;
+                                    proof: string;
+                                    requestedAt: string;
+                                } | null;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/companies/{id}/suspension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Suspend or restore a company. Suspending needs a reason code and blocks every change by its members (company_suspended). Restoring does not republish anything. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        suspended: boolean;
+                        /** @enum {string} */
+                        reason?: "fraud" | "misleading_vacancies" | "abuse" | "impersonation" | "other";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            company: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "company" | "agency" | "individual";
+                                city: string | null;
+                                /** @enum {string} */
+                                verification: "unverified" | "pending" | "verified" | "rejected";
+                                suspended: boolean;
+                                membersCount: number;
+                                livePostings: number;
+                                createdAt: string;
+                                duplicateStir: boolean;
+                                request: {
+                                    legalName: string;
+                                    stir: string;
+                                    proof: string;
+                                    requestedAt: string;
+                                } | null;
+                            };
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
