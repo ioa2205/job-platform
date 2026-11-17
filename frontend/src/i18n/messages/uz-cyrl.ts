@@ -1,6 +1,7 @@
 import { cvExportsUzCyrl } from "./cv-exports";
 import { publicJobsCyrl } from "./public-jobs";
 import { employerCyrl } from "./employer";
+import { employerJobLineCyrl, postingsCyrl } from "./employer-postings";
 import { cvUzCyrl } from "./cv";
 import { cvUpdateCyrl } from "./cv-update";
 import { refinementCyrl } from "./refinement";
@@ -19,7 +20,12 @@ import { adminUzCyrl } from "./admin";
 import { feedRefreshCyrl } from "./feed-refresh";
 export const uzCyrl: Messages = {
   publicJobs: publicJobsCyrl,
-  employer: employerCyrl,
+  employer: {
+    ...employerCyrl,
+    nav: { ...employerCyrl.nav, vacancies: postingsCyrl.title },
+    vacancies: postingsCyrl,
+    errors: { ...employerCyrl.errors, ...postingsCyrl.errors },
+  },
   feedRefresh: feedRefreshCyrl,
   cvExports: cvExportsUzCyrl,
   cvUpdate: cvUpdateCyrl,
@@ -202,9 +208,11 @@ export const uzCyrl: Messages = {
       telegram_channel: "Telegram",
       hh: "HH.uz",
       manual: "Сиз қўшгансиз",
+      employer: employerJobLineCyrl.postedByEmployer,
       fallback: "Вакансия эълони",
     },
     alsoOn: "яна: {sources}",
+    verifiedEmployer: employerJobLineCyrl.verifiedEmployer,
     wholePost: "Эълонни тўлиқ кўрсатиш",
     lessPost: "Қисқартириш",
     original: "Асл эълонни очиш",

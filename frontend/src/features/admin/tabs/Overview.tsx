@@ -53,6 +53,9 @@ export function OverviewTab({
   if (data.current.companiesPending > 0) {
     alerts.push({ key: "companies", text: t("admin.alertCompanies", { count: data.current.companiesPending }), target: "employers" });
   }
+  if (data.current.postingsPending > 0) {
+    alerts.push({ key: "postings", text: t("admin.alertPostings", { count: data.current.postingsPending }), target: "moderation" });
+  }
   const failedJobs = system?.queue.reduce((sum, q) => sum + q.failed24h, 0) ?? 0;
   if (failedJobs > 0) {
     alerts.push({ key: "queue", text: t("admin.alertQueue", { count: failedJobs }), target: "operations" });
@@ -133,6 +136,11 @@ export function OverviewTab({
               {data.current.companiesPending > 0 && (
                 <Button variant="secondary" onClick={() => onNavigateTab("employers")}>
                   {t("admin.openEmployers")}
+                </Button>
+              )}
+              {data.current.postingsPending > 0 && (
+                <Button variant="secondary" onClick={() => onNavigateTab("moderation")}>
+                  {t("admin.openModeration")}
                 </Button>
               )}
               <Button variant="secondary" onClick={() => onNavigateTab("operations")}>

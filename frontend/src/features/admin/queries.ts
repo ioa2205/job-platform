@@ -267,3 +267,39 @@ export function useSuspendCompany() {
     onSuccess: () => void client.invalidateQueries({ queryKey: ["admin"] }),
   });
 }
+
+// ── Moderation (EMPLOYER_ADMIN_PLAN.md M3) ──────────────────────────────────
+
+export type AdminPostingsReport = paths["/api/v1/admin/postings"]["get"]["responses"][200]["content"]["application/json"];
+export type AdminPosting = AdminPostingsReport["items"][number];
+export type PostingReview = paths["/api/v1/admin/postings/{id}/review"]["post"]["requestBody"]["content"]["application/json"];
+export type PostingRefusalReason = NonNullable<PostingReview["reason"]>;
+
+export const POSTING_REFUSAL_REASONS = [
+  "asks_for_money",
+  "not_a_job",
+  "misleading",
+  "outside_scope",
+  "duplicate",
+  "incomplete",
+  "other",
+] as const satisfies readonly PostingRefusalReason[];
+
+/** Postings waiting for a person, oldest first. */
+export function useAdminPostings(page = 1) {
+  return useQuery({
+    queryKey: ["admin", "postings", page],
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/postings", { params: { query: { status: "pending_review", page } }, signal })),
+    staleTime: 15_000,
+  });
+}
+
+/** Approve or refuse the version the admin read; every admin list and Overview's count refresh afterwards. */
+export function useReviewPosting() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: PostingReview }) =>
+      unwrap(api.POST("/api/v1/admin/postings/{id}/review", { params: { path: { id } }, body })),
+    onSettled: () => void client.invalidateQueries({ queryKey: ["admin"] }),
+  });
+}

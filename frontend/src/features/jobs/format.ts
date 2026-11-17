@@ -84,6 +84,14 @@ export function manualVacancy(value: string): { url: string } | { text: string }
   return /^https?:\/\/\S+$/.test(text) ? { url: text } : text.length >= 30 ? { text } : null;
 }
 
+/**
+ * Ways to contact the employer. A "platform" method carries the id of a vacancy posted on the platform, not a
+ * contact; applying through it arrives with M5 of EMPLOYER_ADMIN_PLAN.md.
+ */
+export function contactMethods<M extends { type: string }>(methods: M[]): Array<M & { type: Exclude<M["type"], "platform"> }> {
+  return methods.filter((m): m is M & { type: Exclude<M["type"], "platform"> } => m.type !== "platform");
+}
+
 export function warningFlags(flags: VacancySummary["flags"]): VacancySummary["flags"] {
   return flags.filter((flag) => flag.severity !== "info").sort((a, b) => Number(b.severity === "danger") - Number(a.severity === "danger"));
 }

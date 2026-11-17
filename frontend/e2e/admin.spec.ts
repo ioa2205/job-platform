@@ -76,6 +76,7 @@ function report(days = 30): Analytics {
       queuedListings: 12,
       failedListings: 3,
       companiesPending: 0,
+      postingsPending: 0,
     },
     period: {
       visits: 1286,

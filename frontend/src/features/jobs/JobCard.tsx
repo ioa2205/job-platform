@@ -2,12 +2,12 @@ import { Link } from "@tanstack/react-router";
 import type { FeedItem } from "@/api/types";
 import { Button } from "@/components/Button";
 import { buttonClass } from "@/components/buttonStyles";
-import { CompanyTile } from "@/components/CompanyTile";
 import { Icon } from "@/components/Icon";
 import { useI18n } from "@/i18n";
 import { formatAgo } from "@/lib/dates";
 import { errorMessage } from "@/lib/errorMessage";
-import { formatSalary, placeLine, warningFlags, type FeedTab } from "./format";
+import { placeLine, warningFlags, type FeedTab } from "./format";
+import { JobCardHeader } from "./JobCardHeader";
 import { NoteList } from "./NoteList";
 import { useDecision } from "./queries";
 import { cleanJobSearch, hasSearchFilterParams, saveLastJobSearch, type JobSearch } from "./search";
@@ -34,35 +34,26 @@ export function JobCard({
   const i18n = useI18n();
   const { t, locale } = i18n;
   const decision = useDecision(match.id, vacancy.id);
-  const salary = formatSalary(vacancy, i18n);
   const flag = warningFlags(vacancy.flags)[0];
   const name = [vacancy.title, vacancy.company && t("jobs.at", { company: vacancy.company })].filter(Boolean).join(" ");
   return (
     <article aria-busy={decision.isPending || undefined} className="relative rounded-card bg-surface p-5 sm:p-7">
-      <div className="flex flex-wrap items-start gap-3 sm:gap-4">
-        <CompanyTile company={vacancy.company} title={vacancy.title} />
-        <div className="min-w-0 flex-1 basis-48">
-          <h3 className="text-lg leading-snug font-semibold">
-            <Link
-              to="/jobs/$vacancyId"
-              params={{ vacancyId: vacancy.id }}
-              search={detailSearch}
-              onClick={rememberSearch}
-              className="rounded after:absolute after:inset-0 after:rounded-card"
-            >
-              {vacancy.title}
-              {vacancy.company && <span className="font-normal text-ink-2"> {t("jobs.at", { company: vacancy.company })}</span>}
-            </Link>
-          </h3>
-          <p className="mt-1 text-[0.9375rem] text-ink-3">
-            {[placeLine(vacancy, t), formatAgo(vacancy.firstSeenAt, now, locale)].filter(Boolean).join(" · ")}
-          </p>
-        </div>
-        <div className="w-full pl-14 sm:w-auto sm:pl-0 sm:text-right">
-          <p className={salary ? "font-semibold tabular-nums" : "text-ink-3"}>{salary?.amount ?? t("money.notStated")}</p>
-          {salary?.period && <p className="text-sm text-ink-3">{salary.period}</p>}
-        </div>
-      </div>
+      <JobCardHeader
+        vacancy={vacancy}
+        heading={
+          <Link
+            to="/jobs/$vacancyId"
+            params={{ vacancyId: vacancy.id }}
+            search={detailSearch}
+            onClick={rememberSearch}
+            className="rounded after:absolute after:inset-0 after:rounded-card"
+          >
+            {vacancy.title}
+            {vacancy.company && <span className="font-normal text-ink-2"> {t("jobs.at", { company: vacancy.company })}</span>}
+          </Link>
+        }
+        meta={[placeLine(vacancy, t), formatAgo(vacancy.firstSeenAt, now, locale)].filter(Boolean).join(" · ")}
+      />
       <div className="mt-5 flex flex-wrap items-end gap-5 sm:pl-15">
         <div className="min-w-0 flex-1 basis-64">
           {match.assessment ? (

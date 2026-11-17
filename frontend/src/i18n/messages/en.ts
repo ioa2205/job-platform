@@ -1,6 +1,7 @@
 import { cvExportsEn } from "./cv-exports";
 import { publicJobsEn } from "./public-jobs";
 import { employerEn } from "./employer";
+import { employerJobLineEn, postingsEn } from "./employer-postings";
 import { cvEn } from "./cv";
 import { feedRefreshEn } from "./feed-refresh";
 import { cvUpdateEn } from "./cv-update";
@@ -22,7 +23,12 @@ import { adminEn } from "./admin";
 
 export const en = {
   publicJobs: publicJobsEn,
-  employer: employerEn,
+  employer: {
+    ...employerEn,
+    nav: { ...employerEn.nav, vacancies: postingsEn.title },
+    vacancies: postingsEn,
+    errors: { ...employerEn.errors, ...postingsEn.errors },
+  },
   feedRefresh: feedRefreshEn,
   cvExports: cvExportsEn,
   cvUpdate: cvUpdateEn,
@@ -204,9 +210,11 @@ export const en = {
       telegram_channel: "Telegram",
       hh: "HH.uz",
       manual: "Added by you",
+      employer: employerJobLineEn.postedByEmployer,
       fallback: "Vacancy post",
     },
     alsoOn: "also on {sources}",
+    verifiedEmployer: employerJobLineEn.verifiedEmployer,
     wholePost: "Show the whole post",
     lessPost: "Show less",
     original: "Open the original post",

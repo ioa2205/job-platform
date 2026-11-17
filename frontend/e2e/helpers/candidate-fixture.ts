@@ -68,6 +68,7 @@ export async function candidateFixture(page: Page, locale: Locale) {
       lastSeenAt: stamp,
       deadline: null,
       applyMethods: [{ type: "telegram", value: "recruiter_fixture" }],
+      employer: null,
     },
     match: {
       id: id(i + 101),
@@ -114,6 +115,7 @@ export async function candidateFixture(page: Page, locale: Locale) {
       skills: ["JavaScript"],
       languagesRequired: [],
       applyMethods: [{ type: "telegram", value: "recruiter_fixture" }],
+      employer: null,
       deadline: null,
       postLanguage: "en",
       description: "Build user interfaces with JavaScript. Salary and remote eligibility are not stated.",
