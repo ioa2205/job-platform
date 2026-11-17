@@ -1,0 +1,136 @@
+import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { api, unwrap } from "@/api/client";
+import type { paths } from "@/api/schema";
+
+type Base = "/api/v1/employer/companies/{companyId}/postings/{postingId}";
+export type Posting = paths[Base]["get"]["responses"][200]["content"]["application/json"]["posting"];
+export type PostingStatus = Posting["status"];
+export type PostingContent = Posting["content"];
+export type ClosedReason = "filled" | "cancelled" | "other";
+export type PublishOutcome = "published" | "pending_review";
+
+export const postingKeys = {
+  all: (companyId: string) => ["employer", "postings", companyId] as const,
+  one: (companyId: string, postingId: string) => ["employer", "postings", companyId, postingId] as const,
+};
+
+export const postingsQueryOptions = (companyId: string) =>
+  queryOptions({
+    queryKey: postingKeys.all(companyId),
+    queryFn: async () =>
+      (await unwrap(api.GET("/api/v1/employer/companies/{companyId}/postings", { params: { path: { companyId } } }))).items,
+  });
+
+export const postingQueryOptions = (companyId: string, postingId: string) =>
+  queryOptions({
+    queryKey: postingKeys.one(companyId, postingId),
+    queryFn: async () =>
+      (await unwrap(api.GET("/api/v1/employer/companies/{companyId}/postings/{postingId}", { params: { path: { companyId, postingId } } })))
+        .posting,
+  });
+
+/** Keeps the list and the posting's own cache in step after any change. */
+function useStore(companyId: string) {
+  const client = useQueryClient();
+  return async (posting: Posting) => {
+    client.setQueryData(postingKeys.one(companyId, posting.id), posting);
+    await client.invalidateQueries({ queryKey: postingKeys.all(companyId), exact: true });
+  };
+}
+
+export function useParsePost(companyId: string) {
+  return useMutation({
+    mutationFn: (text: string) =>
+      unwrap(api.POST("/api/v1/employer/companies/{companyId}/postings/parse", { params: { path: { companyId } }, body: { text } })),
+  });
+}
+
+export function useCreatePosting(companyId: string) {
+  const store = useStore(companyId);
+  return useMutation({
+    mutationFn: async (body: { content: PostingContent; sourceText?: string | null }) =>
+      (await unwrap(api.POST("/api/v1/employer/companies/{companyId}/postings", { params: { path: { companyId } }, body }))).posting,
+    onSuccess: store,
+  });
+}
+
+export function useSavePosting(companyId: string, postingId: string) {
+  const store = useStore(companyId);
+  return useMutation({
+    mutationFn: async (content: PostingContent) =>
+      (
+        await unwrap(
+          api.PATCH("/api/v1/employer/companies/{companyId}/postings/{postingId}", {
+            params: { path: { companyId, postingId } },
+            body: { content },
+          }),
+        )
+      ).posting,
+    onSuccess: store,
+  });
+}
+
+export function usePublishPosting(companyId: string, postingId: string) {
+  const store = useStore(companyId);
+  return useMutation({
+    mutationFn: async (action: "publish" | "resume") => {
+      const options = { params: { path: { companyId, postingId } } };
+      return unwrap(
+        action === "publish"
+          ? api.POST("/api/v1/employer/companies/{companyId}/postings/{postingId}/publish", options)
+          : api.POST("/api/v1/employer/companies/{companyId}/postings/{postingId}/resume", options),
+      );
+    },
+    onSuccess: (result) => store(result.posting),
+  });
+}
+
+export function usePostingAction(companyId: string) {
+  const store = useStore(companyId);
+  return useMutation({
+    mutationFn: async ({
+      postingId,
+      action,
+      reason,
+    }: {
+      postingId: string;
+      action: "pause" | "extend" | "close";
+      reason?: ClosedReason;
+    }) => {
+      const params = { path: { companyId, postingId } };
+      const result =
+        action === "pause"
+          ? await unwrap(api.POST("/api/v1/employer/companies/{companyId}/postings/{postingId}/pause", { params }))
+          : action === "extend"
+            ? await unwrap(api.POST("/api/v1/employer/companies/{companyId}/postings/{postingId}/extend", { params }))
+            : await unwrap(
+                api.POST("/api/v1/employer/companies/{companyId}/postings/{postingId}/close", { params, body: { reason: reason! } }),
+              );
+      return result.posting;
+    },
+    onSuccess: store,
+  });
+}
+
+export function useDeleteDraft(companyId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (postingId: string) =>
+      unwrap(api.DELETE("/api/v1/employer/companies/{companyId}/postings/{postingId}", { params: { path: { companyId, postingId } } })),
+    onSuccess: () => client.invalidateQueries({ queryKey: postingKeys.all(companyId) }),
+  });
+}
+
+/** One item per line, blank lines dropped; the API takes up to 20 items. */
+export const linesToList = (text: string) =>
+  text
+    .split("\n")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+/** Comma-separated words, as typed in the skills and languages fields. */
+export const commasToList = (text: string) =>
+  text
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);

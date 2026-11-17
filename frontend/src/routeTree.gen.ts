@@ -55,6 +55,9 @@ import { Route as AuthLoginCodeRouteImport } from './routes/_auth/login_.code'
 import { Route as AuthLoginEmailRouteImport } from './routes/_auth/login_.email'
 import { Route as AuthLoginHelpRouteImport } from './routes/_auth/login_.help'
 import { Route as AuthLoginTelegramRouteImport } from './routes/_auth/login_.telegram'
+import { Route as EmployerVacanciesIndexRouteImport } from './routes/employer/vacancies/index'
+import { Route as EmployerVacanciesNewRouteImport } from './routes/employer/vacancies/new'
+import { Route as EmployerVacanciesPostingIdEditRouteImport } from './routes/employer/vacancies/$postingId.edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -286,6 +289,22 @@ const AuthLoginTelegramRoute = AuthLoginTelegramRouteImport.update({
   path: '/login/telegram',
   getParentRoute: () => AuthRoute,
 } as any)
+const EmployerVacanciesIndexRoute = EmployerVacanciesIndexRouteImport.update({
+  id: '/vacancies/',
+  path: '/vacancies/',
+  getParentRoute: () => EmployerRoute,
+} as any)
+const EmployerVacanciesNewRoute = EmployerVacanciesNewRouteImport.update({
+  id: '/vacancies/new',
+  path: '/vacancies/new',
+  getParentRoute: () => EmployerRoute,
+} as any)
+const EmployerVacanciesPostingIdEditRoute =
+  EmployerVacanciesPostingIdEditRouteImport.update({
+    id: '/vacancies/$postingId/edit',
+    path: '/vacancies/$postingId/edit',
+    getParentRoute: () => EmployerRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -332,6 +351,9 @@ export interface FileRoutesByFullPath {
   '/login/email': typeof AuthLoginEmailRoute
   '/login/help': typeof AuthLoginHelpRoute
   '/login/telegram': typeof AuthLoginTelegramRoute
+  '/employer/vacancies/new': typeof EmployerVacanciesNewRoute
+  '/employer/vacancies/': typeof EmployerVacanciesIndexRoute
+  '/employer/vacancies/$postingId/edit': typeof EmployerVacanciesPostingIdEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -376,6 +398,9 @@ export interface FileRoutesByTo {
   '/login/email': typeof AuthLoginEmailRoute
   '/login/help': typeof AuthLoginHelpRoute
   '/login/telegram': typeof AuthLoginTelegramRoute
+  '/employer/vacancies/new': typeof EmployerVacanciesNewRoute
+  '/employer/vacancies': typeof EmployerVacanciesIndexRoute
+  '/employer/vacancies/$postingId/edit': typeof EmployerVacanciesPostingIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -425,6 +450,9 @@ export interface FileRoutesById {
   '/_auth/login_/email': typeof AuthLoginEmailRoute
   '/_auth/login_/help': typeof AuthLoginHelpRoute
   '/_auth/login_/telegram': typeof AuthLoginTelegramRoute
+  '/employer/vacancies/new': typeof EmployerVacanciesNewRoute
+  '/employer/vacancies/': typeof EmployerVacanciesIndexRoute
+  '/employer/vacancies/$postingId/edit': typeof EmployerVacanciesPostingIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -473,6 +501,9 @@ export interface FileRouteTypes {
     | '/login/email'
     | '/login/help'
     | '/login/telegram'
+    | '/employer/vacancies/new'
+    | '/employer/vacancies/'
+    | '/employer/vacancies/$postingId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -517,6 +548,9 @@ export interface FileRouteTypes {
     | '/login/email'
     | '/login/help'
     | '/login/telegram'
+    | '/employer/vacancies/new'
+    | '/employer/vacancies'
+    | '/employer/vacancies/$postingId/edit'
   id:
     | '__root__'
     | '/'
@@ -565,6 +599,9 @@ export interface FileRouteTypes {
     | '/_auth/login_/email'
     | '/_auth/login_/help'
     | '/_auth/login_/telegram'
+    | '/employer/vacancies/new'
+    | '/employer/vacancies/'
+    | '/employer/vacancies/$postingId/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -905,6 +942,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthLoginTelegramRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/employer/vacancies/': {
+      id: '/employer/vacancies/'
+      path: '/vacancies'
+      fullPath: '/employer/vacancies/'
+      preLoaderRoute: typeof EmployerVacanciesIndexRouteImport
+      parentRoute: typeof EmployerRoute
+    }
+    '/employer/vacancies/new': {
+      id: '/employer/vacancies/new'
+      path: '/vacancies/new'
+      fullPath: '/employer/vacancies/new'
+      preLoaderRoute: typeof EmployerVacanciesNewRouteImport
+      parentRoute: typeof EmployerRoute
+    }
+    '/employer/vacancies/$postingId/edit': {
+      id: '/employer/vacancies/$postingId/edit'
+      path: '/vacancies/$postingId/edit'
+      fullPath: '/employer/vacancies/$postingId/edit'
+      preLoaderRoute: typeof EmployerVacanciesPostingIdEditRouteImport
+      parentRoute: typeof EmployerRoute
+    }
   }
 }
 
@@ -975,6 +1033,9 @@ interface EmployerRouteChildren {
   EmployerJoinRoute: typeof EmployerJoinRoute
   EmployerStartRoute: typeof EmployerStartRoute
   EmployerIndexRoute: typeof EmployerIndexRoute
+  EmployerVacanciesNewRoute: typeof EmployerVacanciesNewRoute
+  EmployerVacanciesIndexRoute: typeof EmployerVacanciesIndexRoute
+  EmployerVacanciesPostingIdEditRoute: typeof EmployerVacanciesPostingIdEditRoute
 }
 
 const EmployerRouteChildren: EmployerRouteChildren = {
@@ -982,6 +1043,9 @@ const EmployerRouteChildren: EmployerRouteChildren = {
   EmployerJoinRoute: EmployerJoinRoute,
   EmployerStartRoute: EmployerStartRoute,
   EmployerIndexRoute: EmployerIndexRoute,
+  EmployerVacanciesNewRoute: EmployerVacanciesNewRoute,
+  EmployerVacanciesIndexRoute: EmployerVacanciesIndexRoute,
+  EmployerVacanciesPostingIdEditRoute: EmployerVacanciesPostingIdEditRoute,
 }
 
 const EmployerRouteWithChildren = EmployerRoute._addFileChildren(

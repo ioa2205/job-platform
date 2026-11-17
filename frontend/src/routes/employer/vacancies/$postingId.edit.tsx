@@ -1,0 +1,41 @@
+import { useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Icon } from "@/components/Icon";
+import { QueryState, Skeleton } from "@/components/States";
+import { PostingEditor } from "@/features/employer/PostingEditor";
+import { postingQueryOptions } from "@/features/employer/postings";
+import { useWorkspace } from "@/features/employer/workspace";
+import { useI18n } from "@/i18n";
+import { useDocumentTitle } from "@/lib/useDocumentTitle";
+
+/** Step 2, and the page of any existing posting: the form, what candidates will see, and the assistant's checks. */
+export const Route = createFileRoute("/employer/vacancies/$postingId/edit")({ component: EditPostingPage });
+
+function EditPostingPage() {
+  const { t } = useI18n();
+  const { postingId } = Route.useParams();
+  const { selected } = useWorkspace();
+  const posting = useQuery({ ...postingQueryOptions(selected?.id ?? "", postingId), enabled: !!selected });
+  useDocumentTitle(posting.data?.content.title || t("employer.vacancies.untitled"));
+  if (!selected) return null;
+  return (
+    <div className="pt-2 lg:pt-6">
+      <Link to="/employer/vacancies" className="inline-flex items-center gap-2 text-[0.9375rem] font-semibold text-ink-2 hover:text-ink">
+        <Icon name="arrowLeft" />
+        {t("employer.vacancies.title")}
+      </Link>
+      <QueryState query={posting} loading={<Skeleton className="mt-8 h-[40rem]" />}>
+        {(data) => (
+          <>
+            {data.status === "draft" && <p className="mt-6 text-sm text-ink-3">{t("employer.vacancies.step", { step: 2 })}</p>}
+            <h1 className="mt-2 mb-8 font-display text-display-sm font-medium wrap-break-word sm:text-display-md">
+              {data.content.title || t("employer.vacancies.untitled")}
+            </h1>
+            {/* Keyed by posting so moving between postings starts from that posting's saved content. */}
+            <PostingEditor key={data.id} posting={data} company={selected} />
+          </>
+        )}
+      </QueryState>
+    </div>
+  );
+}

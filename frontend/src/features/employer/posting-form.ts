@@ -1,0 +1,112 @@
+import { commasToList, linesToList, type PostingContent } from "./postings";
+
+export const CURRENCIES = ["UZS", "USD", "EUR", "RUB"] as const;
+export const PERIODS = ["month", "hour", "day", "week", "year", "project"] as const;
+export const FORMATS = ["office", "remote", "hybrid"] as const;
+export const SCHEDULES = ["full_time", "part_time", "shift", "flexible"] as const;
+
+export type ContactRow = { type: "phone" | "telegram"; value: string };
+
+/** What the form holds while someone types: plain strings, so nothing is reformatted under the cursor. */
+export type PostingForm = {
+  title: string;
+  description: string;
+  responsibilities: string;
+  requirements: string;
+  benefits: string;
+  skills: string;
+  languages: string;
+  salaryMin: string;
+  salaryMax: string;
+  salaryCurrency: (typeof CURRENCIES)[number];
+  salaryPeriod: (typeof PERIODS)[number];
+  salaryGross: "" | "true" | "false";
+  salaryNegotiable: boolean;
+  city: string;
+  locationText: string;
+  workFormat: "" | (typeof FORMATS)[number];
+  schedule: "" | (typeof SCHEDULES)[number];
+  experience: string;
+  deadline: string;
+  contacts: ContactRow[];
+};
+
+export function formOf(c: PostingContent): PostingForm {
+  return {
+    title: c.title ?? "",
+    description: c.description ?? "",
+    responsibilities: (c.responsibilities ?? []).join("\n"),
+    requirements: (c.requirements ?? []).join("\n"),
+    benefits: (c.benefits ?? []).join("\n"),
+    skills: (c.skills ?? []).join(", "),
+    languages: (c.languagesRequired ?? []).join(", "),
+    salaryMin: c.salaryMin == null ? "" : String(c.salaryMin),
+    salaryMax: c.salaryMax == null ? "" : String(c.salaryMax),
+    salaryCurrency: c.salaryCurrency ?? "UZS",
+    salaryPeriod: c.salaryPeriod ?? "month",
+    salaryGross: c.salaryGross == null ? "" : c.salaryGross ? "true" : "false",
+    salaryNegotiable: c.salaryNegotiable ?? false,
+    city: c.city ?? "",
+    locationText: c.locationText ?? "",
+    workFormat: c.workFormat ?? "",
+    schedule: c.schedule ?? "",
+    experience: c.experienceYearsMin == null ? "" : String(c.experienceYearsMin),
+    deadline: c.deadline ?? "",
+    contacts: (c.extraContacts ?? []).map((m) => ({ type: m.type, value: m.value })),
+  };
+}
+
+/** "7 000 000" and "7,000,000" are typed for readability; only whole non-negative amounts are kept. */
+export function amountOf(text: string): number | null {
+  const digits = text.replace(/[\s,.'’_]/g, "");
+  if (!/^\d{1,13}$/.test(digits)) return null;
+  return Number(digits);
+}
+
+/** A contact the API will accept: an Uzbek phone number or a Telegram username. Others stay in the form only. */
+export function contactLooksValid(c: ContactRow): boolean {
+  const value = c.value.trim();
+  if (c.type === "telegram") return /^(?:https:\/\/)?(?:t\.me\/|@)?[A-Za-z][A-Za-z0-9_]{4,31}$/.test(value);
+  const digits = value.replace(/\D/g, "");
+  return digits.length === 9 || (digits.length === 12 && digits.startsWith("998"));
+}
+
+const listOf = (items: string[], max: number, length: number) => items.slice(0, max).map((s) => s.slice(0, length));
+
+/**
+ * The content sent to the API. Empty fields are null or absent, lists are split, amounts parsed. A maximum below
+ * the minimum is dropped rather than refused, so a half-typed range never stops a draft from saving.
+ */
+export function contentOf(f: PostingForm): PostingContent {
+  const min = amountOf(f.salaryMin);
+  const max = amountOf(f.salaryMax);
+  const amount = min !== null || max !== null;
+  const experience = f.experience.trim() === "" ? null : Number(f.experience.replace(",", "."));
+  return {
+    title: f.title.trim(),
+    description: f.description.trim(),
+    responsibilities: listOf(linesToList(f.responsibilities), 20, 300),
+    requirements: listOf(linesToList(f.requirements), 20, 300),
+    benefits: listOf(linesToList(f.benefits), 20, 300),
+    skills: listOf(commasToList(f.skills), 30, 60),
+    languagesRequired: listOf(commasToList(f.languages), 6, 40),
+    salaryMin: min,
+    salaryMax: max !== null && min !== null && max < min ? null : max,
+    salaryCurrency: amount ? f.salaryCurrency : null,
+    salaryPeriod: amount ? f.salaryPeriod : null,
+    salaryGross: f.salaryGross === "" ? null : f.salaryGross === "true",
+    salaryNegotiable: f.salaryNegotiable,
+    city: f.city.trim() || null,
+    locationText: f.locationText.trim() || null,
+    workFormat: f.workFormat || null,
+    schedule: f.schedule || null,
+    experienceYearsMin: experience !== null && Number.isFinite(experience) && experience >= 0 && experience <= 50 ? experience : null,
+    deadline: /^\d{4}-\d{2}-\d{2}$/.test(f.deadline) ? f.deadline : null,
+    extraContacts: f.contacts.filter(contactLooksValid).map((c) => ({ type: c.type, value: c.value.trim() })),
+  };
+}
+
+/** Whether two forms would send the same content (used for "Unsaved changes" on a live posting). */
+export function sameContent(a: PostingForm, b: PostingForm): boolean {
+  return JSON.stringify(contentOf(a)) === JSON.stringify(contentOf(b));
+}

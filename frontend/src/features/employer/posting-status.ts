@@ -1,0 +1,47 @@
+import type { Translator } from "@/i18n";
+import { formatDate } from "@/lib/dates";
+import type { Posting, PostingStatus } from "./postings";
+
+/** Status colours follow D09: lime = live, apricot = waiting or needs you, canvas = quiet, danger-soft = refused. */
+export const statusTone: Record<PostingStatus, string> = {
+  draft: "bg-canvas text-ink-2",
+  pending_review: "bg-apricot-soft text-apricot-ink",
+  published: "bg-lime-soft text-lime-ink",
+  paused: "bg-canvas text-ink-2",
+  closed: "bg-canvas text-ink-3",
+  rejected: "bg-danger-soft text-danger",
+};
+
+export const statusDot: Record<PostingStatus, string> = {
+  draft: "bg-ink-4",
+  pending_review: "bg-apricot",
+  published: "bg-lime",
+  paused: "bg-ink-4",
+  closed: "bg-ink-4",
+  rejected: "bg-danger",
+};
+
+/** The plain sentence next to a posting: where it stands for candidates, with the reason codes translated. */
+export function statusLine(p: Posting, i18n: Translator): string {
+  const { t, tCode, locale } = i18n;
+  switch (p.status) {
+    case "draft":
+      return t("employer.vacancies.line.draft");
+    case "pending_review":
+      return t("employer.vacancies.line.pending");
+    case "published":
+      return t("employer.vacancies.line.live", {
+        date: p.expiresAt ? formatDate(p.expiresAt, locale, { day: "numeric", month: "long" }) : "",
+      });
+    case "paused":
+      return t("employer.vacancies.line.paused");
+    case "closed":
+      return t("employer.vacancies.line.closed", {
+        reason: tCode("employer.vacancies.closedReasons", p.closedReason ?? "") ?? t("employer.vacancies.closedOther"),
+      });
+    case "rejected":
+      return t("employer.vacancies.line.rejected", {
+        reason: tCode("employer.vacancies.refusal", p.reviewReason ?? "") ?? t("employer.vacancies.refusalOther"),
+      });
+  }
+}

@@ -26,6 +26,22 @@ describe("hiring workspace notifications", () => {
     expect(notificationTarget(item("employer_company_reviewed"))).toBe("/employer/company");
     expect(notificationTarget(item("admin_review_needed"))).toBe("/admin");
   });
+
+  it("tells the employer how a posting's check ended and when it leaves the feed", () => {
+    const reviewed = (decision: string, reason: string | null = null) =>
+      notificationText(item("employer_posting_reviewed", { postingId: "p 1", title: "Cashier", decision, reason }), i18n);
+    expect(reviewed("approved")).toBe("“Cashier” passed the check and is live.");
+    expect(reviewed("rejected", "asks_for_money")).toBe("“Cashier” was not published: it asks candidates for money.");
+    expect(reviewed("rejected", "no_such_code")).toContain("another reason");
+    expect(
+      notificationText(
+        item("employer_posting_expiring", { postingId: "p", title: "Cashier", expiresAt: "2026-10-03T10:00:00.000Z" }),
+        i18n,
+      ),
+    ).toContain("leaves the feed on October 3");
+    expect(notificationTarget(item("employer_posting_reviewed", { postingId: "p 1" }))).toBe("/employer/vacancies/p%201/edit");
+    expect(notificationTarget(item("employer_posting_expiring", { postingId: "p" }))).toBe("/employer/vacancies/p/edit");
+  });
 });
 
 describe("notification content", () => {
