@@ -64,6 +64,8 @@ export function notificationText(item: NotificationItem, i18n: Translator): stri
     case "employer_posting_reviewed": {
       const posting = string(data, "title") || i18n.t("employer.vacancies.untitled");
       if (string(data, "decision") === "approved") return i18n.t("employer.vacancies.inbox.approved", { title: posting });
+      if (string(data, "decision") === "removed") return i18n.t("employer.vacancies.inbox.removed", { title: posting });
+      if (string(data, "decision") === "restored") return i18n.t("employer.vacancies.inbox.restored", { title: posting });
       const reason = i18n.tCode("employer.vacancies.refusal", string(data, "reason")) ?? i18n.t("employer.vacancies.refusalOther");
       return i18n.t("employer.vacancies.inbox.rejected", { title: posting, reason });
     }

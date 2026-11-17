@@ -21,6 +21,7 @@ import {
   validateOptionalJobSearch,
   type JobSearch,
 } from "@/features/jobs/search";
+import { ReportVacancy } from "@/features/jobs/ReportVacancy";
 import { SkipMenu } from "@/features/jobs/SkipMenu";
 import { useI18n } from "@/i18n";
 import { formatAgo, formatDate, formatDay } from "@/lib/dates";
@@ -215,6 +216,7 @@ function MyRead({ vacancy, match, backSearch }: VacancyView & { backSearch: JobS
               ))}
             </ul>
           )}
+          <ReportVacancy vacancyId={vacancy.id} night />
         </div>
       </div>
       <div className="mt-8">

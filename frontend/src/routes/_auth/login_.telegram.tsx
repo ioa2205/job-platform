@@ -5,7 +5,7 @@ import { Button } from "@/components/Button";
 import { buttonClass } from "@/components/buttonStyles";
 import { Icon } from "@/components/Icon";
 import { Skeleton } from "@/components/States";
-import { AuthHeading, BackLink, QrCode } from "@/features/auth/parts";
+import { AuthHeading, BackLink, QrCode, SupportLink } from "@/features/auth/parts";
 import { pollTelegram, useTelegramStart } from "@/features/auth/queries";
 import { useFinishSignIn } from "@/features/auth/session";
 import { rich, useI18n } from "@/i18n";
@@ -29,7 +29,7 @@ function ConfirmInTelegram() {
   const start = useTelegramStart();
   const { mutate: begin } = start;
   const finish = useFinishSignIn();
-  const [outcome, setOutcome] = useState<"waiting" | "expired" | "declined">("waiting");
+  const [outcome, setOutcome] = useState<"waiting" | "expired" | "declined" | "suspended">("waiting");
   const request = start.data;
   const began = useRef(false);
   useDocumentTitle(t("auth.telegram.title"));
@@ -59,6 +59,7 @@ function ConfirmInTelegram() {
       } catch (error) {
         if (stopped) return;
         if (isApiError(error) && error.code === "denied") return setOutcome("declined");
+        if (isApiError(error) && error.code === "account_suspended") return setOutcome("suspended");
         if (isApiError(error) && (error.code === "expired" || error.code === "invalid")) return setOutcome("expired");
         // A dropped connection or a server hiccup: keep waiting.
       } finally {
@@ -140,7 +141,12 @@ function ConfirmInTelegram() {
             </ol>
           </div>
 
-          {over ? (
+          {outcome === "suspended" ? (
+            <div role="alert" className="mt-8 flex animate-fade-in flex-col items-start gap-3 rounded-panel bg-danger-soft p-5">
+              <p className="text-ink">{t("errors.account_suspended")}</p>
+              <SupportLink />
+            </div>
+          ) : over ? (
             <div role="alert" className="mt-8 flex animate-fade-in flex-col items-start gap-4">
               <p className="text-ink-2">{t(outcome === "declined" ? "auth.telegram.declined" : "auth.telegram.expired")}</p>
               <Button onClick={restart} busy={start.isPending}>

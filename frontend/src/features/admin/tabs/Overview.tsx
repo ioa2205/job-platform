@@ -56,6 +56,9 @@ export function OverviewTab({
   if (data.current.postingsPending > 0) {
     alerts.push({ key: "postings", text: t("admin.alertPostings", { count: data.current.postingsPending }), target: "moderation" });
   }
+  if (data.current.reportsOpen > 0) {
+    alerts.push({ key: "reports", text: t("admin.alertReports", { count: data.current.reportsOpen }), target: "moderation" });
+  }
   const failedJobs = system?.queue.reduce((sum, q) => sum + q.failed24h, 0) ?? 0;
   if (failedJobs > 0) {
     alerts.push({ key: "queue", text: t("admin.alertQueue", { count: failedJobs }), target: "operations" });

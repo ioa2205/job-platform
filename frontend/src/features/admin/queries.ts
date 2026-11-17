@@ -303,3 +303,69 @@ export function useReviewPosting() {
     onSettled: () => void client.invalidateQueries({ queryKey: ["admin"] }),
   });
 }
+
+// ── Safety tools (EMPLOYER_ADMIN_PLAN.md M4) ────────────────────────────────
+
+export type AdminReportsReport = paths["/api/v1/admin/reports"]["get"]["responses"][200]["content"]["application/json"];
+export type ReportGroup = AdminReportsReport["items"][number];
+export type AdminVacancy = ReportGroup["vacancy"];
+export type ReportResolution =
+  paths["/api/v1/admin/reports/vacancy/{vacancyId}/resolve"]["post"]["requestBody"]["content"]["application/json"]["resolution"];
+export type VacancyStatusChange = paths["/api/v1/admin/vacancies/{id}/status"]["post"]["requestBody"]["content"]["application/json"];
+export type UserSuspension = paths["/api/v1/admin/users/{id}/suspension"]["post"]["requestBody"]["content"]["application/json"];
+export type UserSuspensionReason = NonNullable<UserSuspension["reason"]>;
+
+export const USER_SUSPENSION_REASONS = [
+  "fraud",
+  "abuse",
+  "spam",
+  "impersonation",
+  "other",
+] as const satisfies readonly UserSuspensionReason[];
+
+/** Open reports grouped by vacancy, most reported first. Never says who reported. */
+export function useAdminReports(page = 1) {
+  return useQuery({
+    queryKey: ["admin", "reports", page],
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/reports", { params: { query: { status: "open", page } }, signal })),
+    staleTime: 15_000,
+  });
+}
+
+export function useResolveReports() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ vacancyId, resolution }: { vacancyId: string; resolution: ReportResolution }) =>
+      unwrap(api.POST("/api/v1/admin/reports/vacancy/{vacancyId}/resolve", { params: { path: { vacancyId } }, body: { resolution } })),
+    onSettled: () => void client.invalidateQueries({ queryKey: ["admin"] }),
+  });
+}
+
+/** Search by id, title or company; runs only for two or more characters. */
+export function useAdminVacancySearch(q: string) {
+  return useQuery({
+    queryKey: ["admin", "vacancies", q],
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/vacancies", { params: { query: { q } }, signal })),
+    enabled: q.trim().length >= 2,
+    staleTime: 15_000,
+  });
+}
+
+export function useSetVacancyStatus() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: VacancyStatusChange }) =>
+      unwrap(api.POST("/api/v1/admin/vacancies/{id}/status", { params: { path: { id } }, body })),
+    onSettled: () => void client.invalidateQueries({ queryKey: ["admin"] }),
+  });
+}
+
+/** Suspend or restore an account; the drawer and every admin list refresh afterwards. */
+export function useSuspendUser() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: UserSuspension }) =>
+      unwrap(api.POST("/api/v1/admin/users/{id}/suspension", { params: { path: { id } }, body })),
+    onSettled: () => void client.invalidateQueries({ queryKey: ["admin"] }),
+  });
+}

@@ -52,6 +52,7 @@ const analyticsFixture: Analytics = {
     failedListings: 1,
     companiesPending: 0,
     postingsPending: 0,
+    reportsOpen: 0,
   },
   period: {
     visits: 120,
@@ -397,6 +398,8 @@ const userDetailFixture: UserDetailReport = {
     email: "a@example.com",
     telegramUsername: "cand_a",
     phoneMasked: "+998 90 *** ** 12",
+    status: "active",
+    suspendedReason: null,
     locale: "uz",
     role: "candidate",
     onboardingStep: "done",

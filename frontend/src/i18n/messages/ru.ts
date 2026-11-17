@@ -1,5 +1,6 @@
 import { cvExportsRu } from "./cv-exports";
 import { publicJobsRu } from "./public-jobs";
+import { vacancyReportsRu } from "./vacancy-reports";
 import { employerRu } from "./employer";
 import { employerJobLineRu, postingsRu } from "./employer-postings";
 import { cvRu } from "./cv";
@@ -20,6 +21,7 @@ import { adminRu } from "./admin";
 import { feedRefreshRu } from "./feed-refresh";
 export const ru: Messages = {
   publicJobs: publicJobsRu,
+  vacancyReports: vacancyReportsRu,
   employer: {
     ...employerRu,
     nav: { ...employerRu.nav, vacancies: postingsRu.title },
@@ -590,6 +592,7 @@ export const ru: Messages = {
   auth: {
     back: "Назад",
     needHelp: "Нужна помощь? Напишите <link>@{handle}</link>",
+    suspendedSupport: "Написать в поддержку",
     working: "Входим…",
     panel: {
       signupCaption: "Сегодня ночью, 02:15 · прочитано новых вакансий: {count}",
@@ -952,6 +955,7 @@ export const ru: Messages = {
     invalid_code: "Код неверный. Проверьте SMS и попробуйте ещё раз.",
     too_many_attempts: "Слишком много попыток. Подождите несколько минут и попробуйте снова.",
     reauth_required: "Ради безопасности выйдите и войдите снова, затем повторите в течение 10 минут.",
+    account_suspended: "Этот аккаунт приостановлен, войти в него нельзя. Если вы считаете это ошибкой, напишите в поддержку.",
     sms_unavailable: "Сейчас SMS не отправить. Попробуйте войти через Telegram.",
     phone_in_use: "Этот номер привязан к другому аккаунту.",
     telegram_unavailable: "Вход через Telegram сейчас недоступен.",

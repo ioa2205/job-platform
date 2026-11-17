@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/buttonStyles";
 import { LoadingState } from "@/components/States";
 import { AuthLayout } from "@/features/auth/AuthLayout";
-import { AuthHeading } from "@/features/auth/parts";
+import { AuthHeading, SupportLink } from "@/features/auth/parts";
 import { useFinishSignIn } from "@/features/auth/session";
 import { meQueryOptions } from "@/features/session/queries";
 import { useI18n } from "@/i18n";
@@ -61,6 +61,11 @@ function GoogleCallback() {
       {failed ? (
         <>
           <AuthHeading title={t("auth.google.failed")} lead={(code && i18n.tCode("errors", code)) || t("errors.unknown")} />
+          {code === "account_suspended" && (
+            <p className="mt-4">
+              <SupportLink />
+            </p>
+          )}
           <Link to="/login" className={`${buttonClass({ size: "lg" })} mt-10`}>
             {t("auth.google.backToLogin")}
           </Link>

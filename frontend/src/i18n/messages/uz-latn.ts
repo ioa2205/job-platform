@@ -1,5 +1,6 @@
 import { cvExportsUzLatn } from "./cv-exports";
 import { publicJobsUz } from "./public-jobs";
+import { vacancyReportsUz } from "./vacancy-reports";
 import { employerUz } from "./employer";
 import { employerJobLineUz, postingsUz } from "./employer-postings";
 import { cvUzLatn } from "./cv";
@@ -20,6 +21,7 @@ import { adminUzLatn } from "./admin";
 import { feedRefreshUz } from "./feed-refresh";
 export const uzLatn: Messages = {
   publicJobs: publicJobsUz,
+  vacancyReports: vacancyReportsUz,
   employer: {
     ...employerUz,
     nav: { ...employerUz.nav, vacancies: postingsUz.title },
@@ -567,6 +569,7 @@ export const uzLatn: Messages = {
   auth: {
     back: "Orqaga",
     needHelp: "Yordam kerakmi? Yozing: <link>@{handle}</link>",
+    suspendedSupport: "Qo‘llab-quvvatlashga yozish",
     working: "Kirilmoqda…",
     panel: {
       signupCaption: "Bu tun, 02:15 · {count} ta yangi vakansiya o‘qildi",
@@ -912,6 +915,7 @@ export const uzLatn: Messages = {
     invalid_code: "Kod noto‘g‘ri. SMSni tekshirib, qaytadan urinib ko‘ring.",
     too_many_attempts: "Urinishlar juda ko‘p. Bir necha daqiqa kutib, qaytadan urinib ko‘ring.",
     reauth_required: "Xavfsizlik uchun chiqib, qaytadan kiring va buni 10 daqiqa ichida bajaring.",
+    account_suspended: "Bu hisob to‘xtatilgan, unga kirib bo‘lmaydi. Bu xato deb hisoblasangiz, qo‘llab-quvvatlash xizmatiga yozing.",
     sms_unavailable: "Hozir SMS yuborib bo‘lmaydi. Telegram orqali kirib ko‘ring.",
     phone_in_use: "Bu raqam boshqa hisobga tegishli.",
     telegram_unavailable: "Hozir Telegram orqali kirib bo‘lmaydi.",

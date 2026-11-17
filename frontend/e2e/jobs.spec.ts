@@ -91,3 +91,25 @@ test("jobs: save, inspect, start an application, and return to Today", async ({ 
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await inspectLayout(page, info, "today");
 });
+
+test("jobs: report a vacancy from its detail page", async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto(`/jobs/${vacancyId}`);
+  // The title is "Product Designer" when AI reads the post and its whole first line when the rules do.
+  await expect(page.getByRole("heading", { level: 1, name: /^Product Designer/ })).toBeVisible();
+  await page.getByRole("button", { name: "Report this vacancy" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("The employer is never told who reported.");
+  await expect(dialog.getByRole("button", { name: "Send report" })).toBeDisabled();
+  await dialog.getByLabel("They ask for money, a deposit or card details").check();
+  await dialog.getByLabel("What happened? (optional)").fill("They asked me to pay for training first");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const sent = page.waitForResponse((r) => r.url().endsWith(`/vacancies/${vacancyId}/report`) && r.request().method() === "POST");
+  await dialog.getByRole("button", { name: "Send report" }).click();
+  const response = await sent;
+  expect(response.status()).toBe(200);
+  expect((await response.json()).report).toMatchObject({ reason: "asks_for_money", status: "open" });
+  await expect(dialog).toContainText("Thank you. We will check it.");
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toBeHidden();
+});

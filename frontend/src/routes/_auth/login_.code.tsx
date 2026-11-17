@@ -1,12 +1,11 @@
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { Button } from "@/components/Button";
-import { AuthHeading, BackLink, CodeInput, FieldError } from "@/features/auth/parts";
+import { AuthError, AuthHeading, BackLink, CodeInput } from "@/features/auth/parts";
 import { displayNumber, pendingPhone } from "@/features/auth/phone";
 import { usePhoneStart, usePhoneVerify } from "@/features/auth/queries";
 import { useFinishSignIn } from "@/features/auth/session";
 import { announce } from "@/lib/announce";
-import { errorMessage } from "@/lib/errorMessage";
 import { rich, toApiLocale, useI18n } from "@/i18n";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { useNow } from "@/lib/useNow";
@@ -87,7 +86,7 @@ function CodeStep({ phone, firstResendAt }: { phone: string; firstResendAt: numb
           describedBy={error ? errorId : undefined}
           disabled={verify.isPending}
         />
-        {error && <FieldError id={errorId}>{errorMessage(i18n, error)}</FieldError>}
+        {error && <AuthError id={errorId} error={error} />}
       </div>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[0.9375rem]">
         {wait > 0 ? (

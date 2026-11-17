@@ -20,6 +20,7 @@ const paths = {
     </>
   ),
   bookmark: <path d="M4 2.5h8v11L8 11l-4 2.5z" />,
+  flag: <path d="M3.5 14V2.5M3.5 3h8.5l-1.8 3.2L12 9.5H3.5" />,
   shield: (
     <>
       <path d="M8 1.5l5.5 2v4c0 3-2.3 5.5-5.5 7-3.2-1.5-5.5-4-5.5-7v-4z" />

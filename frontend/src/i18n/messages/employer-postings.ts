@@ -24,6 +24,7 @@ export const postingsEn = {
     paused: "Candidates don’t see it until you resume",
     closed: "Closed: {reason}",
     rejected: "Not published: {reason}",
+    takenDown: "A moderator took it out of the feed. Candidates don’t see it; write to support if you need details",
   },
   closedReasons: {
     filled: "the position is filled",
@@ -165,6 +166,8 @@ export const postingsEn = {
   inbox: {
     approved: "“{title}” passed the check and is live.",
     rejected: "“{title}” was not published: {reason}.",
+    removed: "A moderator took “{title}” out of the feed.",
+    restored: "A moderator put “{title}” back in the feed.",
     expiring: "“{title}” leaves the feed on {date}. Extend it if you’re still hiring.",
   },
   errors: {
@@ -201,6 +204,7 @@ export const postingsRu: PostingsMessages = {
     paused: "Кандидаты не видят её, пока вы не возобновите",
     closed: "Закрыта: {reason}",
     rejected: "Не опубликована: {reason}",
+    takenDown: "Модератор снял её с ленты. Кандидаты её не видят; напишите в поддержку, если нужны подробности",
   },
   closedReasons: {
     filled: "сотрудник найден",
@@ -342,6 +346,8 @@ export const postingsRu: PostingsMessages = {
   inbox: {
     approved: "«{title}» прошла проверку и опубликована.",
     rejected: "«{title}» не опубликована: {reason}.",
+    removed: "Модератор снял «{title}» с ленты.",
+    restored: "Модератор вернул «{title}» в ленту.",
     expiring: "«{title}» будет снята с публикации {date}. Продлите её, если ещё ищете сотрудника.",
   },
   errors: {
@@ -375,6 +381,7 @@ export const postingsUz: PostingsMessages = {
     paused: "Qayta yoqmaguningizcha nomzodlar ko‘rmaydi",
     closed: "Yopilgan: {reason}",
     rejected: "E’lon qilinmadi: {reason}",
+    takenDown: "Moderator uni lentadan olib tashladi. Nomzodlar uni ko‘rmaydi; tafsilot kerak bo‘lsa, yordam xizmatiga yozing",
   },
   closedReasons: {
     filled: "xodim topildi",
@@ -518,6 +525,8 @@ export const postingsUz: PostingsMessages = {
   inbox: {
     approved: "«{title}» tekshiruvdan o‘tdi va e’lon qilindi.",
     rejected: "«{title}» e’lon qilinmadi: {reason}.",
+    removed: "Moderator «{title}» vakansiyasini lentadan olib tashladi.",
+    restored: "Moderator «{title}» vakansiyasini lentaga qaytardi.",
     expiring: "«{title}» {date} kuni e’londan olinadi. Hali qidirayotgan bo‘lsangiz, uzaytiring.",
   },
   errors: {
@@ -552,6 +561,7 @@ export const postingsCyrl: PostingsMessages = {
     paused: "Қайта ёқмагунингизча номзодлар кўрмайди",
     closed: "Ёпилган: {reason}",
     rejected: "Эълон қилинмади: {reason}",
+    takenDown: "Модератор уни лентадан олиб ташлади. Номзодлар уни кўрмайди; тафсилот керак бўлса, ёрдам хизматига ёзинг",
   },
   closedReasons: {
     filled: "ходим топилди",
@@ -694,6 +704,8 @@ export const postingsCyrl: PostingsMessages = {
   inbox: {
     approved: "«{title}» текширувдан ўтди ва эълон қилинди.",
     rejected: "«{title}» эълон қилинмади: {reason}.",
+    removed: "Модератор «{title}» вакансиясини лентадан олиб ташлади.",
+    restored: "Модератор «{title}» вакансиясини лентага қайтарди.",
     expiring: "«{title}» {date} куни эълондан олинади. Ҳали қидираётган бўлсангиз, узайтиринг.",
   },
   errors: {

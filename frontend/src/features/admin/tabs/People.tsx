@@ -1,9 +1,19 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { EmptyState, QueryState } from "@/components/States";
-import { Bars, DataTable, Drawer, Panel, SectionNote } from "../components";
-import { type DirectoryQueryParams, type UserDetailReport, useDirectory, useUserDetail } from "../queries";
+import { Bars, ConfirmDialog, DataTable, Drawer, Panel, SectionNote } from "../components";
+import { useI18n } from "@/i18n";
+import { errorMessage } from "@/lib/errorMessage";
+import {
+  type DirectoryQueryParams,
+  type UserDetailReport,
+  type UserSuspensionReason,
+  USER_SUSPENSION_REASONS,
+  useDirectory,
+  useSuspendUser,
+  useUserDetail,
+} from "../queries";
 import { useAdminFormats } from "../useAdminFormats";
 
 const ROLES = ["all", "candidate", "admin"] as const;
@@ -363,6 +373,8 @@ function UserDetailBody({
         </div>
       </section>
 
+      <AccountSuspension account={a} />
+
       <section className="rounded-panel bg-surface p-5">
         <h3 className="text-sm font-semibold">{t("admin.aiBudgetToday")}</h3>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -500,5 +512,79 @@ function UserDetailBody({
         </Panel>
       </div>
     </div>
+  );
+}
+
+/** Suspend or restore the account (EMPLOYER_ADMIN_PLAN.md M4). Admin accounts cannot be suspended. */
+function AccountSuspension({ account: a }: { account: UserDetailReport["account"] }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const suspend = useSuspendUser();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState<UserSuspensionReason | "">("");
+  const reasonId = useId();
+  const suspended = a.status === "suspended";
+  const close = () => {
+    setOpen(false);
+    setReason("");
+    suspend.reset();
+  };
+  return (
+    <section className={`rounded-panel p-5 ${suspended ? "bg-danger-soft" : "bg-surface"}`}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold">{t("admin.userStatus")}</h3>
+          <p className={`mt-1 text-sm ${suspended ? "font-semibold text-danger" : "text-ink-2"}`}>
+            {t(suspended ? "admin.userSuspended" : "admin.userActive")}
+            {suspended && a.suspendedReason ? ` · ${i18n.tCode("admin", `user_reason_${a.suspendedReason}`) ?? a.suspendedReason}` : ""}
+          </p>
+        </div>
+        {a.role === "admin" ? (
+          <p className="text-xs text-ink-3">{t("admin.userAdminNote")}</p>
+        ) : (
+          <Button variant="secondary" onClick={() => setOpen(true)}>
+            {t(suspended ? "admin.userRestore" : "admin.userSuspend")}
+          </Button>
+        )}
+      </div>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={(next) => !next && !suspend.isPending && close()}
+        title={t(suspended ? "admin.userRestoreTitle" : "admin.userSuspendTitle")}
+        description={t(suspended ? "admin.userRestoreBody" : "admin.userSuspendBody")}
+        confirmLabel={t(suspended ? "admin.userRestore" : "admin.userSuspend")}
+        busy={suspend.isPending}
+        confirmDisabled={!suspended && !reason}
+        error={suspend.error ? errorMessage(i18n, suspend.error) : null}
+        onConfirm={() =>
+          suspend.mutate(
+            { id: a.id, body: suspended ? { suspended: false } : { suspended: true, reason: reason as UserSuspensionReason } },
+            { onSuccess: close },
+          )
+        }
+      >
+        {!suspended && (
+          <label htmlFor={reasonId} className="block text-sm">
+            <span className="font-medium">{t("admin.empReason")}</span>
+            <select
+              id={reasonId}
+              value={reason}
+              onChange={(e) => setReason(e.target.value as UserSuspensionReason)}
+              className="mt-1 w-full rounded-tile bg-canvas px-3 py-2.5 text-sm font-medium text-ink"
+              required
+            >
+              <option value="" disabled>
+                {t("admin.empChooseReason")}
+              </option>
+              {USER_SUSPENSION_REASONS.map((r) => (
+                <option key={r} value={r}>
+                  {t(`admin.user_reason_${r}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </ConfirmDialog>
+    </section>
   );
 }
