@@ -16,6 +16,7 @@ This summarizes the current backend controls. Keep it accurate when behavior cha
 - Linking Telegram from a `t.me/...?start=link_…` link asks for confirmation in the bot and names the profile; an existing Telegram account is only replaced when it holds nothing the candidate could lose. The bot only works in private chats.
 - SMS codes: 6 digits, 5 minutes, 5 attempts per code; per number at most 5 codes an hour, 10 a day and 15 wrong codes a day.
 - Admin rights can only be granted from the server command line.
+- An admin can suspend an account (never an admin's) with a reason code. Suspending deletes every session and unused sign-in link, and every sign-in method (password, Telegram, Google, phone, sign-in links, bearer tokens) refuses it with `account_suspended`: all of them start their session in one function, and the session lookup also ignores suspended accounts. A suspended account is not matched, notified or sent for; sends waiting in the undo window return to review, and the bot answers it with one short message a day.
 - Deleting an account requires re-entering the password; accounts without one must have signed in within the last 10 minutes, which also applies to adding a first password. Wrong re-entered passwords count toward the sign-in lockout.
 
 **Requests**
@@ -31,6 +32,8 @@ This summarizes the current backend controls. Keep it accurate when behavior cha
 - Logs redact cookies, authorization headers, passwords and tokens.
 - Candidates can export all their data and permanently delete their account.
 - Each candidate can only read and change their own data (tested).
+- Candidates can report a vacancy they can see (one report per vacancy, 10 a day). Admins see reports grouped by vacancy with the reasons and the reporters' words, never who reported; the reporter's own history records the reason code without the vacancy. Three different accounts reporting "asks for money" hide the vacancy from matching until an admin decides; nothing else is automatic.
+- Admins can remove any vacancy (collected or posted by an employer) with an internal reason that stays out of the audit log; a removed vacancy answers 404 and cannot be applied to, and scheduled sends to it are cancelled. An employer cannot republish a removed vacancy; only an admin restores it, and only while the employer's posting is live.
 
 **Employers (hiring workspace)**
 - The hiring workspace is behind `EMPLOYER_SIDE` (default `off`). While it is off, every `/api/v1/employer/*` route answers 404 before authentication and clients show no employer entry point.
