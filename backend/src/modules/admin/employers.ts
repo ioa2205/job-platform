@@ -9,7 +9,8 @@ import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, or, sql, type SQ
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { db } from "../../db/client.js";
-import { companies, companyMembers, events, users, type CompanyVerification } from "../../db/schema.js";
+import { companies, companyMembers, events, postings, users, type CompanyVerification } from "../../db/schema.js";
+import { pauseCompanyPostings } from "../employers/publish.js";
 import { ApiError, notFound } from "../../http/errors.js";
 import { currentUser } from "../../http/security.js";
 import { recordEvent } from "../events/service.js";
@@ -101,7 +102,7 @@ type CompanyRecord = typeof companies.$inferSelect;
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
 
-function rowOut(c: CompanyRecord, extra: { membersCount: number; duplicateStir: boolean }): Row {
+function rowOut(c: CompanyRecord, extra: { membersCount: number; duplicateStir: boolean; livePostings: number }): Row {
   return {
     id: c.id,
     name: c.name,
@@ -110,8 +111,7 @@ function rowOut(c: CompanyRecord, extra: { membersCount: number; duplicateStir: 
     verification: c.verification,
     suspended: !!c.suspendedAt,
     membersCount: extra.membersCount,
-    // Postings arrive in M3; until then no company has a live posting.
-    livePostings: 0,
+    livePostings: extra.livePostings,
     createdAt: c.createdAt.toISOString(),
     duplicateStir: extra.duplicateStir,
     request: c.verificationRequest
@@ -127,6 +127,8 @@ function rowOut(c: CompanyRecord, extra: { membersCount: number; duplicateStir: 
 
 // Correlated subqueries name the outer table explicitly: Drizzle may render a bare column name there.
 const membersCount = sql<number>`(select count(*)::int from company_members m where m.company_id = "companies"."id")`.mapWith(Number);
+const livePostings = sql<number>`(select count(*)::int from postings p
+  where p.company_id = "companies"."id" and p.status = 'published')`.mapWith(Number);
 // The same STIR on another company is shown, not refused: a group of companies or a re-registration can share it.
 const duplicateStir = sql<boolean>`("companies"."stir" is not null and exists (
   select 1 from companies other where other.stir = "companies"."stir" and other.id <> "companies"."id"
@@ -134,7 +136,7 @@ const duplicateStir = sql<boolean>`("companies"."stir" is not null and exists (
 
 async function companyRows(where: SQL | undefined, order: SQL[], limit: number, offset = 0) {
   const rows = await db
-    .select({ company: companies, membersCount, duplicateStir })
+    .select({ company: companies, membersCount, duplicateStir, livePostings })
     .from(companies)
     .where(where)
     .orderBy(...order)
@@ -243,7 +245,7 @@ export const employerAdminRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (request) => {
       const { record: c, row } = await companyRow(request.params.id);
-      const [members, history, verifier] = await Promise.all([
+      const [members, history, verifier, postingCounts] = await Promise.all([
         db
           .select({
             userId: companyMembers.userId,
@@ -272,6 +274,11 @@ export const employerAdminRoutes: FastifyPluginAsyncZod = async (app) => {
           .orderBy(desc(events.createdAt), desc(events.id))
           .limit(20),
         c.verifiedBy ? db.select({ name: users.displayName }).from(users).where(eq(users.id, c.verifiedBy)).limit(1) : Promise.resolve([]),
+        db
+          .select({ status: postings.status, n: sql<number>`count(*)::int` })
+          .from(postings)
+          .where(eq(postings.companyId, c.id))
+          .groupBy(postings.status),
       ]);
       await recordEvent({
         userId: currentUser(request).id,
@@ -306,7 +313,7 @@ export const employerAdminRoutes: FastifyPluginAsyncZod = async (app) => {
           telegramUsername: m.telegramUsername,
           joinedAt: m.joinedAt.toISOString(),
         })),
-        postings: {},
+        postings: Object.fromEntries(postingCounts.map((p) => [p.status, p.n])),
         submissions: {},
         history: history.map((e) => ({
           id: e.id,
@@ -381,7 +388,8 @@ export const employerAdminRoutes: FastifyPluginAsyncZod = async (app) => {
         tags: ["admin"],
         description:
           "Suspend or restore a company. Suspending needs a reason code and blocks every change by its members " +
-          "(company_suspended). Restoring does not republish anything.",
+          "(company_suspended); its vacancies leave the feed at once and live postings become paused. Restoring does " +
+          "not republish anything.",
         params: IdParams,
         body: z.object({ suspended: z.boolean(), reason: z.enum(SUSPENSION_REASONS).optional() }),
         response: { 200: z.object({ company: AdminCompanyRow }) },
@@ -391,20 +399,24 @@ export const employerAdminRoutes: FastifyPluginAsyncZod = async (app) => {
       const { suspended, reason } = request.body;
       if (suspended && !reason) throw new ApiError(400, "reason_required", "Choose why the company is suspended");
       const now = new Date();
-      const [updated] = await db
-        .update(companies)
-        .set(
-          suspended
-            ? { suspendedAt: now, suspendedReason: reason!, updatedAt: now }
-            : { suspendedAt: null, suspendedReason: null, updatedAt: now },
-        )
-        .where(and(eq(companies.id, request.params.id), suspended ? isNull(companies.suspendedAt) : isNotNull(companies.suspendedAt)))
-        .returning();
+      const updated = await db.transaction(async (tx) => {
+        const [row] = await tx
+          .update(companies)
+          .set(
+            suspended
+              ? { suspendedAt: now, suspendedReason: reason!, updatedAt: now }
+              : { suspendedAt: null, suspendedReason: null, updatedAt: now },
+          )
+          .where(and(eq(companies.id, request.params.id), suspended ? isNull(companies.suspendedAt) : isNotNull(companies.suspendedAt)))
+          .returning();
+        // The company's vacancies leave the feed in the same transaction; live postings become paused (M3).
+        if (row && suspended) await pauseCompanyPostings(tx, row.id);
+        return row;
+      });
       if (!updated) {
         await companyRow(request.params.id);
         throw invalidTransition(suspended ? "The company is already suspended" : "The company is not suspended");
       }
-      // Postings (M3) add vacancies.companyId; suspending must then also set the company's live vacancies to expired.
       await recordEvent({
         userId: currentUser(request).id,
         actor: "admin",

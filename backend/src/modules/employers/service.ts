@@ -13,6 +13,7 @@ import {
   companyMembers,
   events,
   users,
+  vacancies,
   type CompanyKind,
   type CompanyRole,
   type CompanySize,
@@ -496,7 +497,11 @@ export async function deleteAccountWithCompanies(userId: string): Promise<{ avat
   return db.transaction(async (tx) => {
     const { blocked, soleMember } = await companiesBlockingDeletion(userId, tx);
     if (blocked.length) throw companyOwnerError(blocked);
-    if (soleMember.length) await tx.delete(companies).where(inArray(companies.id, soleMember));
+    if (soleMember.length) {
+      // Deleting a company would leave its vacancies without one, which reads as a collected vacancy: remove them first.
+      await tx.update(vacancies).set({ status: "removed" }).where(inArray(vacancies.companyId, soleMember));
+      await tx.delete(companies).where(inArray(companies.id, soleMember));
+    }
     const [deleted] = await tx.delete(users).where(eq(users.id, userId)).returning({ avatar: users.avatar });
     return deleted ?? null;
   });

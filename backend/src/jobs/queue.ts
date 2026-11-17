@@ -24,6 +24,7 @@ export type JobPayloads = {
   "interview-reminders": Record<string, never>;
   "follow-ups": Record<string, never>;
   "weekly-reports": Record<string, never>;
+  "employer-maintenance": Record<string, never>;
 };
 
 export type JobName = keyof JobPayloads;
@@ -48,6 +49,7 @@ export const QUEUES: Record<JobName, { retryLimit: number; retryDelay: number; e
   "interview-reminders": { retryLimit: 1, retryDelay: 60, expireInSeconds: 300 },
   "follow-ups": { retryLimit: 1, retryDelay: 300, expireInSeconds: 900 },
   "weekly-reports": { retryLimit: 1, retryDelay: 300, expireInSeconds: 1800 },
+  "employer-maintenance": { retryLimit: 1, retryDelay: 300, expireInSeconds: 600 },
 };
 
 let boss: PgBoss | null = null;

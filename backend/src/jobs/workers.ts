@@ -8,6 +8,7 @@ import { markPreparationFailed, prepareApplication } from "../modules/applicatio
 import { failCurrentCv, prepareCurrentCv } from "../modules/applications/current-cv.js";
 import { afterAutopilotPrepared, considerAutopilot } from "../modules/assistant/autopilot.js";
 import { purgePhoneCodes } from "../modules/auth/phone.js";
+import { runEmployerMaintenance } from "../modules/employers/maintenance.js";
 import { purgeOldTraffic } from "../modules/admin/traffic.js";
 import { purgeExpired } from "../modules/auth/service.js";
 import { purgeLoginRequests } from "../modules/auth/telegram-confirm.js";
@@ -77,6 +78,9 @@ const handlers: { [N in JobName]: Handler<N> } = {
   },
   "weekly-reports": async () => {
     await sendWeeklyReports();
+  },
+  "employer-maintenance": async () => {
+    await runEmployerMaintenance();
   },
   "process-document": async ({ documentId }) => {
     await processDocument(documentId);
@@ -150,9 +154,12 @@ export async function startWorkers(options: { catchUp?: boolean } = {}): Promise
     await boss.schedule("interview-reminders", "*/10 * * * *", {}, { tz: config.TIMEZONE });
     await boss.schedule("follow-ups", "0 11 * * *", {}, { tz: config.TIMEZONE });
     await boss.schedule("weekly-reports", "0 10 * * 1", {}, { tz: config.TIMEZONE });
+    await boss.schedule("employer-maintenance", "0 9 * * *", {}, { tz: config.TIMEZONE });
     if (options.catchUp) {
       await enqueue("collect-due-sources", {}, { singletonKey: "visitor-resume", singletonSeconds: 60 });
       await enqueue("refresh-catalogues", {}, { singletonKey: "visitor-resume", singletonSeconds: 60 });
+      // A missed 09:00 run is caught up when the service wakes; the job only acts on stored times.
+      await enqueue("employer-maintenance", {}, { singletonKey: "visitor-resume", singletonSeconds: 3600 });
     }
     logger.info("Workers started");
     return stop;

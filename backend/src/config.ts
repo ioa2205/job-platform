@@ -101,6 +101,11 @@ const schema = z.object({
 
   // Employer side (EMPLOYER_ADMIN_PLAN.md 4.7). off = every /api/v1/employer route answers 404 and clients hide it.
   EMPLOYER_SIDE: z.enum(["off", "on"]).default("off"),
+  // Postings from companies that are not verified wait for an admin before candidates see them.
+  EMPLOYER_REVIEW_UNVERIFIED: bool.default(true),
+  // Live (published or waiting for review) postings a company may have before and after verification.
+  EMPLOYER_MAX_ACTIVE_UNVERIFIED: z.coerce.number().int().min(0).default(3),
+  EMPLOYER_MAX_ACTIVE_VERIFIED: z.coerce.number().int().min(0).default(20),
 
   // Security.
   // 32-byte key (base64) that encrypts stored documents. Generate: `pnpm secrets:generate`.

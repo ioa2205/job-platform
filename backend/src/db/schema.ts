@@ -4,7 +4,20 @@
  */
 import { sql } from "drizzle-orm";
 import type { Assessment, HardRules } from "../modules/matching/assessment.js";
-import { bigint, boolean, index, integer, jsonb, pgTable, real, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  real,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  type AnyPgColumn,
+} from "drizzle-orm/pg-core";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -347,8 +360,12 @@ export const extractionCache = pgTable("extraction_cache", {
   createdAt: createdAt(),
 });
 
+/**
+ * `platform` (EMPLOYER_ADMIN_PLAN.md 4.3) is a vacancy posted on the platform by its employer; its value is the
+ * posting id. Applying through it arrives in M5; until then it is never chosen as a channel.
+ */
 export type ApplyMethod = {
-  type: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+  type: "telegram" | "email" | "phone" | "url" | "form" | "hh" | "platform";
   value: string;
 };
 
@@ -415,9 +432,13 @@ export const vacancies = pgTable(
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
     lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }).notNull().defaultNow(),
     expiresAt: timestamp("expires_at", { withTimezone: true }),
+    // Set for vacancies an employer posted on the platform (EMPLOYER_ADMIN_PLAN.md 4.2). The posting decides
+    // whether candidates can see it; see `employerVacancyLive` in vacancies/visibility.ts.
+    companyId: uuid("company_id").references((): AnyPgColumn => companies.id, { onDelete: "set null" }),
     createdAt: createdAt(),
   },
   (t) => [
+    index("vacancies_company_idx").on(t.companyId),
     index("vacancies_fingerprint_idx").on(t.fingerprint),
     index("vacancies_status_seen_idx").on(t.status, t.lastSeenAt),
     index("vacancies_match_scan_idx").on(t.status, t.lastSeenAt, t.id),
@@ -1072,4 +1093,68 @@ export const companyInvites = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("company_invites_company_idx").on(t.companyId, t.usedAt)],
+);
+
+export type PostingStatus = "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+export type PostingClosedReason = "filled" | "cancelled" | "expired" | "other";
+
+/** What the employer wrote. Validated by `PostingContentSchema` (modules/employers/posting-content.ts). */
+export type PostingContent = {
+  title?: string;
+  description?: string;
+  responsibilities?: string[];
+  requirements?: string[];
+  benefits?: string[];
+  skills?: string[];
+  languagesRequired?: string[];
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+  salaryCurrency?: Currency | null;
+  salaryPeriod?: SalaryPeriod | null;
+  salaryGross?: boolean | null;
+  salaryNegotiable?: boolean;
+  city?: string | null;
+  locationText?: string | null;
+  workFormat?: WorkFormat | null;
+  schedule?: Schedule | null;
+  experienceYearsMin?: number | null;
+  // A calendar date, YYYY-MM-DD, at most 60 days ahead.
+  deadline?: string | null;
+  extraContacts?: Array<{ type: "phone" | "telegram"; value: string }>;
+};
+
+/**
+ * The employer's editable record of a vacancy (EMPLOYER_ADMIN_PLAN.md 4.2 and M3). Publishing writes a normal
+ * `vacancies` row with `companyId` set; drafts never create one.
+ */
+export const postings = pgTable(
+  "postings",
+  {
+    id: id(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    origin: text("origin").$type<"direct" | "claimed">().notNull().default("direct"),
+    status: text("status").$type<PostingStatus>().notNull().default("draft"),
+    content: jsonb("content").$type<PostingContent>().notNull().default({}),
+    // The pasted original, if the employer started from an existing post.
+    sourceText: text("source_text"),
+    vacancyId: uuid("vacancy_id").references(() => vacancies.id, { onDelete: "set null" }),
+    reviewReason: text("review_reason"),
+    closedReason: text("closed_reason").$type<PostingClosedReason | null>(),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    lastConfirmedAt: timestamp("last_confirmed_at", { withTimezone: true }),
+    expiryNotifiedAt: timestamp("expiry_notified_at", { withTimezone: true }),
+    // Telegram message id when the vacancy was posted to the jobs channel (M7).
+    channelMessageId: bigint("channel_message_id", { mode: "number" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("postings_company_status_idx").on(t.companyId, t.status),
+    index("postings_status_created_idx").on(t.status, t.createdAt),
+    index("postings_vacancy_idx").on(t.vacancyId),
+  ],
 );

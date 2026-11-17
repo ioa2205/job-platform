@@ -92,7 +92,9 @@ function appButton(locale: Locale): InlineKeyboard | undefined {
   return new InlineKeyboard().webApp(t(locale, "open_app"), config.WEB_APP_URL);
 }
 
-function applyInstructions(locale: Locale, methods: Array<{ type: string; value: string }>): string {
+function applyInstructions(locale: Locale, all: Array<{ type: string; value: string }>): string {
+  // "platform" carries a posting id, not a contact; applying through it arrives with M5 of EMPLOYER_ADMIN_PLAN.md.
+  const methods = all.filter((m) => m.type !== "platform");
   if (!methods.length) return t(locale, "apply_unknown");
   return methods.map((m) => `• ${escapeHtml(t(locale, `apply_${m.type}`, { value: m.value }))}`).join("\n");
 }

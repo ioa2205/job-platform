@@ -103,15 +103,99 @@ function mergeMethods(a: ApplyMethod[], b: ApplyMethod[]): ApplyMethod[] {
   return [...a, ...b.filter((m) => !seen.has(`${m.type}:${m.value.toLowerCase()}`))].slice(0, 10);
 }
 
+export type VacancyContext = {
+  postedAt: Date | null;
+  rawText: string;
+  extractedBy: string;
+  market?: Market;
+  ownerUserId?: string | null;
+};
+
+/**
+ * The column values of a new vacancy: fingerprint, search texts, warning signs and scam score are computed here, so
+ * collected posts and employer postings (EMPLOYER_ADMIN_PLAN.md M3) produce them the same way.
+ */
+export function vacancyValues(v: ExtractedVacancy, ctx: VacancyContext, now = new Date()) {
+  const monthlyMax = toMonthlyUzs(v.salaryMax ?? v.salaryMin, v.salaryCurrency, v.salaryPeriod, config.USD_UZS_RATE);
+  const { flags, score } = checkVacancyFlags({
+    text: ctx.rawText,
+    company: v.company,
+    monthlyUzsMax: monthlyMax,
+    experienceYearsMin: v.experienceYearsMin,
+    usdUzsRate: config.USD_UZS_RATE,
+    aiRedFlags: v.redFlags,
+  });
+  if (v.salaryMin === null && v.salaryMax === null && !v.salaryNegotiable) flags.push({ code: "salary_not_stated", severity: "info" });
+
+  const base = ctx.postedAt ?? now;
+  const expiresAt = v.deadline ?? new Date(base.getTime() + VACANCY_TTL_DAYS * 86_400_000);
+  return {
+    market: ctx.market ?? "uz",
+    ownerUserId: ctx.ownerUserId ?? null,
+    title: v.title,
+    company: v.company,
+    salaryMin: v.salaryMin,
+    salaryMax: v.salaryMax,
+    salaryCurrency: v.salaryCurrency,
+    salaryPeriod: v.salaryPeriod,
+    salaryGross: v.salaryGross,
+    salaryNegotiable: v.salaryNegotiable,
+    salaryText: v.salaryText,
+    city: v.city,
+    locationText: v.locationText,
+    workFormat: v.workFormat,
+    schedule: v.schedule,
+    experienceYearsMin: v.experienceYearsMin,
+    requirements: v.requirements,
+    responsibilities: v.responsibilities,
+    benefits: v.benefits,
+    skills: v.skills,
+    languagesRequired: v.languagesRequired,
+    applyMethods: v.applyMethods,
+    deadline: v.deadline,
+    postLanguage: v.postLanguage,
+    description: ctx.rawText.slice(0, 8000),
+    flags,
+    scamScore: score,
+    fingerprint: fingerprintOf(v),
+    searchText: searchTextOf(v),
+    discoveryText: normalize(
+      [
+        canonicalRole(v.title),
+        v.title,
+        v.company,
+        v.city,
+        ...v.skills.map(canonicalSkill),
+        ...v.requirements,
+        ...v.responsibilities,
+        ctx.rawText,
+      ].join(" "),
+    ),
+    extractedBy: ctx.extractedBy,
+    firstSeenAt: base,
+    lastSeenAt: now,
+    lastCheckedAt: now,
+    expiresAt,
+    status: (expiresAt.getTime() < now.getTime() ? "expired" : "active") as "expired" | "active",
+  };
+}
+
 export async function upsertVacancy(
   v: ExtractedVacancy,
-  ctx: { listingId: string; postedAt: Date | null; rawText: string; extractedBy: string; market?: Market; ownerUserId?: string | null },
+  ctx: VacancyContext & { listingId: string },
 ): Promise<{ id: string; isNew: boolean }> {
   const fingerprint = fingerprintOf(v);
   const searchText = searchTextOf(v);
   const now = new Date();
   const market = ctx.market ?? "uz";
   const existing = await findDuplicate(v, fingerprint, searchText, market, ctx.ownerUserId ?? null);
+
+  if (existing?.companyId) {
+    // The employer's own record wins: a collected copy of it only adds the link (EMPLOYER_ADMIN_PLAN.md M3 step 3).
+    await db.update(vacancies).set({ lastCheckedAt: now }).where(eq(vacancies.id, existing.id));
+    await db.insert(vacancyListings).values({ vacancyId: existing.id, listingId: ctx.listingId }).onConflictDoNothing();
+    return { id: existing.id, isNew: false };
+  }
 
   if (existing) {
     await db
@@ -134,71 +218,7 @@ export async function upsertVacancy(
     return { id: existing.id, isNew: false };
   }
 
-  const monthlyMax = toMonthlyUzs(v.salaryMax ?? v.salaryMin, v.salaryCurrency, v.salaryPeriod, config.USD_UZS_RATE);
-  const { flags, score } = checkVacancyFlags({
-    text: ctx.rawText,
-    company: v.company,
-    monthlyUzsMax: monthlyMax,
-    experienceYearsMin: v.experienceYearsMin,
-    usdUzsRate: config.USD_UZS_RATE,
-    aiRedFlags: v.redFlags,
-  });
-  if (v.salaryMin === null && v.salaryMax === null && !v.salaryNegotiable) flags.push({ code: "salary_not_stated", severity: "info" });
-
-  const base = ctx.postedAt ?? now;
-  const expiresAt = v.deadline ?? new Date(base.getTime() + VACANCY_TTL_DAYS * 86_400_000);
-  const [row] = await db
-    .insert(vacancies)
-    .values({
-      market,
-      ownerUserId: ctx.ownerUserId ?? null,
-      title: v.title,
-      company: v.company,
-      salaryMin: v.salaryMin,
-      salaryMax: v.salaryMax,
-      salaryCurrency: v.salaryCurrency,
-      salaryPeriod: v.salaryPeriod,
-      salaryGross: v.salaryGross,
-      salaryNegotiable: v.salaryNegotiable,
-      salaryText: v.salaryText,
-      city: v.city,
-      locationText: v.locationText,
-      workFormat: v.workFormat,
-      schedule: v.schedule,
-      experienceYearsMin: v.experienceYearsMin,
-      requirements: v.requirements,
-      responsibilities: v.responsibilities,
-      benefits: v.benefits,
-      skills: v.skills,
-      languagesRequired: v.languagesRequired,
-      applyMethods: v.applyMethods,
-      deadline: v.deadline,
-      postLanguage: v.postLanguage,
-      description: ctx.rawText.slice(0, 8000),
-      flags,
-      scamScore: score,
-      fingerprint,
-      searchText,
-      discoveryText: normalize(
-        [
-          canonicalRole(v.title),
-          v.title,
-          v.company,
-          v.city,
-          ...v.skills.map(canonicalSkill),
-          ...v.requirements,
-          ...v.responsibilities,
-          ctx.rawText,
-        ].join(" "),
-      ),
-      extractedBy: ctx.extractedBy,
-      firstSeenAt: base,
-      lastSeenAt: now,
-      lastCheckedAt: now,
-      expiresAt,
-      status: expiresAt.getTime() < now.getTime() ? "expired" : "active",
-    })
-    .returning({ id: vacancies.id });
+  const [row] = await db.insert(vacancies).values(vacancyValues(v, ctx, now)).returning({ id: vacancies.id });
   await db.insert(vacancyListings).values({ vacancyId: row!.id, listingId: ctx.listingId }).onConflictDoNothing();
   return { id: row!.id, isNew: true };
 }

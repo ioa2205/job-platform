@@ -1,0 +1,62 @@
+/**
+ * Daily care of postings (EMPLOYER_ADMIN_PLAN.md M3 step 7), run by the `employer-maintenance` job.
+ * Idempotent and based only on stored times, so a run after the service slept catches up and a second run changes
+ * nothing.
+ */
+import { and, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { db } from "../../db/client.js";
+import { companyMembers, postings, vacancies } from "../../db/schema.js";
+import { notify } from "../notifications/service.js";
+
+export const EXPIRY_NOTICE_DAYS = 3;
+
+export async function runEmployerMaintenance(now = new Date()): Promise<{ closed: number; warned: number }> {
+  // Live postings whose time ran out (or whose vacancy the daily expiry already ended) close with reason "expired".
+  const closed = await db.transaction(async (tx) => {
+    const rows = await tx
+      .update(postings)
+      .set({ status: "closed", closedReason: "expired", updatedAt: now })
+      .where(
+        and(
+          eq(postings.status, "published"),
+          or(
+            lte(postings.expiresAt, now),
+            sql`exists (select 1 from vacancies v where v.id = ${postings.vacancyId} and v.status <> 'active')`,
+          ),
+        ),
+      )
+      .returning({ vacancyId: postings.vacancyId });
+    const ids = rows.map((r) => r.vacancyId).filter((id): id is string => !!id);
+    if (ids.length) {
+      await tx
+        .update(vacancies)
+        .set({ status: "expired" })
+        .where(and(inArray(vacancies.id, ids), eq(vacancies.status, "active")));
+    }
+    return rows.length;
+  });
+
+  // One warning per posting, claimed before sending so two runs cannot both send it.
+  const soon = new Date(now.getTime() + EXPIRY_NOTICE_DAYS * 86_400_000);
+  const due = await db
+    .update(postings)
+    .set({ expiryNotifiedAt: now })
+    .where(and(eq(postings.status, "published"), isNull(postings.expiryNotifiedAt), gt(postings.expiresAt, now), lte(postings.expiresAt, soon)))
+    .returning();
+  for (const posting of due) {
+    const members = await db
+      .select({ userId: companyMembers.userId })
+      .from(companyMembers)
+      .where(eq(companyMembers.companyId, posting.companyId));
+    for (const { userId } of members) {
+      await notify(userId, {
+        kind: "employer_posting_expiring",
+        companyId: posting.companyId,
+        postingId: posting.id,
+        title: posting.content.title ?? "",
+        expiresAt: posting.expiresAt!.toISOString(),
+      });
+    }
+  }
+  return { closed, warned: due.length };
+}

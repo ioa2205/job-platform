@@ -35,7 +35,19 @@ export type Notification =
       reason: string | null;
     }
   // Sent to every admin when a queue gets new work; at most one per queue per hour (`notifyAdminsOfReview`).
-  | { kind: "admin_review_needed"; queue: ReviewQueue };
+  | { kind: "admin_review_needed"; queue: ReviewQueue }
+  // M3: to every member of the company after an admin approved or refused a posting (reason is a code).
+  | {
+      kind: "employer_posting_reviewed";
+      companyId: string;
+      companyName: string;
+      postingId: string;
+      title: string;
+      decision: "approved" | "rejected";
+      reason: string | null;
+    }
+  // M3: once per posting, to every member, when it leaves the feed within 3 days unless extended.
+  | { kind: "employer_posting_expiring"; companyId: string; postingId: string; title: string; expiresAt: string };
 
 export type ReviewQueue = "company" | "posting" | "report";
 
@@ -45,7 +57,12 @@ export type NotificationKind = Notification["kind"];
  * Notifications about the hiring workspace or the admin's queues. They are not about the person's own job search,
  * so the candidate "pause" switch does not hold them back.
  */
-export const WORKSPACE_KINDS = new Set<NotificationKind>(["employer_company_reviewed", "admin_review_needed"]);
+export const WORKSPACE_KINDS = new Set<NotificationKind>([
+  "employer_company_reviewed",
+  "admin_review_needed",
+  "employer_posting_reviewed",
+  "employer_posting_expiring",
+]);
 
 /**
  * Sent even while the candidate has paused the assistant: they report something already under way or

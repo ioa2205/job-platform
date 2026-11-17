@@ -10,6 +10,8 @@ import type { CompanyKind, CompanySize } from "../../db/schema.js";
 import { currentUser, requireUser } from "../../http/security.js";
 import { normalizePhone } from "../../lib/text.js";
 import { companyAccess, requireEmployerSide } from "./access.js";
+import { isHttpsUrl, normalizeTelegram } from "./contacts.js";
+import { postingRoutes } from "./posting-routes.js";
 import {
   acceptInvite,
   changeMemberRole,
@@ -63,23 +65,7 @@ const MemberOut = z.object({ userId: z.uuid(), displayName: z.string().nullable(
 
 const noNul = (v: string) => !v.includes("\0");
 
-/** https only, no credentials, a real host. Employers type it, candidates will click it. */
-export function isHttpsUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && !url.username && !url.password && url.hostname.includes(".") && value.length <= 200;
-  } catch {
-    return false;
-  }
-}
-
-const TELEGRAM_RE = /^(?:https:\/\/)?(?:t\.me\/|@)?([A-Za-z][A-Za-z0-9_]{4,31})$/;
-
-/** "@company_hr", "company_hr" and "https://t.me/company_hr" are all stored as "@company_hr". */
-export function normalizeTelegram(value: string): string | null {
-  const match = TELEGRAM_RE.exec(value.trim());
-  return match ? `@${match[1]}` : null;
-}
+export { isHttpsUrl, normalizeTelegram };
 
 const Name = z.string().trim().min(2).max(80).refine(noNul, "Invalid name");
 const ShortText = (max: number) => z.string().trim().max(max).refine(noNul, "Invalid text");
@@ -309,6 +295,9 @@ export const employerRoutes: FastifyPluginAsyncZod = async (app) => {
       return { company: companyView(company, role) };
     },
   );
+
+  // Vacancy postings (M3). Registered here so the flag and sign-in hooks above apply to them too.
+  await app.register(postingRoutes);
 
   app.put(
     "/workspace",
