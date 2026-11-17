@@ -4,7 +4,23 @@ import { sqlClient as sql } from "../../db/client.js";
 import { nonNeg } from "./window.js";
 
 const PAGE_SIZE = 25;
-const SAFE_DETAIL_KEYS = new Set(["handle", "enabled", "tags", "channel", "results", "name", "category", "period", "currency", "status"]);
+const SAFE_DETAIL_KEYS = new Set([
+  "handle",
+  "enabled",
+  "tags",
+  "channel",
+  "results",
+  "name",
+  "category",
+  "period",
+  "currency",
+  "status",
+  // Employer side (EMPLOYER_ADMIN_PLAN.md M2): codes and booleans only, never the admin's free-text note.
+  "reason",
+  "decision",
+  "verification",
+  "suspended",
+]);
 
 type DetailValue = string | number | boolean | string[];
 

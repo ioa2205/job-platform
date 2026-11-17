@@ -77,6 +77,19 @@ export function renderText(locale: Locale, n: Notification): Send | null {
       };
     case "weekly_report":
       return { text: t(locale, "weekly_note", n) };
+    case "employer_company_reviewed":
+      return {
+        text: t(locale, `company_${n.verification}_note`, {
+          company: n.companyName,
+          reason: n.reason ? t(locale, `company_reason.${n.reason}`) : "",
+        }),
+        keyboard: appLink(locale, "/employer/company"),
+      };
+    case "admin_review_needed":
+      return {
+        text: t(locale, `admin_review_${n.queue}`),
+        keyboard: appLink(locale, `/admin?tab=${n.queue === "company" ? "employers" : "moderation"}`),
+      };
     default:
       return null;
   }

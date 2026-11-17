@@ -8,7 +8,7 @@ import { db } from "../../db/client.js";
 import { notifications, users } from "../../db/schema.js";
 import { logger } from "../../logger.js";
 import { telegramChannel } from "./telegram-channel.js";
-import { ESSENTIAL_KINDS, type Notification } from "./types.js";
+import { ESSENTIAL_KINDS, WORKSPACE_KINDS, type Notification } from "./types.js";
 
 type UserRow = typeof users.$inferSelect;
 export type NotificationRow = typeof notifications.$inferSelect;
@@ -34,10 +34,15 @@ export function removeDeliveryChannel(name: string): void {
   if (i >= 0) channels.splice(i, 1);
 }
 
+/** Essential candidate kinds and every hiring-workspace or admin kind are delivered while the candidate side is paused. */
+export function bypassesPause(notification: Pick<Notification, "kind">): boolean {
+  return ESSENTIAL_KINDS.has(notification.kind) || WORKSPACE_KINDS.has(notification.kind);
+}
+
 export async function notify(userId: string, notification: Notification): Promise<{ id: string; deliveredVia: string[] } | null> {
   const user = await db.query.users.findFirst({ where: eq(users.id, userId) });
   if (!user) return null;
-  if (user.paused && !ESSENTIAL_KINDS.has(notification.kind)) return null;
+  if (user.paused && !bypassesPause(notification)) return null;
   const { kind, ...data } = notification;
   const [row] = await db.insert(notifications).values({ userId, kind, data }).returning({ id: notifications.id });
   const deliveredVia: string[] = [];
