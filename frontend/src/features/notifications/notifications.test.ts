@@ -13,6 +13,21 @@ const item = (kind: string, data: Record<string, unknown> = {}, createdAt = "202
   createdAt,
 });
 
+describe("hiring workspace notifications", () => {
+  it("names the company and translates the decision and reason codes", () => {
+    const reviewed = (verification: string, reason: string | null = null) =>
+      notificationText(item("employer_company_reviewed", { companyId: "c", companyName: "Oila", verification, reason }), i18n);
+    expect(reviewed("verified")).toContain("Oila is verified");
+    expect(reviewed("rejected", "details_mismatch")).toContain("the details didn’t match");
+    expect(reviewed("rejected", "no_such_code")).toContain("another reason");
+    expect(reviewed("unverified")).toContain("no longer marked as verified");
+    expect(notificationText(item("admin_review_needed", { queue: "company" }), i18n)).toBe("A new company is waiting for verification.");
+    expect(notificationText(item("admin_review_needed", { queue: "x" }), i18n)).toBe("Something new from me");
+    expect(notificationTarget(item("employer_company_reviewed"))).toBe("/employer/company");
+    expect(notificationTarget(item("admin_review_needed"))).toBe("/admin");
+  });
+});
+
 describe("notification content", () => {
   it("renders known snapshots and a safe unknown fallback", () => {
     expect(notificationText(item("match", { title: "Designer", company: "Atlas" }), i18n)).toContain("Designer at Atlas");

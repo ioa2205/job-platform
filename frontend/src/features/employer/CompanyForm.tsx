@@ -142,6 +142,11 @@ export function CompanyForm({ company, editable }: { company: Company; editable:
   return (
     <form onSubmit={submit} className="min-w-0 rounded-card bg-surface p-5 sm:p-8">
       {!editable && <p className="mb-5 rounded-panel bg-canvas px-4 py-3 text-[0.9375rem] text-ink-2">{t("employer.form.readOnly")}</p>}
+      {editable && (company.verification === "verified" || company.verification === "pending") && (
+        <p className="mb-5 rounded-panel bg-apricot-soft px-4 py-3 text-[0.9375rem] leading-relaxed text-apricot-ink">
+          {t("employer.form.identityNote")}
+        </p>
+      )}
       <fieldset disabled={!editable || update.isPending} className="grid min-w-0 gap-5 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <Field id={`${id}-name`} label={t("employer.form.name")} help={t("employer.form.nameHelp")}>

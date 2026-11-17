@@ -198,6 +198,10 @@ export function useAdminFormats(timezone = "Asia/Tashkent") {
           valueText = currencyLabel(String(v));
         } else if (k === "market") {
           valueText = adminCode("mk", String(v), String(v).toUpperCase());
+        } else if (k === "reason") {
+          valueText = tCode("admin", `emp_reason_${v}`) ?? tCode("admin", `emp_susp_${v}`) ?? String(v);
+        } else if (k === "decision" || k === "verification") {
+          valueText = tCode("admin", `emp_state_${v}`) ?? String(v);
         } else if (k === "status") {
           valueText = tCode("applications.status", String(v)) ?? adminCode("vs", String(v), String(v));
         } else {

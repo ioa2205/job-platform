@@ -205,3 +205,65 @@ export function useResetChannel() {
     onSuccess: () => void client.invalidateQueries({ queryKey: ["admin"] }),
   });
 }
+
+// ── Employers (EMPLOYER_ADMIN_PLAN.md M2) ───────────────────────────────────
+
+export type AdminCompaniesReport = paths["/api/v1/admin/companies"]["get"]["responses"][200]["content"]["application/json"];
+export type AdminCompaniesQuery = NonNullable<paths["/api/v1/admin/companies"]["get"]["parameters"]["query"]>;
+export type AdminCompany = AdminCompaniesReport["items"][number];
+export type AdminCompanyDetail = paths["/api/v1/admin/companies/{id}"]["get"]["responses"][200]["content"]["application/json"];
+export type CompanyDecision = paths["/api/v1/admin/companies/{id}/verification"]["post"]["requestBody"]["content"]["application/json"];
+export type CompanySuspension = paths["/api/v1/admin/companies/{id}/suspension"]["post"]["requestBody"]["content"]["application/json"];
+export type RefusalReason = NonNullable<CompanyDecision["reason"]>;
+export type SuspensionReason = NonNullable<CompanySuspension["reason"]>;
+
+export const REFUSAL_REASONS = [
+  "not_found_in_registry",
+  "cannot_confirm_representative",
+  "details_mismatch",
+  "outside_scope",
+  "other",
+] as const satisfies readonly RefusalReason[];
+export const SUSPENSION_REASONS = [
+  "fraud",
+  "misleading_vacancies",
+  "abuse",
+  "impersonation",
+  "other",
+] as const satisfies readonly SuspensionReason[];
+
+export function useAdminCompanies(query: AdminCompaniesQuery) {
+  return useQuery({
+    queryKey: ["admin", "companies", query],
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/companies", { params: { query }, signal })),
+    staleTime: 30_000,
+  });
+}
+
+export function useAdminCompany(id: string | null) {
+  return useQuery({
+    queryKey: ["admin", "company", id],
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/companies/{id}", { params: { path: { id: id! } }, signal })),
+    enabled: Boolean(id),
+    staleTime: 30_000,
+  });
+}
+
+/** After a decision every admin list, the drawer and Overview's count refresh. */
+export function useDecideCompany() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: CompanyDecision }) =>
+      unwrap(api.POST("/api/v1/admin/companies/{id}/verification", { params: { path: { id } }, body })),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["admin"] }),
+  });
+}
+
+export function useSuspendCompany() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: CompanySuspension }) =>
+      unwrap(api.POST("/api/v1/admin/companies/{id}/suspension", { params: { path: { id } }, body })),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["admin"] }),
+  });
+}

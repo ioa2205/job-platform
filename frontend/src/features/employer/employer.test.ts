@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { candidateHomeFor, homeFor } from "@/features/auth/session";
 import { parentTab, showBackButton } from "@/features/telegram/back";
 import { chooseCompany, pickCompany } from "./selection";
+import { isValidStir, stirDigits } from "./stir";
 import type { CompanySummary } from "./types";
 
 const company = (id: string, name = id): CompanySummary => ({ id, name, role: "owner", verification: "unverified", suspended: false });
@@ -53,5 +54,16 @@ describe("Telegram back button in the hiring workspace", () => {
     for (const path of ["/employer", "/employer/company", "/employer/start"]) expect(showBackButton(path)).toBe(false);
     expect(showBackButton("/employer/join")).toBe(true);
     expect(parentTab("/employer/join")).toBe("/employer");
+  });
+});
+
+describe("STIR", () => {
+  it("accepts nine digits typed with spaces or dashes, like the API", () => {
+    expect(stirDigits("301 234-567")).toBe("301234567");
+    expect(isValidStir("301234567")).toBe(true);
+    expect(isValidStir(" 301 234 567 ")).toBe(true);
+    expect(isValidStir("30123456")).toBe(false);
+    expect(isValidStir("3012345678")).toBe(false);
+    expect(isValidStir("30123456a")).toBe(false);
   });
 });

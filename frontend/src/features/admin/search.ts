@@ -1,4 +1,15 @@
-export const ADMIN_TABS = ["overview", "costs", "ai", "growth", "traffic", "marketplace", "people", "operations", "system"] as const;
+export const ADMIN_TABS = [
+  "overview",
+  "costs",
+  "ai",
+  "growth",
+  "traffic",
+  "marketplace",
+  "people",
+  "employers",
+  "operations",
+  "system",
+] as const;
 
 export type AdminTab = (typeof ADMIN_TABS)[number];
 

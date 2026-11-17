@@ -58,6 +58,20 @@ export function useUpdateCompany(id: string) {
   });
 }
 
+export function useRequestVerification(id: string) {
+  const client = useQueryClient();
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async (body: { legalName: string; stir: string; proof: string }) =>
+      (await unwrap(api.POST("/api/v1/employer/companies/{companyId}/verification", { params: { path: { companyId: id } }, body })))
+        .company,
+    onSuccess: async (company) => {
+      client.setQueryData(employerKeys.company(id), company);
+      await refresh();
+    },
+  });
+}
+
 export function useChangeRole(companyId: string) {
   const client = useQueryClient();
   return useMutation({
