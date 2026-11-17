@@ -21,6 +21,7 @@ import {
 import { ApiError } from "../../http/errors.js";
 import { randomToken, sha256 } from "../../lib/crypto.js";
 import { canonicalCity } from "../../lib/geo.js";
+import { publicUser, type User } from "../auth/service.js";
 import { recordEvent } from "../events/service.js";
 import { companyNotFound, type Company } from "./access.js";
 import { employerSideEnabled } from "./flag.js";
@@ -171,8 +172,17 @@ export async function listMembers(companyId: string) {
 const lastOwner = () => new ApiError(409, "last_owner", "A company needs at least one owner. Make someone else the owner first.");
 const memberNotFound = () => new ApiError(404, "not_found", "Member not found");
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Unused links created by someone who is no longer an owner must not let anyone in, them included. */
+async function revokeOpenInvites(tx: Tx, companyId: string, createdBy: string): Promise<void> {
+  await tx
+    .delete(companyInvites)
+    .where(and(eq(companyInvites.companyId, companyId), eq(companyInvites.createdBy, createdBy), isNull(companyInvites.usedAt)));
+}
+
 /** Membership changes lock the company row so two owners cannot demote or remove each other at the same time. */
-async function lockCompany(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], companyId: string) {
+async function lockCompany(tx: Tx, companyId: string) {
   await tx.execute(sql`select id from companies where id = ${companyId} for update`);
 }
 
@@ -193,6 +203,7 @@ export async function removeMember(actorId: string, companyId: string, userId: s
       if ((owners?.n ?? 0) <= 1) throw lastOwner();
     }
     await tx.delete(companyMembers).where(eq(companyMembers.id, member.id));
+    await revokeOpenInvites(tx, companyId, userId);
   });
   await recordEvent({
     userId: actorId,
@@ -222,6 +233,8 @@ export async function changeMemberRole(actorId: string, companyId: string, userI
       if ((others?.n ?? 0) === 0) throw lastOwner();
     }
     await tx.update(companyMembers).set({ role }).where(eq(companyMembers.id, member.id));
+    // Only owners invite; a former owner's unused links stop working with their role.
+    if (role !== "owner") await revokeOpenInvites(tx, companyId, userId);
     return true;
   });
   if (changed) {
@@ -281,6 +294,15 @@ export async function acceptInvite(userId: string, code: string): Promise<{ comp
     if (!invite) throw invalidCode();
     const [company] = await tx.select().from(companies).where(eq(companies.id, invite.companyId)).limit(1);
     if (!company) throw invalidCode();
+    // Second line of defence next to revocation: the person who made the link must still be an owner.
+    const [creator] = invite.createdBy
+      ? await tx
+          .select({ role: companyMembers.role })
+          .from(companyMembers)
+          .where(and(eq(companyMembers.companyId, company.id), eq(companyMembers.userId, invite.createdBy)))
+          .limit(1)
+      : [];
+    if (creator?.role !== "owner") throw invalidCode();
     const [existing] = await tx
       .select({ role: companyMembers.role })
       .from(companyMembers)
@@ -356,4 +378,12 @@ export async function companiesForExport(userId: string) {
     .innerJoin(companies, eq(companies.id, companyMembers.companyId))
     .where(eq(companyMembers.userId, userId));
   return rows.map(({ company, role, joinedAt }) => ({ ...companyView(company, role), joinedAt: joinedAt.toISOString() }));
+}
+
+/**
+ * The account with its company memberships, for every response that returns the signed-in user (clients store it
+ * as "me"). Memberships are loaded per response, never per request in the session lookup.
+ */
+export async function accountOut(user: User) {
+  return publicUser(user, await companiesFor(user.id));
 }

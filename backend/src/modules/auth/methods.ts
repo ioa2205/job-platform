@@ -15,9 +15,10 @@ import { recordEvent } from "../events/service.js";
 import { finishGoogleSignIn, GoogleSignInError, startGoogleSignIn, type GoogleIntent } from "./google-signin.js";
 import { PhoneError, signInWithPhone, startPhoneCode, verifyPhoneForUser } from "./phone.js";
 import { Locale, SessionOut, UserOut } from "./schemas.js";
-import { publicUser, type User } from "./service.js";
+import type { User } from "./service.js";
 import { issueSession } from "./session-http.js";
 import { LoginRequestError, pollLoginRequest, startLoginRequest } from "./telegram-confirm.js";
+import { accountOut } from "../employers/service.js";
 
 const strict = { rateLimit: { max: config.AUTH_RATE_LIMIT_PER_MINUTE, timeWindow: "1 minute" } };
 const OAUTH_COOKIE = config.COOKIE_SECURE ? "__Host-ja_oauth" : "ja_oauth";
@@ -85,7 +86,7 @@ export const signInMethodRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request, reply) => {
       const { phone, code, ...profile } = request.body;
       const { user, created } = await signInWithPhone(phone, code, profile).catch(phoneFailure);
-      return { user: publicUser(user), created, session: await issueSession(request, reply, user, "phone") };
+      return { user: await accountOut(user), created, session: await issueSession(request, reply, user, "phone") };
     },
   );
 
@@ -113,7 +114,7 @@ export const signInMethodRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: { tags: ["account"], body: z.object({ phone: Phone, code: Code }), response: { 200: z.object({ user: UserOut }) } },
     },
     async (request) => ({
-      user: publicUser(await verifyPhoneForUser(currentUser(request).id, request.body.phone, request.body.code).catch(phoneFailure)),
+      user: await accountOut(await verifyPhoneForUser(currentUser(request).id, request.body.phone, request.body.code).catch(phoneFailure)),
     }),
   );
 
@@ -176,7 +177,7 @@ export const signInMethodRoutes: FastifyPluginAsyncZod = async (app) => {
         throw err;
       }
       if (result === "pending") return reply.status(202).send({ status: "pending" as const });
-      return { user: publicUser(result), session: await issueSession(request, reply, result, "telegram_confirm") };
+      return { user: await accountOut(result), session: await issueSession(request, reply, result, "telegram_confirm") };
     },
   );
 

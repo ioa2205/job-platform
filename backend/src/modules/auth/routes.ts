@@ -37,7 +37,7 @@ import { issueSession } from "./session-http.js";
 import { verifyLoginWidget, verifyMiniAppInitData } from "./telegram.js";
 import { photoRoutes } from "./photo.js";
 import { employerSideEnabled } from "../employers/flag.js";
-import { companiesBlockingDeletion, companiesFor, companiesForExport, deleteCompanies } from "../employers/service.js";
+import { accountOut, companiesBlockingDeletion, companiesForExport, deleteCompanies } from "../employers/service.js";
 
 const Email = z.email().max(254);
 
@@ -108,7 +108,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request, reply) => {
       const user = await register(request.body).catch(authFailure);
       const session = await issueSession(request, reply, user, "registration");
-      return reply.status(201).send({ user: publicUser(user), session });
+      return reply.status(201).send({ user: await accountOut(user), session });
     },
   );
 
@@ -124,7 +124,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (request, reply) => {
       const user = await login(request.body.email, request.body.password).catch(authFailure);
-      return { user: publicUser(user), session: await issueSession(request, reply, user, "password") };
+      return { user: await accountOut(user), session: await issueSession(request, reply, user, "password") };
     },
   );
 
@@ -159,7 +159,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       const user = await userForTelegram(tg);
       const session = await issueSession(request, reply, user, initData ? "telegram_mini_app" : "telegram_widget");
       await recordEvent({ userId: user.id, actor: "candidate", type: "auth.login", data: { method: initData ? "mini_app" : "widget" } });
-      return { user: publicUser(user), session };
+      return { user: await accountOut(user), session };
     },
   );
 
@@ -178,7 +178,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       const user = (await db.query.users.findFirst({ where: eq(users.id, userId) }))!;
       const session = await issueSession(request, reply, user, "telegram_link");
       await recordEvent({ userId, actor: "candidate", type: "auth.login", data: { method: "telegram_link" } });
-      return { user: publicUser(user), session };
+      return { user: await accountOut(user), session };
     },
   );
 
@@ -209,7 +209,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     { preHandler: requireUser, schema: { tags: ["account"], response: { 200: z.object({ user: UserOut }) } } },
     async (request) => {
       const user = currentUser(request);
-      return { user: publicUser(user, await companiesFor(user.id)) };
+      return { user: await accountOut(user) };
     },
   );
 
@@ -237,7 +237,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       if (request.body.paused !== undefined && request.body.paused !== user.paused) {
         await recordEvent({ userId: user.id, actor: "candidate", type: request.body.paused ? "assistant.paused" : "assistant.resumed" });
       }
-      return { user: publicUser(updated!) };
+      return { user: await accountOut(updated!) };
     },
   );
 

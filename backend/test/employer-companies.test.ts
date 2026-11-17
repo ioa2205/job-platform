@@ -330,6 +330,32 @@ describe("team", () => {
     expect((await colleague.req("POST", `${E}/invites/accept`, { code })).status).toBe(200);
   });
 
+  it("stops a former owner's unused links from letting anyone in", async () => {
+    const { client, company } = await owner();
+    const second = await joined("second@example.com", client, company.id, "owner");
+    const secondId = await userId("second@example.com");
+    const ownerLink = await invite(second, company.id, "owner");
+    const recruiterLink = await invite(second, company.id);
+    // Demoted: their links stop working.
+    expect((await client.req("PATCH", `${E}/companies/${company.id}/members/${secondId}`, { role: "recruiter" })).status).toBe(200);
+    const outsider = await signedIn(app, "outsider@example.com");
+    expect((await outsider.req("POST", `${E}/invites/accept`, { code: recruiterLink })).body.error.code).toBe("invalid_code");
+
+    // Removed: they cannot come back as owner through a link they made earlier.
+    const third = await joined("third@example.com", client, company.id, "owner");
+    const thirdId = await userId("third@example.com");
+    const backdoor = await invite(third, company.id, "owner");
+    expect((await client.req("DELETE", `${E}/companies/${company.id}/members/${thirdId}`)).status).toBe(204);
+    const back = await third.req("POST", `${E}/invites/accept`, { code: backdoor });
+    expect(back.status).toBe(400);
+    expect(back.body.error.code).toBe("invalid_code");
+    // The demoted owner's own owner link was revoked too, so it cannot restore their role.
+    expect((await second.req("POST", `${E}/invites/accept`, { code: ownerLink })).body.error.code).toBe("invalid_code");
+    const roles = await db.select({ userId: companyMembers.userId, role: companyMembers.role }).from(companyMembers);
+    expect(roles.find((r) => r.userId === thirdId)).toBeUndefined();
+    expect(roles.filter((r) => r.role === "owner")).toHaveLength(1);
+  });
+
   it("limits unused invites per company", async () => {
     const { client, company } = await owner();
     for (let i = 0; i < 10; i++) await invite(client, company.id);
