@@ -100,12 +100,12 @@ export function renderText(locale: Locale, n: Notification): Send | null {
     case "employer_posting_reviewed":
       return {
         text:
-          n.decision === "approved"
-            ? t(locale, "posting_approved_note", { title: n.title })
-            : t(locale, "posting_rejected_note", {
+          n.decision === "rejected"
+            ? t(locale, "posting_rejected_note", {
                 title: n.title,
                 reason: t(locale, `posting_reason.${n.reason ?? "other"}`),
-              }),
+              })
+            : t(locale, `posting_${n.decision}_note`, { title: n.title }),
         keyboard: appLink(locale, `/employer/vacancies/${n.postingId}/edit`),
       };
     case "employer_posting_expiring":

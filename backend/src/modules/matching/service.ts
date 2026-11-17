@@ -194,12 +194,12 @@ export async function saveMatch(
   return { id: row!.id, isNew: row!.createdAt.getTime() === row!.updatedAt.getTime() };
 }
 
-/** Candidates who finished onboarding. */
+/** Candidates who finished onboarding. Suspended accounts are not matched or alerted. */
 async function activeCandidates() {
   return db
     .select({ id: users.id })
     .from(users)
-    .where(sql`${users.onboardingStep} = 'done' or ${users.discoveryReady} = true`);
+    .where(sql`${users.status} = 'active' and (${users.onboardingStep} = 'done' or ${users.discoveryReady} = true)`);
 }
 
 /** Candidates with Autopilot (level 3) chosen on at least one channel. */

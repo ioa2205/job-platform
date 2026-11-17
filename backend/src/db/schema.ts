@@ -57,6 +57,10 @@ export const users = pgTable(
     discoveryDraft: jsonb("discovery_draft").$type<{ targetRole?: string; location?: string } | null>(),
     // Where the person lands after sign-in: looking for work or hiring (EMPLOYER_ADMIN_PLAN.md 4.1). Null = candidate.
     homeWorkspace: text("home_workspace").$type<Workspace | null>(),
+    // An admin can suspend an account (EMPLOYER_ADMIN_PLAN.md M4): its sessions end and no sign-in method works.
+    status: text("status").$type<UserStatus>().notNull().default("active"),
+    // A code (`USER_SUSPENSION_REASONS` in modules/admin/safety.ts), never free text.
+    suspendedReason: text("suspended_reason"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -64,6 +68,7 @@ export const users = pgTable(
 );
 
 export type Workspace = "candidate" | "employer";
+export type UserStatus = "active" | "suspended";
 
 export type SignInMethod =
   | "password"
@@ -1156,5 +1161,38 @@ export const postings = pgTable(
     index("postings_company_status_idx").on(t.companyId, t.status),
     index("postings_status_created_idx").on(t.status, t.createdAt),
     index("postings_vacancy_idx").on(t.vacancyId),
+  ],
+);
+
+export type VacancyReportReason = "asks_for_money" | "fake_or_misleading" | "closed" | "duplicate" | "offensive" | "other";
+
+/**
+ * A candidate's report about a vacancy (EMPLOYER_ADMIN_PLAN.md M4). One per account and vacancy; reporting again
+ * updates it. Admins see reports grouped by vacancy and never learn who reported.
+ */
+export const vacancyReports = pgTable(
+  "vacancy_reports",
+  {
+    id: id(),
+    vacancyId: uuid("vacancy_id")
+      .notNull()
+      .references(() => vacancies.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    reason: text("reason").$type<VacancyReportReason>().notNull(),
+    details: text("details"),
+    status: text("status").$type<"open" | "resolved">().notNull().default("open"),
+    resolution: text("resolution").$type<"removed" | "kept" | null>(),
+    resolvedBy: uuid("resolved_by").references(() => users.id, { onDelete: "set null" }),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    // Last time the reporter sent or changed it; the daily limit counts these.
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("vacancy_reports_vacancy_user_idx").on(t.vacancyId, t.userId),
+    index("vacancy_reports_status_idx").on(t.status, t.vacancyId),
+    index("vacancy_reports_user_updated_idx").on(t.userId, t.updatedAt),
   ],
 );

@@ -21,7 +21,8 @@ export async function runEmployerMaintenance(now = new Date()): Promise<{ closed
           eq(postings.status, "published"),
           or(
             lte(postings.expiresAt, now),
-            sql`exists (select 1 from vacancies v where v.id = ${postings.vacancyId} and v.status <> 'active')`,
+            // A vacancy an admin removed (M4) keeps its posting published, so the admin can restore it.
+            sql`exists (select 1 from vacancies v where v.id = ${postings.vacancyId} and v.status = 'expired')`,
           ),
         ),
       )

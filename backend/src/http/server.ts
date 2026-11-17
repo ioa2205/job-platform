@@ -29,10 +29,12 @@ import { applicationRoutes } from "../modules/applications/routes.js";
 import { assistantRoutes } from "../modules/assistant/routes.js";
 import { signInMethodRoutes } from "../modules/auth/methods.js";
 import { authRoutes } from "../modules/auth/routes.js";
+import { AuthError } from "../modules/auth/service.js";
 import { connectionRoutes } from "../modules/connections/routes.js";
 import { employerRoutes } from "../modules/employers/routes.js";
 import { feedRoutes } from "../modules/feed/routes.js";
 import { publicJobRoutes } from "../modules/vacancies/public.js";
+import { reportRoutes } from "../modules/vacancies/reports.js";
 import { discoveryRoutes, capabilityRoutes } from "../modules/discovery/routes.js";
 import { planningRoutes } from "../modules/planning/routes.js";
 import { insightRoutes } from "../modules/insights/routes.js";
@@ -162,6 +164,10 @@ export async function buildServer(
     if (error.name === "AiError" && "kind" in error && error.kind === "budget_exceeded") {
       return reply.status(429).send({ error: { code: "ai_allowance_reached", message: error.message }, requestId });
     }
+    // Sign-in routes that do not map AuthError themselves (phone, Telegram confirm, sign-in links) still answer 403.
+    if (error instanceof AuthError && error.code === "account_suspended") {
+      return reply.status(403).send({ error: { code: error.code, message: error.message }, requestId });
+    }
     if (error instanceof ApiError) {
       return reply.status(error.status).send({ error: { code: error.code, message: error.message, details: error.details }, requestId });
     }
@@ -205,6 +211,7 @@ export async function buildServer(
   await app.register(profileRoutes, { prefix: API_V1 });
   await app.register(answersRoutes, { prefix: API_V1 });
   await app.register(feedRoutes, { prefix: API_V1 });
+  await app.register(reportRoutes, { prefix: API_V1 });
   await app.register(publicJobRoutes, { prefix: API_V1 });
   await app.register(discoveryRoutes, { prefix: API_V1 });
   await app.register(capabilityRoutes, { prefix: API_V1 });

@@ -24,6 +24,7 @@ import { employerAdminRoutes } from "./employers.js";
 import { growthRoutes } from "./growth.js";
 import { marketplaceRoutes } from "./marketplace.js";
 import { moderationRoutes } from "./moderation.js";
+import { safetyRoutes } from "./safety.js";
 import { systemRoutes } from "./system.js";
 import { userDetailRoutes } from "./user-detail.js";
 
@@ -90,6 +91,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
   await app.register(userDetailRoutes);
   await app.register(employerAdminRoutes);
   await app.register(moderationRoutes);
+  await app.register(safetyRoutes);
 
   app.get("/overview", { schema: { tags: ["admin"] } }, async () => {
     const day = new Date(Date.now() - 86_400_000);
@@ -301,6 +303,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
           displayName: users.displayName,
           onboardingStep: users.onboardingStep,
           paused: users.paused,
+          status: users.status,
           createdAt: users.createdAt,
         })
         .from(users)

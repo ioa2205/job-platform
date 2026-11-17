@@ -2,13 +2,13 @@
  * Telegram bot: sign-up, account linking, Apply/Save/Skip on alerts, and checking any vacancy the
  * candidate forwards or pastes. Runs in processes with the "bot" role (long polling).
  */
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { Bot, InlineKeyboard, InputFile, type Context } from "grammy";
 import type { Message } from "grammy/types";
 import { aiStatus } from "../ai/index.js";
 import { config } from "../config.js";
 import { db } from "../db/client.js";
-import { matches, users, vacancies, type Locale } from "../db/schema.js";
+import { events, matches, users, vacancies, type Locale } from "../db/schema.js";
 import { noteText, t } from "../i18n.js";
 import { fetchTrusted } from "../lib/http.js";
 import { logger } from "../logger.js";
@@ -78,13 +78,40 @@ async function account(ctx: Context): Promise<User | null> {
   if (!ctx.from || ctx.from.is_bot) return null;
   // The assistant is personal: ignore groups and channels (no implicit accounts, AI calls or match cards there).
   if (ctx.chat?.type !== "private") return null;
-  return userForTelegram({
+  const user = await userForTelegram({
     id: ctx.from.id,
     first_name: ctx.from.first_name,
     last_name: ctx.from.last_name,
     username: ctx.from.username,
     language_code: ctx.from.language_code,
   });
+  if (user.status === "active") return user;
+  await tellSuspendedOnce(ctx, user);
+  return null;
+}
+
+export const SUSPENDED_NOTICE_INTERVAL_MS = 86_400_000;
+
+/**
+ * A suspended account (EMPLOYER_ADMIN_PLAN.md M4) gets one short message a day, whatever it sends, and nothing else:
+ * no sign-in links, no cards, no AI calls.
+ */
+async function tellSuspendedOnce(ctx: Context, user: User): Promise<void> {
+  const [recent] = await db
+    .select({ id: events.id })
+    .from(events)
+    .where(
+      and(
+        eq(events.userId, user.id),
+        eq(events.type, "bot.suspended_notice"),
+        gt(events.createdAt, new Date(Date.now() - SUSPENDED_NOTICE_INTERVAL_MS)),
+      ),
+    )
+    .limit(1);
+  if (ctx.callbackQuery) await ctx.answerCallbackQuery().catch(() => undefined);
+  if (recent) return;
+  await recordEvent({ userId: user.id, actor: "system", type: "bot.suspended_notice" });
+  await ctx.reply(t(user.locale, "account_suspended"));
 }
 
 function appButton(locale: Locale): InlineKeyboard | undefined {

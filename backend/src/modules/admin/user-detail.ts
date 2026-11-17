@@ -42,6 +42,9 @@ const UserDetailReport = z.object({
     phoneMasked: z.string().nullable(),
     locale: z.string(),
     role: z.enum(["candidate", "admin"]),
+    // EMPLOYER_ADMIN_PLAN.md M4: a suspended account cannot sign in; the reason is a code.
+    status: z.enum(["active", "suspended"]),
+    suspendedReason: z.string().nullable(),
     onboardingStep: z.string(),
     discoveryReady: z.boolean(),
     paused: z.boolean(),
@@ -184,6 +187,8 @@ export async function buildUserDetail(userId: string, now = new Date()) {
         hasPhone: boolean;
         locale: string;
         role: "candidate" | "admin";
+        status: "active" | "suspended";
+        suspendedReason: string | null;
         onboardingStep: string;
         discoveryReady: boolean;
         paused: boolean;
@@ -203,6 +208,8 @@ export async function buildUserDetail(userId: string, now = new Date()) {
       (u.phone is not null) as "hasPhone",
       u.locale,
       u.role,
+      u.status,
+      u.suspended_reason as "suspendedReason",
       u.onboarding_step as "onboardingStep",
       u.discovery_ready as "discoveryReady",
       u.paused,
@@ -414,6 +421,8 @@ export async function buildUserDetail(userId: string, now = new Date()) {
       phoneMasked: maskPhone(u.phone),
       locale: u.locale,
       role: u.role,
+      status: u.status,
+      suspendedReason: u.suspendedReason,
       onboardingStep: u.onboardingStep,
       discoveryReady: u.discoveryReady,
       paused: u.paused,

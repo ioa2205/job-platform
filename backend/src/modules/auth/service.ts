@@ -40,7 +40,9 @@ export class AuthError extends Error {
       | "telegram_in_use"
       | "not_found"
       | "too_many_attempts"
-      | "reauth_required",
+      | "reauth_required"
+      // An admin suspended the account (EMPLOYER_ADMIN_PLAN.md M4). Every sign-in method ends in createSession.
+      | "account_suspended",
     message: string,
   ) {
     super(message);
@@ -104,10 +106,16 @@ export function publicUser(u: User, companies: CompanySummary[] = []) {
 
 // ── Sessions ────────────────────────────────────────────────────────────────
 
+export const accountSuspended = () =>
+  new AuthError("account_suspended", "This account is suspended. Contact support if you think this is a mistake.");
+
 export async function createSession(
   userId: string,
   meta: { method: SignInMethod; userAgent?: string | null },
 ): Promise<{ token: string; expiresAt: Date }> {
+  // Every sign-in method (password, Telegram, Google, phone, sign-in links) starts its session here.
+  const [account] = await db.select({ status: users.status }).from(users).where(eq(users.id, userId)).limit(1);
+  if (account?.status === "suspended") throw accountSuspended();
   const token = randomToken(32);
   const expiresAt = new Date(Date.now() + config.SESSION_TTL_DAYS * 86_400_000);
   await db.insert(sessions).values({
@@ -183,6 +191,8 @@ export async function userForSession(token: string): Promise<{ user: User; sessi
     .where(
       and(
         eq(sessions.tokenHash, sha256(token)),
+        // Suspending deletes the sessions; this also covers one created at the same moment.
+        eq(users.status, "active"),
         gt(sessions.expiresAt, new Date(now)),
         gt(sessions.createdAt, new Date(now - MAX_SESSION_AGE_MS)),
       ),

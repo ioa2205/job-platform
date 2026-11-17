@@ -57,7 +57,7 @@ function authFailure(err: unknown): never {
         ? 401
         : err.code === "too_many_attempts"
           ? 429
-          : err.code === "reauth_required"
+          : err.code === "reauth_required" || err.code === "account_suspended"
             ? 403
             : err.code === "email_taken" || err.code === "telegram_in_use"
               ? 409

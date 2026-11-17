@@ -20,6 +20,8 @@ const SAFE_DETAIL_KEYS = new Set([
   "decision",
   "verification",
   "suspended",
+  // M4: how reports were resolved.
+  "resolution",
 ]);
 
 type DetailValue = string | number | boolean | string[];
