@@ -42,11 +42,15 @@ export const users = pgTable(
     onboardingStep: text("onboarding_step").$type<"cv" | "facts" | "preferences" | "done">().notNull().default("cv"),
     discoveryReady: boolean("discovery_ready").notNull().default(false),
     discoveryDraft: jsonb("discovery_draft").$type<{ targetRole?: string; location?: string } | null>(),
+    // Where the person lands after sign-in: looking for work or hiring (EMPLOYER_ADMIN_PLAN.md 4.1). Null = candidate.
+    homeWorkspace: text("home_workspace").$type<Workspace | null>(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [index("users_created_idx").on(t.createdAt)],
 );
+
+export type Workspace = "candidate" | "employer";
 
 export type SignInMethod =
   | "password"
@@ -542,12 +546,14 @@ export const dailyPlanChoices = pgTable(
 // ── History ─────────────────────────────────────────────────────────────────
 
 /** Append-only history of every action by the candidate, the assistant, or the system. */
+export type EventActor = "candidate" | "assistant" | "system" | "admin" | "employer";
+
 export const events = pgTable(
   "events",
   {
     id: id(),
     userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
-    actor: text("actor").$type<"candidate" | "assistant" | "system" | "admin">().notNull(),
+    actor: text("actor").$type<EventActor>().notNull(),
     type: text("type").notNull(),
     entityType: text("entity_type"),
     entityId: uuid("entity_id"),
@@ -983,4 +989,87 @@ export const interviews = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [index("interviews_user_idx").on(t.userId, t.startsAt), index("interviews_starts_idx").on(t.status, t.startsAt)],
+);
+
+// ── Employers (EMPLOYER_ADMIN_PLAN.md) ─────────────────────────────────────
+
+export type CompanyKind = "company" | "agency" | "individual";
+export type CompanySize = "1-10" | "11-50" | "51-200" | "201-1000" | "1000+";
+export type CompanyVerification = "unverified" | "pending" | "verified" | "rejected";
+export type CompanyRole = "owner" | "recruiter";
+
+/**
+ * A hiring organisation. Being an employer is membership of a company, not a user role, so one account can both
+ * hire and look for work. The public profile fields are shown to candidates once postings exist (M3).
+ */
+export const companies = pgTable(
+  "companies",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    kind: text("kind").$type<CompanyKind>().notNull().default("company"),
+    // Optional until verification is requested. `stir` is the 9-digit tax number; not unique on purpose.
+    legalName: text("legal_name"),
+    stir: text("stir"),
+    industry: text("industry"),
+    size: text("size").$type<CompanySize | null>(),
+    city: text("city"),
+    about: text("about"),
+    website: text("website"),
+    telegram: text("telegram"),
+    phone: text("phone"),
+    market: text("market").$type<Market>().notNull().default("uz"),
+    verification: text("verification").$type<CompanyVerification>().notNull().default("unverified"),
+    verificationRequest: jsonb("verification_request").$type<{
+      legalName: string;
+      stir: string;
+      proof: string;
+      requestedBy: string;
+      requestedAt: string;
+    } | null>(),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    verifiedBy: uuid("verified_by").references(() => users.id, { onDelete: "set null" }),
+    reviewReason: text("review_reason"),
+    suspendedAt: timestamp("suspended_at", { withTimezone: true }),
+    suspendedReason: text("suspended_reason"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("companies_verification_idx").on(t.verification, t.createdAt), index("companies_created_by_idx").on(t.createdBy)],
+);
+
+export const companyMembers = pgTable(
+  "company_members",
+  {
+    id: id(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: text("role").$type<CompanyRole>().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("company_members_company_user_idx").on(t.companyId, t.userId), index("company_members_user_idx").on(t.userId)],
+);
+
+/** Single-use links that let a colleague join a company. Only a SHA-256 of the code is stored, like one_time_codes. */
+export const companyInvites = pgTable(
+  "company_invites",
+  {
+    id: id(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    role: text("role").$type<CompanyRole>().notNull(),
+    codeHash: text("code_hash").notNull().unique(),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    usedBy: uuid("used_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("company_invites_company_idx").on(t.companyId, t.usedAt)],
 );

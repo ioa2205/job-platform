@@ -16,6 +16,17 @@ export const UserOut = z.object({
   telegram: z.object({ linked: z.boolean(), username: z.string().nullable() }),
   google: z.object({ linked: z.boolean() }),
   hasPassword: z.boolean(),
+  // Hiring workspace (EMPLOYER_ADMIN_PLAN.md 4.1). "candidate" and no companies while EMPLOYER_SIDE is off.
+  homeWorkspace: z.enum(["candidate", "employer"]),
+  companies: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      role: z.enum(["owner", "recruiter"]),
+      verification: z.enum(["unverified", "pending", "verified", "rejected"]),
+      suspended: z.boolean(),
+    }),
+  ),
   createdAt: z.string(),
 });
 

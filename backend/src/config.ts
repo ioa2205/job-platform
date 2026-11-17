@@ -99,6 +99,9 @@ const schema = z.object({
   USD_UZS_RATE: z.coerce.number().positive().default(12600),
   TIMEZONE: z.string().default("Asia/Tashkent"),
 
+  // Employer side (EMPLOYER_ADMIN_PLAN.md 4.7). off = every /api/v1/employer route answers 404 and clients hide it.
+  EMPLOYER_SIDE: z.enum(["off", "on"]).default("off"),
+
   // Security.
   // 32-byte key (base64) that encrypts stored documents. Generate: `pnpm secrets:generate`.
   DATA_ENCRYPTION_KEY: z.string().default(""),

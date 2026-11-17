@@ -36,6 +36,8 @@ import { Locale, SessionOut, SignInMethod, UserOut } from "./schemas.js";
 import { issueSession } from "./session-http.js";
 import { verifyLoginWidget, verifyMiniAppInitData } from "./telegram.js";
 import { photoRoutes } from "./photo.js";
+import { employerSideEnabled } from "../employers/flag.js";
+import { companiesBlockingDeletion, companiesFor, companiesForExport, deleteCompanies } from "../employers/service.js";
 
 const Email = z.email().max(254);
 
@@ -73,6 +75,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
             telegramEnabled: z.boolean(),
             googleEnabled: z.boolean(),
             phoneEnabled: z.boolean(),
+            employerEnabled: z.boolean(),
           }),
         },
       },
@@ -83,6 +86,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       telegramEnabled: !!config.TELEGRAM_BOT_TOKEN,
       googleEnabled: googleConfigured(),
       phoneEnabled: smsProvider() !== null,
+      employerEnabled: employerSideEnabled(),
     }),
   );
 
@@ -203,9 +207,10 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     "/me",
     { preHandler: requireUser, schema: { tags: ["account"], response: { 200: z.object({ user: UserOut }) } } },
-    async (request) => ({
-      user: publicUser(currentUser(request)),
-    }),
+    async (request) => {
+      const user = currentUser(request);
+      return { user: publicUser(user, await companiesFor(user.id)) };
+    },
   );
 
   app.patch(
@@ -356,6 +361,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
         searches,
         planSettings,
         planChoices,
+        companyRows,
       ] = await Promise.all([
         db.query.preferences.findFirst({ where: eq(preferences.userId, user.id) }),
         db.select().from(facts).where(eq(facts.userId, user.id)),
@@ -372,6 +378,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
         db.select().from(savedSearches).where(eq(savedSearches.userId, user.id)),
         db.query.dailyPlanSettings.findFirst({ where: eq(dailyPlanSettings.userId, user.id) }),
         db.select().from(dailyPlanChoices).where(eq(dailyPlanChoices.userId, user.id)),
+        companiesForExport(user.id),
       ]);
       await recordEvent({ userId: user.id, actor: "candidate", type: "account.exported" });
       reply.header("content-disposition", `attachment; filename="${config.APP_NAME.toLowerCase()}-export.json"`);
@@ -387,6 +394,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
         savedSearches: searches,
         dailyPlan: { settings: planSettings ?? null, choices: planChoices },
         discoveryDraft: user.discoveryDraft,
+        companies: companyRows,
         sessions: sessionRows.map((s) => ({ ...s, userAgent: undefined, device: describeDevice(s.userAgent) })),
         history: eventRows,
         connectedAccounts: connectionRows.map((c) => ({
@@ -415,6 +423,10 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       const user = currentUser(request);
       if (request.body.confirm !== "DELETE") throw badRequest("Confirmation missing");
       await confirmPassword(user, request.body.password, request.auth!.sessionId).catch(authFailure);
+      const { blocked, soleMember } = await companiesBlockingDeletion(user.id);
+      if (blocked.length) {
+        throw new ApiError(409, "company_owner", "Make someone else the owner of your company first", { companies: blocked });
+      }
       for (const c of await listConnections(user.id)) await disconnect(user.id, c.provider).catch(() => undefined);
       const docs = await db.select({ storageKey: documents.storageKey }).from(documents).where(eq(documents.userId, user.id));
       for (const d of docs) await deleteFile(d.storageKey).catch(() => undefined);
@@ -423,6 +435,8 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
         .where(inArray(users.id, [user.id]))
         .returning({ avatar: users.avatar });
       if (deleted?.avatar) await deleteFile(deleted.avatar.storageKey).catch(() => undefined);
+      // Companies whose only member was this account go with it; shared companies keep their other owners.
+      await deleteCompanies(soleMember);
       invalidateProfile(user.id);
       logger.info({ userId: user.id }, "Account deleted by its owner");
       clearSessionCookie(reply);

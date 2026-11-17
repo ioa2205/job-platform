@@ -148,6 +148,13 @@
       "when": 1794579645075,
       "tag": "0020_admin_insights",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1794906828162,
+      "tag": "0021_employer_companies",
+      "breakpoints": true
     }
   ]
 }
