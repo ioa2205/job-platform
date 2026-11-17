@@ -3,6 +3,7 @@ import type { User } from "../src/api/types";
 import type {
   AdminCompany,
   AdminCompanyDetail,
+  AdminVacancy,
   AiReport,
   Analytics,
   AuditReport,
@@ -13,6 +14,7 @@ import type {
   GrowthReport,
   ListingsReport,
   MarketplaceReport,
+  ReportGroup,
   SourcesReport,
   SystemReport,
   UserDetailReport,
@@ -77,6 +79,7 @@ function report(days = 30): Analytics {
       failedListings: 3,
       companiesPending: 0,
       postingsPending: 0,
+      reportsOpen: 0,
     },
     period: {
       visits: 1286,
@@ -468,6 +471,8 @@ function buildUserDetail(): UserDetailReport {
       email: owner.email,
       telegramUsername: null,
       phoneMasked: "+998 90 *** ** 67",
+      status: "active",
+      suspendedReason: null,
       locale: "en",
       role: "admin",
       onboardingStep: "done",
@@ -974,4 +979,164 @@ test("admin Employers: verify and refuse from the queue, then suspend from the d
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("admin-employers-drawer.png"), fullPage: true });
   expect(errors).toEqual([]);
+});
+
+/** Stateful fake of the M4 safety API: resolving, takedowns and suspension change what the next request returns. */
+async function setupSafety(page: Page) {
+  const posts: Array<{ url: string; body: unknown }> = [];
+  const reported: AdminVacancy = {
+    id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+    title: "Kassir kerak, kuniga 500 000 so‘m",
+    company: "Tez Pul Savdo",
+    status: "active",
+    sourceKinds: ["telegram_channel"],
+    companyId: null,
+    postingStatus: null,
+    hidden: true,
+  };
+  const found: AdminVacancy = {
+    id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+    title: "Omborchi (Chilonzor filiali, smenali ish jadvali)",
+    company: "Oila Market",
+    status: "active",
+    sourceKinds: ["employer"],
+    companyId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    postingStatus: "published",
+    hidden: false,
+  };
+  let open = true;
+  let status: "active" | "suspended" = "active";
+  await page.route("**/api/v1/admin/analytics?*", (route) => {
+    const data = report(30);
+    return route.fulfill({ json: { ...data, current: { ...data.current, reportsOpen: open ? 1 : 0 } } });
+  });
+  await page.route("**/api/v1/admin/postings?*", (route) => route.fulfill({ json: { items: [], total: 0, page: 1, pageSize: 25 } }));
+  await page.route("**/api/v1/admin/reports?*", (route) => {
+    const group: ReportGroup = {
+      vacancy: reported,
+      reports: 3,
+      reasons: [{ reason: "asks_for_money", count: 3 }],
+      latestDetails: ["They asked for 200 000 so‘m for the uniform before the first day"],
+      firstReportedAt: "2026-09-29T08:00:00Z",
+      lastReportedAt: "2026-09-30T08:00:00Z",
+      resolution: null,
+    };
+    return route.fulfill({ json: { items: open ? [group] : [], total: open ? 1 : 0, page: 1, pageSize: 25 } });
+  });
+  await page.route("**/api/v1/admin/reports/vacancy/*/resolve", (route) => {
+    posts.push({ url: new URL(route.request().url()).pathname, body: route.request().postDataJSON() });
+    open = false;
+    reported.status = "removed";
+    return route.fulfill({ json: { resolved: 3, vacancy: reported } });
+  });
+  await page.route("**/api/v1/admin/vacancies?*", (route) => route.fulfill({ json: { items: [found] } }));
+  await page.route("**/api/v1/admin/vacancies/*/status", (route) => {
+    const body = route.request().postDataJSON() as { status: "removed" | "active" };
+    posts.push({ url: new URL(route.request().url()).pathname, body });
+    found.status = body.status;
+    return route.fulfill({ json: { vacancy: found } });
+  });
+  await page.route("**/api/v1/admin/users/*/detail", (route) => {
+    const detail = buildUserDetail();
+    const account = { ...detail.account, role: "candidate" as const, status, suspendedReason: status === "suspended" ? "fraud" : null };
+    return route.fulfill({ json: { ...detail, account } });
+  });
+  await page.route("**/api/v1/admin/users/*/suspension", (route) => {
+    const body = route.request().postDataJSON() as { suspended: boolean };
+    posts.push({ url: new URL(route.request().url()).pathname, body });
+    status = body.suspended ? "suspended" : "active";
+    return route.fulfill({ json: { status, suspendedReason: body.suspended ? "fraud" : null, sessionsEnded: 2 } });
+  });
+  return posts;
+}
+
+test("admin safety: resolve a report, remove and restore a vacancy, suspend an account", async ({ page, isMobile }, testInfo) => {
+  if (isMobile) await page.setViewportSize({ width: 360, height: 780 });
+  await setup(page);
+  const posts = await setupSafety(page);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await page.goto("/admin");
+  await expect(page.getByRole("region", { name: "Needs attention" })).toContainText("Reported vacancies: 1");
+  await page.goto("/admin?tab=moderation");
+  const reports = page.getByRole("region", { name: "Reported vacancies" });
+  await expect(reports).toContainText("Kassir kerak");
+  await expect(reports).toContainText("Asks for money · 3");
+  await expect(reports).toContainText("They asked for 200 000");
+  await expect(reports).toContainText("Hidden from matches after money reports");
+  await fits();
+  await page.screenshot({ path: testInfo.outputPath("admin-safety-reports.png"), fullPage: true });
+
+  await reports.getByRole("button", { name: "Remove" }).click();
+  let dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("Remove “Kassir kerak");
+  await dialog.getByRole("button", { name: "Remove" }).click();
+  await expect(dialog).toBeHidden();
+  expect(posts[0]).toEqual({
+    url: "/api/v1/admin/reports/vacancy/dddddddd-dddd-4ddd-8ddd-dddddddddddd/resolve",
+    body: { resolution: "removed" },
+  });
+  await expect(reports).toContainText("No open reports.");
+
+  const find = page.getByRole("region", { name: "Find a vacancy" });
+  await find.getByLabel("Id, title or company").fill("Omborchi");
+  await expect(find).toContainText("Omborchi (Chilonzor filiali");
+  await expect(find).toContainText("Employer");
+  await find.getByRole("button", { name: "Remove" }).click();
+  dialog = page.getByRole("alertdialog");
+  await expect(dialog.getByRole("button", { name: "Remove" })).toBeDisabled();
+  await dialog.getByLabel("Reason (internal, up to 200 characters)").fill("Pay in the text does not match the call");
+  await dialog.getByRole("button", { name: "Remove" }).click();
+  await expect(dialog).toBeHidden();
+  expect(posts[1]?.body).toEqual({ status: "removed", reason: "Pay in the text does not match the call" });
+  await expect(find).toContainText("Removed");
+  await find.getByRole("button", { name: "Restore" }).click();
+  dialog = page.getByRole("alertdialog");
+  await dialog.getByLabel("Reason (internal, up to 200 characters)").fill("Employer fixed the pay");
+  await dialog.getByRole("button", { name: "Restore" }).click();
+  await expect(dialog).toBeHidden();
+  expect(posts[2]?.body).toEqual({ status: "active", reason: "Employer fixed the pay" });
+  await fits();
+  await page.screenshot({ path: testInfo.outputPath("admin-safety-find.png"), fullPage: true });
+
+  await page.getByRole("button", { name: "People", exact: true }).click();
+  await page.getByRole("button", { name: "Platform owner", exact: true }).click();
+  const drawer = page.getByRole("dialog");
+  await expect(drawer).toContainText("Active");
+  await drawer.getByRole("button", { name: "Suspend account" }).click();
+  dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("signed out everywhere");
+  await expect(dialog.getByRole("button", { name: "Suspend account" })).toBeDisabled();
+  await dialog.getByLabel("Reason").selectOption("fraud");
+  await dialog.getByRole("button", { name: "Suspend account" }).click();
+  await expect(dialog).toBeHidden();
+  expect(posts[3]).toEqual({
+    url: "/api/v1/admin/users/11111111-1111-4111-8111-111111111111/suspension",
+    body: { suspended: true, reason: "fraud" },
+  });
+  await expect(drawer).toContainText("Suspended · Fraud");
+  await expect(drawer.getByRole("button", { name: "Restore account" })).toBeVisible();
+  await fits();
+  await page.screenshot({ path: testInfo.outputPath("admin-safety-suspend.png"), fullPage: true });
+  expect(errors).toEqual([]);
+});
+
+test("a suspended account is told why it cannot sign in, with the way to support", async ({ page }) => {
+  await page.route("**/api/v1/auth/me", (route) =>
+    route.fulfill({ status: 401, json: { error: { code: "unauthorized", message: "Please sign in" }, requestId: "r" } }),
+  );
+  await page.route("**/api/v1/auth/login", (route) =>
+    route.fulfill({ status: 403, json: { error: { code: "account_suspended", message: "This account is suspended." }, requestId: "r" } }),
+  );
+  await page.addInitScript(() => localStorage.setItem("ui.locale", "en"));
+  await page.goto("/login/email");
+  await page.getByLabel("Email").fill("someone@example.com");
+  await page.getByLabel("Password").fill("Long-enough-password-1");
+  await page.getByRole("button", { name: "Log in" }).click();
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText("This account is suspended, so it can’t sign in.");
+  await expect(alert.getByRole("link", { name: "Write to support" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

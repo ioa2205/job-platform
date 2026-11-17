@@ -65,6 +65,21 @@ async function checkLimit(tx: Tx, company: Company, postingId: string): Promise<
   }
 }
 
+/**
+ * An admin's takedown (EMPLOYER_ADMIN_PLAN.md M4) holds until an admin restores the vacancy: nothing the employer does
+ * may make a removed vacancy active again. Pausing and closing stay possible; they leave it removed.
+ */
+async function refuseRemoved(tx: Tx, vacancyId: string | null) {
+  if (!vacancyId) return;
+  const [row] = await tx.select({ status: vacancies.status }).from(vacancies).where(eq(vacancies.id, vacancyId));
+  if (row?.status === "removed") {
+    throw new ApiError(409, "vacancy_removed", "A moderator removed this vacancy. It cannot be published again.");
+  }
+}
+
+/** `postings.reviewReason` of a published posting whose vacancy an admin removed; cleared when it is restored. */
+export const TAKEN_DOWN = "taken_down";
+
 function refuseSuspended(company: Company) {
   if (company.suspendedAt) throw new ApiError(403, "company_suspended", "This company is suspended. Changes are not possible.");
 }
@@ -125,6 +140,7 @@ export async function publishPosting(
     // An admin approves the version they read; an edit made meanwhile needs a new look (checked under the lock).
     if (opts.reviewedVersion !== undefined && posting.updatedAt.toISOString() !== opts.reviewedVersion) throw postingChanged();
     refuseSuspended(company);
+    await refuseRemoved(tx, posting.vacancyId);
     const content = opts.content ?? posting.content;
     const problems = publishProblems(content, now);
     if (problems.length) {
@@ -267,6 +283,7 @@ export async function extendPosting(companyId: string, postingId: string, actor:
     if (posting.status !== "published" && !reopen)
       throw invalidTransition("Only a live vacancy, or one that expired recently, can be extended");
     if (!posting.vacancyId) throw invalidTransition("This posting has never been published");
+    await refuseRemoved(tx, posting.vacancyId);
     if (reopen) await checkLimit(tx, company, posting.id);
     const deadline = deadlineDate(posting.content.deadline);
     const content = deadline && deadline <= now ? { ...posting.content, deadline: null } : posting.content;

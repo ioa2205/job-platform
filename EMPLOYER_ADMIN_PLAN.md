@@ -1,6 +1,6 @@
 # Employer and admin sides — build plan
 
-Written 17 November 2026. Status: **M1, M2 and M3 built** (17 November 2026, behind `EMPLOYER_SIDE=off`); M4–M8 not started. Progress is tracked in the checklist at the end of this file.
+Written 17 November 2026. Status: **M1–M4 built** (17 November 2026; the employer side behind `EMPLOYER_SIDE=off`); M5–M8 not started. Progress is tracked in the checklist at the end of this file.
 
 This plan adds a hiring workspace for employers (HR, recruiters, small-business owners) and the admin tools needed to run it safely. It was written after reading `CLAUDE.md`, `PROGRESS.md`, `PLAN.md`, `track_design.md`, the D09 designs and the current code. It describes the repository as it was on that date; check the code before relying on a file or function named here.
 
@@ -361,9 +361,9 @@ Tests: `backend/test/admin-safety.test.ts` (report limits and privacy; the three
 
 Done when
 
-- [ ] A candidate can report a vacancy; the admin sees it without learning who reported, and removes or keeps it.
-- [ ] A removed vacancy returns 404 to candidates and cannot be applied to; restoring works.
-- [ ] A suspended account is signed out everywhere and cannot sign back in by any method.
+- [x] A candidate can report a vacancy; the admin sees it without learning who reported, and removes or keeps it.
+- [x] A removed vacancy returns 404 to candidates and cannot be applied to; restoring works.
+- [x] A suspended account is signed out everywhere and cannot sign back in by any method.
 
 ---
 
@@ -598,7 +598,7 @@ Each has a default that the plan already uses. Implementation does not wait for 
 - [x] M1 — Hiring workspace and company profile
 - [x] M2 — Admin · Employers: verification and suspension
 - [x] M3 — Vacancy postings: create, review, live
-- [ ] M4 — Admin · safety tools: takedown, reports, account suspension
+- [x] M4 — Admin · safety tools: takedown, reports, account suspension
 - [ ] M5 — Applications on the platform
 - [ ] M6 — Interview invitations and reminders
 - [ ] M7 — Trust and reach

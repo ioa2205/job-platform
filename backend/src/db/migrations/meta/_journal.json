@@ -162,6 +162,13 @@
       "when": 1794918690940,
       "tag": "0022_employer_postings",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1794935344306,
+      "tag": "0023_admin_safety",
+      "breakpoints": true
     }
   ]
 }

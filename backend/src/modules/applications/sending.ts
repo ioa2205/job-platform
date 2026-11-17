@@ -8,7 +8,7 @@
  *   "sending" and records "submission unconfirmed" instead of sending twice.
  * - Test mode records exactly what would have been sent, without sending.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { config } from "../../config.js";
 import { assessCandidate, withAutomationFloor } from "../matching/assessment.js";
 import { buildProfile } from "../matching/service.js";
@@ -68,7 +68,7 @@ async function stillVisible(app: ApplicationRow): Promise<boolean> {
       await db
         .select({ id: vacancies.id })
         .from(vacancies)
-        .where(and(eq(vacancies.id, app.vacancyId), visibleVacancy(app.userId)))
+        .where(and(eq(vacancies.id, app.vacancyId), ne(vacancies.status, "removed"), visibleVacancy(app.userId)))
         .limit(1)
     ).length > 0
   );
@@ -203,8 +203,8 @@ export async function sendApplication(applicationId: string, now = new Date()): 
 
   const user = (await db.query.users.findFirst({ where: eq(users.id, app.userId) }))!;
   const settings = await getSettings(app.userId);
-  if (user.paused) {
-    await backToPrepared(app, "paused");
+  if (user.paused || user.status !== "active") {
+    await backToPrepared(app, user.paused ? "paused" : "account_suspended");
     return "skipped";
   }
   const state = await channelState(app.userId, app.channel, settings, undefined, now);

@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { buttonClass } from "@/components/buttonStyles";
 import { Icon } from "@/components/Icon";
 import { EmptyState, QueryState, Skeleton } from "@/components/States";
-import { statusLine, statusTone } from "@/features/employer/posting-status";
+import { shownStatus, statusLine, statusTone } from "@/features/employer/posting-status";
 import { postingsQueryOptions, type Posting } from "@/features/employer/postings";
 import { useWorkspace } from "@/features/employer/workspace";
 import { useI18n } from "@/i18n";
@@ -27,8 +27,8 @@ function Row({ posting }: { posting: Posting }) {
           <p className="text-lg font-semibold wrap-break-word">{posting.content.title || t("employer.vacancies.untitled")}</p>
           <p className="mt-1 text-[0.9375rem] text-ink-2">{statusLine(posting, i18n)}</p>
         </div>
-        <span className={cn("self-start rounded-full px-3 py-1 text-sm font-semibold sm:self-center", statusTone[posting.status])}>
-          {t(`employer.vacancies.status.${posting.status}`)}
+        <span className={cn("self-start rounded-full px-3 py-1 text-sm font-semibold sm:self-center", statusTone[shownStatus(posting)])}>
+          {t(`employer.vacancies.status.${shownStatus(posting)}`)}
         </span>
         <Icon name="chevronRight" size={18} className="hidden shrink-0 text-ink-3 sm:block" aria-hidden="true" />
       </Link>

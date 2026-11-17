@@ -60,7 +60,7 @@ export async function considerAutopilot(matchId: string): Promise<AutopilotDecis
     .limit(1);
   if (!row) return "decided";
   const { match, vacancy, user, prefs } = row;
-  if (user.paused || user.onboardingStep !== "done") return "paused";
+  if (user.paused || user.status !== "active" || user.onboardingStep !== "done") return "paused";
   const settings = await getSettings(user.id);
   const autopilotChannels = (await channelStates(user.id, settings)).filter((s) => s.effective === 3).map((s) => s.channel);
   if (!autopilotChannels.length) return "off";
@@ -111,7 +111,7 @@ export async function afterAutopilotPrepared(applicationId: string): Promise<"sc
   const user = await db.query.users.findFirst({ where: and(eq(users.id, app.userId)) });
   const settings = await getSettings(app.userId);
   const still = (await channelStates(app.userId, settings)).find((s) => s.channel === app.channel);
-  if (reasons.length || !user || user.paused || still?.effective !== 3) {
+  if (reasons.length || !user || user.paused || user.status !== "active" || still?.effective !== 3) {
     await notify(app.userId, { kind: "application_needs_you", reasons: reasons.length ? reasons : ["channel_unavailable"], ...ref });
     await recordEvent({
       userId: app.userId,

@@ -1,11 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/Button";
-import { AuthHeading, BackLink, FieldError, fieldClass } from "@/features/auth/parts";
+import { AuthError, AuthHeading, BackLink, fieldClass } from "@/features/auth/parts";
 import { useEmailLogin, useRecover } from "@/features/auth/queries";
 import { useFinishSignIn } from "@/features/auth/session";
 import { useI18n } from "@/i18n";
-import { errorMessage } from "@/lib/errorMessage";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 
 export const Route = createFileRoute("/_auth/login_/email")({
@@ -77,7 +76,7 @@ function EmailLogIn() {
             />
           </div>
         )}
-        {error && <FieldError id={errorId}>{errorMessage(i18n, error)}</FieldError>}
+        {error && <AuthError id={errorId} error={error} />}
         {forgot && recover.isSuccess ? (
           <p role="status" className="animate-fade-in rounded-panel bg-lime-soft px-5 py-4 text-lime-ink">
             {t("auth.email.recoverSent")}

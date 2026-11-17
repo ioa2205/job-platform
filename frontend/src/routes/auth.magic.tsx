@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/buttonStyles";
 import { LoadingState } from "@/components/States";
 import { AuthLayout } from "@/features/auth/AuthLayout";
-import { AuthHeading } from "@/features/auth/parts";
+import { AuthHeading, SupportLink } from "@/features/auth/parts";
+import { isSuspended } from "@/features/auth/suspended";
 import { useMagicSignIn } from "@/features/auth/queries";
 import { useFinishSignIn } from "@/features/auth/session";
 import { useI18n } from "@/i18n";
@@ -39,7 +40,15 @@ function MagicLink() {
     <AuthLayout panel="login" foot="help">
       {failed ? (
         <>
-          <AuthHeading title={t("auth.magic.failed")} lead={t("auth.magic.failedBody")} />
+          <AuthHeading
+            title={t("auth.magic.failed")}
+            lead={isSuspended(magic.error) ? t("errors.account_suspended") : t("auth.magic.failedBody")}
+          />
+          {isSuspended(magic.error) && (
+            <p className="mt-4">
+              <SupportLink />
+            </p>
+          )}
           <Link to="/login" className={`${buttonClass({ size: "lg" })} mt-10`}>
             {t("auth.google.backToLogin")}
           </Link>

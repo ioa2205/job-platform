@@ -10,9 +10,11 @@ import { Wordmark } from "@/components/Wordmark";
 import { authConfigQueryOptions } from "@/features/session/queries";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
+import { supportLink } from "@/lib/config";
 import { errorMessage } from "@/lib/errorMessage";
 import { formatNational, fullNumber, nationalDigits, pendingPhone } from "./phone";
 import { googleStartUrl, usePhoneStart } from "./queries";
+import { isSuspended } from "./suspended";
 
 export function AuthHeading({ title, lead }: { title: string; lead?: ReactNode }) {
   return (
@@ -48,6 +50,33 @@ export function FieldError({ id, children }: { id: string; children: ReactNode }
       <span aria-hidden="true" className="mt-1.5 size-1.5 shrink-0 rounded-full bg-danger" />
       {children}
     </p>
+  );
+}
+
+export function SupportLink() {
+  const { t } = useI18n();
+  return (
+    <a href={supportLink} target="_blank" rel="noopener noreferrer" className="font-semibold whitespace-nowrap text-ink underline">
+      {t("auth.suspendedSupport")}
+    </a>
+  );
+}
+
+/** A sign-in error in the candidate's language; a suspended account also gets the way to support. */
+export function AuthError({ id, error }: { id: string; error: unknown }) {
+  const i18n = useI18n();
+  return (
+    <FieldError id={id}>
+      <span>
+        {errorMessage(i18n, error)}
+        {isSuspended(error) && (
+          <>
+            {" "}
+            <SupportLink />
+          </>
+        )}
+      </span>
+    </FieldError>
   );
 }
 

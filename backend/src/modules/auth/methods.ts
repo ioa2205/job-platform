@@ -15,7 +15,7 @@ import { recordEvent } from "../events/service.js";
 import { finishGoogleSignIn, GoogleSignInError, startGoogleSignIn, type GoogleIntent } from "./google-signin.js";
 import { PhoneError, signInWithPhone, startPhoneCode, verifyPhoneForUser } from "./phone.js";
 import { Locale, SessionOut, UserOut } from "./schemas.js";
-import type { User } from "./service.js";
+import { AuthError, type User } from "./service.js";
 import { issueSession } from "./session-http.js";
 import { LoginRequestError, pollLoginRequest, startLoginRequest } from "./telegram-confirm.js";
 import { accountOut } from "../employers/service.js";
@@ -234,6 +234,8 @@ export const signInMethodRoutes: FastifyPluginAsyncZod = async (app) => {
         return reply.redirect(callbackUrl({ status: "ok", intent, created: created ? "1" : "0" }));
       } catch (err) {
         if (err instanceof GoogleSignInError) return reply.redirect(callbackUrl({ status: "error", code: err.code }));
+        if (err instanceof AuthError && err.code === "account_suspended")
+          return reply.redirect(callbackUrl({ status: "error", code: err.code }));
         throw err;
       }
     },

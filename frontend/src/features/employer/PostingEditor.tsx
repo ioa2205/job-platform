@@ -21,7 +21,7 @@ import {
   SCHEDULES,
   type PostingForm,
 } from "./posting-form";
-import { statusDot, statusLine } from "./posting-status";
+import { shownStatus, statusDot, statusLine } from "./posting-status";
 import {
   usePostingAction,
   usePublishPosting,
@@ -517,8 +517,8 @@ export function PostingEditor({ posting, company }: { posting: Posting; company:
       <aside className="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
         <div className="rounded-card bg-surface p-5 sm:p-7">
           <p className="flex items-center gap-2 font-semibold">
-            <span aria-hidden="true" className={cn("size-2.5 rounded-full", statusDot[posting.status])} />
-            {t(`employer.vacancies.status.${posting.status}`)}
+            <span aria-hidden="true" className={cn("size-2.5 rounded-full", statusDot[shownStatus(posting)])} />
+            {t(`employer.vacancies.status.${shownStatus(posting)}`)}
           </p>
           <p className="mt-1 text-[0.9375rem] text-ink-2">{statusLine(posting, i18n)}</p>
           {draft && !readOnly && (

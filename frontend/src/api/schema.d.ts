@@ -3244,6 +3244,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vacancies/{id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Report a vacancy you can see. One report per account and vacancy (sending again updates it); at most 10 a day. Admins see the reason and details, never who reported. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        reason: "asks_for_money" | "fake_or_misleading" | "closed" | "duplicate" | "offensive" | "other";
+                        details?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            report: {
+                                /** @enum {string} */
+                                reason: "asks_for_money" | "fake_or_misleading" | "closed" | "duplicate" | "offensive" | "other";
+                                details: string | null;
+                                /** @enum {string} */
+                                status: "open" | "resolved";
+                                createdAt: string;
+                                updatedAt: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/jobs": {
         parameters: {
             query?: never;
@@ -10680,6 +10736,7 @@ export interface paths {
                                 failedListings: number;
                                 companiesPending: number;
                                 postingsPending: number;
+                                reportsOpen: number;
                             };
                             period: {
                                 visits: number;
@@ -11735,6 +11792,9 @@ export interface paths {
                                 locale: string;
                                 /** @enum {string} */
                                 role: "candidate" | "admin";
+                                /** @enum {string} */
+                                status: "active" | "suspended";
+                                suspendedReason: string | null;
                                 onboardingStep: string;
                                 discoveryReady: boolean;
                                 paused: boolean;
@@ -12379,6 +12439,303 @@ export interface paths {
                                     approvedBefore: number;
                                 };
                             };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Reports grouped by vacancy, 25 per page; by default the open ones, most reported first. Shows reason counts and the latest details, never who reported. */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "open" | "resolved";
+                    page?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                vacancy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    company: string | null;
+                                    /** @enum {string} */
+                                    status: "active" | "expired" | "removed";
+                                    sourceKinds: string[];
+                                    /** Format: uuid */
+                                    companyId: string | null;
+                                    /** @enum {string|null} */
+                                    postingStatus: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected" | null;
+                                    hidden: boolean;
+                                };
+                                reports: number;
+                                reasons: {
+                                    /** @enum {string} */
+                                    reason: "asks_for_money" | "fake_or_misleading" | "closed" | "duplicate" | "offensive" | "other";
+                                    count: number;
+                                }[];
+                                latestDetails: string[];
+                                firstReportedAt: string;
+                                lastReportedAt: string;
+                                /** @enum {string|null} */
+                                resolution: "removed" | "kept" | null;
+                            }[];
+                            total: number;
+                            page: number;
+                            pageSize: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/vacancy/{vacancyId}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Resolves every open report about a vacancy. `removed` takes the vacancy down and, for an employer's posting, refuses it as misleading and tells the company; `kept` leaves it (and undoes the automatic hiding, if any). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    vacancyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        resolution: "removed" | "kept";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            resolved: number;
+                            vacancy: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                company: string | null;
+                                /** @enum {string} */
+                                status: "active" | "expired" | "removed";
+                                sourceKinds: string[];
+                                /** Format: uuid */
+                                companyId: string | null;
+                                /** @enum {string|null} */
+                                postingStatus: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected" | null;
+                                hidden: boolean;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/vacancies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Find a vacancy by id, or by words in its title or company. At most 20, most recently seen first. */
+        get: {
+            parameters: {
+                query: {
+                    q: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                company: string | null;
+                                /** @enum {string} */
+                                status: "active" | "expired" | "removed";
+                                sourceKinds: string[];
+                                /** Format: uuid */
+                                companyId: string | null;
+                                /** @enum {string|null} */
+                                postingStatus: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected" | null;
+                                hidden: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/vacancies/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Remove a vacancy from every candidate view, or restore one an admin removed. Works for collected and employer vacancies; an employer's vacancy can be restored only while its posting is published. The reason is internal. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "removed" | "active";
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            vacancy: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                company: string | null;
+                                /** @enum {string} */
+                                status: "active" | "expired" | "removed";
+                                sourceKinds: string[];
+                                /** Format: uuid */
+                                companyId: string | null;
+                                /** @enum {string|null} */
+                                postingStatus: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected" | null;
+                                hidden: boolean;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/suspension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Suspend an account (a reason code is required) or restore it. Suspending signs it out everywhere, blocks every sign-in method and returns its scheduled sends to review. Admin accounts cannot be suspended. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        suspended: boolean;
+                        /** @enum {string} */
+                        reason?: "fraud" | "abuse" | "spam" | "impersonation" | "other";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "active" | "suspended";
+                            /** @enum {string|null} */
+                            suspendedReason: "fraud" | "abuse" | "spam" | "impersonation" | "other" | null;
+                            sessionsEnded: number;
                         };
                     };
                 };

@@ -41,7 +41,8 @@ export function bypassesPause(notification: Pick<Notification, "kind">): boolean
 
 export async function notify(userId: string, notification: Notification): Promise<{ id: string; deliveredVia: string[] } | null> {
   const user = await db.query.users.findFirst({ where: eq(users.id, userId) });
-  if (!user) return null;
+  // A suspended account hears nothing until an admin restores it.
+  if (!user || user.status !== "active") return null;
   if (user.paused && !bypassesPause(notification)) return null;
   const { kind, ...data } = notification;
   const [row] = await db.insert(notifications).values({ userId, kind, data }).returning({ id: notifications.id });

@@ -1,5 +1,6 @@
 import { cvExportsUzCyrl } from "./cv-exports";
 import { publicJobsCyrl } from "./public-jobs";
+import { vacancyReportsCyrl } from "./vacancy-reports";
 import { employerCyrl } from "./employer";
 import { employerJobLineCyrl, postingsCyrl } from "./employer-postings";
 import { cvUzCyrl } from "./cv";
@@ -20,6 +21,7 @@ import { adminUzCyrl } from "./admin";
 import { feedRefreshCyrl } from "./feed-refresh";
 export const uzCyrl: Messages = {
   publicJobs: publicJobsCyrl,
+  vacancyReports: vacancyReportsCyrl,
   employer: {
     ...employerCyrl,
     nav: { ...employerCyrl.nav, vacancies: postingsCyrl.title },
@@ -565,6 +567,7 @@ export const uzCyrl: Messages = {
   auth: {
     back: "Орқага",
     needHelp: "Ёрдам керакми? Ёзинг: <link>@{handle}</link>",
+    suspendedSupport: "Қўллаб-қувватлашга ёзиш",
     working: "Кирилмоқда…",
     panel: {
       signupCaption: "Бу тун, 02:15 · {count} та янги вакансия ўқилди",
@@ -910,6 +913,7 @@ export const uzCyrl: Messages = {
     invalid_code: "Код нотўғри. СМСни текшириб, қайтадан уриниб кўринг.",
     too_many_attempts: "Уринишлар жуда кўп. Бир неча дақиқа кутиб, қайтадан уриниб кўринг.",
     reauth_required: "Хавфсизлик учун чиқиб, қайтадан киринг ва буни 10 дақиқа ичида бажаринг.",
+    account_suspended: "Бу ҳисоб тўхтатилган, унга кириб бўлмайди. Бу хато деб ҳисобласангиз, қўллаб-қувватлаш хизматига ёзинг.",
     sms_unavailable: "Ҳозир СМС юбориб бўлмайди. Telegram орқали кириб кўринг.",
     phone_in_use: "Бу рақам бошқа ҳисобга тегишли.",
     telegram_unavailable: "Ҳозир Telegram орқали кириб бўлмайди.",

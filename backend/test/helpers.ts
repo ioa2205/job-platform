@@ -4,7 +4,7 @@ import { buildServer, type App } from "../src/http/server.js";
 
 export async function resetDb() {
   await db.execute(
-    sql`TRUNCATE users, auth_failures, sources, listings, vacancies, vacancy_listings, matches, applications, answers, events, ai_usage, service_credentials, notifications, channel_health, connected_accounts, phone_codes, login_requests, page_views, extraction_cache, ai_budget_days, ai_reservations, usage_meters, admin_cost_items, companies, company_members, company_invites, postings RESTART IDENTITY CASCADE`,
+    sql`TRUNCATE users, auth_failures, sources, listings, vacancies, vacancy_listings, matches, applications, answers, events, ai_usage, service_credentials, notifications, channel_health, connected_accounts, phone_codes, login_requests, page_views, extraction_cache, ai_budget_days, ai_reservations, usage_meters, admin_cost_items, companies, company_members, company_invites, postings, vacancy_reports RESTART IDENTITY CASCADE`,
   );
 }
 

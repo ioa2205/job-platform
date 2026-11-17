@@ -119,3 +119,14 @@ export function useAddVacancy() {
     onSuccess: refresh,
   });
 }
+
+/** Reports a vacancy (EMPLOYER_ADMIN_PLAN.md M4). Admins see the reason and details, never who sent them. */
+export function useReportVacancy(vacancyId: string) {
+  return useMutation({
+    mutationFn: (body: { reason: ReportReason; details?: string }) =>
+      unwrap(api.POST("/api/v1/vacancies/{id}/report", { params: { path: { id: vacancyId } }, body })),
+  });
+}
+
+export const REPORT_REASONS = ["asks_for_money", "fake_or_misleading", "closed", "duplicate", "offensive", "other"] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];

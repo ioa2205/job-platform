@@ -1,5 +1,6 @@
 import { cvExportsEn } from "./cv-exports";
 import { publicJobsEn } from "./public-jobs";
+import { vacancyReportsEn } from "./vacancy-reports";
 import { employerEn } from "./employer";
 import { employerJobLineEn, postingsEn } from "./employer-postings";
 import { cvEn } from "./cv";
@@ -23,6 +24,7 @@ import { adminEn } from "./admin";
 
 export const en = {
   publicJobs: publicJobsEn,
+  vacancyReports: vacancyReportsEn,
   employer: {
     ...employerEn,
     nav: { ...employerEn.nav, vacancies: postingsEn.title },
@@ -567,6 +569,7 @@ export const en = {
   auth: {
     back: "Back",
     needHelp: "Need help? Write to <link>@{handle}</link>",
+    suspendedSupport: "Write to support",
     working: "Signing you in…",
     panel: {
       signupCaption: "Tonight, 02:15 · {count} new vacancies read",
@@ -913,6 +916,7 @@ export const en = {
     invalid_code: "That code isn’t right. Check the SMS and try again.",
     too_many_attempts: "Too many attempts. Wait a few minutes and try again.",
     reauth_required: "For your safety, sign out and sign in again, then do this within 10 minutes.",
+    account_suspended: "This account is suspended, so it can’t sign in. If you think this is a mistake, write to support.",
     sms_unavailable: "SMS can’t be sent right now. Try Telegram instead.",
     phone_in_use: "This number belongs to another account.",
     telegram_unavailable: "Signing in with Telegram isn’t available right now.",

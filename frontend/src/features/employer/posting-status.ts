@@ -21,6 +21,11 @@ export const statusDot: Record<PostingStatus, string> = {
   rejected: "bg-danger",
 };
 
+/** The state to show: a published posting whose vacancy a moderator removed (M4) reads as not published. */
+export function shownStatus(p: Posting): PostingStatus {
+  return p.status === "published" && p.reviewReason === "taken_down" ? "rejected" : p.status;
+}
+
 /** The plain sentence next to a posting: where it stands for candidates, with the reason codes translated. */
 export function statusLine(p: Posting, i18n: Translator): string {
   const { t, tCode, locale } = i18n;
@@ -30,6 +35,8 @@ export function statusLine(p: Posting, i18n: Translator): string {
     case "pending_review":
       return t("employer.vacancies.line.pending");
     case "published":
+      // A moderator removed its vacancy (EMPLOYER_ADMIN_PLAN.md M4); it stays published so it can be restored.
+      if (p.reviewReason === "taken_down") return t("employer.vacancies.line.takenDown");
       return t("employer.vacancies.line.live", {
         date: p.expiresAt ? formatDate(p.expiresAt, locale, { day: "numeric", month: "long" }) : "",
       });

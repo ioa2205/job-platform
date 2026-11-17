@@ -8,6 +8,7 @@ import { errorMessage } from "@/lib/errorMessage";
 import { ConfirmDialog } from "../components";
 import { POSTING_REFUSAL_REASONS, type AdminPosting, type PostingRefusalReason, useAdminPostings, useReviewPosting } from "../queries";
 import { useAdminFormats } from "../useAdminFormats";
+import { FindVacancy, ReportsQueue } from "./SafetyTools";
 
 type Action = { kind: "approve" | "refuse"; posting: AdminPosting };
 
@@ -156,7 +157,10 @@ function PostingReview({ posting: p, timezone, onAction }: { posting: AdminPosti
   );
 }
 
-/** Admin · Moderation (EMPLOYER_ADMIN_PLAN.md M3): the "Postings to review" queue on an apricot panel. */
+/**
+ * Admin · Moderation (EMPLOYER_ADMIN_PLAN.md M3–M4): the "Postings to review" and "Reported vacancies" queues on
+ * apricot panels, then "Find a vacancy" to remove or restore any vacancy.
+ */
 export function ModerationTab({ timezone = "Asia/Tashkent" }: { timezone?: string }) {
   const { t } = useAdminFormats(timezone);
   const [page, setPage] = useState(1);
@@ -198,6 +202,8 @@ export function ModerationTab({ timezone = "Asia/Tashkent" }: { timezone?: strin
           </QueryState>
         </div>
       </section>
+      <ReportsQueue timezone={timezone} />
+      <FindVacancy timezone={timezone} />
       <ReviewDialog action={action} onClose={() => setAction(null)} />
     </div>
   );

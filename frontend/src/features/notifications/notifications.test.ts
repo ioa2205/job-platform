@@ -33,6 +33,8 @@ describe("hiring workspace notifications", () => {
     expect(reviewed("approved")).toBe("“Cashier” passed the check and is live.");
     expect(reviewed("rejected", "asks_for_money")).toBe("“Cashier” was not published: it asks candidates for money.");
     expect(reviewed("rejected", "no_such_code")).toContain("another reason");
+    expect(reviewed("removed")).toBe("A moderator took “Cashier” out of the feed.");
+    expect(reviewed("restored")).toBe("A moderator put “Cashier” back in the feed.");
     expect(
       notificationText(
         item("employer_posting_expiring", { postingId: "p", title: "Cashier", expiresAt: "2026-10-03T10:00:00.000Z" }),
