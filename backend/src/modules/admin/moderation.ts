@@ -14,7 +14,7 @@ import { ApiError, notFound } from "../../http/errors.js";
 import { currentUser } from "../../http/security.js";
 import { postingChecks, riskOf } from "../employers/posting-content.js";
 import { PostingContentOut } from "../employers/posting-routes.js";
-import { publishPosting, type Posting } from "../employers/publish.js";
+import { postingChanged, publishPosting, type Posting } from "../employers/publish.js";
 import { recordEvent } from "../events/service.js";
 import { notify } from "../notifications/service.js";
 import { nonNeg } from "./window.js";
@@ -149,12 +149,17 @@ export const moderationRoutes: FastifyPluginAsyncZod = async (app) => {
           "Approve (publishes now) or refuse (needs a reason code) a posting waiting for review. Work abroad that is " +
           "not remote is refused as outside_scope. The company's members are notified.",
         params: z.object({ id: z.uuid() }),
-        body: z.object({ decision: z.enum(["approve", "reject"]), reason: z.enum(POSTING_REFUSAL_REASONS).optional() }),
+        body: z.object({
+          decision: z.enum(["approve", "reject"]),
+          reason: z.enum(POSTING_REFUSAL_REASONS).optional(),
+          // The `submittedAt` of the version the admin read. A posting edited since is refused with posting_changed.
+          version: z.string().max(40),
+        }),
         response: { 200: z.object({ posting: ReviewItem }) },
       },
     },
     async (request) => {
-      const { decision, reason } = request.body;
+      const { decision, reason, version } = request.body;
       const admin = currentUser(request);
       if (decision === "reject" && !reason) throw new ApiError(400, "reason_required", "Choose why the posting is refused");
       const found = await db.query.postings.findFirst({ where: eq(postings.id, request.params.id) });
@@ -163,15 +168,25 @@ export const moderationRoutes: FastifyPluginAsyncZod = async (app) => {
       let posting: Posting;
       if (decision === "approve") {
         posting = (
-          await publishPosting(found.companyId, found.id, { userId: admin.id, kind: "admin" }, { from: ["pending_review"], skipGate: true })
+          await publishPosting(
+            found.companyId,
+            found.id,
+            { userId: admin.id, kind: "admin" },
+            { from: ["pending_review"], skipGate: true, reviewedVersion: version },
+          )
         ).posting;
       } else {
         const [refused] = await db
           .update(postings)
           .set({ status: "rejected", reviewReason: reason!, updatedAt: new Date() })
-          .where(and(eq(postings.id, found.id), eq(postings.status, "pending_review")))
+          .where(
+            and(eq(postings.id, found.id), eq(postings.status, "pending_review"), sql`date_trunc('milliseconds', ${postings.updatedAt}) = ${version}::timestamptz`),
+          )
           .returning();
-        if (!refused) throw new ApiError(409, "invalid_transition", "Only a posting waiting for review can be refused");
+        if (!refused) {
+          if (found.status === "pending_review" && found.updatedAt.toISOString() !== version) throw postingChanged();
+          throw new ApiError(409, "invalid_transition", "Only a posting waiting for review can be refused");
+        }
         posting = refused;
       }
       await recordEvent({

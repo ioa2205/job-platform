@@ -31,6 +31,8 @@ export type Actor = { userId: string; kind: "employer" | "admin" };
 
 const invalidTransition = (message: string) => new ApiError(409, "invalid_transition", message);
 export const postingNotFound = () => new ApiError(404, "not_found", "Posting not found");
+export const postingChanged = () =>
+  new ApiError(409, "posting_changed", "The employer changed this posting after you opened it. Reload and check it again.");
 
 async function lockCompany(tx: Tx, companyId: string): Promise<Company> {
   const [company] = await tx.select().from(companies).where(eq(companies.id, companyId)).for("update");
@@ -113,13 +115,15 @@ export async function publishPosting(
   companyId: string,
   postingId: string,
   actor: Actor,
-  opts: { from: PostingStatus[]; content?: PostingContent; skipGate?: boolean; now?: Date },
+  opts: { from: PostingStatus[]; content?: PostingContent; skipGate?: boolean; reviewedVersion?: string; now?: Date },
 ): Promise<PublishResult> {
   const now = opts.now ?? new Date();
   const result = await db.transaction(async (tx) => {
     const company = await lockCompany(tx, companyId);
     const posting = await lockPosting(tx, companyId, postingId);
     if (!opts.from.includes(posting.status)) throw invalidTransition(`A ${posting.status} posting cannot be published`);
+    // An admin approves the version they read; an edit made meanwhile needs a new look (checked under the lock).
+    if (opts.reviewedVersion !== undefined && posting.updatedAt.toISOString() !== opts.reviewedVersion) throw postingChanged();
     refuseSuspended(company);
     const content = opts.content ?? posting.content;
     const problems = publishProblems(content, now);

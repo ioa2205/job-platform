@@ -1,4 +1,4 @@
-import { and, desc, eq, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { config } from "../../config.js";
@@ -82,7 +82,8 @@ export const publicJobRoutes: FastifyPluginAsyncZod = async (app) => {
             sql`${vacancies.scamScore} < ${SCAM_HIDE_THRESHOLD}`,
             // Keep a visibly corrupted range out of the teaser; retain the original job in the catalogue.
             sql`not coalesce((${vacancies.salaryMin} > 0 and ${vacancies.salaryMax}::numeric > ${vacancies.salaryMin}::numeric * 1000), false)`,
-            or(publicSource, verifiedEmployer),
+            // An employer's vacancy is public only through its verified company, never through a collected copy of it.
+            or(and(isNull(vacancies.companyId), publicSource), verifiedEmployer),
           ),
         )
         .orderBy(desc(vacancies.firstSeenAt), desc(vacancies.id))

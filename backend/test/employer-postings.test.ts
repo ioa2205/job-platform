@@ -224,7 +224,9 @@ describe("publishing", () => {
     expect(overview.body.current.postingsPending).toBe(1);
 
     const viewer = await candidate();
-    const approve = await admin.client.req("POST", `${A}/postings/${id}/review`, { decision: "approve" });
+    const version = queue.body.items[0].submittedAt as string;
+    expect((await admin.client.req("POST", `${A}/postings/${id}/review`, { decision: "approve" })).status).toBe(400);
+    const approve = await admin.client.req("POST", `${A}/postings/${id}/review`, { decision: "approve", version });
     expect(approve.status).toBe(200);
     expect(approve.body.posting.status).toBe("published");
     const posting = (await db.query.postings.findFirst({ where: eq(postings.id, id) }))!;
@@ -289,6 +291,30 @@ describe("publishing", () => {
     expect(draftView.checks).toContain("risk_flags");
     const r = await c.client.req("POST", `${c.base}/${id}/publish`);
     expect(r.body).toMatchObject({ outcome: "pending_review", posting: { reviewReason: "risk_flags" } });
+
+    // Every field candidates read is checked, not only the description.
+    const listed = await draft(c, { ...CONTENT, benefits: ["Ishga kirishdan oldin kafolat puli olinadi"] });
+    expect((await c.client.req("POST", `${c.base}/${listed}/publish`)).body.posting.reviewReason).toBe("risk_flags");
+  });
+
+  it("refuses an admin decision on a version the employer changed after the admin read it", async () => {
+    const c = await company();
+    const admin = await account("admin");
+    const id = await draft(c);
+    await c.client.req("POST", `${c.base}/${id}/publish`);
+    const read = (await admin.client.req("GET", `${A}/postings`)).body.items[0];
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const edit = await c.client.req("PATCH", `${c.base}/${id}`, { content: { ...CONTENT, title: "Bosh buxgalter" } });
+    expect(edit.status).toBe(200);
+    for (const body of [{ decision: "approve" }, { decision: "reject", reason: "misleading" }]) {
+      const r = await admin.client.req("POST", `${A}/postings/${id}/review`, { ...body, version: read.submittedAt });
+      expect(r.status, body.decision).toBe(409);
+      expect(r.body.error.code).toBe("posting_changed");
+    }
+    expect((await db.query.postings.findFirst({ where: eq(postings.id, id) }))!.status).toBe("pending_review");
+    const fresh = (await admin.client.req("GET", `${A}/postings`)).body.items[0];
+    expect(fresh.content.title).toBe("Bosh buxgalter");
+    expect((await admin.client.req("POST", `${A}/postings/${id}/review`, { decision: "approve", version: fresh.submittedAt })).status).toBe(200);
   });
 
   it("limits live postings by verification state", async () => {
@@ -400,13 +426,17 @@ describe("states", () => {
     await c.client.req("PATCH", `${c.base}/${id}`, { content: { ...CONTENT, description: `${CONTENT.description} Karta raqamingizni yuboring.` } });
     expect((await db.query.postings.findFirst({ where: eq(postings.id, id) }))!.status).toBe("pending_review");
     expect(await reachable(vacancyId, viewer.client)).toEqual(hidden);
-    const refused = await admin.client.req("POST", `${A}/postings/${id}/review`, { decision: "reject" });
+    const version = (await admin.client.req("GET", `${A}/postings`)).body.items[0].submittedAt;
+    const refused = await admin.client.req("POST", `${A}/postings/${id}/review`, { decision: "reject", version });
     expect(refused.status).toBe(400);
-    expect((await admin.client.req("POST", `${A}/postings/${id}/review`, { decision: "reject", reason: "asks_for_money" })).status).toBe(200);
+    expect(refused.body.error.code).toBe("reason_required");
+    const rejected = await admin.client.req("POST", `${A}/postings/${id}/review`, { decision: "reject", reason: "asks_for_money", version });
+    expect(rejected.status).toBe(200);
     expect(await reachable(vacancyId, viewer.client)).toEqual(hidden);
     const inbox = (await c.client.req("GET", "/api/v1/notifications")).body.items;
     expect(inbox[0]).toMatchObject({ kind: "employer_posting_reviewed", data: { decision: "rejected", reason: "asks_for_money" } });
-    expect((await admin.client.req("POST", `${A}/postings/${id}/review`, { decision: "approve" })).status).toBe(409);
+    const after = rejected.body.posting.submittedAt;
+    expect((await admin.client.req("POST", `${A}/postings/${id}/review`, { decision: "approve", version: after })).status).toBe(409);
 
     // Closed, and a suspended company's live posting.
     const second = await published(c, { ...CONTENT, title: "Kassir" });
@@ -507,6 +537,22 @@ describe("collection", () => {
     expect({ ...after, lastCheckedAt: null }).toEqual({ ...before, lastCheckedAt: null });
     expect(after.lastCheckedAt.getTime()).toBeGreaterThanOrEqual(before.lastCheckedAt.getTime());
     expect(await db.select().from(vacancyListings).where(and(eq(vacancyListings.vacancyId, vacancyId), eq(vacancyListings.listingId, listing!.id)))).toHaveLength(1);
+
+    // The copy is not shown as a source of the employer's vacancy: only the employer's own posting is.
+    const viewer = await candidate();
+    const detail = await viewer.client.req("GET", `/api/v1/vacancies/${vacancyId}`);
+    expect(detail.body.vacancy.sources.map((s: { kind: string }) => s.kind)).toEqual(["employer"]);
+  });
+
+  it("keeps an unverified company off the landing page even when a public channel carries a copy", async () => {
+    config.EMPLOYER_REVIEW_UNVERIFIED = false;
+    const c = await company();
+    const { vacancyId } = await published(c);
+    const [source] = await db.insert(sources).values({ kind: "telegram_channel", handle: "jobs_uz" }).returning();
+    const [listing] = await db.insert(listings).values({ sourceId: source!.id, externalId: "78", rawText: "copy" }).returning();
+    await db.insert(vacancyListings).values({ vacancyId, listingId: listing!.id });
+    const pub = await new Client(app).req("GET", "/api/v1/public/jobs");
+    expect(pub.body.items.map((j: { id: string }) => j.id)).not.toContain(vacancyId);
   });
 });
 

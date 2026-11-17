@@ -106,10 +106,26 @@ export function publishProblems(c: PostingContent, now = new Date()): PublishPro
   return [...new Set(problems)];
 }
 
+/** Every text a candidate will read, so the scam rules cannot be avoided by writing in a list instead of the description. */
+export function visibleText(c: PostingContent): string {
+  return [
+    c.title,
+    c.description,
+    ...(c.responsibilities ?? []),
+    ...(c.requirements ?? []),
+    ...(c.benefits ?? []),
+    ...(c.skills ?? []),
+    ...(c.languagesRequired ?? []),
+    c.locationText,
+  ]
+    .filter((s): s is string => !!s)
+    .join("\n");
+}
+
 export function riskOf(c: PostingContent, companyName: string) {
   const monthly = toMonthlyUzs(c.salaryMax ?? c.salaryMin ?? null, c.salaryCurrency ?? null, c.salaryPeriod ?? null, config.USD_UZS_RATE);
   const { flags, score } = checkVacancyFlags({
-    text: `${c.title ?? ""}\n${c.description ?? ""}`,
+    text: visibleText(c),
     company: companyName,
     monthlyUzsMax: monthly,
     experienceYearsMin: c.experienceYearsMin ?? null,
@@ -147,7 +163,8 @@ export function toVacancy(c: PostingContent, postingId: string, companyName: str
   const applyMethods: ApplyMethod[] = [{ type: "platform", value: postingId }, ...(c.extraContacts ?? [])];
   const amount = c.salaryMin != null || c.salaryMax != null;
   return {
-    rawText: `${title}\n\n${description}`,
+    // The stored warning signs and scam score are computed from the same full text as `riskOf`.
+    rawText: visibleText(c),
     vacancy: {
       title,
       company: companyName,

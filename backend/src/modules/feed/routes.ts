@@ -328,6 +328,9 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
       const employerSource = posted
         ? [{ url: null, sourceTitle: posted.name, kind: "employer", postedAt: iso(posted.publishedAt) }]
         : [];
+      // The employer's own posting is the original. Collected copies linked to it are not shown: a stranger's copy
+      // could otherwise put its own post (and contacts) behind "Open the original" on the employer's vacancy.
+      const collected = v.companyId ? [] : src;
       return {
         vacancy: {
           ...summary(v, posted ? employerOf(posted.name, posted.verification) : null),
@@ -347,7 +350,7 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
           extractedBy: v.extractedBy,
           sources: [
             ...employerSource,
-            ...src.map((s) => ({
+            ...collected.map((s) => ({
               url: s.kind === "manual" ? null : s.url,
               sourceTitle: s.kind === "telegram_channel" ? (s.sourceTitle ?? `@${s.handle}`) : s.sourceTitle,
               kind: s.kind,
