@@ -1,0 +1,420 @@
+/**
+ * Companies, membership and invites (EMPLOYER_ADMIN_PLAN.md → M1).
+ *
+ * Employer code only reads companies, company_members, company_invites and the members' display names. Member
+ * lists never include sign-in details (email, phone, Telegram) of colleagues.
+ */
+import { and, asc, count, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
+import { config } from "../../config.js";
+import { db } from "../../db/client.js";
+import {
+  companies,
+  companyInvites,
+  companyMembers,
+  events,
+  users,
+  type CompanyKind,
+  type CompanyRole,
+  type CompanySize,
+  type Workspace,
+} from "../../db/schema.js";
+import { ApiError } from "../../http/errors.js";
+import { randomToken, sha256 } from "../../lib/crypto.js";
+import { canonicalCity } from "../../lib/geo.js";
+import { publicUser, type User } from "../auth/service.js";
+import { recordEvent } from "../events/service.js";
+import { companyNotFound, type Company } from "./access.js";
+import { employerSideEnabled } from "./flag.js";
+
+export const MAX_COMPANIES_PER_USER = 3;
+export const MAX_COMPANY_CREATIONS_PER_DAY = 5;
+export const MAX_OPEN_INVITES = 10;
+export const INVITE_DAYS = 7;
+
+export type CompanySummary = { id: string; name: string; role: CompanyRole; verification: Company["verification"]; suspended: boolean };
+
+/** The caller's companies for `/auth/me` and the company switcher, oldest membership first. Empty while the flag is off. */
+export async function companiesFor(userId: string): Promise<CompanySummary[]> {
+  if (!employerSideEnabled()) return [];
+  const rows = await db
+    .select({ company: companies, role: companyMembers.role })
+    .from(companyMembers)
+    .innerJoin(companies, eq(companies.id, companyMembers.companyId))
+    .where(eq(companyMembers.userId, userId))
+    .orderBy(asc(companyMembers.createdAt), asc(companies.name));
+  return rows.map(({ company, role }) => summary(company, role));
+}
+
+export function summary(company: Company, role: CompanyRole): CompanySummary {
+  return { id: company.id, name: company.name, role, verification: company.verification, suspended: !!company.suspendedAt };
+}
+
+export function companyView(company: Company, role: CompanyRole) {
+  return {
+    ...summary(company, role),
+    kind: company.kind,
+    industry: company.industry,
+    size: company.size,
+    city: company.city,
+    about: company.about,
+    website: company.website,
+    telegram: company.telegram,
+    phone: company.phone,
+    market: company.market,
+    createdAt: company.createdAt.toISOString(),
+    updatedAt: company.updatedAt.toISOString(),
+  };
+}
+
+// ── Profile ─────────────────────────────────────────────────────────────────
+
+export type ProfileInput = {
+  name?: string;
+  kind?: CompanyKind;
+  industry?: string | null;
+  size?: CompanySize | null;
+  city?: string | null;
+  about?: string | null;
+  website?: string | null;
+  telegram?: string | null;
+  phone?: string | null;
+};
+
+/** Stores the city under its canonical name when it is known, otherwise as typed. */
+export function normalizeCity(value: string | null | undefined): string | null | undefined {
+  if (value === undefined || value === null) return value;
+  const trimmed = value.trim();
+  return trimmed ? (canonicalCity(trimmed) ?? trimmed) : null;
+}
+
+/** Empty strings clear a field; undefined leaves it unchanged. */
+function blankToNull<T extends string | null | undefined>(value: T): T | null {
+  if (typeof value === "string" && !value.trim()) return null;
+  return typeof value === "string" ? (value.trim() as T) : value;
+}
+
+function cleanProfile(input: ProfileInput): Partial<typeof companies.$inferInsert> {
+  const out: Partial<typeof companies.$inferInsert> = {};
+  if (input.name !== undefined) out.name = input.name.trim();
+  if (input.kind !== undefined) out.kind = input.kind;
+  if (input.industry !== undefined) out.industry = blankToNull(input.industry);
+  if (input.size !== undefined) out.size = input.size;
+  if (input.city !== undefined) out.city = normalizeCity(input.city);
+  if (input.about !== undefined) out.about = blankToNull(input.about);
+  if (input.website !== undefined) out.website = blankToNull(input.website);
+  if (input.telegram !== undefined) out.telegram = blankToNull(input.telegram);
+  if (input.phone !== undefined) out.phone = blankToNull(input.phone);
+  return out;
+}
+
+export async function createCompany(userId: string, input: ProfileInput & { name: string; kind: CompanyKind }) {
+  const [owned] = await db.select({ n: count() }).from(companyMembers).where(eq(companyMembers.userId, userId));
+  if ((owned?.n ?? 0) >= MAX_COMPANIES_PER_USER) {
+    throw new ApiError(409, "company_limit", `One account can belong to at most ${MAX_COMPANIES_PER_USER} companies`);
+  }
+  // Counted from history, so deleting a company does not reset the daily allowance.
+  const [created] = await db
+    .select({ n: count() })
+    .from(events)
+    .where(and(eq(events.userId, userId), eq(events.type, "company.created"), gt(events.createdAt, new Date(Date.now() - 86_400_000))));
+  if ((created?.n ?? 0) >= MAX_COMPANY_CREATIONS_PER_DAY) {
+    throw new ApiError(429, "rate_limited", "Too many companies created today. Please try again tomorrow.");
+  }
+  const company = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(companies)
+      .values({ ...cleanProfile(input), name: input.name.trim(), kind: input.kind, createdBy: userId })
+      .returning();
+    await tx.insert(companyMembers).values({ companyId: row!.id, userId, role: "owner" });
+    await tx.update(users).set({ homeWorkspace: "employer", updatedAt: new Date() }).where(eq(users.id, userId));
+    return row!;
+  });
+  await recordEvent({ userId, actor: "employer", type: "company.created", entityType: "company", entityId: company.id });
+  return company;
+}
+
+export async function updateCompany(userId: string, companyId: string, input: ProfileInput): Promise<Company> {
+  const values = cleanProfile(input);
+  const [row] = await db
+    .update(companies)
+    .set({ ...values, updatedAt: new Date() })
+    .where(eq(companies.id, companyId))
+    .returning();
+  if (!row) throw companyNotFound();
+  await recordEvent({
+    userId,
+    actor: "employer",
+    type: "company.updated",
+    entityType: "company",
+    entityId: companyId,
+    data: { fields: Object.keys(values).sort() },
+  });
+  return row;
+}
+
+// ── Members ─────────────────────────────────────────────────────────────────
+
+export async function listMembers(companyId: string) {
+  const rows = await db
+    .select({
+      userId: companyMembers.userId,
+      displayName: users.displayName,
+      role: companyMembers.role,
+      joinedAt: companyMembers.createdAt,
+    })
+    .from(companyMembers)
+    .innerJoin(users, eq(users.id, companyMembers.userId))
+    .where(eq(companyMembers.companyId, companyId))
+    .orderBy(sql`case when ${companyMembers.role} = 'owner' then 0 else 1 end`, asc(companyMembers.createdAt));
+  return rows.map((r) => ({ ...r, joinedAt: r.joinedAt.toISOString() }));
+}
+
+const lastOwner = () => new ApiError(409, "last_owner", "A company needs at least one owner. Make someone else the owner first.");
+const memberNotFound = () => new ApiError(404, "not_found", "Member not found");
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Unused links created by someone who is no longer an owner must not let anyone in, them included. */
+async function revokeOpenInvites(tx: Tx, companyId: string, createdBy: string): Promise<void> {
+  await tx
+    .delete(companyInvites)
+    .where(and(eq(companyInvites.companyId, companyId), eq(companyInvites.createdBy, createdBy), isNull(companyInvites.usedAt)));
+}
+
+/** Membership changes lock the company row so two owners cannot demote or remove each other at the same time. */
+async function lockCompany(tx: Tx, companyId: string) {
+  await tx.execute(sql`select id from companies where id = ${companyId} for update`);
+}
+
+export async function removeMember(actorId: string, companyId: string, userId: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    await lockCompany(tx, companyId);
+    const [member] = await tx
+      .select()
+      .from(companyMembers)
+      .where(and(eq(companyMembers.companyId, companyId), eq(companyMembers.userId, userId)))
+      .limit(1);
+    if (!member) throw memberNotFound();
+    if (member.role === "owner") {
+      const [owners] = await tx
+        .select({ n: count() })
+        .from(companyMembers)
+        .where(and(eq(companyMembers.companyId, companyId), eq(companyMembers.role, "owner")));
+      if ((owners?.n ?? 0) <= 1) throw lastOwner();
+    }
+    await tx.delete(companyMembers).where(eq(companyMembers.id, member.id));
+    await revokeOpenInvites(tx, companyId, userId);
+  });
+  await recordEvent({
+    userId: actorId,
+    actor: "employer",
+    type: "company.member_removed",
+    entityType: "company",
+    entityId: companyId,
+    data: { memberId: userId, self: actorId === userId },
+  });
+}
+
+export async function changeMemberRole(actorId: string, companyId: string, userId: string, role: CompanyRole): Promise<void> {
+  const changed = await db.transaction(async (tx) => {
+    await lockCompany(tx, companyId);
+    const [member] = await tx
+      .select()
+      .from(companyMembers)
+      .where(and(eq(companyMembers.companyId, companyId), eq(companyMembers.userId, userId)))
+      .limit(1);
+    if (!member) throw memberNotFound();
+    if (member.role === role) return false;
+    if (member.role === "owner") {
+      const [others] = await tx
+        .select({ n: count() })
+        .from(companyMembers)
+        .where(and(eq(companyMembers.companyId, companyId), eq(companyMembers.role, "owner"), ne(companyMembers.userId, userId)));
+      if ((others?.n ?? 0) === 0) throw lastOwner();
+    }
+    await tx.update(companyMembers).set({ role }).where(eq(companyMembers.id, member.id));
+    // Only owners invite; a former owner's unused links stop working with their role.
+    if (role !== "owner") await revokeOpenInvites(tx, companyId, userId);
+    return true;
+  });
+  if (changed) {
+    await recordEvent({
+      userId: actorId,
+      actor: "employer",
+      type: "company.member_role_changed",
+      entityType: "company",
+      entityId: companyId,
+      data: { memberId: userId, role },
+    });
+  }
+}
+
+// ── Invites ─────────────────────────────────────────────────────────────────
+
+export async function createInvite(actorId: string, companyId: string, role: CompanyRole) {
+  const now = new Date();
+  const [open] = await db
+    .select({ n: count() })
+    .from(companyInvites)
+    .where(and(eq(companyInvites.companyId, companyId), isNull(companyInvites.usedAt), gt(companyInvites.expiresAt, now)));
+  if ((open?.n ?? 0) >= MAX_OPEN_INVITES) {
+    throw new ApiError(409, "invite_limit", `At most ${MAX_OPEN_INVITES} unused invites at a time. Wait for one to be used or expire.`);
+  }
+  const code = randomToken(24);
+  const expiresAt = new Date(now.getTime() + INVITE_DAYS * 86_400_000);
+  const [invite] = await db
+    .insert(companyInvites)
+    .values({ companyId, role, codeHash: sha256(code), createdBy: actorId, expiresAt })
+    .returning({ id: companyInvites.id });
+  await recordEvent({
+    userId: actorId,
+    actor: "employer",
+    type: "company.invite_created",
+    entityType: "company",
+    entityId: companyId,
+    data: { inviteId: invite!.id, role },
+  });
+  const url = new URL("/employer/join", config.WEB_APP_URL);
+  url.searchParams.set("code", code);
+  return { url: url.toString(), expiresAt: expiresAt.toISOString() };
+}
+
+const invalidCode = () => new ApiError(400, "invalid_code", "This invite link is wrong, already used or expired. Ask for a new one.");
+
+/** Joins the company behind a valid code. Wrong, used and expired codes all give the same answer. */
+export async function acceptInvite(userId: string, code: string): Promise<{ company: Company; role: CompanyRole }> {
+  const codeHash = sha256(code);
+  const result = await db.transaction(async (tx) => {
+    const [invite] = await tx
+      .select()
+      .from(companyInvites)
+      .where(and(eq(companyInvites.codeHash, codeHash), isNull(companyInvites.usedAt), gt(companyInvites.expiresAt, new Date())))
+      .for("update")
+      .limit(1);
+    if (!invite) throw invalidCode();
+    // The same lock as membership changes and account deletion, so joining cannot race either of them.
+    await lockCompany(tx, invite.companyId);
+    const [company] = await tx.select().from(companies).where(eq(companies.id, invite.companyId)).limit(1);
+    if (!company) throw invalidCode();
+    // Second line of defence next to revocation: the person who made the link must still be an owner.
+    const [creator] = invite.createdBy
+      ? await tx
+          .select({ role: companyMembers.role })
+          .from(companyMembers)
+          .where(and(eq(companyMembers.companyId, company.id), eq(companyMembers.userId, invite.createdBy)))
+          .limit(1)
+      : [];
+    if (creator?.role !== "owner") throw invalidCode();
+    const [existing] = await tx
+      .select({ role: companyMembers.role })
+      .from(companyMembers)
+      .where(and(eq(companyMembers.companyId, company.id), eq(companyMembers.userId, userId)))
+      .limit(1);
+    // Already a member: keep the code for the colleague it was meant for.
+    if (existing) return { company, role: existing.role, joined: false };
+    if (company.suspendedAt) throw new ApiError(403, "company_suspended", "This company is suspended. Joining is not possible.");
+    await tx.update(companyInvites).set({ usedAt: new Date(), usedBy: userId }).where(eq(companyInvites.id, invite.id));
+    await tx.insert(companyMembers).values({ companyId: company.id, userId, role: invite.role });
+    await tx.update(users).set({ homeWorkspace: "employer", updatedAt: new Date() }).where(eq(users.id, userId));
+    return { company, role: invite.role, joined: true };
+  });
+  if (result.joined) {
+    await recordEvent({
+      userId,
+      actor: "employer",
+      type: "company.member_added",
+      entityType: "company",
+      entityId: result.company.id,
+      data: { memberId: userId, role: result.role, via: "invite" },
+    });
+  }
+  return { company: result.company, role: result.role };
+}
+
+// ── Workspace and account lifecycle ─────────────────────────────────────────
+
+export async function setWorkspace(userId: string, workspace: Workspace): Promise<void> {
+  await db.update(users).set({ homeWorkspace: workspace, updatedAt: new Date() }).where(eq(users.id, userId));
+}
+
+/**
+ * Before an account is deleted: the companies it is the only owner of while others are members (deletion is
+ * refused), and the companies it is the only member of (deleted with it). Applies whatever EMPLOYER_SIDE says.
+ * With a transaction, the companies are locked first, like every membership change, so nobody can join or
+ * leave between this answer and the deletion.
+ */
+export async function companiesBlockingDeletion(userId: string, tx?: Tx): Promise<{ blocked: string[]; soleMember: string[] }> {
+  const run = tx ?? db;
+  const memberIn = async () =>
+    run
+      .select({ companyId: companyMembers.companyId, role: companyMembers.role })
+      .from(companyMembers)
+      .where(eq(companyMembers.userId, userId));
+  let memberships = await memberIn();
+  if (!memberships.length) return { blocked: [], soleMember: [] };
+  if (tx) {
+    // Sorted ids give every transaction the same lock order. Re-read after waiting for the locks.
+    const ids = [...new Set(memberships.map((m) => m.companyId))].sort();
+    const list = sql.join(
+      ids.map((id) => sql`${id}`),
+      sql`, `,
+    );
+    await tx.execute(sql`select id from companies where id in (${list}) order by id for update`);
+    memberships = await memberIn();
+    if (!memberships.length) return { blocked: [], soleMember: [] };
+  }
+  const ids = memberships.map((m) => m.companyId);
+  const others = await run
+    .select({
+      companyId: companyMembers.companyId,
+      members: count(),
+      owners: sql<number>`count(*) filter (where ${companyMembers.role} = 'owner')`.mapWith(Number),
+    })
+    .from(companyMembers)
+    .where(and(inArray(companyMembers.companyId, ids), ne(companyMembers.userId, userId)))
+    .groupBy(companyMembers.companyId);
+  const byCompany = new Map(others.map((o) => [o.companyId, o]));
+  const blocked: string[] = [];
+  const soleMember: string[] = [];
+  for (const m of memberships) {
+    const rest = byCompany.get(m.companyId);
+    if (!rest) soleMember.push(m.companyId);
+    else if (m.role === "owner" && rest.owners === 0) blocked.push(m.companyId);
+  }
+  return { blocked, soleMember };
+}
+
+export const companyOwnerError = (blocked: string[]) =>
+  new ApiError(409, "company_owner", "Make someone else the owner of your company first", { companies: blocked });
+
+/**
+ * Deletes the account and the companies it was the only member of, in one transaction that holds the company
+ * locks while it re-checks ownership. Returns the deleted user's photo reference for file cleanup.
+ */
+export async function deleteAccountWithCompanies(userId: string): Promise<{ avatar: User["avatar"] } | null> {
+  return db.transaction(async (tx) => {
+    const { blocked, soleMember } = await companiesBlockingDeletion(userId, tx);
+    if (blocked.length) throw companyOwnerError(blocked);
+    if (soleMember.length) await tx.delete(companies).where(inArray(companies.id, soleMember));
+    const [deleted] = await tx.delete(users).where(eq(users.id, userId)).returning({ avatar: users.avatar });
+    return deleted ?? null;
+  });
+}
+
+/** The caller's companies (profile and role) for the account export. */
+export async function companiesForExport(userId: string) {
+  const rows = await db
+    .select({ company: companies, role: companyMembers.role, joinedAt: companyMembers.createdAt })
+    .from(companyMembers)
+    .innerJoin(companies, eq(companies.id, companyMembers.companyId))
+    .where(eq(companyMembers.userId, userId));
+  return rows.map(({ company, role, joinedAt }) => ({ ...companyView(company, role), joinedAt: joinedAt.toISOString() }));
+}
+
+/**
+ * The account with its company memberships, for every response that returns the signed-in user (clients store it
+ * as "me"). Memberships are loaded per response, never per request in the session lookup.
+ */
+export async function accountOut(user: User) {
+  return publicUser(user, await companiesFor(user.id));
+}

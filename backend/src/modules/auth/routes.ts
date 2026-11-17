@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { aiStatus } from "../../ai/index.js";
@@ -36,6 +36,14 @@ import { Locale, SessionOut, SignInMethod, UserOut } from "./schemas.js";
 import { issueSession } from "./session-http.js";
 import { verifyLoginWidget, verifyMiniAppInitData } from "./telegram.js";
 import { photoRoutes } from "./photo.js";
+import { employerSideEnabled } from "../employers/flag.js";
+import {
+  accountOut,
+  companiesBlockingDeletion,
+  companiesForExport,
+  companyOwnerError,
+  deleteAccountWithCompanies,
+} from "../employers/service.js";
 
 const Email = z.email().max(254);
 
@@ -73,6 +81,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
             telegramEnabled: z.boolean(),
             googleEnabled: z.boolean(),
             phoneEnabled: z.boolean(),
+            employerEnabled: z.boolean(),
           }),
         },
       },
@@ -83,6 +92,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       telegramEnabled: !!config.TELEGRAM_BOT_TOKEN,
       googleEnabled: googleConfigured(),
       phoneEnabled: smsProvider() !== null,
+      employerEnabled: employerSideEnabled(),
     }),
   );
 
@@ -104,7 +114,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request, reply) => {
       const user = await register(request.body).catch(authFailure);
       const session = await issueSession(request, reply, user, "registration");
-      return reply.status(201).send({ user: publicUser(user), session });
+      return reply.status(201).send({ user: await accountOut(user), session });
     },
   );
 
@@ -120,7 +130,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (request, reply) => {
       const user = await login(request.body.email, request.body.password).catch(authFailure);
-      return { user: publicUser(user), session: await issueSession(request, reply, user, "password") };
+      return { user: await accountOut(user), session: await issueSession(request, reply, user, "password") };
     },
   );
 
@@ -155,7 +165,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       const user = await userForTelegram(tg);
       const session = await issueSession(request, reply, user, initData ? "telegram_mini_app" : "telegram_widget");
       await recordEvent({ userId: user.id, actor: "candidate", type: "auth.login", data: { method: initData ? "mini_app" : "widget" } });
-      return { user: publicUser(user), session };
+      return { user: await accountOut(user), session };
     },
   );
 
@@ -174,7 +184,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       const user = (await db.query.users.findFirst({ where: eq(users.id, userId) }))!;
       const session = await issueSession(request, reply, user, "telegram_link");
       await recordEvent({ userId, actor: "candidate", type: "auth.login", data: { method: "telegram_link" } });
-      return { user: publicUser(user), session };
+      return { user: await accountOut(user), session };
     },
   );
 
@@ -203,9 +213,10 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     "/me",
     { preHandler: requireUser, schema: { tags: ["account"], response: { 200: z.object({ user: UserOut }) } } },
-    async (request) => ({
-      user: publicUser(currentUser(request)),
-    }),
+    async (request) => {
+      const user = currentUser(request);
+      return { user: await accountOut(user) };
+    },
   );
 
   app.patch(
@@ -232,7 +243,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       if (request.body.paused !== undefined && request.body.paused !== user.paused) {
         await recordEvent({ userId: user.id, actor: "candidate", type: request.body.paused ? "assistant.paused" : "assistant.resumed" });
       }
-      return { user: publicUser(updated!) };
+      return { user: await accountOut(updated!) };
     },
   );
 
@@ -356,6 +367,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
         searches,
         planSettings,
         planChoices,
+        companyRows,
       ] = await Promise.all([
         db.query.preferences.findFirst({ where: eq(preferences.userId, user.id) }),
         db.select().from(facts).where(eq(facts.userId, user.id)),
@@ -372,6 +384,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
         db.select().from(savedSearches).where(eq(savedSearches.userId, user.id)),
         db.query.dailyPlanSettings.findFirst({ where: eq(dailyPlanSettings.userId, user.id) }),
         db.select().from(dailyPlanChoices).where(eq(dailyPlanChoices.userId, user.id)),
+        companiesForExport(user.id),
       ]);
       await recordEvent({ userId: user.id, actor: "candidate", type: "account.exported" });
       reply.header("content-disposition", `attachment; filename="${config.APP_NAME.toLowerCase()}-export.json"`);
@@ -387,6 +400,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
         savedSearches: searches,
         dailyPlan: { settings: planSettings ?? null, choices: planChoices },
         discoveryDraft: user.discoveryDraft,
+        companies: companyRows,
         sessions: sessionRows.map((s) => ({ ...s, userAgent: undefined, device: describeDevice(s.userAgent) })),
         history: eventRows,
         connectedAccounts: connectionRows.map((c) => ({
@@ -415,13 +429,14 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       const user = currentUser(request);
       if (request.body.confirm !== "DELETE") throw badRequest("Confirmation missing");
       await confirmPassword(user, request.body.password, request.auth!.sessionId).catch(authFailure);
+      // Early answer before anything is disconnected; the deletion re-checks under the company locks.
+      const { blocked } = await companiesBlockingDeletion(user.id);
+      if (blocked.length) throw companyOwnerError(blocked);
       for (const c of await listConnections(user.id)) await disconnect(user.id, c.provider).catch(() => undefined);
       const docs = await db.select({ storageKey: documents.storageKey }).from(documents).where(eq(documents.userId, user.id));
       for (const d of docs) await deleteFile(d.storageKey).catch(() => undefined);
-      const [deleted] = await db
-        .delete(users)
-        .where(inArray(users.id, [user.id]))
-        .returning({ avatar: users.avatar });
+      // Companies whose only member was this account go with it; shared companies keep their other owners.
+      const deleted = await deleteAccountWithCompanies(user.id);
       if (deleted?.avatar) await deleteFile(deleted.avatar.storageKey).catch(() => undefined);
       invalidateProfile(user.id);
       logger.info({ userId: user.id }, "Account deleted by its owner");

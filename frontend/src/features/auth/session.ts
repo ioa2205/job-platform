@@ -30,11 +30,21 @@ function takeNext(): string | null {
   }
 }
 
-/** Where a signed-in person starts: setup until it is finished, then Today. */
+/**
+ * Where a signed-in person starts: admins in the console; people whose home is hiring in the hiring workspace
+ * (creating a company first if they have none); everyone else in setup until it is finished, then Today.
+ * The API reports "candidate" and no companies while the employer side is off.
+ */
 export function homeFor(
-  user: Pick<User, "onboardingStep"> & Partial<Pick<User, "role" | "discoveryReady">>,
-): "/today" | "/onboarding" | "/admin" {
+  user: Pick<User, "onboardingStep"> & Partial<Pick<User, "role" | "discoveryReady" | "homeWorkspace" | "companies">>,
+): "/today" | "/onboarding" | "/admin" | "/employer" | "/employer/start" {
   if (user.role === "admin") return "/admin";
+  if (user.homeWorkspace === "employer") return user.companies?.length ? "/employer" : "/employer/start";
+  return candidateHomeFor(user);
+}
+
+/** The job-search home, for "Switch to job search". */
+export function candidateHomeFor(user: Pick<User, "onboardingStep"> & Partial<Pick<User, "discoveryReady">>): "/today" | "/onboarding" {
   return user.onboardingStep === "done" || user.discoveryReady ? "/today" : "/onboarding";
 }
 

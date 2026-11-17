@@ -30,6 +30,7 @@ import { assistantRoutes } from "../modules/assistant/routes.js";
 import { signInMethodRoutes } from "../modules/auth/methods.js";
 import { authRoutes } from "../modules/auth/routes.js";
 import { connectionRoutes } from "../modules/connections/routes.js";
+import { employerRoutes } from "../modules/employers/routes.js";
 import { feedRoutes } from "../modules/feed/routes.js";
 import { publicJobRoutes } from "../modules/vacancies/public.js";
 import { discoveryRoutes, capabilityRoutes } from "../modules/discovery/routes.js";
@@ -215,6 +216,7 @@ export async function buildServer(
   await app.register(trackingRoutes, { prefix: API_V1 });
   await app.register(interviewRoutes, { prefix: API_V1 });
   await app.register(insightRoutes, { prefix: API_V1 });
+  await app.register(employerRoutes, { prefix: `${API_V1}/employer` });
   await app.register(adminRoutes, { prefix: `${API_V1}/admin` });
   await app.register(trafficRoutes, { prefix: `${API_V1}/analytics` });
 

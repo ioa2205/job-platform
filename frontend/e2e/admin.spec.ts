@@ -30,6 +30,8 @@ const owner: User = {
   telegram: { linked: false, username: null },
   google: { linked: false },
   hasPassword: true,
+  homeWorkspace: "candidate",
+  companies: [],
   createdAt: "2026-09-01T00:00:00Z",
 };
 

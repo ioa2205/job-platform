@@ -23,6 +23,8 @@ export async function candidateFixture(page: Page, locale: Locale) {
     telegram: { linked: false, username: null },
     google: { linked: false },
     hasPassword: true,
+    homeWorkspace: "candidate",
+    companies: [],
     createdAt: stamp,
   };
   const profile: Profile = {
@@ -229,7 +231,14 @@ export async function candidateFixture(page: Page, locale: Locale) {
     const send = (json: unknown, status = 200) => route.fulfill({ status, json });
     if (path === "/auth/me") return send({ user });
     if (path === "/auth/config")
-      return send({ telegramEnabled: false, botUsername: null, aiEnabled: false, googleEnabled: false, phoneEnabled: false });
+      return send({
+        telegramEnabled: false,
+        botUsername: null,
+        aiEnabled: false,
+        googleEnabled: false,
+        phoneEnabled: false,
+        employerEnabled: false,
+      });
     if (path === "/profile") return send(profile);
     if (path === "/assistant") return send(assistant);
     if (path === "/today") return send(today());

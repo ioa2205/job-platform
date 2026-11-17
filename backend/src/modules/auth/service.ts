@@ -25,6 +25,8 @@ import {
 import { hashPassword, randomToken, sha256, verifyPassword } from "../../lib/crypto.js";
 import { recordEvent } from "../events/service.js";
 import type { TelegramUser } from "./telegram.js";
+import { employerSideEnabled } from "../employers/flag.js";
+import type { CompanySummary } from "../employers/service.js";
 
 export type User = typeof users.$inferSelect;
 
@@ -75,7 +77,11 @@ export function validatePassword(password: string, email?: string): string | nul
   return null;
 }
 
-export function publicUser(u: User) {
+/**
+ * The account as clients see it. Company memberships are loaded by the `/auth/me` handler and passed in; other
+ * responses carry none, and clients read `/auth/me` for them.
+ */
+export function publicUser(u: User, companies: CompanySummary[] = []) {
   return {
     id: u.id,
     email: u.email,
@@ -90,6 +96,8 @@ export function publicUser(u: User) {
     telegram: u.telegramId ? { linked: true, username: u.telegramUsername } : { linked: false, username: null },
     google: { linked: !!u.googleSub },
     hasPassword: !!u.passwordHash,
+    homeWorkspace: employerSideEnabled() && u.homeWorkspace === "employer" ? ("employer" as const) : ("candidate" as const),
+    companies: employerSideEnabled() ? companies : [],
     createdAt: u.createdAt.toISOString(),
   };
 }

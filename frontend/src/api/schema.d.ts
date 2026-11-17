@@ -30,6 +30,7 @@ export interface paths {
                             telegramEnabled: boolean;
                             googleEnabled: boolean;
                             phoneEnabled: boolean;
+                            employerEnabled: boolean;
                         };
                     };
                 };
@@ -105,6 +106,18 @@ export interface paths {
                                     linked: boolean;
                                 };
                                 hasPassword: boolean;
+                                /** @enum {string} */
+                                homeWorkspace: "candidate" | "employer";
+                                companies: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    role: "owner" | "recruiter";
+                                    /** @enum {string} */
+                                    verification: "unverified" | "pending" | "verified" | "rejected";
+                                    suspended: boolean;
+                                }[];
                                 createdAt: string;
                             };
                             session?: {
@@ -178,6 +191,18 @@ export interface paths {
                                     linked: boolean;
                                 };
                                 hasPassword: boolean;
+                                /** @enum {string} */
+                                homeWorkspace: "candidate" | "employer";
+                                companies: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    role: "owner" | "recruiter";
+                                    /** @enum {string} */
+                                    verification: "unverified" | "pending" | "verified" | "rejected";
+                                    suspended: boolean;
+                                }[];
                                 createdAt: string;
                             };
                             session?: {
@@ -286,6 +311,18 @@ export interface paths {
                                     linked: boolean;
                                 };
                                 hasPassword: boolean;
+                                /** @enum {string} */
+                                homeWorkspace: "candidate" | "employer";
+                                companies: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    role: "owner" | "recruiter";
+                                    /** @enum {string} */
+                                    verification: "unverified" | "pending" | "verified" | "rejected";
+                                    suspended: boolean;
+                                }[];
                                 createdAt: string;
                             };
                             session?: {
@@ -357,6 +394,18 @@ export interface paths {
                                     linked: boolean;
                                 };
                                 hasPassword: boolean;
+                                /** @enum {string} */
+                                homeWorkspace: "candidate" | "employer";
+                                companies: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    role: "owner" | "recruiter";
+                                    /** @enum {string} */
+                                    verification: "unverified" | "pending" | "verified" | "rejected";
+                                    suspended: boolean;
+                                }[];
                                 createdAt: string;
                             };
                             session?: {
@@ -461,6 +510,18 @@ export interface paths {
                                     linked: boolean;
                                 };
                                 hasPassword: boolean;
+                                /** @enum {string} */
+                                homeWorkspace: "candidate" | "employer";
+                                companies: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    role: "owner" | "recruiter";
+                                    /** @enum {string} */
+                                    verification: "unverified" | "pending" | "verified" | "rejected";
+                                    suspended: boolean;
+                                }[];
                                 createdAt: string;
                             };
                         };
@@ -547,6 +608,18 @@ export interface paths {
                                     linked: boolean;
                                 };
                                 hasPassword: boolean;
+                                /** @enum {string} */
+                                homeWorkspace: "candidate" | "employer";
+                                companies: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    role: "owner" | "recruiter";
+                                    /** @enum {string} */
+                                    verification: "unverified" | "pending" | "verified" | "rejected";
+                                    suspended: boolean;
+                                }[];
                                 createdAt: string;
                             };
                         };
@@ -855,6 +928,18 @@ export interface paths {
                                     linked: boolean;
                                 };
                                 hasPassword: boolean;
+                                /** @enum {string} */
+                                homeWorkspace: "candidate" | "employer";
+                                companies: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    role: "owner" | "recruiter";
+                                    /** @enum {string} */
+                                    verification: "unverified" | "pending" | "verified" | "rejected";
+                                    suspended: boolean;
+                                }[];
                                 createdAt: string;
                             };
                         };
@@ -901,6 +986,18 @@ export interface paths {
                                     linked: boolean;
                                 };
                                 hasPassword: boolean;
+                                /** @enum {string} */
+                                homeWorkspace: "candidate" | "employer";
+                                companies: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    role: "owner" | "recruiter";
+                                    /** @enum {string} */
+                                    verification: "unverified" | "pending" | "verified" | "rejected";
+                                    suspended: boolean;
+                                }[];
                                 createdAt: string;
                             };
                         };
@@ -1017,6 +1114,18 @@ export interface paths {
                                     linked: boolean;
                                 };
                                 hasPassword: boolean;
+                                /** @enum {string} */
+                                homeWorkspace: "candidate" | "employer";
+                                companies: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    role: "owner" | "recruiter";
+                                    /** @enum {string} */
+                                    verification: "unverified" | "pending" | "verified" | "rejected";
+                                    suspended: boolean;
+                                }[];
                                 createdAt: string;
                             };
                             created: boolean;
@@ -1135,6 +1244,18 @@ export interface paths {
                                     linked: boolean;
                                 };
                                 hasPassword: boolean;
+                                /** @enum {string} */
+                                homeWorkspace: "candidate" | "employer";
+                                companies: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    role: "owner" | "recruiter";
+                                    /** @enum {string} */
+                                    verification: "unverified" | "pending" | "verified" | "rejected";
+                                    suspended: boolean;
+                                }[];
                                 createdAt: string;
                             };
                         };
@@ -1281,6 +1402,18 @@ export interface paths {
                                     linked: boolean;
                                 };
                                 hasPassword: boolean;
+                                /** @enum {string} */
+                                homeWorkspace: "candidate" | "employer";
+                                companies: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    role: "owner" | "recruiter";
+                                    /** @enum {string} */
+                                    verification: "unverified" | "pending" | "verified" | "rejected";
+                                    suspended: boolean;
+                                }[];
                                 createdAt: string;
                             };
                             session?: {
@@ -3279,6 +3412,18 @@ export interface paths {
                                     linked: boolean;
                                 };
                                 hasPassword: boolean;
+                                /** @enum {string} */
+                                homeWorkspace: "candidate" | "employer";
+                                companies: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    role: "owner" | "recruiter";
+                                    /** @enum {string} */
+                                    verification: "unverified" | "pending" | "verified" | "rejected";
+                                    suspended: boolean;
+                                }[];
                                 createdAt: string;
                             };
                         };
@@ -8837,6 +8982,512 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                role: "owner" | "recruiter";
+                                /** @enum {string} */
+                                verification: "unverified" | "pending" | "verified" | "rejected";
+                                suspended: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** @description Creates a company with the caller as its owner and makes hiring the caller's home workspace. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @enum {string} */
+                        kind: "company" | "agency" | "individual";
+                        city?: string | null;
+                        about?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            company: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                role: "owner" | "recruiter";
+                                /** @enum {string} */
+                                verification: "unverified" | "pending" | "verified" | "rejected";
+                                suspended: boolean;
+                                /** @enum {string} */
+                                kind: "company" | "agency" | "individual";
+                                industry: string | null;
+                                /** @enum {string|null} */
+                                size: "1-10" | "11-50" | "51-200" | "201-1000" | "1000+" | null;
+                                city: string | null;
+                                about: string | null;
+                                website: string | null;
+                                telegram: string | null;
+                                phone: string | null;
+                                market: string;
+                                createdAt: string;
+                                updatedAt: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            company: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                role: "owner" | "recruiter";
+                                /** @enum {string} */
+                                verification: "unverified" | "pending" | "verified" | "rejected";
+                                suspended: boolean;
+                                /** @enum {string} */
+                                kind: "company" | "agency" | "individual";
+                                industry: string | null;
+                                /** @enum {string|null} */
+                                size: "1-10" | "11-50" | "51-200" | "201-1000" | "1000+" | null;
+                                city: string | null;
+                                about: string | null;
+                                website: string | null;
+                                telegram: string | null;
+                                phone: string | null;
+                                market: string;
+                                createdAt: string;
+                                updatedAt: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Edits the public profile (owners only). Empty strings clear optional fields. */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        /** @enum {string} */
+                        kind?: "company" | "agency" | "individual";
+                        industry?: string | null;
+                        /** @enum {string|null} */
+                        size?: "1-10" | "11-50" | "51-200" | "201-1000" | "1000+" | null;
+                        city?: string | null;
+                        about?: string | null;
+                        website?: string | null;
+                        telegram?: string | null;
+                        phone?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            company: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                role: "owner" | "recruiter";
+                                /** @enum {string} */
+                                verification: "unverified" | "pending" | "verified" | "rejected";
+                                suspended: boolean;
+                                /** @enum {string} */
+                                kind: "company" | "agency" | "individual";
+                                industry: string | null;
+                                /** @enum {string|null} */
+                                size: "1-10" | "11-50" | "51-200" | "201-1000" | "1000+" | null;
+                                city: string | null;
+                                about: string | null;
+                                website: string | null;
+                                telegram: string | null;
+                                phone: string | null;
+                                market: string;
+                                createdAt: string;
+                                updatedAt: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Team members: display name and role only, never contact or sign-in details. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                userId: string;
+                                displayName: string | null;
+                                /** @enum {string} */
+                                role: "owner" | "recruiter";
+                                joinedAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/members/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Removes a member (owners), or leaves the company (anyone). The last owner cannot leave. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** @description Changes a member's role (owners only). A company always keeps at least one owner. */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        role: "owner" | "recruiter";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                userId: string;
+                                displayName: string | null;
+                                /** @enum {string} */
+                                role: "owner" | "recruiter";
+                                joinedAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A single-use join link, valid for 7 days (owners only). At most 10 unused links per company. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        role: "owner" | "recruiter";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            url: string;
+                            expiresAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/invites/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Joins the company behind an invite code. Wrong, used and expired codes all return invalid_code. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        code: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            company: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                role: "owner" | "recruiter";
+                                /** @enum {string} */
+                                verification: "unverified" | "pending" | "verified" | "rejected";
+                                suspended: boolean;
+                                /** @enum {string} */
+                                kind: "company" | "agency" | "individual";
+                                industry: string | null;
+                                /** @enum {string|null} */
+                                size: "1-10" | "11-50" | "51-200" | "201-1000" | "1000+" | null;
+                                city: string | null;
+                                about: string | null;
+                                website: string | null;
+                                telegram: string | null;
+                                phone: string | null;
+                                market: string;
+                                createdAt: string;
+                                updatedAt: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/workspace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Where the person lands after signing in: job search or hiring. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        workspace: "candidate" | "employer";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            workspace: "candidate" | "employer";
+                        };
+                    };
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;

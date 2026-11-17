@@ -1,0 +1,287 @@
+/**
+ * Hiring workspace API under /api/v1/employer (EMPLOYER_ADMIN_PLAN.md → M1).
+ *
+ * Order on every route: the EMPLOYER_SIDE flag (404 while off, before anything else), then the signed-in user,
+ * then `companyAccess` for company routes. Writes need the CSRF header like the rest of the API.
+ */
+import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
+import { z } from "zod";
+import type { CompanyKind, CompanySize } from "../../db/schema.js";
+import { currentUser, requireUser } from "../../http/security.js";
+import { normalizePhone } from "../../lib/text.js";
+import { companyAccess, requireEmployerSide } from "./access.js";
+import {
+  acceptInvite,
+  changeMemberRole,
+  companiesFor,
+  companyView,
+  createCompany,
+  createInvite,
+  listMembers,
+  removeMember,
+  setWorkspace,
+  updateCompany,
+  type ProfileInput,
+} from "./service.js";
+import { ApiError } from "../../http/errors.js";
+
+const KINDS = ["company", "agency", "individual"] as const satisfies readonly CompanyKind[];
+const SIZES = ["1-10", "11-50", "51-200", "201-1000", "1000+"] as const satisfies readonly CompanySize[];
+
+const Role = z.enum(["owner", "recruiter"]);
+const Verification = z.enum(["unverified", "pending", "verified", "rejected"]);
+
+const CompanySummaryOut = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  role: Role,
+  verification: Verification,
+  suspended: z.boolean(),
+});
+
+const CompanyOut = CompanySummaryOut.extend({
+  kind: z.enum(KINDS),
+  industry: z.string().nullable(),
+  size: z.enum(SIZES).nullable(),
+  city: z.string().nullable(),
+  about: z.string().nullable(),
+  website: z.string().nullable(),
+  telegram: z.string().nullable(),
+  phone: z.string().nullable(),
+  market: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+const MemberOut = z.object({ userId: z.uuid(), displayName: z.string().nullable(), role: Role, joinedAt: z.string() });
+
+const noNul = (v: string) => !v.includes("\0");
+
+/** https only, no credentials, a real host. Employers type it, candidates will click it. */
+export function isHttpsUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password && url.hostname.includes(".") && value.length <= 200;
+  } catch {
+    return false;
+  }
+}
+
+const TELEGRAM_RE = /^(?:https:\/\/)?(?:t\.me\/|@)?([A-Za-z][A-Za-z0-9_]{4,31})$/;
+
+/** "@company_hr", "company_hr" and "https://t.me/company_hr" are all stored as "@company_hr". */
+export function normalizeTelegram(value: string): string | null {
+  const match = TELEGRAM_RE.exec(value.trim());
+  return match ? `@${match[1]}` : null;
+}
+
+const Name = z.string().trim().min(2).max(80).refine(noNul, "Invalid name");
+const ShortText = (max: number) => z.string().trim().max(max).refine(noNul, "Invalid text");
+const Website = z
+  .string()
+  .trim()
+  .max(200)
+  .refine((v) => v === "" || isHttpsUrl(v), "Must be an https link");
+const Telegram = z
+  .string()
+  .trim()
+  .max(60)
+  .refine((v) => v === "" || normalizeTelegram(v) !== null, "Must be a Telegram username");
+const Phone = z
+  .string()
+  .trim()
+  .max(30)
+  .refine((v) => v === "" || normalizePhone(v) !== null, "Must be an Uzbek phone number");
+
+const ProfileBody = z.object({
+  name: Name.optional(),
+  kind: z.enum(KINDS).optional(),
+  industry: ShortText(80).nullable().optional(),
+  size: z.enum(SIZES).nullable().optional(),
+  city: ShortText(80).nullable().optional(),
+  about: ShortText(1000).nullable().optional(),
+  website: Website.nullable().optional(),
+  telegram: Telegram.nullable().optional(),
+  phone: Phone.nullable().optional(),
+});
+
+function normalizeProfile(body: z.infer<typeof ProfileBody>): ProfileInput {
+  return {
+    ...body,
+    telegram: body.telegram ? normalizeTelegram(body.telegram) : body.telegram,
+    phone: body.phone ? normalizePhone(body.phone) : body.phone,
+  };
+}
+
+const CompanyParams = z.object({ companyId: z.uuid() });
+const MemberParams = z.object({ companyId: z.uuid(), userId: z.uuid() });
+
+export const employerRoutes: FastifyPluginAsyncZod = async (app) => {
+  // The flag comes first: while off, signed-in or not, every route looks like an unknown route.
+  app.addHook("onRequest", requireEmployerSide);
+  app.addHook("preHandler", requireUser);
+
+  app.get(
+    "/companies",
+    { schema: { tags: ["employer"], response: { 200: z.object({ items: z.array(CompanySummaryOut) }) } } },
+    async (request) => ({ items: await companiesFor(currentUser(request).id) }),
+  );
+
+  app.post(
+    "/companies",
+    {
+      config: { rateLimit: { max: 10, timeWindow: "1 hour" } },
+      schema: {
+        tags: ["employer"],
+        description: "Creates a company with the caller as its owner and makes hiring the caller's home workspace.",
+        body: z.object({
+          name: Name,
+          kind: z.enum(KINDS),
+          city: ShortText(80).nullable().optional(),
+          about: ShortText(1000).nullable().optional(),
+        }),
+        response: { 201: z.object({ company: CompanyOut }) },
+      },
+    },
+    async (request, reply) => {
+      const company = await createCompany(currentUser(request).id, request.body);
+      return reply.status(201).send({ company: companyView(company, "owner") });
+    },
+  );
+
+  app.get(
+    "/companies/:companyId",
+    { schema: { tags: ["employer"], params: CompanyParams, response: { 200: z.object({ company: CompanyOut }) } } },
+    async (request) => {
+      const { company, role } = await companyAccess(request, request.params.companyId);
+      return { company: companyView(company, role) };
+    },
+  );
+
+  app.patch(
+    "/companies/:companyId",
+    {
+      config: { rateLimit: { max: 60, timeWindow: "1 hour" } },
+      schema: {
+        tags: ["employer"],
+        description: "Edits the public profile (owners only). Empty strings clear optional fields.",
+        params: CompanyParams,
+        body: ProfileBody,
+        response: { 200: z.object({ company: CompanyOut }) },
+      },
+    },
+    async (request) => {
+      const { role } = await companyAccess(request, request.params.companyId, { write: true, owner: true });
+      const company = await updateCompany(currentUser(request).id, request.params.companyId, normalizeProfile(request.body));
+      return { company: companyView(company, role) };
+    },
+  );
+
+  app.get(
+    "/companies/:companyId/members",
+    {
+      schema: {
+        tags: ["employer"],
+        description: "Team members: display name and role only, never contact or sign-in details.",
+        params: CompanyParams,
+        response: { 200: z.object({ items: z.array(MemberOut) }) },
+      },
+    },
+    async (request) => {
+      await companyAccess(request, request.params.companyId);
+      return { items: await listMembers(request.params.companyId) };
+    },
+  );
+
+  app.delete(
+    "/companies/:companyId/members/:userId",
+    {
+      schema: {
+        tags: ["employer"],
+        description: "Removes a member (owners), or leaves the company (anyone). The last owner cannot leave.",
+        params: MemberParams,
+      },
+    },
+    async (request, reply) => {
+      const me = currentUser(request);
+      const self = request.params.userId === me.id;
+      // Anyone may leave, even a suspended company; removing someone else is an owner's change to the company.
+      await companyAccess(request, request.params.companyId, self ? {} : { write: true, owner: true });
+      await removeMember(me.id, request.params.companyId, request.params.userId);
+      return reply.status(204).send();
+    },
+  );
+
+  app.patch(
+    "/companies/:companyId/members/:userId",
+    {
+      schema: {
+        tags: ["employer"],
+        description: "Changes a member's role (owners only). A company always keeps at least one owner.",
+        params: MemberParams,
+        body: z.object({ role: Role }),
+        response: { 200: z.object({ items: z.array(MemberOut) }) },
+      },
+    },
+    async (request) => {
+      await companyAccess(request, request.params.companyId, { write: true, owner: true });
+      await changeMemberRole(currentUser(request).id, request.params.companyId, request.params.userId, request.body.role);
+      return { items: await listMembers(request.params.companyId) };
+    },
+  );
+
+  app.post(
+    "/companies/:companyId/invites",
+    {
+      config: { rateLimit: { max: 30, timeWindow: "1 hour" } },
+      schema: {
+        tags: ["employer"],
+        description: "A single-use join link, valid for 7 days (owners only). At most 10 unused links per company.",
+        params: CompanyParams,
+        body: z.object({ role: Role }),
+        response: { 201: z.object({ url: z.string(), expiresAt: z.string() }) },
+      },
+    },
+    async (request, reply) => {
+      await companyAccess(request, request.params.companyId, { write: true, owner: true });
+      return reply.status(201).send(await createInvite(currentUser(request).id, request.params.companyId, request.body.role));
+    },
+  );
+
+  app.post(
+    "/invites/accept",
+    {
+      config: { rateLimit: { max: 10, timeWindow: "1 hour" } },
+      schema: {
+        tags: ["employer"],
+        description: "Joins the company behind an invite code. Wrong, used and expired codes all return invalid_code.",
+        body: z.object({ code: z.string().min(1).max(100) }),
+        response: { 200: z.object({ company: CompanyOut }) },
+      },
+    },
+    async (request) => {
+      const { code } = request.body;
+      if (!/^[A-Za-z0-9_-]{16,100}$/.test(code)) {
+        throw new ApiError(400, "invalid_code", "This invite link is wrong, already used or expired. Ask for a new one.");
+      }
+      const { company, role } = await acceptInvite(currentUser(request).id, code);
+      return { company: companyView(company, role) };
+    },
+  );
+
+  app.put(
+    "/workspace",
+    {
+      schema: {
+        tags: ["employer"],
+        description: "Where the person lands after signing in: job search or hiring.",
+        body: z.object({ workspace: z.enum(["candidate", "employer"]) }),
+        response: { 200: z.object({ workspace: z.enum(["candidate", "employer"]) }) },
+      },
+    },
+    async (request) => {
+      await setWorkspace(currentUser(request).id, request.body.workspace);
+      return { workspace: request.body.workspace };
+    },
+  );
+};

@@ -1,10 +1,10 @@
 import { db } from "../../db/client.js";
-import { events } from "../../db/schema.js";
+import { events, type EventActor } from "../../db/schema.js";
 import { logger } from "../../logger.js";
 
 type EventInput = {
   userId: string | null;
-  actor: "candidate" | "assistant" | "system" | "admin";
+  actor: EventActor;
   type: string;
   entityType?: string;
   entityId?: string;

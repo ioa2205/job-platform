@@ -10,7 +10,7 @@ import { currentUser, requireUser } from "../../http/security.js";
 import { deleteFile, getFile, putFile, sniffFileType } from "../../lib/storage.js";
 import { logger } from "../../logger.js";
 import { UserOut } from "./schemas.js";
-import { publicUser } from "./service.js";
+import { accountOut } from "../employers/service.js";
 
 export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 
@@ -74,7 +74,7 @@ export const photoRoutes: FastifyPluginAsyncZod = async (app) => {
       const storageKey = await putFile(await preparePhoto(data));
       try {
         const user = await replacePhoto(currentUser(request).id, { storageKey, version: randomUUID() });
-        return { user: publicUser(user) };
+        return { user: await accountOut(user) };
       } catch (error) {
         await cleanup(storageKey);
         throw error;
@@ -95,6 +95,6 @@ export const photoRoutes: FastifyPluginAsyncZod = async (app) => {
     },
   );
   app.delete("/me/photo", { schema: { tags: ["account"], response: { 200: z.object({ user: UserOut }) } } }, async (request) => ({
-    user: publicUser(await replacePhoto(currentUser(request).id, null)),
+    user: await accountOut(await replacePhoto(currentUser(request).id, null)),
   }));
 };

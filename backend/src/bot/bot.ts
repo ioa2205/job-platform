@@ -44,6 +44,8 @@ import { ensureCatalogue } from "../modules/matching/catalogue.js";
 import { visibleVacancy } from "../modules/vacancies/visibility.js";
 import { assessmentText } from "../modules/matching/copy.js";
 import { telegramClientOptions } from "./transport.js";
+import { employerSideEnabled } from "../modules/employers/flag.js";
+import { companiesFor } from "../modules/employers/service.js";
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const DECISION_RE = new RegExp(`^m:(${UUID}):(apply|save|skip)$`);
@@ -227,6 +229,17 @@ export function createBot(options: { apiRoot?: string } = {}): Bot {
           .text(`✅ ${t(user.locale, "login_confirm")}`, `lr:${request.id}:ok`)
           .text(t(user.locale, "login_not_me"), `lr:${request.id}:no`),
       });
+    }
+    if (payload === "hire" && employerSideEnabled()) {
+      // Employers arrive from "Post a vacancy" links: one message and a button to the hiring workspace.
+      const url = new URL("/employer/start", config.WEB_APP_URL).toString();
+      const hasCompany = (await companiesFor(user.id)).length > 0;
+      const text = t(user.locale, hasCompany ? "hire_welcome_back" : "hire_welcome", { app: config.APP_NAME });
+      if (!url.startsWith("https://"))
+        return ctx.reply(`${text}
+
+${url}`);
+      return ctx.reply(text, { reply_markup: new InlineKeyboard().webApp(t(user.locale, "hire_open"), url) });
     }
     const isNew = Date.now() - user.createdAt.getTime() < 60_000;
     const text = isNew || user.onboardingStep !== "done" ? t(user.locale, "welcome") : t(user.locale, "welcome_back");

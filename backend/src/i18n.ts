@@ -75,6 +75,10 @@ const uz: Dict = {
   welcome:
     "Assalomu alaykum! Men sizning shaxsiy ish qidirish yordamchingizman.\n\nMen Telegram kanallari va saytlardagi vakansiyalarni kuzatib, sizga mos kelganlarini yuboraman.\n\nBoshlash uchun ilovani oching va rezyumeingizni yuklang.",
   welcome_back: "Qaytganingizdan xursandman! Yangi mos vakansiyalar chiqishi bilan xabar beraman.",
+  hire_welcome:
+    "Xodim qidiryapsizmi? {app}da kompaniyangiz sahifasini oching: vakansiya joylang va arizalarni bir joyda qabul qiling. Boshlash uchun tugmani bosing.",
+  hire_welcome_back: "Ishga olish bo‘limi sizni kutmoqda. Vakansiyalar va arizalarni ko‘rish uchun tugmani bosing.",
+  hire_open: "Ishga olishni ochish",
   open_app: "Ilovani ochish",
   link_success: "Telegram hisobingiz ulandi. Endi mos vakansiyalar shu yerga keladi.",
   link_failed: "Havola eskirgan yoki noto‘g‘ri. Ilovadan yangisini oling.",
@@ -222,6 +226,10 @@ const ru: Dict = {
   welcome:
     "Здравствуйте! Я ваш личный помощник в поиске работы.\n\nЯ слежу за вакансиями в Telegram-каналах и на сайтах и присылаю те, что вам подходят.\n\nЧтобы начать, откройте приложение и загрузите резюме.",
   welcome_back: "Рад, что вы вернулись! Сообщу, как только появятся подходящие вакансии.",
+  hire_welcome:
+    "Ищете сотрудников? Откройте страницу компании в {app}: публикуйте вакансии и получайте отклики в одном месте. Нажмите кнопку, чтобы начать.",
+  hire_welcome_back: "Раздел найма ждёт вас. Нажмите кнопку, чтобы открыть вакансии и отклики.",
+  hire_open: "Открыть найм",
   open_app: "Открыть приложение",
   link_success: "Telegram подключён. Подходящие вакансии будут приходить сюда.",
   link_failed: "Ссылка устарела или неверна. Получите новую в приложении.",
@@ -369,6 +377,9 @@ const en: Dict = {
   welcome:
     "Hello! I'm your personal job-search assistant.\n\nI watch vacancies in Telegram channels and job sites and send you the ones that fit.\n\nTo start, open the app and upload your CV.",
   welcome_back: "Welcome back! I'll message you as soon as matching jobs appear.",
+  hire_welcome: "Hiring? Set up your company on {app}: post a vacancy and receive applications in one place. Tap the button to start.",
+  hire_welcome_back: "Your hiring workspace is ready. Tap the button to see your vacancies and applicants.",
+  hire_open: "Open hiring",
   open_app: "Open the app",
   link_success: "Telegram connected. Matching jobs will arrive here.",
   link_failed: "This link has expired or is invalid. Get a new one in the app.",

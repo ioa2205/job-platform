@@ -7,6 +7,7 @@ import { rich, useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { config, supportLink } from "@/lib/config";
 import { useInView, useReducedMotion } from "@/lib/motion";
+import { useEmployerEnabled } from "@/features/employer/queries";
 import { VACANCIES_READ } from "./sample";
 import { ArrowLink, LanguageSwitch, Reveal, sectionTitle, StartInTelegram } from "./shared";
 
@@ -158,6 +159,7 @@ export function Closing() {
 
 export function LandingFooter() {
   const { t } = useI18n();
+  const employerEnabled = useEmployerEnabled();
   const heading = "text-[0.8125rem] font-medium text-on-night-3";
   const link = "inline-flex min-h-9 items-center text-[0.9375rem] text-on-night-2 transition-colors hover:text-white";
   return (
@@ -175,20 +177,27 @@ export function LandingFooter() {
               </h2>
               <ul className="mt-3">
                 <li>
-                  <a href="#how" className={link}>
+                  <a href="/#how" className={link}>
                     {t("landing.nav.how")}
                   </a>
                 </li>
                 <li>
-                  <a href="#control" className={link}>
+                  <a href="/#control" className={link}>
                     {t("landing.nav.safety")}
                   </a>
                 </li>
                 <li>
-                  <a href="#questions" className={link}>
+                  <a href="/#questions" className={link}>
                     {t("landing.nav.questions")}
                   </a>
                 </li>
+                {employerEnabled && (
+                  <li>
+                    <Link to="/employers" className={link}>
+                      {t("employer.landing.nav")}
+                    </Link>
+                  </li>
+                )}
               </ul>
             </nav>
             <nav aria-labelledby="footer-help">

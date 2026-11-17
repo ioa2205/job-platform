@@ -9,16 +9,40 @@ import { displayNameOf } from "@/features/session/user";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { LanguageChoices } from "./LanguageMenu";
+import { candidateHomeFor } from "@/features/auth/session";
+import { useEmployerEnabled, useSetWorkspace } from "@/features/employer/queries";
+import { announce } from "@/lib/announce";
 
 /**
  * The avatar and its menu. On phones the language choices live here too, since the top bar
  * has no room for a separate language button.
  */
-export function AccountMenu({ user, withLanguages, className }: { user: User; withLanguages?: boolean; className?: string }) {
+export function AccountMenu({
+  user,
+  withLanguages,
+  className,
+  workspace = "candidate",
+}: {
+  user: User;
+  withLanguages?: boolean;
+  className?: string;
+  workspace?: "candidate" | "employer";
+}) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const signOut = useSignOut();
   const name = displayNameOf(user);
+  const employerEnabled = useEmployerEnabled();
+  const setWorkspace = useSetWorkspace();
+  const hiring = workspace === "employer";
+
+  // The home workspace changes only after the API confirms it; then the person moves.
+  function switchTo(next: "candidate" | "employer") {
+    setWorkspace.mutate(next, {
+      onSuccess: () => void navigate({ to: next === "employer" ? "/employer" : candidateHomeFor(user) }),
+      onError: () => announce(t("employer.menu.switchFailed")),
+    });
+  }
 
   return (
     <Menu>
@@ -36,12 +60,21 @@ export function AccountMenu({ user, withLanguages, className }: { user: User; wi
           <p className="text-[0.8125rem] text-ink-3">{t("account.signedInAs")}</p>
           <p className="truncate font-semibold">{name ?? t("account.fallbackName")}</p>
         </div>
-        <MenuItem asChild>
-          <Link to="/profile">
-            <Icon name="profile" className="text-ink-3" />
-            {t("account.profile")}
-          </Link>
-        </MenuItem>
+        {hiring ? (
+          <MenuItem asChild>
+            <Link to="/employer/company">
+              <Icon name="briefcase" className="text-ink-3" />
+              {t("employer.menu.company")}
+            </Link>
+          </MenuItem>
+        ) : (
+          <MenuItem asChild>
+            <Link to="/profile">
+              <Icon name="profile" className="text-ink-3" />
+              {t("account.profile")}
+            </Link>
+          </MenuItem>
+        )}
         {user.role === "admin" && (
           <MenuItem asChild>
             <Link to="/admin" search={{ tab: "overview", days: 30 }}>
@@ -50,18 +83,46 @@ export function AccountMenu({ user, withLanguages, className }: { user: User; wi
             </Link>
           </MenuItem>
         )}
-        <MenuItem asChild>
-          <Link to="/settings/assistant">
-            <Icon name="form" className="text-ink-3" />
-            {t("settings.assistant.title")}
-          </Link>
-        </MenuItem>
+        {!hiring && (
+          <MenuItem asChild>
+            <Link to="/settings/assistant">
+              <Icon name="form" className="text-ink-3" />
+              {t("settings.assistant.title")}
+            </Link>
+          </MenuItem>
+        )}
         <MenuItem asChild>
           <Link to="/settings/account">
             <Icon name="profile" className="text-ink-3" />
             {t("settings.account.title")}
           </Link>
         </MenuItem>
+        {hiring ? (
+          <>
+            <MenuGap />
+            <MenuItem disabled={setWorkspace.isPending} onSelect={() => switchTo("candidate")}>
+              <Icon name="jobs" className="text-ink-3" />
+              {t("employer.menu.toJobSearch")}
+            </MenuItem>
+          </>
+        ) : employerEnabled ? (
+          <>
+            <MenuGap />
+            {user.companies.length ? (
+              <MenuItem disabled={setWorkspace.isPending} onSelect={() => switchTo("employer")}>
+                <Icon name="briefcase" className="text-ink-3" />
+                {t("employer.menu.toHiring")}
+              </MenuItem>
+            ) : (
+              <MenuItem asChild>
+                <Link to="/employer/start">
+                  <Icon name="briefcase" className="text-ink-3" />
+                  {t("employer.menu.hireWith", { app: config.appName })}
+                </Link>
+              </MenuItem>
+            )}
+          </>
+        ) : null}
         {withLanguages ? (
           <>
             <MenuGap />
