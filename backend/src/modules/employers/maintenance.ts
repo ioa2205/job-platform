@@ -41,7 +41,9 @@ export async function runEmployerMaintenance(now = new Date()): Promise<{ closed
   const due = await db
     .update(postings)
     .set({ expiryNotifiedAt: now })
-    .where(and(eq(postings.status, "published"), isNull(postings.expiryNotifiedAt), gt(postings.expiresAt, now), lte(postings.expiresAt, soon)))
+    .where(
+      and(eq(postings.status, "published"), isNull(postings.expiryNotifiedAt), gt(postings.expiresAt, now), lte(postings.expiresAt, soon)),
+    )
     .returning();
   for (const posting of due) {
     const members = await db

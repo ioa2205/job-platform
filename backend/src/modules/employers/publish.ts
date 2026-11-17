@@ -212,7 +212,14 @@ async function change(
       .returning();
     return row!;
   });
-  await recordEvent({ userId: actor.userId, actor: actor.kind, type, entityType: "posting", entityId: postingId, data: { companyId, ...data } });
+  await recordEvent({
+    userId: actor.userId,
+    actor: actor.kind,
+    type,
+    entityType: "posting",
+    entityId: postingId,
+    data: { companyId, ...data },
+  });
   return updated;
 }
 
@@ -257,7 +264,8 @@ export async function extendPosting(companyId: string, postingId: string, actor:
       posting.closedReason === "expired" &&
       !!posting.expiresAt &&
       posting.expiresAt.getTime() > now.getTime() - EXTEND_GRACE_DAYS * 86_400_000;
-    if (posting.status !== "published" && !reopen) throw invalidTransition("Only a live vacancy, or one that expired recently, can be extended");
+    if (posting.status !== "published" && !reopen)
+      throw invalidTransition("Only a live vacancy, or one that expired recently, can be extended");
     if (!posting.vacancyId) throw invalidTransition("This posting has never been published");
     if (reopen) await checkLimit(tx, company, posting.id);
     const deadline = deadlineDate(posting.content.deadline);

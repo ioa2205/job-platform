@@ -82,7 +82,10 @@ const approvedBefore = sql<number>`(select count(*)::int from postings other
 
 /** Notifies every member: whoever wrote the posting may be a recruiter. A delivery failure keeps the decision. */
 async function notifyMembers(posting: Posting, companyName: string, decision: "approved" | "rejected", reason: string | null) {
-  const members = await db.select({ userId: companyMembers.userId }).from(companyMembers).where(eq(companyMembers.companyId, posting.companyId));
+  const members = await db
+    .select({ userId: companyMembers.userId })
+    .from(companyMembers)
+    .where(eq(companyMembers.companyId, posting.companyId));
   for (const { userId } of members) {
     await notify(userId, {
       kind: "employer_posting_reviewed",
@@ -110,7 +113,12 @@ export const moderationRoutes: FastifyPluginAsyncZod = async (app) => {
           page: z.coerce.number().int().min(1).max(10000).default(1),
         }),
         response: {
-          200: z.object({ items: z.array(ReviewItem), total: nonNeg, page: z.number().int().positive(), pageSize: z.number().int().positive() }),
+          200: z.object({
+            items: z.array(ReviewItem),
+            total: nonNeg,
+            page: z.number().int().positive(),
+            pageSize: z.number().int().positive(),
+          }),
         },
       },
     },
@@ -180,7 +188,11 @@ export const moderationRoutes: FastifyPluginAsyncZod = async (app) => {
           .update(postings)
           .set({ status: "rejected", reviewReason: reason!, updatedAt: new Date() })
           .where(
-            and(eq(postings.id, found.id), eq(postings.status, "pending_review"), sql`date_trunc('milliseconds', ${postings.updatedAt}) = ${version}::timestamptz`),
+            and(
+              eq(postings.id, found.id),
+              eq(postings.status, "pending_review"),
+              sql`date_trunc('milliseconds', ${postings.updatedAt}) = ${version}::timestamptz`,
+            ),
           )
           .returning();
         if (!refused) {

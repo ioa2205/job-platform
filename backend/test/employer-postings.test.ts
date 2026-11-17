@@ -6,7 +6,18 @@ import { setAiProvider, type AiProvider } from "../src/ai/index.js";
 import type { GenerateObjectRequest } from "../src/ai/types.js";
 import { config } from "../src/config.js";
 import { db, sqlClient } from "../src/db/client.js";
-import { aiUsage, companies, listings, matches, notifications, postings, sources, users, vacancies, vacancyListings } from "../src/db/schema.js";
+import {
+  aiUsage,
+  companies,
+  listings,
+  matches,
+  notifications,
+  postings,
+  sources,
+  users,
+  vacancies,
+  vacancyListings,
+} from "../src/db/schema.js";
 import { missingTranslations } from "../src/i18n.js";
 import type { App } from "../src/http/server.js";
 import { stopQueue } from "../src/jobs/queue.js";
@@ -55,8 +66,7 @@ const DAY = 86_400_000;
 
 const CONTENT = {
   title: "Buxgalter",
-  description:
-    "Oila Market do‘konlar tarmog‘iga tajribali buxgalter kerak. Birlamchi hujjatlar, 1C da hisob yuritish va oylik hisobotlar.",
+  description: "Oila Market do‘konlar tarmog‘iga tajribali buxgalter kerak. Birlamchi hujjatlar, 1C da hisob yuritish va oylik hisobotlar.",
   responsibilities: ["1C da hisob yuritish", "Oylik hisobotlarni tayyorlash"],
   requirements: ["2 yil tajriba", "1C va Excel"],
   skills: ["1C", "Excel"],
@@ -83,7 +93,8 @@ async function company(verification: "unverified" | "verified" = "unverified", n
   const r = await owner.client.req("POST", `${E}/companies`, { name, kind: "company", city: "toshkent" });
   expect(r.status).toBe(201);
   const companyId = r.body.company.id as string;
-  if (verification === "verified") await db.update(companies).set({ verification, verifiedAt: new Date() }).where(eq(companies.id, companyId));
+  if (verification === "verified")
+    await db.update(companies).set({ verification, verifiedAt: new Date() }).where(eq(companies.id, companyId));
   return { ...owner, companyId, base: `${E}/companies/${companyId}/postings` };
 }
 
@@ -142,7 +153,10 @@ async function reachable(vacancyId: string, viewer: Client) {
 }
 
 async function matchJobs(vacancyId: string) {
-  return db.select({ id: sql<string>`id` }).from(sql`pgboss.job`).where(sql`name = 'match-vacancy' and data->>'vacancyId' = ${vacancyId}`);
+  return db
+    .select({ id: sql<string>`id` })
+    .from(sql`pgboss.job`)
+    .where(sql`name = 'match-vacancy' and data->>'vacancyId' = ${vacancyId}`);
 }
 
 describe("drafts", () => {
@@ -314,7 +328,9 @@ describe("publishing", () => {
     expect((await db.query.postings.findFirst({ where: eq(postings.id, id) }))!.status).toBe("pending_review");
     const fresh = (await admin.client.req("GET", `${A}/postings`)).body.items[0];
     expect(fresh.content.title).toBe("Bosh buxgalter");
-    expect((await admin.client.req("POST", `${A}/postings/${id}/review`, { decision: "approve", version: fresh.submittedAt })).status).toBe(200);
+    expect((await admin.client.req("POST", `${A}/postings/${id}/review`, { decision: "approve", version: fresh.submittedAt })).status).toBe(
+      200,
+    );
   });
 
   it("limits live postings by verification state", async () => {
@@ -370,7 +386,10 @@ describe("states", () => {
     expect(await status()).toEqual({ posting: "published", vacancy: "active" });
 
     // Extend: another 30 days from now.
-    await db.update(postings).set({ expiresAt: new Date(Date.now() + DAY) }).where(eq(postings.id, id));
+    await db
+      .update(postings)
+      .set({ expiresAt: new Date(Date.now() + DAY) })
+      .where(eq(postings.id, id));
     const extended = await post("extend");
     expect(extended.status).toBe(200);
     expect(new Date(extended.body.posting.expiresAt).getTime()).toBeGreaterThan(Date.now() + 29 * DAY);
@@ -387,8 +406,14 @@ describe("states", () => {
     const c = await company("verified");
     const ending = await published(c);
     const soon = await published(c, { ...CONTENT, title: "Kassir" });
-    await db.update(postings).set({ expiresAt: new Date(Date.now() - DAY) }).where(eq(postings.id, ending.id));
-    await db.update(postings).set({ expiresAt: new Date(Date.now() + 2 * DAY) }).where(eq(postings.id, soon.id));
+    await db
+      .update(postings)
+      .set({ expiresAt: new Date(Date.now() - DAY) })
+      .where(eq(postings.id, ending.id));
+    await db
+      .update(postings)
+      .set({ expiresAt: new Date(Date.now() + 2 * DAY) })
+      .where(eq(postings.id, soon.id));
 
     expect(await runEmployerMaintenance()).toEqual({ closed: 1, warned: 1 });
     expect(await runEmployerMaintenance()).toEqual({ closed: 0, warned: 0 });
@@ -404,7 +429,10 @@ describe("states", () => {
     expect((await db.query.vacancies.findFirst({ where: eq(vacancies.id, ending.vacancyId) }))!.status).toBe("active");
 
     // Too late to reopen after 14 days.
-    await db.update(postings).set({ status: "closed", closedReason: "expired", expiresAt: new Date(Date.now() - 15 * DAY) }).where(eq(postings.id, soon.id));
+    await db
+      .update(postings)
+      .set({ status: "closed", closedReason: "expired", expiresAt: new Date(Date.now() - 15 * DAY) })
+      .where(eq(postings.id, soon.id));
     expect((await c.client.req("POST", `${c.base}/${soon.id}/extend`)).status).toBe(409);
   });
 
@@ -423,14 +451,20 @@ describe("states", () => {
     expect(await reachable(vacancyId, viewer.client)).toEqual({ feed: true, detail: true, public: true });
 
     // Back to review after a risky edit: hidden until an admin decides; refused stays hidden.
-    await c.client.req("PATCH", `${c.base}/${id}`, { content: { ...CONTENT, description: `${CONTENT.description} Karta raqamingizni yuboring.` } });
+    await c.client.req("PATCH", `${c.base}/${id}`, {
+      content: { ...CONTENT, description: `${CONTENT.description} Karta raqamingizni yuboring.` },
+    });
     expect((await db.query.postings.findFirst({ where: eq(postings.id, id) }))!.status).toBe("pending_review");
     expect(await reachable(vacancyId, viewer.client)).toEqual(hidden);
     const version = (await admin.client.req("GET", `${A}/postings`)).body.items[0].submittedAt;
     const refused = await admin.client.req("POST", `${A}/postings/${id}/review`, { decision: "reject", version });
     expect(refused.status).toBe(400);
     expect(refused.body.error.code).toBe("reason_required");
-    const rejected = await admin.client.req("POST", `${A}/postings/${id}/review`, { decision: "reject", reason: "asks_for_money", version });
+    const rejected = await admin.client.req("POST", `${A}/postings/${id}/review`, {
+      decision: "reject",
+      reason: "asks_for_money",
+      version,
+    });
     expect(rejected.status).toBe(200);
     expect(await reachable(vacancyId, viewer.client)).toEqual(hidden);
     const inbox = (await c.client.req("GET", "/api/v1/notifications")).body.items;
@@ -484,7 +518,10 @@ describe("access", () => {
     const r = await c.client.req("DELETE", "/api/v1/auth/me", { confirm: "DELETE", password: "Employer-postings-test-42!" });
     expect(r.status).toBe(204);
     // Without its company the vacancy would read as a collected one, so it is removed rather than left behind.
-    expect((await db.query.vacancies.findFirst({ where: eq(vacancies.id, vacancyId) }))).toMatchObject({ status: "removed", companyId: null });
+    expect(await db.query.vacancies.findFirst({ where: eq(vacancies.id, vacancyId) })).toMatchObject({
+      status: "removed",
+      companyId: null,
+    });
     expect(await db.select().from(postings)).toHaveLength(0);
   });
 
@@ -536,7 +573,12 @@ describe("collection", () => {
     const after = (await db.query.vacancies.findFirst({ where: eq(vacancies.id, vacancyId) }))!;
     expect({ ...after, lastCheckedAt: null }).toEqual({ ...before, lastCheckedAt: null });
     expect(after.lastCheckedAt.getTime()).toBeGreaterThanOrEqual(before.lastCheckedAt.getTime());
-    expect(await db.select().from(vacancyListings).where(and(eq(vacancyListings.vacancyId, vacancyId), eq(vacancyListings.listingId, listing!.id)))).toHaveLength(1);
+    expect(
+      await db
+        .select()
+        .from(vacancyListings)
+        .where(and(eq(vacancyListings.vacancyId, vacancyId), eq(vacancyListings.listingId, listing!.id))),
+    ).toHaveLength(1);
 
     // The copy is not shown as a source of the employer's vacancy: only the employer's own posting is.
     const viewer = await candidate();
@@ -631,7 +673,11 @@ describe("paste a post", () => {
     expect(r.status).toBe(200);
     expect(calls).toBe(1);
     expect(r.body.more).toBe(1);
-    expect(r.body.content).toMatchObject({ title: "Sotuvchi", requirements: ["Xushmuomala"], extraContacts: [{ type: "telegram", value: "@oila_hr" }] });
+    expect(r.body.content).toMatchObject({
+      title: "Sotuvchi",
+      requirements: ["Xushmuomala"],
+      extraContacts: [{ type: "telegram", value: "@oila_hr" }],
+    });
     const usage = await db.select().from(aiUsage);
     expect(usage).toHaveLength(1);
     expect(usage[0]!.userId).toBe(c.user.id);

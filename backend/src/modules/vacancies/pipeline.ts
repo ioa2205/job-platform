@@ -218,7 +218,10 @@ export async function upsertVacancy(
     return { id: existing.id, isNew: false };
   }
 
-  const [row] = await db.insert(vacancies).values(vacancyValues(v, ctx, now)).returning({ id: vacancies.id });
+  const [row] = await db
+    .insert(vacancies)
+    .values(vacancyValues(v, ctx, now))
+    .returning({ id: vacancies.id });
   await db.insert(vacancyListings).values({ vacancyId: row!.id, listingId: ctx.listingId }).onConflictDoNothing();
   return { id: row!.id, isNew: true };
 }

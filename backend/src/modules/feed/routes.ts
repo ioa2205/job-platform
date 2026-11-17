@@ -261,7 +261,10 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
       const total = totalRow?.total ?? 0;
       const catalogue = catalogueRow?.catalogue ?? 0;
       return {
-        items: rows.map((r) => ({ match: matchOut(r.match), vacancy: summary(r.vacancy, employerOf(r.employerName, r.employerVerification)) })),
+        items: rows.map((r) => ({
+          match: matchOut(r.match),
+          vacancy: summary(r.vacancy, employerOf(r.employerName, r.employerVerification)),
+        })),
         counts: {
           new: countRows.find((c) => c.decision === "none")?.shortlist ?? 0,
           explore: n("none"),
@@ -325,9 +328,7 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
             .where(eq(companies.id, v.companyId))
             .limit(1)
         : [];
-      const employerSource = posted
-        ? [{ url: null, sourceTitle: posted.name, kind: "employer", postedAt: iso(posted.publishedAt) }]
-        : [];
+      const employerSource = posted ? [{ url: null, sourceTitle: posted.name, kind: "employer", postedAt: iso(posted.publishedAt) }] : [];
       // The employer's own posting is the original. Collected copies linked to it are not shown: a stranger's copy
       // could otherwise put its own post (and contacts) behind "Open the original" on the employer's vacancy.
       const collected = v.companyId ? [] : src;

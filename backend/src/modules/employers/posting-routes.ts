@@ -15,13 +15,7 @@ import { logger } from "../../logger.js";
 import { recordEvent } from "../events/service.js";
 import { deterministicExtract, extractVacancies, type ExtractionResult } from "../vacancies/extract.js";
 import { companyAccess, type Company } from "./access.js";
-import {
-  cleanContent,
-  contentFromExtracted,
-  PostingContentSchema,
-  postingChecks,
-  publishProblems,
-} from "./posting-content.js";
+import { cleanContent, contentFromExtracted, PostingContentSchema, postingChecks, publishProblems } from "./posting-content.js";
 import {
   closePosting,
   EXTEND_GRACE_DAYS,
@@ -348,9 +342,7 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
     (c, p, a, body) => closePosting(c, p, a, body.reason!),
     z.object({ reason: z.enum(["filled", "cancelled", "other"]) }),
   );
-  transition(
-    "extend",
-    "Still hiring: 30 more days for a live vacancy, or reopens one that expired in the last 14 days.",
-    (c, p, a) => extendPosting(c, p, a),
+  transition("extend", "Still hiring: 30 more days for a live vacancy, or reopens one that expired in the last 14 days.", (c, p, a) =>
+    extendPosting(c, p, a),
   );
 };

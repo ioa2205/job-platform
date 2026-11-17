@@ -134,13 +134,7 @@ export function riskOf(c: PostingContent, companyName: string) {
   return { flags, score, needsReview: flags.some((f) => f.severity === "danger") || score >= SCAM_HIDE_THRESHOLD };
 }
 
-export type PostingCheck =
-  | "salary_not_stated"
-  | "no_city"
-  | "no_requirements"
-  | "no_responsibilities"
-  | "short_description"
-  | "risk_flags";
+export type PostingCheck = "salary_not_stated" | "no_city" | "no_requirements" | "no_responsibilities" | "short_description" | "risk_flags";
 
 /** What a candidate will notice, as codes. Computed without AI on every read. */
 export function postingChecks(c: PostingContent, companyName: string): PostingCheck[] {
@@ -202,7 +196,11 @@ export function contentFromExtracted(v: ExtractedVacancy, text: string, now = ne
     .filter((m): m is { type: "phone" | "telegram"; value: string } => !!m.value)
     .slice(0, 2);
   const deadline = v.deadline && v.deadline > now && v.deadline.getTime() <= now.getTime() + DEADLINE_MAX_DAYS * 86_400_000;
-  const items = (list: string[], max: number) => list.map((s) => s.trim().slice(0, 300)).filter(Boolean).slice(0, max);
+  const items = (list: string[], max: number) =>
+    list
+      .map((s) => s.trim().slice(0, 300))
+      .filter(Boolean)
+      .slice(0, max);
   return {
     title: v.title.trim().slice(0, 120),
     description: text.trim().slice(0, 8000),
