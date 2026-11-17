@@ -504,7 +504,7 @@ export function EmployersTab({ timezone = "Asia/Tashkent" }: { timezone?: string
       <QueryState query={list}>
         {(data) => (
           <>
-            <Panel title={t("admin.empDirectory")} note={t("admin.pagination", { page: data.page, total: data.total })}>
+            <Panel title={t("admin.empDirectory")} note={t("admin.empPagination", { page: data.page, total: data.total })}>
               {data.items.length ? (
                 <DataTable
                   label={t("admin.empDirectory")}
@@ -550,7 +550,7 @@ export function EmployersTab({ timezone = "Asia/Tashkent" }: { timezone?: string
               <Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                 {t("admin.previous")}
               </Button>
-              <span className="text-xs text-ink-3">{t("admin.pagination", { page: data.page, total: data.total })}</span>
+              <span className="text-xs text-ink-3">{t("admin.empPagination", { page: data.page, total: data.total })}</span>
               <Button variant="secondary" disabled={page * data.pageSize >= data.total} onClick={() => setPage((p) => p + 1)}>
                 {t("admin.next")}
               </Button>
