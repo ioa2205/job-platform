@@ -1,6 +1,6 @@
 # Employer and admin sides — build plan
 
-Written 17 November 2026. Status: **plan only, nothing implemented.** Progress is tracked in the checklist at the end of this file.
+Written 17 November 2026. Status: **M1 built** (17 November 2026, behind `EMPLOYER_SIDE=off`); M2–M8 not started. Progress is tracked in the checklist at the end of this file.
 
 This plan adds a hiring workspace for employers (HR, recruiters, small-business owners) and the admin tools needed to run it safely. It was written after reading `CLAUDE.md`, `PROGRESS.md`, `PLAN.md`, `track_design.md`, the D09 designs and the current code. It describes the repository as it was on that date; check the code before relying on a file or function named here.
 
@@ -238,10 +238,10 @@ Tests
 
 Done when
 
-- [ ] With `EMPLOYER_SIDE=on` a new account can create a company, edit it, invite a second account that joins as recruiter, and both see the hiring workspace in four languages at desktop and 360 px.
-- [ ] With `EMPLOYER_SIDE=off` no employer link, route or API is reachable and all existing tests pass unchanged.
-- [ ] An account can use both workspaces; an employer-only account is never matched, alerted or shown the candidate setup banner inside `/employer`.
-- [ ] `SECURITY.md` and `backend/README.md` describe companies, membership and the flag.
+- [x] With `EMPLOYER_SIDE=on` a new account can create a company, edit it, invite a second account that joins as recruiter, and both see the hiring workspace in four languages at desktop and 360 px.
+- [x] With `EMPLOYER_SIDE=off` no employer link, route or API is reachable and all existing tests pass unchanged.
+- [x] An account can use both workspaces; an employer-only account is never matched, alerted or shown the candidate setup banner inside `/employer`.
+- [x] `SECURITY.md` and `backend/README.md` describe companies, membership and the flag.
 
 ---
 
@@ -595,7 +595,7 @@ Each has a default that the plan already uses. Implementation does not wait for 
 
 ## 13. Progress
 
-- [ ] M1 — Hiring workspace and company profile
+- [x] M1 — Hiring workspace and company profile
 - [ ] M2 — Admin · Employers: verification and suspension
 - [ ] M3 — Vacancy postings: create, review, live
 - [ ] M4 — Admin · safety tools: takedown, reports, account suspension

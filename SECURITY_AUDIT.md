@@ -392,3 +392,17 @@ Not checked in production: a real Telegram message to the bot after the change (
 - **PDF parsing** still runs in the API/worker process. The page cap stops page-count bombs, but a crafted PDF with huge compressed content streams could still use a lot of memory. If that is ever seen, move `readDocument` into a `worker_threads` Worker with `resourceLimits`.
 - **Account enumeration** through registration (L-5) remains until email verification exists.
 - **M-2** relies on `PROXY_SHARED_SECRET` staying set, with the same value, on both Railway services, and `TRUST_PROXY_HOPS=3` on the backend (all set on 16 November 2026). If the secret is ever removed from the backend, set `TRUST_PROXY_HOPS=2` back.
+
+## Employer side
+
+Added after the audit (`EMPLOYER_ADMIN_PLAN.md`). The findings above are unchanged; this lists the new trust boundaries so a later review knows where to look.
+
+| Boundary | Control | Since |
+| --- | --- | --- |
+| The whole hiring workspace | `EMPLOYER_SIDE` (default `off`): every `/api/v1/employer/*` route answers like an unknown route (404) before authentication, `/auth/config` reports `employerEnabled: false`, `/auth/me` reports no companies, and the web app hides every entry point. Off in production. | M1 |
+| Company data | Reachable only by members. Every company route looks the company up by id **and** the caller's membership in one query; not-yours and does-not-exist return the same 404. | M1 |
+| Roles inside a company | Owners edit the profile and manage the team; recruiters cannot (`owner_only`). A company always keeps an owner (row lock on the company during membership changes). Suspended companies refuse every change (`company_suspended`); members may still leave. | M1 |
+| Invite links | 24 random bytes, stored as SHA-256 only, single use, 7 days, at most 10 unused per company, 10 accept attempts per hour. Wrong, used and expired codes give one answer. A link stops working when its creator is removed or demoted, and accepting needs its creator to still be an owner. | M1 |
+| Colleagues' personal data | Member lists return user id, display name, role and join date only: never email, phone or Telegram. | M1 |
+| Employer-typed text | Validated on the server (lengths, https-only website without credentials, Telegram handle and Uzbek phone formats) and rendered as text. History rows hold ids and field names, never the values. | M1 |
+

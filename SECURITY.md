@@ -32,6 +32,14 @@ This summarizes the current backend controls. Keep it accurate when behavior cha
 - Candidates can export all their data and permanently delete their account.
 - Each candidate can only read and change their own data (tested).
 
+**Employers (hiring workspace)**
+- The hiring workspace is behind `EMPLOYER_SIDE` (default `off`). While it is off, every `/api/v1/employer/*` route answers 404 before authentication and clients show no employer entry point.
+- Being an employer is membership of a company (`owner` or `recruiter`), not an account role, so it grants nothing outside that company. Company routes check membership in the same query as the company id; a company the caller does not belong to is indistinguishable from one that does not exist (404).
+- Only owners change the profile or the team; a company always keeps at least one owner. Suspended companies accept no changes.
+- Invite links are single use, expire after 7 days, are stored only as SHA-256 hashes, are rate-limited when accepted, and stop working when the owner who made them is removed or demoted.
+- Colleagues see each other's display name and role only, never email, phone or Telegram.
+- Deleting an account is refused while it is the only owner of a company that has other members; a company whose only member deletes their account is deleted with it. The account export includes the person's companies.
+
 **Outbound requests and AI**
 - Links submitted by users are fetched with SSRF protection: only http/https on standard ports, no credentials in URLs, and every address (IP literals in any notation, including IPv4-mapped IPv6 such as `[::ffff:7f00:1]`, and every connection's resolved address) is checked against private, loopback, link-local, NAT64 and other reserved ranges, including after redirects (closing DNS rebinding).
 - Posts and CVs are treated as untrusted input to AI models: no tool access, schema-constrained output, prompts instruct the model to ignore embedded instructions.
