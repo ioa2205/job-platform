@@ -8,7 +8,7 @@ import { useI18n } from "@/i18n";
 import { formatDate } from "@/lib/dates";
 import { errorMessage } from "@/lib/errorMessage";
 import { AssessmentView } from "./Assessment";
-import { formatSalary, salaryBasis, workFormat, workSchedule } from "./format";
+import { contactMethods, formatSalary, salaryBasis, workFormat, workSchedule } from "./format";
 import { vacancyQueryOptions } from "./queries";
 import { cleanJobSearch, hasSearchFilterParams, serverFilters, validateJobSearch, type JobSearch } from "./search";
 
@@ -303,8 +303,10 @@ export function JobComparison({ search }: { search: JobSearch }) {
                       <div>
                         <dt className="font-semibold">{t("candidate.method")}</dt>
                         <dd className="wrap-anywhere">
-                          {v.applyMethods.length
-                            ? v.applyMethods.map((m) => `${t(`channels.name.${m.type}`)}: ${m.value}`).join("; ")
+                          {contactMethods(v.applyMethods).length
+                            ? contactMethods(v.applyMethods)
+                                .map((m) => `${t(`channels.name.${m.type}`)}: ${m.value}`)
+                                .join("; ")
                             : unknown}
                         </dd>
                       </div>

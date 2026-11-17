@@ -73,7 +73,7 @@ export async function considerAutopilot(matchId: string): Promise<AutopilotDecis
   }
   if (vacancy.scamScore > 0 || vacancy.flags.some((f) => f.severity !== "info")) return "risk";
 
-  const target = chooseChannel(vacancy.applyMethods.filter((m) => autopilotChannels.includes(m.type)));
+  const target = chooseChannel(vacancy.applyMethods.filter((m) => (autopilotChannels as string[]).includes(m.type)));
   if (!target) return "no_channel";
   if (!(await withinLimits(user.id, target.channel, settings))) return "daily_limit";
 

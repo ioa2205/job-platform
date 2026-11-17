@@ -500,7 +500,13 @@ describe("audit", () => {
 
 describe("notification kinds", () => {
   it("delivers workspace and admin kinds while the candidate side is paused", async () => {
-    expect([...WORKSPACE_KINDS].sort()).toEqual(["admin_review_needed", "employer_company_reviewed"]);
+    expect([...WORKSPACE_KINDS].sort()).toEqual([
+      "admin_review_needed",
+      "employer_company_reviewed",
+      // M3
+      "employer_posting_expiring",
+      "employer_posting_reviewed",
+    ]);
     for (const kind of WORKSPACE_KINDS) expect(ESSENTIAL_KINDS.has(kind)).toBe(false);
     expect(bypassesPause({ kind: "employer_company_reviewed" })).toBe(true);
     expect(bypassesPause({ kind: "admin_review_needed" })).toBe(true);

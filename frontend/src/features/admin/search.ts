@@ -7,6 +7,7 @@ export const ADMIN_TABS = [
   "marketplace",
   "people",
   "employers",
+  "moderation",
   "operations",
   "system",
 ] as const;

@@ -7,6 +7,7 @@ import { and, eq, gt, inArray, ne } from "drizzle-orm";
 import { db } from "../../db/client.js";
 import {
   applications,
+  companyMembers,
   listings,
   matches,
   users,
@@ -40,7 +41,8 @@ export class ApplicationError extends Error {
       | "invalid_transition"
       | "not_editable"
       | "profile_changed"
-      | "candidate_clarification_required",
+      | "candidate_clarification_required"
+      | "own_company",
     message: string,
     readonly status = 409,
   ) {
@@ -88,7 +90,10 @@ export function chooseChannel(
   methods: ApplyMethod[],
   requested?: ApplicationChannel,
 ): { channel: ApplicationChannel; target: string } | null {
-  const valid = methods.filter((m) => (["url", "form", "hh"].includes(m.type) ? isSafeHttpUrl(m.value) : true));
+  // Applying on the platform (EMPLOYER_ADMIN_PLAN.md 4.3) arrives in M5; until then only the posting's other contacts count.
+  const valid = methods
+    .filter((m): m is ApplyMethod & { type: ApplicationChannel } => m.type !== "platform")
+    .filter((m) => (["url", "form", "hh"].includes(m.type) ? isSafeHttpUrl(m.value) : true));
   const pick = requested ? valid.find((m) => m.type === requested) : undefined;
   if (pick) return { channel: pick.type, target: pick.value };
   for (const type of CHANNEL_PRIORITY) {
@@ -170,6 +175,14 @@ export async function createApplication(
     .limit(1);
   if (!row) throw new ApplicationError("not_found", "Match not found", 404);
   const { match, vacancy } = row;
+  if (vacancy.companyId) {
+    const [member] = await db
+      .select({ id: companyMembers.id })
+      .from(companyMembers)
+      .where(and(eq(companyMembers.companyId, vacancy.companyId), eq(companyMembers.userId, userId)))
+      .limit(1);
+    if (member) throw new ApplicationError("own_company", "This vacancy belongs to a company you are a member of");
+  }
   if (
     vacancy.status !== "active" ||
     (vacancy.expiresAt && vacancy.expiresAt <= new Date()) ||

@@ -25,7 +25,10 @@ function Overview() {
         </p>
         {!selected.suspended && (
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link to="/employer/company" className={buttonClass({ size: "lg" }) + " whitespace-normal"}>
+            <Link to="/employer/vacancies/new" className={buttonClass({ size: "lg" }) + " whitespace-normal"}>
+              {t("employer.vacancies.post")}
+            </Link>
+            <Link to="/employer/company" className={buttonClass({ variant: "secondary", size: "lg" }) + " whitespace-normal"}>
               {t("employer.overview.profile")}
             </Link>
             {selected.role === "owner" && (

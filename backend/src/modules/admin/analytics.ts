@@ -56,6 +56,7 @@ const Analytics = z.object({
     queuedListings: n,
     failedListings: n,
     companiesPending: n,
+    postingsPending: n,
   }),
   period: z.object({
     visits: n,
@@ -105,7 +106,8 @@ export async function analytics(days: ReportDays, now = new Date()) {
       (select count(*)::int from vacancies where status='active') as "activeVacancies",
       (select count(*)::int from listings where status='new') as "queuedListings",
       (select count(*)::int from listings where status='failed') as "failedListings",
-      (select count(*)::int from companies where verification='pending' and suspended_at is null) as "companiesPending"`,
+      (select count(*)::int from companies where verification='pending' and suspended_at is null) as "companiesPending",
+      (select count(*)::int from postings where status='pending_review') as "postingsPending"`,
       sql<z.infer<typeof Analytics>["period"][]>`select
       (select count(distinct session_id)::int from page_views p left join users u on u.id=p.user_id where p.created_at >= ${from}::timestamptz and p.created_at < ${to}::timestamptz and (u.role is null or u.role='candidate')) as visits,
       (select count(*)::int from page_views p left join users u on u.id=p.user_id where p.created_at >= ${from}::timestamptz and p.created_at < ${to}::timestamptz and (u.role is null or u.role='candidate')) as "pageViews",

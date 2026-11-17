@@ -1,0 +1,631 @@
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Button } from "@/components/Button";
+import { buttonClass } from "@/components/buttonStyles";
+import { Icon } from "@/components/Icon";
+import { placeLine } from "@/features/jobs/format";
+import { JobCardHeader } from "@/features/jobs/JobCardHeader";
+import { useI18n } from "@/i18n";
+import { announce } from "@/lib/announce";
+import { cn } from "@/lib/cn";
+import { errorMessage } from "@/lib/errorMessage";
+import { Field, fieldClass } from "./CompanyForm";
+import {
+  CURRENCIES,
+  contactLooksValid,
+  contentOf,
+  FORMATS,
+  formOf,
+  PERIODS,
+  sameContent,
+  SCHEDULES,
+  type PostingForm,
+} from "./posting-form";
+import { statusDot, statusLine } from "./posting-status";
+import {
+  usePostingAction,
+  usePublishPosting,
+  useSavePosting,
+  useDeleteDraft,
+  type ClosedReason,
+  type Posting,
+  type PublishOutcome,
+} from "./postings";
+import type { CompanySummary } from "./types";
+
+const AUTOSAVE_MS = 800;
+const selectClass = cn(fieldClass, "cursor-pointer appearance-none");
+const areaClass = cn(fieldClass, "h-auto py-3 leading-relaxed");
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="min-w-0 rounded-card bg-surface p-5 sm:p-7">
+      <h2 className="mb-5 text-lg font-semibold">{title}</h2>
+      <div className="grid min-w-0 gap-5 sm:grid-cols-2">{children}</div>
+    </section>
+  );
+}
+
+/** "What candidates will see": the real job card header, then the start of the description. */
+function Preview({ form, company }: { form: PostingForm; company: CompanySummary }) {
+  const { t } = useI18n();
+  const c = contentOf(form);
+  return (
+    <section aria-labelledby="preview-title" className="rounded-card bg-surface p-5 sm:p-7">
+      <h2 id="preview-title" className="mb-4 text-sm font-semibold text-ink-3">
+        {t("employer.vacancies.preview.title")}
+      </h2>
+      <JobCardHeader
+        vacancy={{
+          title: c.title || t("employer.vacancies.preview.empty"),
+          company: company.name,
+          salaryMin: c.salaryMin ?? null,
+          salaryMax: c.salaryMax ?? null,
+          salaryCurrency: c.salaryCurrency ?? null,
+          salaryPeriod: c.salaryPeriod ?? null,
+          employer: { name: company.name, verified: company.verification === "verified" },
+        }}
+        heading={
+          <>
+            {c.title || <span className="text-ink-3">{t("employer.vacancies.preview.empty")}</span>}
+            <span className="font-normal text-ink-2"> {t("jobs.at", { company: company.name })}</span>
+          </>
+        }
+        meta={placeLine({ city: c.city ?? null, workFormat: c.workFormat ?? null }, t)}
+        noPay={c.salaryNegotiable ? t("money.negotiable") : undefined}
+      />
+      {c.description && (
+        <p className="mt-4 line-clamp-6 text-[0.9375rem] leading-relaxed wrap-break-word whitespace-pre-line text-ink-2">{c.description}</p>
+      )}
+    </section>
+  );
+}
+
+/** The assistant's checks: lime when all is there, apricot notes otherwise. Computed by the API from the saved text. */
+function Checks({ posting }: { posting: Posting }) {
+  const { t, tCode } = useI18n();
+  return (
+    <section aria-labelledby="checks-title" className="rounded-card bg-surface p-5 sm:p-7">
+      <h2 id="checks-title" className="mb-3 text-sm font-semibold text-ink-3">
+        {t("employer.vacancies.checks.title")}
+      </h2>
+      {posting.checks.length ? (
+        <ul className="space-y-2.5">
+          {posting.checks.map((code) => (
+            <li key={code} className="flex gap-2.5 text-[0.9375rem] leading-relaxed text-apricot-ink">
+              <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-apricot" />
+              {tCode("employer.vacancies.checks", code) ?? t("employer.vacancies.checksFallback")}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="flex gap-2.5 text-[0.9375rem] text-lime-ink">
+          <Icon name="check" size={18} className="mt-0.5 shrink-0" />
+          {t("employer.vacancies.checks.good")}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function Fields({ form, set, readOnly }: { form: PostingForm; set: (patch: Partial<PostingForm>) => void; readOnly: boolean }) {
+  const { t } = useI18n();
+  const id = useId();
+  const text = (key: "title" | "description" | "city" | "locationText" | "salaryMin" | "salaryMax" | "experience" | "deadline") => ({
+    id: `${id}-${key}`,
+    value: form[key],
+    onChange: (e: { target: { value: string } }) => set({ [key]: e.target.value }),
+    className: fieldClass,
+  });
+  const area = (key: "responsibilities" | "requirements" | "benefits") => ({
+    id: `${id}-${key}`,
+    value: form[key],
+    rows: 4,
+    onChange: (e: { target: { value: string } }) => set({ [key]: e.target.value }),
+    className: areaClass,
+  });
+  return (
+    <fieldset disabled={readOnly} className="min-w-0 space-y-6">
+      <Group title={t("employer.vacancies.form.role")}>
+        <div className="sm:col-span-2">
+          <Field id={`${id}-title`} label={t("employer.vacancies.form.title")} help={t("employer.vacancies.form.titleHelp")}>
+            <input {...text("title")} maxLength={120} />
+          </Field>
+        </div>
+        <div className="sm:col-span-2">
+          <Field
+            id={`${id}-description`}
+            label={t("employer.vacancies.form.description")}
+            help={t("employer.vacancies.form.descriptionHelp")}
+          >
+            <textarea {...text("description")} rows={8} maxLength={8000} className={areaClass} />
+          </Field>
+        </div>
+      </Group>
+
+      <Group title={t("employer.vacancies.form.pay")}>
+        <Field id={`${id}-salaryMin`} label={t("employer.vacancies.form.salaryMin")}>
+          <input {...text("salaryMin")} inputMode="numeric" maxLength={20} disabled={readOnly || form.salaryNegotiable} />
+        </Field>
+        <Field id={`${id}-salaryMax`} label={t("employer.vacancies.form.salaryMax")}>
+          <input {...text("salaryMax")} inputMode="numeric" maxLength={20} disabled={readOnly || form.salaryNegotiable} />
+        </Field>
+        <Field id={`${id}-currency`} label={t("employer.vacancies.form.currency")}>
+          <select
+            id={`${id}-currency`}
+            value={form.salaryCurrency}
+            onChange={(e) => set({ salaryCurrency: e.target.value as PostingForm["salaryCurrency"] })}
+            className={selectClass}
+          >
+            {CURRENCIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field id={`${id}-period`} label={t("employer.vacancies.form.period")}>
+          <select
+            id={`${id}-period`}
+            value={form.salaryPeriod}
+            onChange={(e) => set({ salaryPeriod: e.target.value as PostingForm["salaryPeriod"] })}
+            className={selectClass}
+          >
+            {PERIODS.map((p) => (
+              <option key={p} value={p}>
+                {t(`employer.vacancies.form.periods.${p}`)}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field id={`${id}-gross`} label={t("employer.vacancies.form.gross")}>
+          <select
+            id={`${id}-gross`}
+            value={form.salaryGross}
+            onChange={(e) => set({ salaryGross: e.target.value as PostingForm["salaryGross"] })}
+            className={selectClass}
+          >
+            <option value="">{t("employer.vacancies.form.notStated")}</option>
+            <option value="false">{t("employer.vacancies.form.grossNo")}</option>
+            <option value="true">{t("employer.vacancies.form.grossYes")}</option>
+          </select>
+        </Field>
+        <label className="flex min-h-12 cursor-pointer items-center gap-3 self-end rounded-panel bg-canvas px-4 py-3 text-[0.9375rem]">
+          <input
+            type="checkbox"
+            checked={form.salaryNegotiable}
+            onChange={(e) => set({ salaryNegotiable: e.target.checked, ...(e.target.checked ? { salaryMin: "", salaryMax: "" } : {}) })}
+            className="size-4 accent-[var(--d09-ink)]"
+          />
+          {t("employer.vacancies.form.negotiable")}
+        </label>
+      </Group>
+
+      <Group title={t("employer.vacancies.form.place")}>
+        <Field id={`${id}-city`} label={t("employer.vacancies.form.city")}>
+          <input {...text("city")} maxLength={80} autoComplete="address-level2" />
+        </Field>
+        <Field id={`${id}-locationText`} label={t("employer.vacancies.form.locationText")} optional>
+          <input {...text("locationText")} maxLength={200} />
+        </Field>
+        <Field id={`${id}-format`} label={t("employer.vacancies.form.workFormat")}>
+          <select
+            id={`${id}-format`}
+            value={form.workFormat}
+            onChange={(e) => set({ workFormat: e.target.value as PostingForm["workFormat"] })}
+            className={selectClass}
+          >
+            <option value="">{t("employer.vacancies.form.notStated")}</option>
+            {FORMATS.map((f) => (
+              <option key={f} value={f}>
+                {t(`employer.vacancies.form.formats.${f}`)}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field id={`${id}-schedule`} label={t("employer.vacancies.form.schedule")} optional>
+          <select
+            id={`${id}-schedule`}
+            value={form.schedule}
+            onChange={(e) => set({ schedule: e.target.value as PostingForm["schedule"] })}
+            className={selectClass}
+          >
+            <option value="">{t("employer.vacancies.form.notStated")}</option>
+            {SCHEDULES.map((s) => (
+              <option key={s} value={s}>
+                {t(`employer.vacancies.form.schedules.${s}`)}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </Group>
+
+      <Group title={t("employer.vacancies.form.work")}>
+        <div className="sm:col-span-2">
+          <Field
+            id={`${id}-responsibilities`}
+            label={t("employer.vacancies.form.responsibilities")}
+            help={t("employer.vacancies.form.listHelp")}
+            optional
+          >
+            <textarea {...area("responsibilities")} />
+          </Field>
+        </div>
+        <div className="sm:col-span-2">
+          <Field id={`${id}-benefits`} label={t("employer.vacancies.form.benefits")} help={t("employer.vacancies.form.listHelp")} optional>
+            <textarea {...area("benefits")} />
+          </Field>
+        </div>
+      </Group>
+
+      <Group title={t("employer.vacancies.form.need")}>
+        <div className="sm:col-span-2">
+          <Field
+            id={`${id}-requirements`}
+            label={t("employer.vacancies.form.requirements")}
+            help={t("employer.vacancies.form.listHelp")}
+            optional
+          >
+            <textarea {...area("requirements")} />
+          </Field>
+        </div>
+        <Field id={`${id}-skills`} label={t("employer.vacancies.form.skills")} help={t("employer.vacancies.form.skillsHelp")} optional>
+          <input
+            id={`${id}-skills`}
+            value={form.skills}
+            onChange={(e) => set({ skills: e.target.value })}
+            className={fieldClass}
+            maxLength={1000}
+          />
+        </Field>
+        <Field
+          id={`${id}-languages`}
+          label={t("employer.vacancies.form.languages")}
+          help={t("employer.vacancies.form.languagesHelp")}
+          optional
+        >
+          <input
+            id={`${id}-languages`}
+            value={form.languages}
+            onChange={(e) => set({ languages: e.target.value })}
+            className={fieldClass}
+            maxLength={300}
+          />
+        </Field>
+        <Field id={`${id}-experience`} label={t("employer.vacancies.form.experience")} optional>
+          <input {...text("experience")} inputMode="decimal" maxLength={4} />
+        </Field>
+      </Group>
+
+      <Group title={t("employer.vacancies.form.time")}>
+        <Field
+          id={`${id}-deadline`}
+          label={t("employer.vacancies.form.deadline")}
+          help={t("employer.vacancies.form.deadlineHelp")}
+          optional
+        >
+          <input {...text("deadline")} type="date" />
+        </Field>
+        <div className="min-w-0 space-y-3 sm:col-span-2">
+          <p className="text-sm font-semibold">
+            {t("employer.vacancies.form.contacts")}
+            <span className="font-normal text-ink-3"> · {t("employer.form.optional")}</span>
+          </p>
+          <p className="text-[0.8125rem] leading-relaxed text-ink-3">{t("employer.vacancies.form.contactsHelp")}</p>
+          {form.contacts.map((contact, index) => (
+            <div key={index} className="grid gap-2 sm:grid-cols-[10rem_minmax(0,1fr)_auto]">
+              <select
+                aria-label={t("employer.vacancies.form.contactType")}
+                value={contact.type}
+                onChange={(e) =>
+                  set({ contacts: form.contacts.map((c, i) => (i === index ? { ...c, type: e.target.value as "phone" | "telegram" } : c)) })
+                }
+                className={selectClass}
+              >
+                <option value="phone">{t("employer.vacancies.form.phone")}</option>
+                <option value="telegram">{t("employer.vacancies.form.telegram")}</option>
+              </select>
+              <input
+                aria-label={t("employer.vacancies.form.contactValue")}
+                aria-invalid={contact.value.trim() !== "" && !contactLooksValid(contact)}
+                value={contact.value}
+                maxLength={60}
+                onChange={(e) => set({ contacts: form.contacts.map((c, i) => (i === index ? { ...c, value: e.target.value } : c)) })}
+                className={cn(fieldClass, "aria-invalid:shadow-[0_0_0_2px_var(--d09-apricot)]")}
+              />
+              <Button
+                variant="quiet"
+                aria-label={t("employer.vacancies.form.removeContact")}
+                onClick={() => set({ contacts: form.contacts.filter((_, i) => i !== index) })}
+              >
+                <Icon name="close" />
+              </Button>
+            </div>
+          ))}
+          {form.contacts.length < 2 && !readOnly && (
+            <Button variant="secondary" onClick={() => set({ contacts: [...form.contacts, { type: "phone", value: "" }] })}>
+              <Icon name="plus" />
+              {t("employer.vacancies.form.addContact")}
+            </Button>
+          )}
+        </div>
+      </Group>
+    </fieldset>
+  );
+}
+
+/** Step 3: "Live" or "Being checked". */
+function Result({ posting, outcome, company }: { posting: Posting; outcome: PublishOutcome; company: CompanySummary }) {
+  const { t } = useI18n();
+  const live = outcome === "published";
+  const ref = useRef<HTMLHeadingElement>(null);
+  useEffect(() => ref.current?.focus(), []);
+  return (
+    <div className={cn("rounded-card p-6 sm:p-10", live ? "bg-lime-soft" : "bg-apricot-soft")}>
+      <p className="text-sm text-ink-3">{t("employer.vacancies.step", { step: 3 })}</p>
+      <h2 ref={ref} tabIndex={-1} className="mt-2 font-display text-display-sm font-medium outline-none sm:text-display-md">
+        {t(live ? "employer.vacancies.result.liveTitle" : "employer.vacancies.result.pendingTitle")}
+      </h2>
+      <p className={cn("mt-4 max-w-2xl text-lg leading-relaxed", live ? "text-lime-ink" : "text-apricot-ink")}>
+        {live
+          ? t("employer.vacancies.result.liveBody")
+          : t(posting.reviewReason === "risk_flags" ? "employer.vacancies.result.riskBody" : "employer.vacancies.result.pendingBody")}
+      </p>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <Link to="/employer/vacancies" className={buttonClass({ size: "lg" })}>
+          {t("employer.vacancies.result.toList")}
+        </Link>
+        {!live && posting.reviewReason === "first_check" && company.role === "owner" && (
+          <Link
+            to="/employer/company"
+            className="inline-flex min-h-12 items-center text-base font-semibold underline underline-offset-4 hover:text-ink-2"
+          >
+            {t("employer.vacancies.result.verify")}
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Closing asks why; the reason is a code the employer picks, never free text. */
+function CloseDialog({ posting, onClose, onDone }: { posting: Posting; onClose: () => void; onDone: () => void }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const action = usePostingAction(posting.companyId);
+  const [reason, setReason] = useState<ClosedReason | "">("");
+  const id = useId();
+  return (
+    <div role="dialog" aria-modal="false" aria-labelledby={`${id}-title`} className="rounded-card bg-surface p-5 sm:p-7">
+      <h2 id={`${id}-title`} className="text-lg font-semibold wrap-break-word">
+        {t("employer.vacancies.close.title", { title: posting.content.title ?? t("employer.vacancies.untitled") })}
+      </h2>
+      <p className="mt-2 text-[0.9375rem] text-ink-2">{t("employer.vacancies.close.body")}</p>
+      <label className="mt-4 block text-sm font-semibold" htmlFor={`${id}-reason`}>
+        {t("employer.vacancies.close.reason")}
+      </label>
+      <select
+        id={`${id}-reason`}
+        value={reason}
+        onChange={(e) => setReason(e.target.value as ClosedReason)}
+        className={cn(selectClass, "mt-2")}
+      >
+        <option value="" disabled>
+          {t("employer.vacancies.close.choose")}
+        </option>
+        <option value="filled">{t("employer.vacancies.closedReasons.filled")}</option>
+        <option value="cancelled">{t("employer.vacancies.closedReasons.cancelled")}</option>
+        <option value="other">{t("employer.vacancies.closedOther")}</option>
+      </select>
+      {action.error && (
+        <p role="alert" className="mt-3 text-[0.9375rem] text-danger">
+          {errorMessage(i18n, action.error)}
+        </p>
+      )}
+      <div className="mt-5 flex flex-wrap gap-3">
+        <Button
+          busy={action.isPending}
+          disabled={!reason}
+          onClick={() => action.mutate({ postingId: posting.id, action: "close", reason: reason as ClosedReason }, { onSuccess: onDone })}
+        >
+          {t("employer.vacancies.close.confirm")}
+        </Button>
+        <Button variant="secondary" onClick={onClose}>
+          {t("employer.vacancies.close.cancel")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Step 2 and the page of an existing posting. A draft saves itself shortly after each change ("Saving…" /
+ * "Saved"), so leaving loses nothing. A live, paused or waiting posting has explicit Save and Discard, because every
+ * save changes what candidates see (or what the reviewer reads).
+ */
+export function PostingEditor({ posting, company }: { posting: Posting; company: CompanySummary }) {
+  const i18n = useI18n();
+  const { t, tCode } = i18n;
+  const navigate = useNavigate();
+  const save = useSavePosting(company.id, posting.id);
+  const publish = usePublishPosting(company.id, posting.id);
+  const action = usePostingAction(company.id);
+  const remove = useDeleteDraft(company.id);
+  const [baseline, setBaseline] = useState(() => formOf(posting.content));
+  const [form, setForm] = useState(baseline);
+  const [outcome, setOutcome] = useState<PublishOutcome | null>(null);
+  const [closing, setClosing] = useState(false);
+  const draft = posting.status === "draft";
+  const readOnly = posting.status === "closed" || posting.status === "rejected" || company.suspended;
+  const dirty = !sameContent(form, baseline);
+
+  const set = (patch: Partial<PostingForm>) => setForm((f) => ({ ...f, ...patch }));
+  const reset = (next: Posting) => {
+    const fresh = formOf(next.content);
+    setBaseline(fresh);
+    setForm(fresh);
+  };
+
+  // Drafts save themselves shortly after each change.
+  // `mutate` keeps its identity across renders (TanStack Query), so the timer restarts only when the form changes.
+  const saveDraft = save.mutate;
+  useEffect(() => {
+    if (!draft || readOnly || !dirty) return;
+    const timer = window.setTimeout(() => saveDraft(contentOf(form), { onSuccess: () => setBaseline(form) }), AUTOSAVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [form, draft, readOnly, dirty, saveDraft]);
+
+  if (outcome) return <Result posting={posting} outcome={outcome} company={company} />;
+
+  const publishNow = async () => {
+    if (dirty) {
+      const sent = form;
+      await save.mutateAsync(contentOf(sent));
+      setBaseline(sent);
+    }
+    const result = await publish.mutateAsync(posting.status === "paused" ? "resume" : "publish");
+    setOutcome(result.outcome);
+    announce(t(result.outcome === "published" ? "employer.vacancies.result.liveTitle" : "employer.vacancies.result.pendingTitle"));
+  };
+
+  const saveLive = () =>
+    save.mutate(contentOf(form), {
+      onSuccess: (next) => {
+        reset(next);
+        announce(t("employer.vacancies.saved"));
+        if (posting.status === "published" && next.status === "pending_review") setOutcome("pending_review");
+      },
+    });
+
+  const error = save.error ?? publish.error ?? action.error ?? remove.error;
+  const missing = posting.missing.map((code) => tCode("employer.vacancies.missing", code)).filter(Boolean);
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-10">
+      <div className="min-w-0 space-y-6">
+        {posting.status === "published" && (
+          <p className="rounded-panel bg-apricot-soft px-4 py-3 text-[0.9375rem] leading-relaxed text-apricot-ink">
+            {t("employer.vacancies.liveNote")}
+          </p>
+        )}
+        {readOnly && !company.suspended && (
+          <p className="rounded-panel bg-canvas px-4 py-3 text-[0.9375rem] text-ink-2">{t("employer.vacancies.readOnly")}</p>
+        )}
+        <Fields form={form} set={set} readOnly={readOnly} />
+      </div>
+
+      <aside className="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
+        <div className="rounded-card bg-surface p-5 sm:p-7">
+          <p className="flex items-center gap-2 font-semibold">
+            <span aria-hidden="true" className={cn("size-2.5 rounded-full", statusDot[posting.status])} />
+            {t(`employer.vacancies.status.${posting.status}`)}
+          </p>
+          <p className="mt-1 text-[0.9375rem] text-ink-2">{statusLine(posting, i18n)}</p>
+          {draft && !readOnly && (
+            <p aria-live="polite" className="mt-3 text-sm text-ink-3">
+              {save.isPending
+                ? t("employer.vacancies.saving")
+                : save.isError
+                  ? ""
+                  : dirty
+                    ? t("employer.vacancies.unsaved")
+                    : t("employer.vacancies.saved")}
+            </p>
+          )}
+          {!draft && !readOnly && dirty && <p className="mt-3 text-sm text-apricot-ink">{t("employer.vacancies.unsaved")}</p>}
+
+          {(draft || posting.status === "paused") && !readOnly && missing.length > 0 && (
+            <div className="mt-4 rounded-panel bg-canvas p-4 text-[0.9375rem]">
+              <p className="font-semibold">{t("employer.vacancies.missingLead")}</p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-ink-2">
+                {missing.map((m) => (
+                  <li key={m}>{m}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {error && (
+            <p role="alert" className="mt-4 text-[0.9375rem] text-danger">
+              {save.isError ? t("employer.vacancies.saveFailed") : errorMessage(i18n, error)}
+            </p>
+          )}
+
+          {!readOnly && (
+            <div className="mt-5 flex flex-wrap gap-2">
+              {draft && (
+                <>
+                  <Button
+                    busy={publish.isPending}
+                    disabled={missing.length > 0 || save.isPending}
+                    onClick={() => void publishNow().catch(() => undefined)}
+                  >
+                    {t("employer.vacancies.actions.publish")}
+                  </Button>
+                  <Button
+                    variant="quiet"
+                    busy={remove.isPending}
+                    onClick={() => {
+                      if (window.confirm(t("employer.vacancies.deleteConfirm")))
+                        remove.mutate(posting.id, { onSuccess: () => void navigate({ to: "/employer/vacancies" }) });
+                    }}
+                  >
+                    {t("employer.vacancies.actions.deleteDraft")}
+                  </Button>
+                </>
+              )}
+              {!draft && dirty && (
+                <>
+                  <Button busy={save.isPending} onClick={saveLive}>
+                    {t("employer.vacancies.actions.save")}
+                  </Button>
+                  <Button variant="secondary" onClick={() => setForm(baseline)}>
+                    {t("employer.vacancies.actions.discard")}
+                  </Button>
+                </>
+              )}
+              {!dirty && posting.status === "paused" && (
+                <Button busy={publish.isPending} disabled={missing.length > 0} onClick={() => void publishNow().catch(() => undefined)}>
+                  {t("employer.vacancies.actions.resume")}
+                </Button>
+              )}
+              {!dirty && posting.status === "published" && (
+                <>
+                  <Button
+                    variant="secondary"
+                    busy={action.isPending}
+                    onClick={() => action.mutate({ postingId: posting.id, action: "pause" })}
+                  >
+                    {t("employer.vacancies.actions.pause")}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    busy={action.isPending}
+                    onClick={() => action.mutate({ postingId: posting.id, action: "extend" })}
+                  >
+                    {t("employer.vacancies.actions.extend")}
+                  </Button>
+                </>
+              )}
+              {!draft && !dirty && (
+                <Button variant="quiet" className="text-danger" onClick={() => setClosing(true)}>
+                  {t("employer.vacancies.actions.close")}
+                </Button>
+              )}
+            </div>
+          )}
+          {readOnly && posting.canExtend && !company.suspended && (
+            <div className="mt-5">
+              <Button busy={action.isPending} onClick={() => action.mutate({ postingId: posting.id, action: "extend" })}>
+                {t("employer.vacancies.actions.extend")}
+              </Button>
+            </div>
+          )}
+        </div>
+        {closing && <CloseDialog posting={posting} onClose={() => setClosing(false)} onDone={() => setClosing(false)} />}
+        <Preview form={form} company={company} />
+        <Checks posting={posting} />
+      </aside>
+    </div>
+  );
+}

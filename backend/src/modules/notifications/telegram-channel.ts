@@ -22,6 +22,13 @@ export function localTime(iso: string, timeZone = config.TIMEZONE): string {
   return new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
 }
 
+/** 17.11.2026 — the same in every language, so no month names need translating. */
+export function localDate(iso: string, timeZone = config.TIMEZONE): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone, day: "2-digit", month: "2-digit", year: "numeric" })
+    .format(new Date(iso))
+    .replace(/\//g, ".");
+}
+
 function appLink(locale: Locale, path: string): InlineKeyboard | undefined {
   if (!config.WEB_APP_URL.startsWith("https://")) return undefined;
   return new InlineKeyboard().url(t(locale, "open_app"), `${config.WEB_APP_URL}${path}`);
@@ -89,6 +96,22 @@ export function renderText(locale: Locale, n: Notification): Send | null {
       return {
         text: t(locale, `admin_review_${n.queue}`),
         keyboard: appLink(locale, `/admin?tab=${n.queue === "company" ? "employers" : "moderation"}`),
+      };
+    case "employer_posting_reviewed":
+      return {
+        text:
+          n.decision === "approved"
+            ? t(locale, "posting_approved_note", { title: n.title })
+            : t(locale, "posting_rejected_note", {
+                title: n.title,
+                reason: t(locale, `posting_reason.${n.reason ?? "other"}`),
+              }),
+        keyboard: appLink(locale, `/employer/vacancies/${n.postingId}/edit`),
+      };
+    case "employer_posting_expiring":
+      return {
+        text: t(locale, "posting_expiring_note", { title: n.title, date: localDate(n.expiresAt) }),
+        keyboard: appLink(locale, "/employer/vacancies"),
       };
     default:
       return null;

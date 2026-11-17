@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { config } from "../../config.js";
@@ -40,6 +40,11 @@ export const publicJobRoutes: FastifyPluginAsyncZod = async (app) => {
         where vl.vacancy_id = "vacancies"."id" and s.kind in ('hh', 'telegram_channel') and s.enabled = true
         and l.added_by_user_id is null
       )`;
+      // A vacancy posted by a verified, active employer is attributable too (EMPLOYER_ADMIN_PLAN.md M3 step 9).
+      // `publicVacancy()` already requires its posting to be published.
+      const verifiedEmployer = sql`exists (
+        select 1 from companies c where c.id = ${vacancies.companyId} and c.verification = 'verified' and c.suspended_at is null
+      )`;
       const rows = await db
         .select({
           id: vacancies.id,
@@ -77,7 +82,8 @@ export const publicJobRoutes: FastifyPluginAsyncZod = async (app) => {
             sql`${vacancies.scamScore} < ${SCAM_HIDE_THRESHOLD}`,
             // Keep a visibly corrupted range out of the teaser; retain the original job in the catalogue.
             sql`not coalesce((${vacancies.salaryMin} > 0 and ${vacancies.salaryMax}::numeric > ${vacancies.salaryMin}::numeric * 1000), false)`,
-            publicSource,
+            // An employer's vacancy is public only through its verified company, never through a collected copy of it.
+            or(and(isNull(vacancies.companyId), publicSource), verifiedEmployer),
           ),
         )
         .orderBy(desc(vacancies.firstSeenAt), desc(vacancies.id))

@@ -1,6 +1,6 @@
 # Employer and admin sides — build plan
 
-Written 17 November 2026. Status: **M1 and M2 built** (17 November 2026, behind `EMPLOYER_SIDE=off`); M3–M8 not started. Progress is tracked in the checklist at the end of this file.
+Written 17 November 2026. Status: **M1, M2 and M3 built** (17 November 2026, behind `EMPLOYER_SIDE=off`); M4–M8 not started. Progress is tracked in the checklist at the end of this file.
 
 This plan adds a hiring workspace for employers (HR, recruiters, small-business owners) and the admin tools needed to run it safely. It was written after reading `CLAUDE.md`, `PROGRESS.md`, `PLAN.md`, `track_design.md`, the D09 designs and the current code. It describes the repository as it was on that date; check the code before relying on a file or function named here.
 
@@ -331,10 +331,10 @@ Tests
 
 Done when
 
-- [ ] An unverified company's first posting waits for an admin, who approves it; a verified company's posting is live at once; in both cases a candidate account finds it in Jobs and its detail page.
-- [ ] No draft, paused, pending, rejected or closed posting is reachable by any candidate or anonymous request (tested).
-- [ ] Pasting a real Telegram-style post fills the form with zero or one AI call, and the AI usage row carries the employer's user id.
-- [ ] The matching and collection test suites pass with no changed expectations.
+- [x] An unverified company's first posting waits for an admin, who approves it; a verified company's posting is live at once; in both cases a candidate account finds it in Jobs and its detail page.
+- [x] No draft, paused, pending, rejected or closed posting is reachable by any candidate or anonymous request (tested).
+- [x] Pasting a real Telegram-style post fills the form with zero or one AI call, and the AI usage row carries the employer's user id.
+- [x] The matching and collection test suites pass with no changed expectations.
 
 ---
 
@@ -597,7 +597,7 @@ Each has a default that the plan already uses. Implementation does not wait for 
 
 - [x] M1 — Hiring workspace and company profile
 - [x] M2 — Admin · Employers: verification and suspension
-- [ ] M3 — Vacancy postings: create, review, live
+- [x] M3 — Vacancy postings: create, review, live
 - [ ] M4 — Admin · safety tools: takedown, reports, account suspension
 - [ ] M5 — Applications on the platform
 - [ ] M6 — Interview invitations and reminders

@@ -249,7 +249,8 @@ export function assessCandidate(c: AssessmentCandidate, v: AssessmentVacancy, no
       });
     }
   }
-  const methods = v.applyMethods ?? [];
+  // A "platform" method cannot be used until applying on the platform exists (EMPLOYER_ADMIN_PLAN.md M5).
+  const methods = (v.applyMethods ?? []).filter((m) => m.type !== "platform");
   const hardConditionUnknown = uncertainties.some(
     (u) =>
       (u.code === "salary_not_stated" && (rules?.salary || c.automationSalaryMin != null)) ||

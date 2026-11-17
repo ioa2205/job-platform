@@ -3,7 +3,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
-import { events, listings, matches, sources, vacancies, vacancyListings } from "../../db/schema.js";
+import { companies, events, listings, matches, postings, sources, vacancies, vacancyListings } from "../../db/schema.js";
 import { ApiError, notFound } from "../../http/errors.js";
 import { currentUser, requireUser } from "../../http/security.js";
 import { enqueue } from "../../jobs/queue.js";
@@ -39,7 +39,8 @@ const MatchOut = z.object({
   createdAt: z.string(),
 });
 
-const ApplyMethod = z.object({ type: z.enum(["telegram", "email", "phone", "url", "form", "hh"]), value: z.string() });
+// "platform": posted on the platform by its employer; the value is the posting id (applying arrives in M5).
+const ApplyMethod = z.object({ type: z.enum(["telegram", "email", "phone", "url", "form", "hh", "platform"]), value: z.string() });
 const Flag = z.object({ code: z.string(), severity: z.enum(["info", "warning", "danger"]) });
 
 const VacancySummary = z.object({
@@ -62,6 +63,8 @@ const VacancySummary = z.object({
   lastSeenAt: z.string(),
   deadline: z.string().nullable(),
   applyMethods: z.array(ApplyMethod),
+  // Set when the employer posted the vacancy on the platform (EMPLOYER_ADMIN_PLAN.md M3). verified = checked by a person.
+  employer: z.object({ name: z.string(), verified: z.boolean() }).nullable(),
 });
 
 const VacancyDetail = VacancySummary.extend({
@@ -91,7 +94,13 @@ const escapeLike = (s: string) => s.replace(/[\\%_]/g, "\\$&");
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
 
-const summary = (v: VacancyRow) => ({
+type Employer = { name: string; verified: boolean } | null;
+
+/** The employer behind a vacancy posted on the platform, from the left-joined company columns. */
+const employerOf = (name: string | null, verification: string | null): Employer =>
+  name ? { name, verified: verification === "verified" } : null;
+
+const summary = (v: VacancyRow, employer: Employer = null) => ({
   id: v.id,
   title: v.title,
   company: v.company,
@@ -111,6 +120,7 @@ const summary = (v: VacancyRow) => ({
   lastSeenAt: v.lastSeenAt.toISOString(),
   deadline: iso(v.deadline),
   applyMethods: v.applyMethods,
+  employer,
 });
 
 const matchOut = (m: MatchRow) => ({
@@ -206,9 +216,10 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
         tab === "new" || tab === "explore" ? and(eligible, live, tab === "new" && !hasActiveSearch ? shortlist : undefined) : undefined,
       );
       const rows = await db
-        .select({ match: matches, vacancy: vacancies })
+        .select({ match: matches, vacancy: vacancies, employerName: companies.name, employerVerification: companies.verification })
         .from(matches)
         .innerJoin(vacancies, eq(vacancies.id, matches.vacancyId))
+        .leftJoin(companies, eq(companies.id, vacancies.companyId))
         .where(where)
         .orderBy(
           ...(sort === "newest"
@@ -250,7 +261,10 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
       const total = totalRow?.total ?? 0;
       const catalogue = catalogueRow?.catalogue ?? 0;
       return {
-        items: rows.map((r) => ({ match: matchOut(r.match), vacancy: summary(r.vacancy) })),
+        items: rows.map((r) => ({
+          match: matchOut(r.match),
+          vacancy: summary(r.vacancy, employerOf(r.employerName, r.employerVerification)),
+        })),
         counts: {
           new: countRows.find((c) => c.decision === "none")?.shortlist ?? 0,
           explore: n("none"),
@@ -306,9 +320,21 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
         .where(
           and(eq(vacancyListings.vacancyId, v.id), sql`(${sources.kind} <> 'manual' or ${listings.addedByUserId} = ${user.id}::uuid)`),
         );
+      const [posted] = v.companyId
+        ? await db
+            .select({ name: companies.name, verification: companies.verification, publishedAt: postings.publishedAt })
+            .from(companies)
+            .leftJoin(postings, and(eq(postings.vacancyId, v.id), eq(postings.companyId, companies.id)))
+            .where(eq(companies.id, v.companyId))
+            .limit(1)
+        : [];
+      const employerSource = posted ? [{ url: null, sourceTitle: posted.name, kind: "employer", postedAt: iso(posted.publishedAt) }] : [];
+      // The employer's own posting is the original. Collected copies linked to it are not shown: a stranger's copy
+      // could otherwise put its own post (and contacts) behind "Open the original" on the employer's vacancy.
+      const collected = v.companyId ? [] : src;
       return {
         vacancy: {
-          ...summary(v),
+          ...summary(v, posted ? employerOf(posted.name, posted.verification) : null),
           salaryText: v.salaryText,
           salaryGross: v.salaryGross,
           locationText: v.locationText,
@@ -323,12 +349,15 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
           postLanguage: v.postLanguage,
           description: v.description,
           extractedBy: v.extractedBy,
-          sources: src.map((s) => ({
-            url: s.kind === "manual" ? null : s.url,
-            sourceTitle: s.kind === "telegram_channel" ? (s.sourceTitle ?? `@${s.handle}`) : s.sourceTitle,
-            kind: s.kind,
-            postedAt: iso(s.postedAt),
-          })),
+          sources: [
+            ...employerSource,
+            ...collected.map((s) => ({
+              url: s.kind === "manual" ? null : s.url,
+              sourceTitle: s.kind === "telegram_channel" ? (s.sourceTitle ?? `@${s.handle}`) : s.sourceTitle,
+              kind: s.kind,
+              postedAt: iso(s.postedAt),
+            })),
+          ],
         },
         match: matchOut(m!),
       };

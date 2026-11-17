@@ -1,6 +1,6 @@
 import type { NotificationItem } from "@/api/types";
 import type { Translator } from "@/i18n";
-import { formatDay, formatTime } from "@/lib/dates";
+import { formatDate, formatDay, formatTime } from "@/lib/dates";
 
 const string = (data: Record<string, unknown>, key: string) => (typeof data[key] === "string" ? (data[key] as string) : "");
 const number = (data: Record<string, unknown>, key: string) => (typeof data[key] === "number" ? (data[key] as number) : 0);
@@ -61,6 +61,19 @@ export function notificationText(item: NotificationItem, i18n: Translator): stri
       const reason = i18n.tCode("employer.verify.reasons", string(data, "reason")) ?? i18n.t("employer.verify.reasonOther");
       return i18n.t("employer.inbox.rejected", { company: name, reason });
     }
+    case "employer_posting_reviewed": {
+      const posting = string(data, "title") || i18n.t("employer.vacancies.untitled");
+      if (string(data, "decision") === "approved") return i18n.t("employer.vacancies.inbox.approved", { title: posting });
+      const reason = i18n.tCode("employer.vacancies.refusal", string(data, "reason")) ?? i18n.t("employer.vacancies.refusalOther");
+      return i18n.t("employer.vacancies.inbox.rejected", { title: posting, reason });
+    }
+    case "employer_posting_expiring": {
+      const at = string(data, "expiresAt");
+      return i18n.t("employer.vacancies.inbox.expiring", {
+        title: string(data, "title") || i18n.t("employer.vacancies.untitled"),
+        date: at ? formatDate(at, i18n.locale, { day: "numeric", month: "long" }) : i18n.t("notifications.timeUnknown"),
+      });
+    }
     case "admin_review_needed":
       return i18n.tCode("employer.inbox.review", string(data, "queue")) ?? i18n.t("notifications.kind.unknown");
     default:
@@ -78,6 +91,8 @@ export function notificationTarget(item: NotificationItem): string {
   if (item.kind === "mailbox_disconnected") return "/settings/account";
   if (item.kind === "weekly_report") return "/applications";
   if (item.kind === "employer_company_reviewed") return "/employer/company";
+  if ((item.kind === "employer_posting_reviewed" || item.kind === "employer_posting_expiring") && string(item.data, "postingId"))
+    return `/employer/vacancies/${id("postingId")}/edit`;
   if (item.kind === "admin_review_needed") return "/admin";
   return "/jobs";
 }

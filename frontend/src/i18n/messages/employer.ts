@@ -33,7 +33,7 @@ export const employerEn = {
   },
   overview: {
     title: "Welcome, {company}.",
-    note: "I’ll keep your applicants in one place here. Posting vacancies opens soon. For now, finish the company profile and invite your team.",
+    note: "I’ll keep your applicants in one place here. Post a vacancy: paste the text you already wrote and check what candidates will see.",
     empty: "No applicants yet.",
     emptyBody: "When you post a vacancy, the people who apply will appear here, one decision at a time.",
     profile: "Finish the company profile",
@@ -236,7 +236,7 @@ export const employerRu = {
   },
   overview: {
     title: "Добро пожаловать, {company}.",
-    note: "Здесь я буду собирать всех ваших кандидатов. Публикация вакансий скоро откроется. А пока заполните профиль компании и пригласите коллег.",
+    note: "Здесь я буду собирать всех ваших кандидатов. Разместите вакансию: вставьте готовый текст и проверьте, что увидят кандидаты.",
     empty: "Откликов пока нет.",
     emptyBody: "Когда вы опубликуете вакансию, откликнувшиеся появятся здесь, по одному решению за раз.",
     profile: "Заполнить профиль компании",
@@ -439,7 +439,7 @@ export const employerUz = {
   },
   overview: {
     title: "Xush kelibsiz, {company}.",
-    note: "Nomzodlaringizni shu yerda bir joyda saqlayman. Vakansiya joylash tez orada ochiladi. Hozircha kompaniya sahifasini to‘ldiring va jamoangizni taklif qiling.",
+    note: "Nomzodlaringizni shu yerda bir joyda saqlayman. Vakansiya joylang: tayyor matnni qo‘ying va nomzodlar nimani ko‘rishini tekshiring.",
     empty: "Hozircha ariza yo‘q.",
     emptyBody: "Vakansiya joylaganingizda ariza yuborganlar shu yerda birma-bir ko‘rinadi.",
     profile: "Kompaniya sahifasini to‘ldirish",
@@ -643,7 +643,7 @@ export const employerCyrl = {
   },
   overview: {
     title: "Хуш келибсиз, {company}.",
-    note: "Номзодларингизни шу ерда бир жойда сақлайман. Вакансия жойлаш тез орада очилади. Ҳозирча компания саҳифасини тўлдиринг ва жамоангизни таклиф қилинг.",
+    note: "Номзодларингизни шу ерда бир жойда сақлайман. Вакансия жойланг: тайёр матнни қўйинг ва номзодлар нимани кўришини текширинг.",
     empty: "Ҳозирча ариза йўқ.",
     emptyBody: "Вакансия жойлаганингизда ариза юборганлар шу ерда бирма-бир кўринади.",
     profile: "Компания саҳифасини тўлдириш",

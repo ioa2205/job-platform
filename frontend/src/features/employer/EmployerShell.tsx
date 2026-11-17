@@ -133,7 +133,7 @@ function EmployerTopBar({
                   <li key={item.to}>
                     <Link
                       to={item.to}
-                      activeOptions={{ exact: true }}
+                      activeOptions={{ exact: item.to === "/employer" }}
                       className="group relative inline-flex h-11 items-center text-ink-3 transition-colors hover:text-ink data-[status=active]:text-ink"
                     >
                       {t(item.label)}
@@ -188,7 +188,7 @@ function EmployerTabBar() {
           <li key={item.to} className="flex h-full min-w-10 flex-1 has-data-[status=active]:min-w-0 has-data-[status=active]:flex-initial">
             <Link
               to={item.to}
-              activeOptions={{ exact: true }}
+              activeOptions={{ exact: item.to === "/employer" }}
               aria-label={t(item.label)}
               className="group flex min-w-0 flex-1 items-center justify-center gap-2 rounded-full text-ink-3 transition-colors duration-200 hover:text-ink data-[status=active]:bg-ink data-[status=active]:px-4 data-[status=active]:text-white"
             >

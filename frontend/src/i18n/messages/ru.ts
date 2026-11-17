@@ -1,6 +1,7 @@
 import { cvExportsRu } from "./cv-exports";
 import { publicJobsRu } from "./public-jobs";
 import { employerRu } from "./employer";
+import { employerJobLineRu, postingsRu } from "./employer-postings";
 import { cvRu } from "./cv";
 import { cvUpdateRu } from "./cv-update";
 import { refinementRu } from "./refinement";
@@ -19,7 +20,12 @@ import { adminRu } from "./admin";
 import { feedRefreshRu } from "./feed-refresh";
 export const ru: Messages = {
   publicJobs: publicJobsRu,
-  employer: employerRu,
+  employer: {
+    ...employerRu,
+    nav: { ...employerRu.nav, vacancies: postingsRu.title },
+    vacancies: postingsRu,
+    errors: { ...employerRu.errors, ...postingsRu.errors },
+  },
   feedRefresh: feedRefreshRu,
   cvExports: cvExportsRu,
   cvUpdate: cvUpdateRu,
@@ -216,9 +222,11 @@ export const ru: Messages = {
       telegram_channel: "Telegram",
       hh: "HH.uz",
       manual: "Добавлено вами",
+      employer: employerJobLineRu.postedByEmployer,
       fallback: "Объявление о вакансии",
     },
     alsoOn: "также: {sources}",
+    verifiedEmployer: employerJobLineRu.verifiedEmployer,
     wholePost: "Показать объявление целиком",
     lessPost: "Свернуть",
     original: "Открыть исходное объявление",

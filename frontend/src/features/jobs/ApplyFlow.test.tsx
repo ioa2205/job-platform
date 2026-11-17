@@ -43,6 +43,7 @@ const vacancy: VacancyDetail = {
   skills: [],
   languagesRequired: [],
   applyMethods: [],
+  employer: null,
   deadline: null,
   postLanguage: "en",
   description: "Vacancy",

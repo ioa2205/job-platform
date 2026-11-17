@@ -230,7 +230,11 @@ function CompanyDetailBody({
   const { t, tCode, date, eventLabel, auditDetailEntries } = useAdminFormats(timezone);
   const c = detail.company;
   const target = { id: c.id, name: c.name };
-  const countEntries = [...Object.entries(detail.postings), ...Object.entries(detail.submissions)];
+  // Postings by state (M3), translated; applications on the platform arrive in M5.
+  const countEntries = [
+    ...Object.entries(detail.postings).map(([key, n]) => [tCode("admin", `mod_status_${key}`), n] as const),
+    ...Object.entries(detail.submissions),
+  ];
   const profile: Array<[string, string | null]> = [
     [t("admin.empKindLabel"), t(`admin.emp_kind_${c.kind}`)],
     [t("admin.empLegalName"), c.legalName],

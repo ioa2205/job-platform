@@ -155,6 +155,13 @@
       "when": 1794906828162,
       "tag": "0021_employer_companies",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1794918690940,
+      "tag": "0022_employer_postings",
+      "breakpoints": true
     }
   ]
 }

@@ -20,6 +20,7 @@ const TAB_ICONS: Record<AdminTab, IconName> = {
   marketplace: "briefcase",
   people: "profile",
   employers: "check",
+  moderation: "shield",
   operations: "shield",
   system: "filters",
 };
@@ -40,6 +41,8 @@ function tabHeading(tab: AdminTab, t: ReturnType<typeof useI18n>["t"]): { title:
       return { title: t("admin.peopleTitle"), body: t("admin.peopleBody") };
     case "employers":
       return { title: t("admin.employersTitle"), body: t("admin.employersBody") };
+    case "moderation":
+      return { title: t("admin.moderationTitle"), body: t("admin.moderationBody") };
     case "operations":
       return { title: t("admin.operationsTitle"), body: t("admin.operationsBody") };
     case "system":

@@ -264,10 +264,25 @@ function Post({ vacancy: v, now }: { vacancy: VacancyDetail; now: number }) {
     <section className="rounded-card bg-surface p-6 sm:p-8">
       <div className="mb-5 flex items-start gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-canvas">
-          <Icon name={first?.kind === "telegram_channel" ? "telegram" : first?.kind === "hh" ? "briefcase" : "document"} size={20} />
+          <Icon
+            name={
+              first?.kind === "telegram_channel"
+                ? "telegram"
+                : first?.kind === "hh" || first?.kind === "employer"
+                  ? "briefcase"
+                  : "document"
+            }
+            size={20}
+          />
         </span>
         <div className="min-w-0">
           <h2 className="font-semibold wrap-break-word">{first?.kind === "manual" ? kindName : first?.sourceTitle || kindName}</h2>
+          {v.employer?.verified && (
+            <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-lime-soft px-2 py-0.5 text-xs font-medium text-lime-ink">
+              <Icon name="check" size={14} />
+              {t("jobs.verifiedEmployer")}
+            </p>
+          )}
           {first && (
             <p className="mt-1 text-sm text-ink-3">
               {[

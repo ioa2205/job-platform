@@ -2804,9 +2804,13 @@ export interface paths {
                                     deadline: string | null;
                                     applyMethods: {
                                         /** @enum {string} */
-                                        type: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                        type: "telegram" | "email" | "phone" | "url" | "form" | "hh" | "platform";
                                         value: string;
                                     }[];
+                                    employer: {
+                                        name: string;
+                                        verified: boolean;
+                                    } | null;
                                 };
                             }[];
                             counts: {
@@ -2891,9 +2895,13 @@ export interface paths {
                                 deadline: string | null;
                                 applyMethods: {
                                     /** @enum {string} */
-                                    type: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                    type: "telegram" | "email" | "phone" | "url" | "form" | "hh" | "platform";
                                     value: string;
                                 }[];
+                                employer: {
+                                    name: string;
+                                    verified: boolean;
+                                } | null;
                                 salaryText: string | null;
                                 locationText: string | null;
                                 experienceYearsMin: number | null;
@@ -9564,6 +9572,970 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/employer/companies/{companyId}/postings/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Fills the posting form from a pasted post. content is null when the text is not a vacancy or could not be read; more is how many other vacancies the text contained. Uses at most one AI call. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            content: {
+                                title?: string;
+                                description?: string;
+                                responsibilities?: string[];
+                                requirements?: string[];
+                                benefits?: string[];
+                                skills?: string[];
+                                languagesRequired?: string[];
+                                salaryMin?: number | null;
+                                salaryMax?: number | null;
+                                /** @enum {string|null} */
+                                salaryCurrency?: "UZS" | "USD" | "EUR" | "RUB" | null;
+                                /** @enum {string|null} */
+                                salaryPeriod?: "month" | "hour" | "day" | "week" | "year" | "project" | null;
+                                salaryGross?: boolean | null;
+                                salaryNegotiable?: boolean;
+                                city?: string | null;
+                                locationText?: string | null;
+                                /** @enum {string|null} */
+                                workFormat?: "office" | "remote" | "hybrid" | null;
+                                /** @enum {string|null} */
+                                schedule?: "full_time" | "part_time" | "shift" | "flexible" | null;
+                                experienceYearsMin?: number | null;
+                                deadline?: string | null;
+                                extraContacts?: {
+                                    /** @enum {string} */
+                                    type: "phone" | "telegram";
+                                    value: string;
+                                }[];
+                            } | null;
+                            more: number;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/postings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    status?: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                };
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                companyId: string;
+                                /** @enum {string} */
+                                status: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                content: {
+                                    title?: string;
+                                    description?: string;
+                                    responsibilities?: string[];
+                                    requirements?: string[];
+                                    benefits?: string[];
+                                    skills?: string[];
+                                    languagesRequired?: string[];
+                                    salaryMin?: number | null;
+                                    salaryMax?: number | null;
+                                    /** @enum {string|null} */
+                                    salaryCurrency?: "UZS" | "USD" | "EUR" | "RUB" | null;
+                                    /** @enum {string|null} */
+                                    salaryPeriod?: "month" | "hour" | "day" | "week" | "year" | "project" | null;
+                                    salaryGross?: boolean | null;
+                                    salaryNegotiable?: boolean;
+                                    city?: string | null;
+                                    locationText?: string | null;
+                                    /** @enum {string|null} */
+                                    workFormat?: "office" | "remote" | "hybrid" | null;
+                                    /** @enum {string|null} */
+                                    schedule?: "full_time" | "part_time" | "shift" | "flexible" | null;
+                                    experienceYearsMin?: number | null;
+                                    deadline?: string | null;
+                                    extraContacts?: {
+                                        /** @enum {string} */
+                                        type: "phone" | "telegram";
+                                        value: string;
+                                    }[];
+                                };
+                                /** Format: uuid */
+                                vacancyId: string | null;
+                                reviewReason: string | null;
+                                /** @enum {string|null} */
+                                closedReason: "filled" | "cancelled" | "expired" | "other" | null;
+                                publishedAt: string | null;
+                                expiresAt: string | null;
+                                lastConfirmedAt: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                                checks: string[];
+                                missing: string[];
+                                canExtend: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** @description Creates a draft. The content may be incomplete; drafts are never shown to candidates. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        content?: {
+                            title?: string;
+                            description?: string;
+                            responsibilities?: string[];
+                            requirements?: string[];
+                            benefits?: string[];
+                            skills?: string[];
+                            languagesRequired?: string[];
+                            salaryMin?: number | null;
+                            salaryMax?: number | null;
+                            /** @enum {string|null} */
+                            salaryCurrency?: "UZS" | "USD" | "EUR" | "RUB" | null;
+                            /** @enum {string|null} */
+                            salaryPeriod?: "month" | "hour" | "day" | "week" | "year" | "project" | null;
+                            salaryGross?: boolean | null;
+                            salaryNegotiable?: boolean;
+                            city?: string | null;
+                            locationText?: string | null;
+                            /** @enum {string|null} */
+                            workFormat?: "office" | "remote" | "hybrid" | null;
+                            /** @enum {string|null} */
+                            schedule?: "full_time" | "part_time" | "shift" | "flexible" | null;
+                            experienceYearsMin?: number | null;
+                            deadline?: string | null;
+                            extraContacts?: {
+                                /** @enum {string} */
+                                type: "phone" | "telegram";
+                                value: string;
+                            }[];
+                        };
+                        sourceText?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            posting: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                companyId: string;
+                                /** @enum {string} */
+                                status: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                content: {
+                                    title?: string;
+                                    description?: string;
+                                    responsibilities?: string[];
+                                    requirements?: string[];
+                                    benefits?: string[];
+                                    skills?: string[];
+                                    languagesRequired?: string[];
+                                    salaryMin?: number | null;
+                                    salaryMax?: number | null;
+                                    /** @enum {string|null} */
+                                    salaryCurrency?: "UZS" | "USD" | "EUR" | "RUB" | null;
+                                    /** @enum {string|null} */
+                                    salaryPeriod?: "month" | "hour" | "day" | "week" | "year" | "project" | null;
+                                    salaryGross?: boolean | null;
+                                    salaryNegotiable?: boolean;
+                                    city?: string | null;
+                                    locationText?: string | null;
+                                    /** @enum {string|null} */
+                                    workFormat?: "office" | "remote" | "hybrid" | null;
+                                    /** @enum {string|null} */
+                                    schedule?: "full_time" | "part_time" | "shift" | "flexible" | null;
+                                    experienceYearsMin?: number | null;
+                                    deadline?: string | null;
+                                    extraContacts?: {
+                                        /** @enum {string} */
+                                        type: "phone" | "telegram";
+                                        value: string;
+                                    }[];
+                                };
+                                /** Format: uuid */
+                                vacancyId: string | null;
+                                reviewReason: string | null;
+                                /** @enum {string|null} */
+                                closedReason: "filled" | "cancelled" | "expired" | "other" | null;
+                                publishedAt: string | null;
+                                expiresAt: string | null;
+                                lastConfirmedAt: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                                checks: string[];
+                                missing: string[];
+                                canExtend: boolean;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/postings/{postingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            posting: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                companyId: string;
+                                /** @enum {string} */
+                                status: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                content: {
+                                    title?: string;
+                                    description?: string;
+                                    responsibilities?: string[];
+                                    requirements?: string[];
+                                    benefits?: string[];
+                                    skills?: string[];
+                                    languagesRequired?: string[];
+                                    salaryMin?: number | null;
+                                    salaryMax?: number | null;
+                                    /** @enum {string|null} */
+                                    salaryCurrency?: "UZS" | "USD" | "EUR" | "RUB" | null;
+                                    /** @enum {string|null} */
+                                    salaryPeriod?: "month" | "hour" | "day" | "week" | "year" | "project" | null;
+                                    salaryGross?: boolean | null;
+                                    salaryNegotiable?: boolean;
+                                    city?: string | null;
+                                    locationText?: string | null;
+                                    /** @enum {string|null} */
+                                    workFormat?: "office" | "remote" | "hybrid" | null;
+                                    /** @enum {string|null} */
+                                    schedule?: "full_time" | "part_time" | "shift" | "flexible" | null;
+                                    experienceYearsMin?: number | null;
+                                    deadline?: string | null;
+                                    extraContacts?: {
+                                        /** @enum {string} */
+                                        type: "phone" | "telegram";
+                                        value: string;
+                                    }[];
+                                };
+                                /** Format: uuid */
+                                vacancyId: string | null;
+                                reviewReason: string | null;
+                                /** @enum {string|null} */
+                                closedReason: "filled" | "cancelled" | "expired" | "other" | null;
+                                publishedAt: string | null;
+                                expiresAt: string | null;
+                                lastConfirmedAt: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                                checks: string[];
+                                missing: string[];
+                                canExtend: boolean;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** @description Deletes a draft. Other postings are closed instead. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** @description Saves the content. A draft may be incomplete. A live posting needs complete content and goes through the publishing checks again (it may go back to review); paused and waiting postings need complete content and keep their state. Closed and refused postings cannot be changed. */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        content: {
+                            title?: string;
+                            description?: string;
+                            responsibilities?: string[];
+                            requirements?: string[];
+                            benefits?: string[];
+                            skills?: string[];
+                            languagesRequired?: string[];
+                            salaryMin?: number | null;
+                            salaryMax?: number | null;
+                            /** @enum {string|null} */
+                            salaryCurrency?: "UZS" | "USD" | "EUR" | "RUB" | null;
+                            /** @enum {string|null} */
+                            salaryPeriod?: "month" | "hour" | "day" | "week" | "year" | "project" | null;
+                            salaryGross?: boolean | null;
+                            salaryNegotiable?: boolean;
+                            city?: string | null;
+                            locationText?: string | null;
+                            /** @enum {string|null} */
+                            workFormat?: "office" | "remote" | "hybrid" | null;
+                            /** @enum {string|null} */
+                            schedule?: "full_time" | "part_time" | "shift" | "flexible" | null;
+                            experienceYearsMin?: number | null;
+                            deadline?: string | null;
+                            extraContacts?: {
+                                /** @enum {string} */
+                                type: "phone" | "telegram";
+                                value: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            posting: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                companyId: string;
+                                /** @enum {string} */
+                                status: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                content: {
+                                    title?: string;
+                                    description?: string;
+                                    responsibilities?: string[];
+                                    requirements?: string[];
+                                    benefits?: string[];
+                                    skills?: string[];
+                                    languagesRequired?: string[];
+                                    salaryMin?: number | null;
+                                    salaryMax?: number | null;
+                                    /** @enum {string|null} */
+                                    salaryCurrency?: "UZS" | "USD" | "EUR" | "RUB" | null;
+                                    /** @enum {string|null} */
+                                    salaryPeriod?: "month" | "hour" | "day" | "week" | "year" | "project" | null;
+                                    salaryGross?: boolean | null;
+                                    salaryNegotiable?: boolean;
+                                    city?: string | null;
+                                    locationText?: string | null;
+                                    /** @enum {string|null} */
+                                    workFormat?: "office" | "remote" | "hybrid" | null;
+                                    /** @enum {string|null} */
+                                    schedule?: "full_time" | "part_time" | "shift" | "flexible" | null;
+                                    experienceYearsMin?: number | null;
+                                    deadline?: string | null;
+                                    extraContacts?: {
+                                        /** @enum {string} */
+                                        type: "phone" | "telegram";
+                                        value: string;
+                                    }[];
+                                };
+                                /** Format: uuid */
+                                vacancyId: string | null;
+                                reviewReason: string | null;
+                                /** @enum {string|null} */
+                                closedReason: "filled" | "cancelled" | "expired" | "other" | null;
+                                publishedAt: string | null;
+                                expiresAt: string | null;
+                                lastConfirmedAt: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                                checks: string[];
+                                missing: string[];
+                                canExtend: boolean;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/postings/{postingId}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Goes live, or waits for an admin: always when the text shows risk signs, and while the company is not verified. Refused for a suspended company (company_suspended), at the live-vacancy limit (posting_limit) and when something required is missing (posting_incomplete, details.fields). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            posting: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                companyId: string;
+                                /** @enum {string} */
+                                status: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                content: {
+                                    title?: string;
+                                    description?: string;
+                                    responsibilities?: string[];
+                                    requirements?: string[];
+                                    benefits?: string[];
+                                    skills?: string[];
+                                    languagesRequired?: string[];
+                                    salaryMin?: number | null;
+                                    salaryMax?: number | null;
+                                    /** @enum {string|null} */
+                                    salaryCurrency?: "UZS" | "USD" | "EUR" | "RUB" | null;
+                                    /** @enum {string|null} */
+                                    salaryPeriod?: "month" | "hour" | "day" | "week" | "year" | "project" | null;
+                                    salaryGross?: boolean | null;
+                                    salaryNegotiable?: boolean;
+                                    city?: string | null;
+                                    locationText?: string | null;
+                                    /** @enum {string|null} */
+                                    workFormat?: "office" | "remote" | "hybrid" | null;
+                                    /** @enum {string|null} */
+                                    schedule?: "full_time" | "part_time" | "shift" | "flexible" | null;
+                                    experienceYearsMin?: number | null;
+                                    deadline?: string | null;
+                                    extraContacts?: {
+                                        /** @enum {string} */
+                                        type: "phone" | "telegram";
+                                        value: string;
+                                    }[];
+                                };
+                                /** Format: uuid */
+                                vacancyId: string | null;
+                                reviewReason: string | null;
+                                /** @enum {string|null} */
+                                closedReason: "filled" | "cancelled" | "expired" | "other" | null;
+                                publishedAt: string | null;
+                                expiresAt: string | null;
+                                lastConfirmedAt: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                                checks: string[];
+                                missing: string[];
+                                canExtend: boolean;
+                            };
+                            /** @enum {string} */
+                            outcome: "published" | "pending_review";
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/postings/{postingId}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Goes live, or waits for an admin: always when the text shows risk signs, and while the company is not verified. Refused for a suspended company (company_suspended), at the live-vacancy limit (posting_limit) and when something required is missing (posting_incomplete, details.fields). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            posting: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                companyId: string;
+                                /** @enum {string} */
+                                status: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                content: {
+                                    title?: string;
+                                    description?: string;
+                                    responsibilities?: string[];
+                                    requirements?: string[];
+                                    benefits?: string[];
+                                    skills?: string[];
+                                    languagesRequired?: string[];
+                                    salaryMin?: number | null;
+                                    salaryMax?: number | null;
+                                    /** @enum {string|null} */
+                                    salaryCurrency?: "UZS" | "USD" | "EUR" | "RUB" | null;
+                                    /** @enum {string|null} */
+                                    salaryPeriod?: "month" | "hour" | "day" | "week" | "year" | "project" | null;
+                                    salaryGross?: boolean | null;
+                                    salaryNegotiable?: boolean;
+                                    city?: string | null;
+                                    locationText?: string | null;
+                                    /** @enum {string|null} */
+                                    workFormat?: "office" | "remote" | "hybrid" | null;
+                                    /** @enum {string|null} */
+                                    schedule?: "full_time" | "part_time" | "shift" | "flexible" | null;
+                                    experienceYearsMin?: number | null;
+                                    deadline?: string | null;
+                                    extraContacts?: {
+                                        /** @enum {string} */
+                                        type: "phone" | "telegram";
+                                        value: string;
+                                    }[];
+                                };
+                                /** Format: uuid */
+                                vacancyId: string | null;
+                                reviewReason: string | null;
+                                /** @enum {string|null} */
+                                closedReason: "filled" | "cancelled" | "expired" | "other" | null;
+                                publishedAt: string | null;
+                                expiresAt: string | null;
+                                lastConfirmedAt: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                                checks: string[];
+                                missing: string[];
+                                canExtend: boolean;
+                            };
+                            /** @enum {string} */
+                            outcome: "published" | "pending_review";
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/postings/{postingId}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A live vacancy leaves the feed until it is resumed. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            posting: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                companyId: string;
+                                /** @enum {string} */
+                                status: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                content: {
+                                    title?: string;
+                                    description?: string;
+                                    responsibilities?: string[];
+                                    requirements?: string[];
+                                    benefits?: string[];
+                                    skills?: string[];
+                                    languagesRequired?: string[];
+                                    salaryMin?: number | null;
+                                    salaryMax?: number | null;
+                                    /** @enum {string|null} */
+                                    salaryCurrency?: "UZS" | "USD" | "EUR" | "RUB" | null;
+                                    /** @enum {string|null} */
+                                    salaryPeriod?: "month" | "hour" | "day" | "week" | "year" | "project" | null;
+                                    salaryGross?: boolean | null;
+                                    salaryNegotiable?: boolean;
+                                    city?: string | null;
+                                    locationText?: string | null;
+                                    /** @enum {string|null} */
+                                    workFormat?: "office" | "remote" | "hybrid" | null;
+                                    /** @enum {string|null} */
+                                    schedule?: "full_time" | "part_time" | "shift" | "flexible" | null;
+                                    experienceYearsMin?: number | null;
+                                    deadline?: string | null;
+                                    extraContacts?: {
+                                        /** @enum {string} */
+                                        type: "phone" | "telegram";
+                                        value: string;
+                                    }[];
+                                };
+                                /** Format: uuid */
+                                vacancyId: string | null;
+                                reviewReason: string | null;
+                                /** @enum {string|null} */
+                                closedReason: "filled" | "cancelled" | "expired" | "other" | null;
+                                publishedAt: string | null;
+                                expiresAt: string | null;
+                                lastConfirmedAt: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                                checks: string[];
+                                missing: string[];
+                                canExtend: boolean;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/postings/{postingId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Closes the posting for good. Its vacancy leaves the feed. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        reason: "filled" | "cancelled" | "other";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            posting: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                companyId: string;
+                                /** @enum {string} */
+                                status: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                content: {
+                                    title?: string;
+                                    description?: string;
+                                    responsibilities?: string[];
+                                    requirements?: string[];
+                                    benefits?: string[];
+                                    skills?: string[];
+                                    languagesRequired?: string[];
+                                    salaryMin?: number | null;
+                                    salaryMax?: number | null;
+                                    /** @enum {string|null} */
+                                    salaryCurrency?: "UZS" | "USD" | "EUR" | "RUB" | null;
+                                    /** @enum {string|null} */
+                                    salaryPeriod?: "month" | "hour" | "day" | "week" | "year" | "project" | null;
+                                    salaryGross?: boolean | null;
+                                    salaryNegotiable?: boolean;
+                                    city?: string | null;
+                                    locationText?: string | null;
+                                    /** @enum {string|null} */
+                                    workFormat?: "office" | "remote" | "hybrid" | null;
+                                    /** @enum {string|null} */
+                                    schedule?: "full_time" | "part_time" | "shift" | "flexible" | null;
+                                    experienceYearsMin?: number | null;
+                                    deadline?: string | null;
+                                    extraContacts?: {
+                                        /** @enum {string} */
+                                        type: "phone" | "telegram";
+                                        value: string;
+                                    }[];
+                                };
+                                /** Format: uuid */
+                                vacancyId: string | null;
+                                reviewReason: string | null;
+                                /** @enum {string|null} */
+                                closedReason: "filled" | "cancelled" | "expired" | "other" | null;
+                                publishedAt: string | null;
+                                expiresAt: string | null;
+                                lastConfirmedAt: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                                checks: string[];
+                                missing: string[];
+                                canExtend: boolean;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/postings/{postingId}/extend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Still hiring: 30 more days for a live vacancy, or reopens one that expired in the last 14 days. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            posting: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                companyId: string;
+                                /** @enum {string} */
+                                status: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                content: {
+                                    title?: string;
+                                    description?: string;
+                                    responsibilities?: string[];
+                                    requirements?: string[];
+                                    benefits?: string[];
+                                    skills?: string[];
+                                    languagesRequired?: string[];
+                                    salaryMin?: number | null;
+                                    salaryMax?: number | null;
+                                    /** @enum {string|null} */
+                                    salaryCurrency?: "UZS" | "USD" | "EUR" | "RUB" | null;
+                                    /** @enum {string|null} */
+                                    salaryPeriod?: "month" | "hour" | "day" | "week" | "year" | "project" | null;
+                                    salaryGross?: boolean | null;
+                                    salaryNegotiable?: boolean;
+                                    city?: string | null;
+                                    locationText?: string | null;
+                                    /** @enum {string|null} */
+                                    workFormat?: "office" | "remote" | "hybrid" | null;
+                                    /** @enum {string|null} */
+                                    schedule?: "full_time" | "part_time" | "shift" | "flexible" | null;
+                                    experienceYearsMin?: number | null;
+                                    deadline?: string | null;
+                                    extraContacts?: {
+                                        /** @enum {string} */
+                                        type: "phone" | "telegram";
+                                        value: string;
+                                    }[];
+                                };
+                                /** Format: uuid */
+                                vacancyId: string | null;
+                                reviewReason: string | null;
+                                /** @enum {string|null} */
+                                closedReason: "filled" | "cancelled" | "expired" | "other" | null;
+                                publishedAt: string | null;
+                                expiresAt: string | null;
+                                lastConfirmedAt: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                                checks: string[];
+                                missing: string[];
+                                canExtend: boolean;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/employer/workspace": {
         parameters: {
             query?: never;
@@ -9707,6 +10679,7 @@ export interface paths {
                                 queuedListings: number;
                                 failedListings: number;
                                 companiesPending: number;
+                                postingsPending: number;
                             };
                             period: {
                                 visits: number;
@@ -11154,7 +12127,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Suspend or restore a company. Suspending needs a reason code and blocks every change by its members (company_suspended). Restoring does not republish anything. */
+        /** @description Suspend or restore a company. Suspending needs a reason code and blocks every change by its members (company_suspended); its vacancies leave the feed at once and live postings become paused. Restoring does not republish anything. */
         post: {
             parameters: {
                 query?: never;
@@ -11201,6 +12174,210 @@ export interface paths {
                                     proof: string;
                                     requestedAt: string;
                                 } | null;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/postings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Postings by state, 25 per page; by default those waiting for review, oldest first. Each shows the content as candidates would see it, the warning signs, and the company's state. */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "pending_review" | "published" | "paused" | "closed" | "rejected";
+                    page?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                reviewReason: string | null;
+                                content: {
+                                    title?: string;
+                                    description?: string;
+                                    responsibilities?: string[];
+                                    requirements?: string[];
+                                    benefits?: string[];
+                                    skills?: string[];
+                                    languagesRequired?: string[];
+                                    salaryMin?: number | null;
+                                    salaryMax?: number | null;
+                                    /** @enum {string|null} */
+                                    salaryCurrency?: "UZS" | "USD" | "EUR" | "RUB" | null;
+                                    /** @enum {string|null} */
+                                    salaryPeriod?: "month" | "hour" | "day" | "week" | "year" | "project" | null;
+                                    salaryGross?: boolean | null;
+                                    salaryNegotiable?: boolean;
+                                    city?: string | null;
+                                    locationText?: string | null;
+                                    /** @enum {string|null} */
+                                    workFormat?: "office" | "remote" | "hybrid" | null;
+                                    /** @enum {string|null} */
+                                    schedule?: "full_time" | "part_time" | "shift" | "flexible" | null;
+                                    experienceYearsMin?: number | null;
+                                    deadline?: string | null;
+                                    extraContacts?: {
+                                        /** @enum {string} */
+                                        type: "phone" | "telegram";
+                                        value: string;
+                                    }[];
+                                };
+                                flags: {
+                                    code: string;
+                                    /** @enum {string} */
+                                    severity: "info" | "warning" | "danger";
+                                }[];
+                                checks: string[];
+                                submittedAt: string;
+                                company: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "company" | "agency" | "individual";
+                                    city: string | null;
+                                    /** @enum {string} */
+                                    verification: "unverified" | "pending" | "verified" | "rejected";
+                                    suspended: boolean;
+                                    approvedBefore: number;
+                                };
+                            }[];
+                            total: number;
+                            page: number;
+                            pageSize: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/postings/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Approve (publishes now) or refuse (needs a reason code) a posting waiting for review. Work abroad that is not remote is refused as outside_scope. The company's members are notified. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "approve" | "reject";
+                        /** @enum {string} */
+                        reason?: "asks_for_money" | "not_a_job" | "misleading" | "outside_scope" | "duplicate" | "incomplete" | "other";
+                        version: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            posting: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                reviewReason: string | null;
+                                content: {
+                                    title?: string;
+                                    description?: string;
+                                    responsibilities?: string[];
+                                    requirements?: string[];
+                                    benefits?: string[];
+                                    skills?: string[];
+                                    languagesRequired?: string[];
+                                    salaryMin?: number | null;
+                                    salaryMax?: number | null;
+                                    /** @enum {string|null} */
+                                    salaryCurrency?: "UZS" | "USD" | "EUR" | "RUB" | null;
+                                    /** @enum {string|null} */
+                                    salaryPeriod?: "month" | "hour" | "day" | "week" | "year" | "project" | null;
+                                    salaryGross?: boolean | null;
+                                    salaryNegotiable?: boolean;
+                                    city?: string | null;
+                                    locationText?: string | null;
+                                    /** @enum {string|null} */
+                                    workFormat?: "office" | "remote" | "hybrid" | null;
+                                    /** @enum {string|null} */
+                                    schedule?: "full_time" | "part_time" | "shift" | "flexible" | null;
+                                    experienceYearsMin?: number | null;
+                                    deadline?: string | null;
+                                    extraContacts?: {
+                                        /** @enum {string} */
+                                        type: "phone" | "telegram";
+                                        value: string;
+                                    }[];
+                                };
+                                flags: {
+                                    code: string;
+                                    /** @enum {string} */
+                                    severity: "info" | "warning" | "danger";
+                                }[];
+                                checks: string[];
+                                submittedAt: string;
+                                company: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "company" | "agency" | "individual";
+                                    city: string | null;
+                                    /** @enum {string} */
+                                    verification: "unverified" | "pending" | "verified" | "rejected";
+                                    suspended: boolean;
+                                    approvedBefore: number;
+                                };
                             };
                         };
                     };

@@ -1,6 +1,7 @@
 import { cvExportsUzLatn } from "./cv-exports";
 import { publicJobsUz } from "./public-jobs";
 import { employerUz } from "./employer";
+import { employerJobLineUz, postingsUz } from "./employer-postings";
 import { cvUzLatn } from "./cv";
 import { cvUpdateUz } from "./cv-update";
 import { refinementUz } from "./refinement";
@@ -19,7 +20,12 @@ import { adminUzLatn } from "./admin";
 import { feedRefreshUz } from "./feed-refresh";
 export const uzLatn: Messages = {
   publicJobs: publicJobsUz,
-  employer: employerUz,
+  employer: {
+    ...employerUz,
+    nav: { ...employerUz.nav, vacancies: postingsUz.title },
+    vacancies: postingsUz,
+    errors: { ...employerUz.errors, ...postingsUz.errors },
+  },
   feedRefresh: feedRefreshUz,
   cvExports: cvExportsUzLatn,
   cvUpdate: cvUpdateUz,
@@ -203,9 +209,11 @@ export const uzLatn: Messages = {
       telegram_channel: "Telegram",
       hh: "HH.uz",
       manual: "Siz qo‘shgansiz",
+      employer: employerJobLineUz.postedByEmployer,
       fallback: "Vakansiya e’loni",
     },
     alsoOn: "yana: {sources}",
+    verifiedEmployer: employerJobLineUz.verifiedEmployer,
     wholePost: "E’lonni to‘liq ko‘rsatish",
     lessPost: "Qisqartirish",
     original: "Asl e’lonni ochish",
