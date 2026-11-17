@@ -7,12 +7,14 @@ import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { config } from "@/lib/config";
 import { useCountUp } from "@/lib/motion";
+import { useEmployerEnabled } from "@/features/employer/queries";
 import { JobStack } from "./JobStack";
 import { VACANCIES_READ } from "./sample";
 import { ArrowLink, LanguageSwitch, StartInTelegram } from "./shared";
 
 function LandingHeader() {
   const { t } = useI18n();
+  const employerEnabled = useEmployerEnabled();
   const links = [
     { href: "#opportunities", label: t("publicJobs.nav") },
     { href: "#how", label: t("landing.nav.how") },
@@ -44,6 +46,14 @@ function LandingHeader() {
         <div className="sm:hidden">
           <LanguageMenu tone="night" />
         </div>
+        {employerEnabled && (
+          <Link
+            to="/employers"
+            className="hidden min-h-11 items-center px-2 text-[0.9375rem] font-medium text-on-night-2 transition-colors hover:text-white md:inline-flex"
+          >
+            {t("employer.landing.nav")}
+          </Link>
+        )}
         <Link to="/login" className="inline-flex min-h-11 items-center px-2 text-[0.9375rem] font-semibold text-white">
           {t("landing.nav.logIn")}
         </Link>

@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as EmployerRouteImport } from './routes/employer'
+import { Route as EmployersRouteImport } from './routes/employers'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -26,6 +28,10 @@ import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AuthSignupRouteImport } from './routes/_auth/signup'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AuthMagicRouteImport } from './routes/auth.magic'
+import { Route as EmployerIndexRouteImport } from './routes/employer/index'
+import { Route as EmployerCompanyRouteImport } from './routes/employer/company'
+import { Route as EmployerJoinRouteImport } from './routes/employer/join'
+import { Route as EmployerStartRouteImport } from './routes/employer/start'
 import { Route as OnboardingIndexRouteImport } from './routes/onboarding/index'
 import { Route as OnboardingAssistantRouteImport } from './routes/onboarding/assistant'
 import { Route as OnboardingCvRouteImport } from './routes/onboarding/cv'
@@ -66,6 +72,16 @@ const AuthRoute = AuthRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmployerRoute = EmployerRouteImport.update({
+  id: '/employer',
+  path: '/employer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmployersRoute = EmployersRouteImport.update({
+  id: '/employers',
+  path: '/employers',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingRoute = OnboardingRouteImport.update({
@@ -132,6 +148,26 @@ const AuthMagicRoute = AuthMagicRouteImport.update({
   id: '/auth/magic',
   path: '/auth/magic',
   getParentRoute: () => rootRouteImport,
+} as any)
+const EmployerIndexRoute = EmployerIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => EmployerRoute,
+} as any)
+const EmployerCompanyRoute = EmployerCompanyRouteImport.update({
+  id: '/company',
+  path: '/company',
+  getParentRoute: () => EmployerRoute,
+} as any)
+const EmployerJoinRoute = EmployerJoinRouteImport.update({
+  id: '/join',
+  path: '/join',
+  getParentRoute: () => EmployerRoute,
+} as any)
+const EmployerStartRoute = EmployerStartRouteImport.update({
+  id: '/start',
+  path: '/start',
+  getParentRoute: () => EmployerRoute,
 } as any)
 const OnboardingIndexRoute = OnboardingIndexRouteImport.update({
   id: '/',
@@ -254,6 +290,8 @@ const AuthLoginTelegramRoute = AuthLoginTelegramRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/employer': typeof EmployerRouteWithChildren
+  '/employers': typeof EmployersRoute
   '/onboarding': typeof OnboardingRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
@@ -267,6 +305,9 @@ export interface FileRoutesByFullPath {
   '/signup': typeof AuthSignupRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/magic': typeof AuthMagicRoute
+  '/employer/company': typeof EmployerCompanyRoute
+  '/employer/join': typeof EmployerJoinRoute
+  '/employer/start': typeof EmployerStartRoute
   '/onboarding/assistant': typeof OnboardingAssistantRoute
   '/onboarding/cv': typeof OnboardingCvRoute
   '/onboarding/done': typeof OnboardingDoneRoute
@@ -274,6 +315,7 @@ export interface FileRoutesByFullPath {
   '/onboarding/language': typeof OnboardingLanguageRoute
   '/onboarding/preferences': typeof OnboardingPreferencesRoute
   '/onboarding/questions': typeof OnboardingQuestionsRoute
+  '/employer/': typeof EmployerIndexRoute
   '/onboarding/': typeof OnboardingIndexRoute
   '/applications/$applicationId': typeof AppApplicationsApplicationIdRoute
   '/interviews/$interviewId': typeof AppInterviewsInterviewIdRoute
@@ -294,6 +336,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/employers': typeof EmployersRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/applications': typeof AppApplicationsRoute
@@ -306,6 +349,9 @@ export interface FileRoutesByTo {
   '/signup': typeof AuthSignupRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/magic': typeof AuthMagicRoute
+  '/employer/company': typeof EmployerCompanyRoute
+  '/employer/join': typeof EmployerJoinRoute
+  '/employer/start': typeof EmployerStartRoute
   '/onboarding/assistant': typeof OnboardingAssistantRoute
   '/onboarding/cv': typeof OnboardingCvRoute
   '/onboarding/done': typeof OnboardingDoneRoute
@@ -313,6 +359,7 @@ export interface FileRoutesByTo {
   '/onboarding/language': typeof OnboardingLanguageRoute
   '/onboarding/preferences': typeof OnboardingPreferencesRoute
   '/onboarding/questions': typeof OnboardingQuestionsRoute
+  '/employer': typeof EmployerIndexRoute
   '/onboarding': typeof OnboardingIndexRoute
   '/applications/$applicationId': typeof AppApplicationsApplicationIdRoute
   '/interviews/$interviewId': typeof AppInterviewsInterviewIdRoute
@@ -336,6 +383,8 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
   '/admin': typeof AdminRoute
+  '/employer': typeof EmployerRouteWithChildren
+  '/employers': typeof EmployersRoute
   '/onboarding': typeof OnboardingRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
@@ -349,6 +398,9 @@ export interface FileRoutesById {
   '/_auth/signup': typeof AuthSignupRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/magic': typeof AuthMagicRoute
+  '/employer/company': typeof EmployerCompanyRoute
+  '/employer/join': typeof EmployerJoinRoute
+  '/employer/start': typeof EmployerStartRoute
   '/onboarding/assistant': typeof OnboardingAssistantRoute
   '/onboarding/cv': typeof OnboardingCvRoute
   '/onboarding/done': typeof OnboardingDoneRoute
@@ -356,6 +408,7 @@ export interface FileRoutesById {
   '/onboarding/language': typeof OnboardingLanguageRoute
   '/onboarding/preferences': typeof OnboardingPreferencesRoute
   '/onboarding/questions': typeof OnboardingQuestionsRoute
+  '/employer/': typeof EmployerIndexRoute
   '/onboarding/': typeof OnboardingIndexRoute
   '/_app/applications_/$applicationId': typeof AppApplicationsApplicationIdRoute
   '/_app/interviews_/$interviewId': typeof AppInterviewsInterviewIdRoute
@@ -378,6 +431,8 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/employer'
+    | '/employers'
     | '/onboarding'
     | '/privacy'
     | '/terms'
@@ -391,6 +446,9 @@ export interface FileRouteTypes {
     | '/signup'
     | '/auth/callback'
     | '/auth/magic'
+    | '/employer/company'
+    | '/employer/join'
+    | '/employer/start'
     | '/onboarding/assistant'
     | '/onboarding/cv'
     | '/onboarding/done'
@@ -398,6 +456,7 @@ export interface FileRouteTypes {
     | '/onboarding/language'
     | '/onboarding/preferences'
     | '/onboarding/questions'
+    | '/employer/'
     | '/onboarding/'
     | '/applications/$applicationId'
     | '/interviews/$interviewId'
@@ -418,6 +477,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/employers'
     | '/privacy'
     | '/terms'
     | '/applications'
@@ -430,6 +490,9 @@ export interface FileRouteTypes {
     | '/signup'
     | '/auth/callback'
     | '/auth/magic'
+    | '/employer/company'
+    | '/employer/join'
+    | '/employer/start'
     | '/onboarding/assistant'
     | '/onboarding/cv'
     | '/onboarding/done'
@@ -437,6 +500,7 @@ export interface FileRouteTypes {
     | '/onboarding/language'
     | '/onboarding/preferences'
     | '/onboarding/questions'
+    | '/employer'
     | '/onboarding'
     | '/applications/$applicationId'
     | '/interviews/$interviewId'
@@ -459,6 +523,8 @@ export interface FileRouteTypes {
     | '/_app'
     | '/_auth'
     | '/admin'
+    | '/employer'
+    | '/employers'
     | '/onboarding'
     | '/privacy'
     | '/terms'
@@ -472,6 +538,9 @@ export interface FileRouteTypes {
     | '/_auth/signup'
     | '/auth/callback'
     | '/auth/magic'
+    | '/employer/company'
+    | '/employer/join'
+    | '/employer/start'
     | '/onboarding/assistant'
     | '/onboarding/cv'
     | '/onboarding/done'
@@ -479,6 +548,7 @@ export interface FileRouteTypes {
     | '/onboarding/language'
     | '/onboarding/preferences'
     | '/onboarding/questions'
+    | '/employer/'
     | '/onboarding/'
     | '/_app/applications_/$applicationId'
     | '/_app/interviews_/$interviewId'
@@ -502,6 +572,8 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
   AdminRoute: typeof AdminRoute
+  EmployerRoute: typeof EmployerRouteWithChildren
+  EmployersRoute: typeof EmployersRoute
   OnboardingRoute: typeof OnboardingRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
@@ -537,6 +609,20 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/employer': {
+      id: '/employer'
+      path: '/employer'
+      fullPath: '/employer'
+      preLoaderRoute: typeof EmployerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/employers': {
+      id: '/employers'
+      path: '/employers'
+      fullPath: '/employers'
+      preLoaderRoute: typeof EmployersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding': {
@@ -629,6 +715,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth/magic'
       preLoaderRoute: typeof AuthMagicRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/employer/': {
+      id: '/employer/'
+      path: '/'
+      fullPath: '/employer/'
+      preLoaderRoute: typeof EmployerIndexRouteImport
+      parentRoute: typeof EmployerRoute
+    }
+    '/employer/company': {
+      id: '/employer/company'
+      path: '/company'
+      fullPath: '/employer/company'
+      preLoaderRoute: typeof EmployerCompanyRouteImport
+      parentRoute: typeof EmployerRoute
+    }
+    '/employer/join': {
+      id: '/employer/join'
+      path: '/join'
+      fullPath: '/employer/join'
+      preLoaderRoute: typeof EmployerJoinRouteImport
+      parentRoute: typeof EmployerRoute
+    }
+    '/employer/start': {
+      id: '/employer/start'
+      path: '/start'
+      fullPath: '/employer/start'
+      preLoaderRoute: typeof EmployerStartRouteImport
+      parentRoute: typeof EmployerRoute
     }
     '/onboarding/': {
       id: '/onboarding/'
@@ -856,6 +970,24 @@ const AuthRouteChildren: AuthRouteChildren = {
 
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
+interface EmployerRouteChildren {
+  EmployerCompanyRoute: typeof EmployerCompanyRoute
+  EmployerJoinRoute: typeof EmployerJoinRoute
+  EmployerStartRoute: typeof EmployerStartRoute
+  EmployerIndexRoute: typeof EmployerIndexRoute
+}
+
+const EmployerRouteChildren: EmployerRouteChildren = {
+  EmployerCompanyRoute: EmployerCompanyRoute,
+  EmployerJoinRoute: EmployerJoinRoute,
+  EmployerStartRoute: EmployerStartRoute,
+  EmployerIndexRoute: EmployerIndexRoute,
+}
+
+const EmployerRouteWithChildren = EmployerRoute._addFileChildren(
+  EmployerRouteChildren,
+)
+
 interface OnboardingRouteChildren {
   OnboardingAssistantRoute: typeof OnboardingAssistantRoute
   OnboardingCvRoute: typeof OnboardingCvRoute
@@ -887,6 +1019,8 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,
   AdminRoute: AdminRoute,
+  EmployerRoute: EmployerRouteWithChildren,
+  EmployersRoute: EmployersRoute,
   OnboardingRoute: OnboardingRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,

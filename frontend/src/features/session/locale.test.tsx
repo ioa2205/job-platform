@@ -27,6 +27,8 @@ const user: User = {
   telegram: { linked: false, username: null },
   google: { linked: false },
   hasPassword: true,
+  homeWorkspace: "candidate",
+  companies: [],
   createdAt: "2026-10-25T00:00:00Z",
 };
 
