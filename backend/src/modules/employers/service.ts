@@ -292,6 +292,8 @@ export async function acceptInvite(userId: string, code: string): Promise<{ comp
       .for("update")
       .limit(1);
     if (!invite) throw invalidCode();
+    // The same lock as membership changes and account deletion, so joining cannot race either of them.
+    await lockCompany(tx, invite.companyId);
     const [company] = await tx.select().from(companies).where(eq(companies.id, invite.companyId)).limit(1);
     if (!company) throw invalidCode();
     // Second line of defence next to revocation: the person who made the link must still be an owner.
@@ -336,17 +338,33 @@ export async function setWorkspace(userId: string, workspace: Workspace): Promis
 }
 
 /**
- * Before an account is deleted: refuse while it is the only owner of a company that has other members, and
- * return the companies it is the only member of, which are deleted with it. Applies whatever EMPLOYER_SIDE says.
+ * Before an account is deleted: the companies it is the only owner of while others are members (deletion is
+ * refused), and the companies it is the only member of (deleted with it). Applies whatever EMPLOYER_SIDE says.
+ * With a transaction, the companies are locked first, like every membership change, so nobody can join or
+ * leave between this answer and the deletion.
  */
-export async function companiesBlockingDeletion(userId: string): Promise<{ blocked: string[]; soleMember: string[] }> {
-  const memberships = await db
-    .select({ companyId: companyMembers.companyId, role: companyMembers.role })
-    .from(companyMembers)
-    .where(eq(companyMembers.userId, userId));
+export async function companiesBlockingDeletion(userId: string, tx?: Tx): Promise<{ blocked: string[]; soleMember: string[] }> {
+  const run = tx ?? db;
+  const memberIn = async () =>
+    run
+      .select({ companyId: companyMembers.companyId, role: companyMembers.role })
+      .from(companyMembers)
+      .where(eq(companyMembers.userId, userId));
+  let memberships = await memberIn();
   if (!memberships.length) return { blocked: [], soleMember: [] };
+  if (tx) {
+    // Sorted ids give every transaction the same lock order. Re-read after waiting for the locks.
+    const ids = [...new Set(memberships.map((m) => m.companyId))].sort();
+    const list = sql.join(
+      ids.map((id) => sql`${id}`),
+      sql`, `,
+    );
+    await tx.execute(sql`select id from companies where id in (${list}) order by id for update`);
+    memberships = await memberIn();
+    if (!memberships.length) return { blocked: [], soleMember: [] };
+  }
   const ids = memberships.map((m) => m.companyId);
-  const others = await db
+  const others = await run
     .select({
       companyId: companyMembers.companyId,
       members: count(),
@@ -366,8 +384,21 @@ export async function companiesBlockingDeletion(userId: string): Promise<{ block
   return { blocked, soleMember };
 }
 
-export async function deleteCompanies(ids: string[]): Promise<void> {
-  if (ids.length) await db.delete(companies).where(inArray(companies.id, ids));
+export const companyOwnerError = (blocked: string[]) =>
+  new ApiError(409, "company_owner", "Make someone else the owner of your company first", { companies: blocked });
+
+/**
+ * Deletes the account and the companies it was the only member of, in one transaction that holds the company
+ * locks while it re-checks ownership. Returns the deleted user's photo reference for file cleanup.
+ */
+export async function deleteAccountWithCompanies(userId: string): Promise<{ avatar: User["avatar"] } | null> {
+  return db.transaction(async (tx) => {
+    const { blocked, soleMember } = await companiesBlockingDeletion(userId, tx);
+    if (blocked.length) throw companyOwnerError(blocked);
+    if (soleMember.length) await tx.delete(companies).where(inArray(companies.id, soleMember));
+    const [deleted] = await tx.delete(users).where(eq(users.id, userId)).returning({ avatar: users.avatar });
+    return deleted ?? null;
+  });
 }
 
 /** The caller's companies (profile and role) for the account export. */

@@ -403,6 +403,7 @@ Added after the audit (`EMPLOYER_ADMIN_PLAN.md`). The findings above are unchang
 | Company data | Reachable only by members. Every company route looks the company up by id **and** the caller's membership in one query; not-yours and does-not-exist return the same 404. | M1 |
 | Roles inside a company | Owners edit the profile and manage the team; recruiters cannot (`owner_only`). A company always keeps an owner (row lock on the company during membership changes). Suspended companies refuse every change (`company_suspended`); members may still leave. | M1 |
 | Invite links | 24 random bytes, stored as SHA-256 only, single use, 7 days, at most 10 unused per company, 10 accept attempts per hour. Wrong, used and expired codes give one answer. A link stops working when its creator is removed or demoted, and accepting needs its creator to still be an owner. | M1 |
+| Account deletion and company ownership | The only owner of a company with other members cannot delete the account (409 `company_owner`). The check is repeated inside the deletion transaction while holding the companies' row locks, which joining, leaving and role changes also take, so nobody can join or leave in between. | M1 |
 | Colleagues' personal data | Member lists return user id, display name, role and join date only: never email, phone or Telegram. | M1 |
 | Employer-typed text | Validated on the server (lengths, https-only website without credentials, Telegram handle and Uzbek phone formats) and rendered as text. History rows hold ids and field names, never the values. | M1 |
 

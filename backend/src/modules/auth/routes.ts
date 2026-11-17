@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { aiStatus } from "../../ai/index.js";
@@ -37,7 +37,13 @@ import { issueSession } from "./session-http.js";
 import { verifyLoginWidget, verifyMiniAppInitData } from "./telegram.js";
 import { photoRoutes } from "./photo.js";
 import { employerSideEnabled } from "../employers/flag.js";
-import { accountOut, companiesBlockingDeletion, companiesForExport, deleteCompanies } from "../employers/service.js";
+import {
+  accountOut,
+  companiesBlockingDeletion,
+  companiesForExport,
+  companyOwnerError,
+  deleteAccountWithCompanies,
+} from "../employers/service.js";
 
 const Email = z.email().max(254);
 
@@ -423,20 +429,15 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       const user = currentUser(request);
       if (request.body.confirm !== "DELETE") throw badRequest("Confirmation missing");
       await confirmPassword(user, request.body.password, request.auth!.sessionId).catch(authFailure);
-      const { blocked, soleMember } = await companiesBlockingDeletion(user.id);
-      if (blocked.length) {
-        throw new ApiError(409, "company_owner", "Make someone else the owner of your company first", { companies: blocked });
-      }
+      // Early answer before anything is disconnected; the deletion re-checks under the company locks.
+      const { blocked } = await companiesBlockingDeletion(user.id);
+      if (blocked.length) throw companyOwnerError(blocked);
       for (const c of await listConnections(user.id)) await disconnect(user.id, c.provider).catch(() => undefined);
       const docs = await db.select({ storageKey: documents.storageKey }).from(documents).where(eq(documents.userId, user.id));
       for (const d of docs) await deleteFile(d.storageKey).catch(() => undefined);
-      const [deleted] = await db
-        .delete(users)
-        .where(inArray(users.id, [user.id]))
-        .returning({ avatar: users.avatar });
-      if (deleted?.avatar) await deleteFile(deleted.avatar.storageKey).catch(() => undefined);
       // Companies whose only member was this account go with it; shared companies keep their other owners.
-      await deleteCompanies(soleMember);
+      const deleted = await deleteAccountWithCompanies(user.id);
+      if (deleted?.avatar) await deleteFile(deleted.avatar.storageKey).catch(() => undefined);
       invalidateProfile(user.id);
       logger.info({ userId: user.id }, "Account deleted by its owner");
       clearSessionCookie(reply);

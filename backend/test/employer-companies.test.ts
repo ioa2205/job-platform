@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { Update } from "grammy/types";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,6 +14,7 @@ import { db, sqlClient } from "../src/db/client.js";
 import { companies, companyInvites, companyMembers, events, matches, users } from "../src/db/schema.js";
 import type { App } from "../src/http/server.js";
 import { stopQueue } from "../src/jobs/queue.js";
+import { companiesBlockingDeletion, deleteAccountWithCompanies } from "../src/modules/employers/service.js";
 import { matchVacancy } from "../src/modules/matching/service.js";
 import { candidateWithMatch, PASSWORD, signedIn } from "./fixtures.js";
 import { Client, newApp, resetDb } from "./helpers.js";
@@ -444,6 +445,38 @@ describe("workspaces and the account", () => {
     const r = await client.req("DELETE", "/api/v1/auth/me", { confirm: "DELETE", password: PASSWORD });
     expect(r.status).toBe(204);
     expect(await db.select().from(companies).where(eq(companies.id, company.id))).toHaveLength(0);
+  });
+
+  it("re-checks under the company lock, so a colleague joining during deletion is never deleted with the company", async () => {
+    const { company } = await owner();
+    const ownerId = await userId("owner@example.com");
+    await signedIn(app, "late@example.com");
+    const lateId = await userId("late@example.com");
+    // Before deletion starts, the owner is the only member, so the early check would delete the company.
+    expect(await companiesBlockingDeletion(ownerId)).toEqual({ blocked: [], soleMember: [company.id] });
+
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let locked!: () => void;
+    const lockTaken = new Promise<void>((resolve) => (locked = resolve));
+    // A join in progress: it holds the company lock while it adds the member.
+    const joining = db.transaction(async (tx) => {
+      await tx.execute(sql`select id from companies where id = ${company.id} for update`);
+      locked();
+      await gate;
+      await tx.insert(companyMembers).values({ companyId: company.id, userId: lateId, role: "recruiter" });
+    });
+    await lockTaken;
+    const deleting = deleteAccountWithCompanies(ownerId).then(
+      () => "deleted",
+      (err: { code?: string }) => err.code,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    release();
+    await joining;
+    expect(await deleting).toBe("company_owner");
+    expect(await db.select().from(companies).where(eq(companies.id, company.id))).toHaveLength(1);
+    expect(await db.select().from(users).where(eq(users.id, ownerId))).toHaveLength(1);
   });
 
   it("refuses to delete the only owner of a company with other members", async () => {
