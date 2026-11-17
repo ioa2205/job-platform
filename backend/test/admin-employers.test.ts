@@ -299,6 +299,35 @@ describe("request → decision", () => {
   });
 });
 
+describe("identity changes after verification", () => {
+  it("sets a verified or pending company back to unverified when its name or contacts change, not for other fields", async () => {
+    const admin = await account("admin");
+    const { client, companyId } = await requested();
+    await admin.client.req("POST", `${A}/companies/${companyId}/verification`, { decision: "verified" });
+
+    // Fields a verification does not vouch for, and unchanged identity values, keep the badge.
+    const harmless = await client.req("PATCH", `${E}/companies/${companyId}`, { about: "We sell groceries", name: "Oila Market" });
+    expect(harmless.body.company.verification).toBe("verified");
+
+    const renamed = await client.req("PATCH", `${E}/companies/${companyId}`, { name: "Anor Bank" });
+    expect(renamed.status).toBe(200);
+    expect(renamed.body.company).toMatchObject({ verification: "unverified", verifiedAt: null });
+    const row = await db.query.companies.findFirst({ where: eq(companies.id, companyId) });
+    expect(row).toMatchObject({ verifiedAt: null, verifiedBy: null });
+    const reset = await db.query.events.findFirst({
+      where: and(eq(events.type, "company.verification_reset"), eq(events.entityId, companyId)),
+    });
+    expect(reset?.data).toEqual({ verification: "unverified", status: "verified", fields: ["name"] });
+
+    // The same applies while a request waits: the admin would otherwise approve details that changed.
+    expect((await client.req("POST", `${E}/companies/${companyId}/verification`, REQUEST)).status).toBe(200);
+    const website = await client.req("PATCH", `${E}/companies/${companyId}`, { website: "https://example.uz" });
+    expect(website.body.company.verification).toBe("unverified");
+    const detail = await admin.client.req("GET", `${A}/companies/${companyId}`);
+    expect(detail.body.history[0]).toMatchObject({ type: "company.verification_reset", details: { verification: "unverified" } });
+  });
+});
+
 describe("directory and detail", () => {
   it("filters, searches and flags a STIR shared with another company", async () => {
     const admin = await account("admin");

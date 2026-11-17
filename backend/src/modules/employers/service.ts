@@ -145,14 +145,32 @@ export async function createCompany(userId: string, input: ProfileInput & { name
   return company;
 }
 
+/**
+ * The fields a verification vouches for: who the company is and where candidates reach it. Changing one of them
+ * on a verified or pending company sets it back to unverified, so the badge never covers details nobody checked.
+ */
+export const IDENTITY_FIELDS = ["name", "kind", "website", "telegram", "phone"] as const;
+
 export async function updateCompany(userId: string, companyId: string, input: ProfileInput): Promise<Company> {
   const values = cleanProfile(input);
-  const [row] = await db
-    .update(companies)
-    .set({ ...values, updatedAt: new Date() })
-    .where(eq(companies.id, companyId))
-    .returning();
-  if (!row) throw companyNotFound();
+  const result = await db.transaction(async (tx) => {
+    // Locked like membership changes, so a verification decision cannot interleave with an identity edit.
+    await lockCompany(tx, companyId);
+    const [current] = await tx.select().from(companies).where(eq(companies.id, companyId)).limit(1);
+    if (!current) throw companyNotFound();
+    const changedIdentity = IDENTITY_FIELDS.filter((field) => field in values && values[field] !== current[field]);
+    const reset = changedIdentity.length > 0 && (current.verification === "verified" || current.verification === "pending");
+    const [row] = await tx
+      .update(companies)
+      .set({
+        ...values,
+        ...(reset ? { verification: "unverified" as const, verifiedAt: null, verifiedBy: null } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(companies.id, companyId))
+      .returning();
+    return { row: row!, reset: reset ? { from: current.verification, fields: changedIdentity } : null };
+  });
   await recordEvent({
     userId,
     actor: "employer",
@@ -161,7 +179,17 @@ export async function updateCompany(userId: string, companyId: string, input: Pr
     entityId: companyId,
     data: { fields: Object.keys(values).sort() },
   });
-  return row;
+  if (result.reset) {
+    await recordEvent({
+      userId,
+      actor: "employer",
+      type: "company.verification_reset",
+      entityType: "company",
+      entityId: companyId,
+      data: { verification: "unverified", status: result.reset.from, fields: [...result.reset.fields] },
+    });
+  }
+  return result.row;
 }
 
 // ── Verification (M2) ───────────────────────────────────────────────────────
@@ -182,6 +210,8 @@ export async function requestVerification(userId: string, companyId: string, inp
     await lockCompany(tx, companyId);
     const [company] = await tx.select().from(companies).where(eq(companies.id, companyId)).limit(1);
     if (!company) throw companyNotFound();
+    // Re-checked under the lock: an admin may have suspended the company after the route's access check.
+    if (company.suspendedAt) throw new ApiError(403, "company_suspended", "This company is suspended. Changes are not possible.");
     if (company.verification !== "unverified" && company.verification !== "rejected") {
       throw new ApiError(409, "invalid_transition", "Verification was already requested or granted for this company");
     }
