@@ -5,7 +5,7 @@ One fresh session per milestone, Claude Opus 5.5 at high effort. Paste the same 
 ```
 Implement the next milestone of EMPLOYER_ADMIN_PLAN.md: the first one not ticked in its section 13. Only that milestone.
 
-Read CLAUDE.md, PROGRESS.md, backend/README.md, SECURITY.md and the plan once, then work. If EMPLOYER_ADMIN_PLAN.md is missing, or an earlier milestone is ticked but its code is not in your checkout, stop and tell me what to merge. If a branch employer/m<N> already exists for this milestone, continue it; otherwise create it from up-to-date main. Preserve unrelated work. Start PostgreSQL with `docker compose up -d` if it is not running.
+Read CLAUDE.md, PROGRESS.md, backend/README.md, SECURITY.md and the plan once, then work. If a branch employer/m<N> already exists for this milestone, continue it. Otherwise create it from up-to-date main, or from the local branch docs/employer-admin-plan if the plan is not on main yet. If the plan cannot be found on either, or an earlier milestone is ticked but its code is not in your checkout, stop and tell me what to merge. Preserve unrelated work. Start PostgreSQL with `docker compose up -d` if it is not running.
 
 Backend first, then frontend. Follow the plan's decisions. Where the plan does not match the code, keep the behaviour and the "Done when" list, adapt the names, and note it in PROGRESS.md. Do not ask me questions: decide by section 3 of the plan and record the decision.
 
