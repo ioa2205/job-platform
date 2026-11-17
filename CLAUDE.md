@@ -20,7 +20,7 @@ Candidate job-search assistant for Uzbekistan. Read these first, in order:
 
 ## Working agreement
 
-- Before committing: `cd backend && pnpm check` (typecheck + lint + tests) must pass; run `pnpm format`.
+- Before pushing or opening a pull request: `pnpm check` (typecheck + lint + tests) must pass once in each app you changed (`backend`, `frontend`); run `pnpm format`. While working, run only the tests for what you touched. Do not repeat a full check that already passed unless the code changed since (owner, 17 Nov 2026: repeated full runs cost minutes and rarely find anything).
 - After meaningful work: update PROGRESS.md (status, next steps, log) and tick PLAN.md checkboxes only when the result exists and was verified.
 - Commit in small, described steps. Git identity is the owner's; add the co-author trailer.
 - Schema changes: edit `backend/src/db/schema.ts`, then `pnpm db:generate --name=<change>` and commit the migration.
