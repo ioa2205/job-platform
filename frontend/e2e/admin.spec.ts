@@ -904,6 +904,7 @@ async function setupEmployers(page: Page) {
       ],
       postings: {},
       submissions: {},
+      claims: [],
       history: [
         {
           id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",

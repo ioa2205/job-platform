@@ -381,7 +381,8 @@ describe("directory and detail", () => {
 
     const r = await admin.client.req("GET", `${A}/companies/${companyId}`);
     expect(r.status).toBe(200);
-    expect(Object.keys(r.body).sort()).toEqual(["company", "history", "members", "postings", "submissions"]);
+    expect(Object.keys(r.body).sort()).toEqual(["claims", "company", "history", "members", "postings", "submissions"]);
+    expect(r.body.claims).toEqual([]);
     expect(r.body.company).toMatchObject({ legalName: REQUEST.legalName, stir: "301234567", verification: "verified" });
     expect(r.body.company.verifiedByName).toBe(admin.user.displayName);
     expect(r.body.members).toEqual([

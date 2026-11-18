@@ -5,6 +5,7 @@ import { employerEn } from "./employer";
 import { applicantsEn, overviewEn, platformEn } from "./employer-applicants";
 import { candidateInviteEn, inviteErrorsEn, invitesEn } from "./employer-invites";
 import { shareEn, trustEn } from "./employer-trust";
+import { claimErrorsEn, claimsEn } from "./employer-claims";
 import { employerJobLineEn, postingsEn } from "./employer-postings";
 import { cvEn } from "./cv";
 import { feedRefreshEn } from "./feed-refresh";
@@ -36,8 +37,9 @@ export const en = {
     applicants: applicantsEn,
     invites: invitesEn,
     share: shareEn,
+    claims: claimsEn,
     vacancies: postingsEn,
-    errors: { ...employerEn.errors, ...postingsEn.errors, ...inviteErrorsEn },
+    errors: { ...employerEn.errors, ...postingsEn.errors, ...inviteErrorsEn, ...claimErrorsEn },
   },
   feedRefresh: feedRefreshEn,
   cvExports: cvExportsEn,

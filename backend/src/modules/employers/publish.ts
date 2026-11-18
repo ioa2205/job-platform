@@ -9,7 +9,15 @@
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
-import { companies, postings, vacancies, type PostingClosedReason, type PostingContent, type PostingStatus } from "../../db/schema.js";
+import {
+  companies,
+  postings,
+  vacancies,
+  type ApplyMethod,
+  type PostingClosedReason,
+  type PostingContent,
+  type PostingStatus,
+} from "../../db/schema.js";
 import { ApiError } from "../../http/errors.js";
 import { enqueue } from "../../jobs/queue.js";
 import { logger } from "../../logger.js";
@@ -35,7 +43,7 @@ export const postingNotFound = () => new ApiError(404, "not_found", "Posting not
 export const postingChanged = () =>
   new ApiError(409, "posting_changed", "The employer changed this posting after you opened it. Reload and check it again.");
 
-async function lockCompany(tx: Tx, companyId: string): Promise<Company> {
+export async function lockCompany(tx: Tx, companyId: string): Promise<Company> {
   const [company] = await tx.select().from(companies).where(eq(companies.id, companyId)).for("update");
   if (!company) throw new ApiError(404, "not_found", "Company not found");
   return company;
@@ -55,11 +63,17 @@ export function limitFor(company: Company): number {
   return company.verification === "verified" ? config.EMPLOYER_MAX_ACTIVE_VERIFIED : config.EMPLOYER_MAX_ACTIVE_UNVERIFIED;
 }
 
-async function checkLimit(tx: Tx, company: Company, postingId: string): Promise<void> {
+export async function checkLimit(tx: Tx, company: Company, postingId: string | null): Promise<void> {
   const [row] = await tx
     .select({ n: sql<number>`count(*)::int` })
     .from(postings)
-    .where(and(eq(postings.companyId, company.id), inArray(postings.status, ACTIVE_STATUSES), ne(postings.id, postingId)));
+    .where(
+      and(
+        eq(postings.companyId, company.id),
+        inArray(postings.status, ACTIVE_STATUSES),
+        postingId ? ne(postings.id, postingId) : undefined,
+      ),
+    );
   const limit = limitFor(company);
   if ((row?.n ?? 0) >= limit) {
     throw new ApiError(409, "posting_limit", `This company can have at most ${limit} live vacancies`, { limit });
@@ -94,15 +108,24 @@ async function expireVacancy(tx: Tx, vacancyId: string | null) {
     .where(and(eq(vacancies.id, vacancyId), eq(vacancies.status, "active")));
 }
 
-function expiryFor(content: PostingContent, now: Date): Date {
+export function expiryFor(content: PostingContent, now: Date): Date {
   const window = new Date(now.getTime() + POSTING_TTL_DAYS * 86_400_000);
   const deadline = deadlineDate(content.deadline);
   return deadline && deadline < window ? deadline : window;
 }
 
+/**
+ * A claimed vacancy (M8) keeps the ways to apply its original posts gave that the form cannot hold (email, a link, a
+ * form, HeadHunter); phones and Telegram usernames are the employer's to edit as extra contacts.
+ */
+function keptFromClaim(original: ApplyMethod[]): ApplyMethod[] {
+  return original.filter((m) => m.type !== "platform" && m.type !== "phone" && m.type !== "telegram");
+}
+
 /** Writes the vacancy for a posting that goes live: a new row, or the linked one updated in place (same id). */
 async function writeVacancy(tx: Tx, posting: Posting, content: PostingContent, company: Company, now: Date): Promise<string> {
   const { vacancy, rawText } = toVacancy(content, posting.id, company.name);
+  if (posting.claimedFrom) vacancy.applyMethods = [...vacancy.applyMethods, ...keptFromClaim(posting.claimedFrom.vacancy.applyMethods)];
   const expiresAt = expiryFor(content, now);
   const values = {
     ...vacancyValues(vacancy, { postedAt: now, rawText, extractedBy: "employer", market: company.market }, now),
@@ -203,7 +226,7 @@ export async function publishPosting(
 }
 
 /** The jobs channel (M7) is optional and best effort: nothing there may undo the publication. */
-async function announceSoon(postingId: string) {
+export async function announceSoon(postingId: string) {
   try {
     await postToJobsChannel(postingId);
   } catch (err) {
@@ -212,7 +235,7 @@ async function announceSoon(postingId: string) {
 }
 
 /** Candidates are matched in the background; a queue hiccup must not undo the publication. */
-async function matchSoon(vacancyId: string) {
+export async function matchSoon(vacancyId: string) {
   try {
     await enqueue("match-vacancy", { vacancyId }, { singletonKey: vacancyId, singletonSeconds: 60 });
   } catch (err) {

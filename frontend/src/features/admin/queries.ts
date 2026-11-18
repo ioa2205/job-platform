@@ -278,6 +278,16 @@ export function useSuspendCompany() {
   });
 }
 
+/** Reverses a company's claim of a collected vacancy (EMPLOYER_ADMIN_PLAN.md M8); the drawer and lists refresh. */
+export function useUnclaimVacancy() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ vacancyId, reason }: { vacancyId: string; reason: string }) =>
+      unwrap(api.POST("/api/v1/admin/vacancies/{id}/unclaim", { params: { path: { id: vacancyId } }, body: { reason } })),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["admin"] }),
+  });
+}
+
 // ── Moderation (EMPLOYER_ADMIN_PLAN.md M3) ──────────────────────────────────
 
 export type AdminPostingsReport = paths["/api/v1/admin/postings"]["get"]["responses"][200]["content"]["application/json"];

@@ -25,6 +25,7 @@ export const postingsEn = {
     closed: "Closed: {reason}",
     rejected: "Not published: {reason}",
     takenDown: "A moderator took it out of the feed. Candidates don’t see it; write to support if you need details",
+    unclaimed: "A moderator returned it to the vacancies we collected. Applications you received stay in Applicants",
   },
   closedReasons: {
     filled: "the position is filled",
@@ -168,6 +169,7 @@ export const postingsEn = {
     rejected: "“{title}” was not published: {reason}.",
     removed: "A moderator took “{title}” out of the feed.",
     restored: "A moderator put “{title}” back in the feed.",
+    unclaimed: "A moderator undid your claim of “{title}”. Applications you received stay with you.",
     expiring: "“{title}” leaves the feed on {date}. Extend it if you’re still hiring.",
   },
   errors: {
@@ -205,6 +207,7 @@ export const postingsRu: PostingsMessages = {
     closed: "Закрыта: {reason}",
     rejected: "Не опубликована: {reason}",
     takenDown: "Модератор снял её с ленты. Кандидаты её не видят; напишите в поддержку, если нужны подробности",
+    unclaimed: "Модератор вернул её в собранные вакансии. Полученные отклики остаются в разделе «Кандидаты»",
   },
   closedReasons: {
     filled: "сотрудник найден",
@@ -348,6 +351,7 @@ export const postingsRu: PostingsMessages = {
     rejected: "«{title}» не опубликована: {reason}.",
     removed: "Модератор снял «{title}» с ленты.",
     restored: "Модератор вернул «{title}» в ленту.",
+    unclaimed: "Модератор отменил привязку «{title}» к вашей компании. Полученные отклики остаются у вас.",
     expiring: "«{title}» будет снята с публикации {date}. Продлите её, если ещё ищете сотрудника.",
   },
   errors: {
@@ -382,6 +386,7 @@ export const postingsUz: PostingsMessages = {
     closed: "Yopilgan: {reason}",
     rejected: "E’lon qilinmadi: {reason}",
     takenDown: "Moderator uni lentadan olib tashladi. Nomzodlar uni ko‘rmaydi; tafsilot kerak bo‘lsa, yordam xizmatiga yozing",
+    unclaimed: "Moderator uni yig‘ilgan vakansiyalarga qaytardi. Kelgan arizalar «Nomzodlar» bo‘limida qoladi",
   },
   closedReasons: {
     filled: "xodim topildi",
@@ -527,6 +532,7 @@ export const postingsUz: PostingsMessages = {
     rejected: "«{title}» e’lon qilinmadi: {reason}.",
     removed: "Moderator «{title}» vakansiyasini lentadan olib tashladi.",
     restored: "Moderator «{title}» vakansiyasini lentaga qaytardi.",
+    unclaimed: "Moderator «{title}» vakansiyasini kompaniyangizdan ajratdi. Kelgan arizalar sizda qoladi.",
     expiring: "«{title}» {date} kuni e’londan olinadi. Hali qidirayotgan bo‘lsangiz, uzaytiring.",
   },
   errors: {
@@ -562,6 +568,7 @@ export const postingsCyrl: PostingsMessages = {
     closed: "Ёпилган: {reason}",
     rejected: "Эълон қилинмади: {reason}",
     takenDown: "Модератор уни лентадан олиб ташлади. Номзодлар уни кўрмайди; тафсилот керак бўлса, ёрдам хизматига ёзинг",
+    unclaimed: "Модератор уни йиғилган вакансияларга қайтарди. Келган аризалар «Номзодлар» бўлимида қолади",
   },
   closedReasons: {
     filled: "ходим топилди",
@@ -706,6 +713,7 @@ export const postingsCyrl: PostingsMessages = {
     rejected: "«{title}» эълон қилинмади: {reason}.",
     removed: "Модератор «{title}» вакансиясини лентадан олиб ташлади.",
     restored: "Модератор «{title}» вакансиясини лентага қайтарди.",
+    unclaimed: "Модератор «{title}» вакансиясини компаниянгиздан ажратди. Келган аризалар сизда қолади.",
     expiring: "«{title}» {date} куни эълондан олинади. Ҳали қидираётган бўлсангиз, узайтиринг.",
   },
   errors: {

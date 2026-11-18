@@ -3,6 +3,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { buttonClass } from "@/components/buttonStyles";
 import { Icon } from "@/components/Icon";
 import { EmptyState, QueryState, Skeleton } from "@/components/States";
+import { canClaim } from "@/features/employer/claims";
+import { ClaimNote } from "@/features/employer/ClaimNote";
 import { shownStatus, statusLine, statusTone } from "@/features/employer/posting-status";
 import { postingsQueryOptions, type Posting } from "@/features/employer/postings";
 import { useWorkspace } from "@/features/employer/workspace";
@@ -10,7 +12,10 @@ import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 
-/** Vacancies: every posting of the selected company, newest first, with where it stands for candidates. */
+/**
+ * Vacancies: every posting of the selected company, newest first, with where it stands for candidates. A verified
+ * company also sees the vacancies it can claim from the ones we collected (EMPLOYER_ADMIN_PLAN.md M8).
+ */
 export const Route = createFileRoute("/employer/vacancies/")({ component: VacanciesPage });
 
 function Row({ posting }: { posting: Posting }) {
@@ -26,6 +31,7 @@ function Row({ posting }: { posting: Posting }) {
         <div className="min-w-0 flex-1">
           <p className="text-lg font-semibold wrap-break-word">{posting.content.title || t("employer.vacancies.untitled")}</p>
           <p className="mt-1 text-[0.9375rem] text-ink-2">{statusLine(posting, i18n)}</p>
+          {posting.origin === "claimed" && <p className="mt-1 text-sm text-ink-3">{t("employer.claims.origin")}</p>}
         </div>
         <span className={cn("self-start rounded-full px-3 py-1 text-sm font-semibold sm:self-center", statusTone[shownStatus(posting)])}>
           {t(`employer.vacancies.status.${shownStatus(posting)}`)}
@@ -57,6 +63,7 @@ function VacanciesPage() {
           </Link>
         )}
       </div>
+      {canClaim(selected) && <ClaimNote companyId={selected.id} />}
       <QueryState query={postings} loading={<Skeleton className="mt-10 h-64" />}>
         {(items) =>
           items.length ? (

@@ -1,6 +1,6 @@
 # Employer and admin sides — build plan
 
-Written 17 November 2026. Status: **M1–M7 built** (M1–M4 on 17 November, M5–M7 on 18 November 2026; the employer side behind `EMPLOYER_SIDE=off` until the owner turns it on, the jobs channel behind an empty `TELEGRAM_JOBS_CHANNEL`); M8 not started. Progress is tracked in the checklist at the end of this file.
+Written 17 November 2026. Status: **M1–M8 built** (M1–M4 on 17 November, M5–M8 on 18 November 2026; the employer side behind `EMPLOYER_SIDE=off` until the owner turns it on, the jobs channel behind an empty `TELEGRAM_JOBS_CHANNEL`). Progress is tracked in the checklist at the end of this file.
 
 This plan adds a hiring workspace for employers (HR, recruiters, small-business owners) and the admin tools needed to run it safely. It was written after reading `CLAUDE.md`, `PROGRESS.md`, `PLAN.md`, `track_design.md`, the D09 designs and the current code. It describes the repository as it was on that date; check the code before relying on a file or function named here.
 
@@ -505,8 +505,8 @@ Tests: proof by Telegram and by phone; no proof → 404; unverified company → 
 
 Done when
 
-- [ ] A verified company whose member's Telegram username appears in a collected post can claim it, and new applications arrive in its inbox.
-- [ ] No other company can claim it (tested).
+- [x] A verified company whose member's Telegram username appears in a collected post can claim it, and new applications arrive in its inbox.
+- [x] No other company can claim it (tested).
 
 ## 8. Rules for every milestone
 
@@ -602,4 +602,4 @@ Each has a default that the plan already uses. Implementation does not wait for 
 - [x] M5 — Applications on the platform
 - [x] M6 — Interview invitations and reminders
 - [x] M7 — Trust and reach
-- [ ] M8 — Claim vacancies we already collected
+- [x] M8 — Claim vacancies we already collected

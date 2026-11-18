@@ -43,6 +43,8 @@ export function statusLine(p: Posting, i18n: Translator): string {
     case "paused":
       return t("employer.vacancies.line.paused");
     case "closed":
+      // An admin reversed the company's claim of a collected vacancy (EMPLOYER_ADMIN_PLAN.md M8).
+      if (p.reviewReason === "unclaimed") return t("employer.vacancies.line.unclaimed");
       return t("employer.vacancies.line.closed", {
         reason: tCode("employer.vacancies.closedReasons", p.closedReason ?? "") ?? t("employer.vacancies.closedOther"),
       });

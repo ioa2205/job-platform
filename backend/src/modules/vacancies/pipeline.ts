@@ -198,7 +198,7 @@ export async function upsertVacancy(
   }
 
   if (existing) {
-    await db
+    const [merged] = await db
       .update(vacancies)
       .set({
         lastSeenAt: now,
@@ -213,7 +213,10 @@ export async function upsertVacancy(
         city: existing.city ?? v.city,
         expiresAt: new Date(Math.max(existing.expiresAt?.getTime() ?? 0, now.getTime() + VACANCY_TTL_DAYS * 86_400_000)),
       })
-      .where(eq(vacancies.id, existing.id));
+      // A company may have claimed it since it was read (EMPLOYER_ADMIN_PLAN.md M8): then the copy only adds its link.
+      .where(and(eq(vacancies.id, existing.id), isNull(vacancies.companyId)))
+      .returning({ id: vacancies.id });
+    if (!merged) await db.update(vacancies).set({ lastCheckedAt: now }).where(eq(vacancies.id, existing.id));
     await db.insert(vacancyListings).values({ vacancyId: existing.id, listingId: ctx.listingId }).onConflictDoNothing();
     return { id: existing.id, isNew: false };
   }

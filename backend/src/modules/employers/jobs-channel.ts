@@ -206,7 +206,7 @@ export async function withdrawFromJobsChannel(target: { postingIds: string[] } |
     update postings set channel_message_id = ${WITHDRAWN}
     from claimed where postings.id = claimed.id
     returning postings.id, claimed.channel_message_id as "messageId",
-      (select v.title from vacancies v where v.id = postings.vacancy_id) as title`);
+      coalesce((select v.title from vacancies v where v.id = postings.vacancy_id), postings.content->>'title') as title`);
   for (const row of rows) {
     const messageId = Number(row.messageId);
     if (messageId > SENDING) await takeDown(tg, chat, messageId, row.title ?? "", row.id);

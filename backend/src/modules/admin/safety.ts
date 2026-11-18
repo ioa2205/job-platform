@@ -26,6 +26,7 @@ import { currentUser } from "../../http/security.js";
 import { enqueue } from "../../jobs/queue.js";
 import { SCAM_HIDE_THRESHOLD } from "../../lib/scam.js";
 import { logger } from "../../logger.js";
+import { unclaimVacancy } from "../employers/claims.js";
 import { TAKEN_DOWN } from "../employers/publish.js";
 import { withdrawFromJobsChannel } from "../employers/jobs-channel.js";
 import { recordEvent } from "../events/service.js";
@@ -100,7 +101,7 @@ const refColumns = () => sqlClient`
 /** Tells every member of the posting's company what an admin did to its vacancy. A delivery failure keeps the decision. */
 async function notifyCompany(
   posting: { id: string; companyId: string; title: string },
-  decision: "rejected" | "removed" | "restored",
+  decision: "rejected" | "removed" | "restored" | "unclaimed",
   reason: string | null,
 ) {
   const members = await db
@@ -370,6 +371,50 @@ export const safetyRoutes: FastifyPluginAsyncZod = async (app) => {
       });
       if (result.notice) await notifyCompany(result.notice.posting, result.notice.decision, null);
       if (result.notice?.decision === "removed") await withdrawFromJobsChannel({ postingIds: [result.notice.posting.id] });
+      if (result.restored) await matchSoon(vacancyId);
+      return { vacancy: (await vacancyRef(vacancyId))! };
+    },
+  );
+
+  app.post(
+    "/vacancies/:id/unclaim",
+    {
+      schema: {
+        tags: ["admin"],
+        description:
+          "Reverses a company's claim of a collected vacancy (EMPLOYER_ADMIN_PLAN.md M8): the vacancy becomes the " +
+          "collected record it was, the company's posting closes (reviewReason unclaimed) and its members are told. " +
+          "Applications already delivered stay with the company. 409 not_claimed when no company claimed it. The reason " +
+          "is internal.",
+        params: z.object({ id: z.uuid() }),
+        body: z.object({ reason: z.string().trim().min(1).max(200) }),
+        response: { 200: z.object({ vacancy: VacancyRef }) },
+      },
+    },
+    async (request) => {
+      const adminId = admin(request);
+      const vacancyId = request.params.id;
+      const result = await unclaimVacancy(vacancyId);
+      await recordEvent({
+        userId: adminId,
+        actor: "admin",
+        type: "admin.vacancy_unclaimed",
+        entityType: "vacancy",
+        entityId: vacancyId,
+        data: { postingId: result.posting.id, companyId: result.companyId, note: request.body.reason },
+      });
+      // In the company's history too, next to the claim.
+      await recordEvent({
+        userId: adminId,
+        actor: "admin",
+        type: "admin.company_vacancy_unclaimed",
+        entityType: "company",
+        entityId: result.companyId,
+        data: { vacancyId, postingId: result.posting.id },
+      });
+      const title = result.posting.content.title ?? "";
+      await notifyCompany({ id: result.posting.id, companyId: result.companyId, title }, "unclaimed", null);
+      await withdrawFromJobsChannel({ postingIds: [result.posting.id] });
       if (result.restored) await matchSoon(vacancyId);
       return { vacancy: (await vacancyRef(vacancyId))! };
     },

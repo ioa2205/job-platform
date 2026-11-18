@@ -59,6 +59,8 @@ export const PostingOut = z.object({
   id: z.uuid(),
   companyId: z.uuid(),
   status: Status,
+  // "claimed" when the company took over a vacancy the platform collected (M8).
+  origin: z.enum(["direct", "claimed"]),
   content: PostingContentOut,
   vacancyId: z.uuid().nullable(),
   reviewReason: z.string().nullable(),
@@ -87,6 +89,7 @@ export function postingOut(p: Posting, companyName: string, now = new Date()) {
     id: p.id,
     companyId: p.companyId,
     status: p.status,
+    origin: p.origin,
     content: p.content,
     vacancyId: p.vacancyId,
     reviewReason: p.reviewReason,
