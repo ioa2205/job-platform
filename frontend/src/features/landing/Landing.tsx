@@ -4,12 +4,13 @@ import { Closing, LandingFooter, Questions } from "./Closing";
 import { ControlSection } from "./ControlSection";
 import { DayStory } from "./DayStory";
 import { Hero } from "./Hero";
+import { HiringBand } from "./HiringBand";
 import { LocalSection } from "./LocalSection";
 import { PublicJobs } from "./PublicJobs";
 
 /**
  * The public home page (D09 L01/L02, with the motion of L04): night hero, a day with the assistant,
- * how hiring works here, the levels of control, questions, and the morning message.
+ * how hiring works here, the levels of control, a pointer for employers, questions, and the morning message.
  */
 export function Landing() {
   const { t } = useI18n();
@@ -29,6 +30,7 @@ export function Landing() {
         <DayStory />
         <LocalSection />
         <ControlSection />
+        <HiringBand />
         <Questions />
         <Closing />
       </main>

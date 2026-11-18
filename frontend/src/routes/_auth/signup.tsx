@@ -4,7 +4,7 @@ import { useState } from "react";
 import { buttonClass } from "@/components/buttonStyles";
 import { Icon } from "@/components/Icon";
 import { AuthHeading, MethodButtons, PhoneForm } from "@/features/auth/parts";
-import { isSafeNext, rememberNext } from "@/features/auth/session";
+import { forgetEmployerNext, isSafeNext, rememberNext } from "@/features/auth/session";
 import { authConfigQueryOptions } from "@/features/session/queries";
 import { rich, useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
@@ -12,8 +12,8 @@ import { useDocumentTitle } from "@/lib/useDocumentTitle";
 
 export const Route = createFileRoute("/_auth/signup")({
   validateSearch: (search: Record<string, unknown>): { next?: string } => (isSafeNext(search.next) ? { next: search.next } : {}),
-  beforeLoad: ({ search }) => rememberNext(search.next),
-  staticData: { authPanel: "signup", authFoot: "consent" },
+  beforeLoad: ({ search }) => (search.next ? rememberNext(search.next) : forgetEmployerNext()),
+  staticData: { authPanel: "signup", authFoot: "consent", authAudience: "candidate" },
   component: SignUp,
 });
 

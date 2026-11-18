@@ -37,15 +37,25 @@ test("an employer creates a company, edits it, invites a recruiter, and switches
   test.skip(!config.employerEnabled, "Start the backend with EMPLOYER_SIDE=on");
   await page.addInitScript(() => window.localStorage.getItem("ui.locale") || window.localStorage.setItem("ui.locale", "en"));
 
-  // Landing → employers page → "Post a vacancy" goes through web sign-up and keeps the destination.
+  // A signed-out visit to the workspace goes through the employer door and keeps the page (LAUNCH_PLAN.md L4).
+  await page.goto("/employer/vacancies");
+  await expect(page).toHaveURL(/\/employers\/login\?next=%2Femployer%2Fvacancies$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Log in to hire" })).toBeVisible();
+  // The job seeker door forgets that hiring destination.
+  await page.getByRole("link", { name: "Log in as a job seeker" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  expect(await page.evaluate(() => window.sessionStorage.getItem("auth.next"))).toBeNull();
+
+  // Landing → the audience switch → employers page → "Post a vacancy" opens the employer sign-up.
   await page.goto("/");
-  if (isMobile) await page.getByRole("contentinfo").getByRole("link", { name: "For employers" }).click();
-  else await page.getByRole("link", { name: "For employers" }).first().click();
+  await page.getByRole("link", { name: "Employers", exact: true }).first().click();
   await expect(page).toHaveURL(/\/employers$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Hire from prepared applications/);
   await noHorizontalOverflow(page);
-  await page.getByRole("link", { name: "Post a vacancy" }).click();
-  await expect(page).toHaveURL(/\/signup\?next=%2Femployer%2Fstart$/);
+  await page.getByRole("link", { name: "Post a vacancy" }).first().click();
+  await expect(page).toHaveURL(/\/employers\/signup$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Create your employer account" })).toBeVisible();
+  await noHorizontalOverflow(page);
 
   await register(page.request, "Malika Owner");
   await page.goto("/employer/start");
@@ -54,10 +64,20 @@ test("an employer creates a company, edits it, invites a recruiter, and switches
   await page.getByLabel("Company name").fill("Oila Market");
   await page.getByText("A recruiting agency").click();
   await page.getByLabel(/^City/).fill("Toshkent");
+  await expect(page.getByRole("progressbar", { name: "Step 1 of 3 · Your company" })).toBeVisible();
   await page.getByRole("button", { name: "Create the company" }).click();
 
+  // Guided setup: verification next (skippable), then the first vacancy.
+  await expect(page).toHaveURL(/\/employer\/welcome$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Ask for the verified mark" })).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: "Step 2 of 3 · Verification" })).toBeVisible();
+  await noHorizontalOverflow(page);
+  await page.getByRole("link", { name: "Skip for now" }).click();
+  await expect(page).toHaveURL(/\/employer\/vacancies\/new\?setup=true$/);
+  await expect(page.getByRole("progressbar", { name: "Step 3 of 3 · First vacancy" })).toBeVisible();
+
   // Overview: no candidate setup banner in the hiring workspace.
-  await expect(page).toHaveURL(/\/employer$/);
+  await page.goto("/employer");
   await expect(page.getByRole("heading", { level: 1, name: "No new applicants right now." })).toBeVisible();
   await expect(page.getByRole("link", { name: "Oila Market: Not verified" })).toBeVisible();
   await expect(page.getByText(/Finish setting up|finish setup/i)).toHaveCount(0);

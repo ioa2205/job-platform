@@ -2,6 +2,7 @@ import { cvExportsUzLatn } from "./cv-exports";
 import { publicJobsUz } from "./public-jobs";
 import { vacancyReportsUz } from "./vacancy-reports";
 import { employerUz } from "./employer";
+import { doorsUz } from "./employer-doors";
 import { applicantsUz, overviewUz, platformUz } from "./employer-applicants";
 import { candidateInviteUz, inviteErrorsUz, invitesUz } from "./employer-invites";
 import { shareUz, trustUz } from "./employer-trust";
@@ -30,6 +31,7 @@ export const uzLatn: Messages = {
   vacancyReports: vacancyReportsUz,
   employer: {
     ...employerUz,
+    doors: doorsUz,
     nav: { ...employerUz.nav, vacancies: postingsUz.title, applicants: applicantsUz.title },
     overview: { ...employerUz.overview, ...overviewUz },
     applicants: applicantsUz,

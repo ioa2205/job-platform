@@ -3,6 +3,7 @@ import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/Button";
 import { Field, fieldClass, KindChoice } from "@/features/employer/CompanyForm";
 import { useCreateCompany } from "@/features/employer/queries";
+import { SetupSteps } from "@/features/employer/SetupSteps";
 import { chooseCompany } from "@/features/employer/selection";
 import type { CompanyKind } from "@/features/employer/types";
 import { useWorkspace } from "@/features/employer/workspace";
@@ -34,6 +35,9 @@ function Start() {
   const id = useId();
   const navigate = useNavigate();
   const { companies } = useWorkspace();
+  const { add } = Route.useSearch();
+  // A first company is step 1 of the guided setup; another company from the switcher is just a form.
+  const firstCompany = !add && companies.length === 0;
   const create = useCreateCompany();
   const [name, setName] = useState("");
   const [kind, setKind] = useState<CompanyKind>("company");
@@ -48,7 +52,7 @@ function Start() {
       {
         onSuccess: (company) => {
           chooseCompany(company.id);
-          void navigate({ to: "/employer", replace: true });
+          void navigate({ to: firstCompany ? "/employer/welcome" : "/employer", replace: true });
         },
       },
     );
@@ -57,7 +61,7 @@ function Start() {
   const full = companies.length >= MAX_COMPANIES;
   return (
     <div className="mx-auto max-w-xl pt-4 lg:pt-10">
-      <p className="text-sm font-semibold text-ink-3">{t("employer.start.eyebrow")}</p>
+      {firstCompany ? <SetupSteps step={1} /> : <p className="text-sm font-semibold text-ink-3">{t("employer.start.eyebrow")}</p>}
       <h1 className="mt-2 font-display text-[1.75rem] leading-tight font-medium sm:text-display-md lg:text-display-lg">
         {t("employer.start.title")}
       </h1>

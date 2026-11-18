@@ -15,7 +15,7 @@ export const Route = createFileRoute("/employer")({
     const settings = await context.queryClient.ensureQueryData(authConfigQueryOptions).catch(() => null);
     if (!settings?.employerEnabled) throw redirect({ to: "/", replace: true });
     const me = await context.queryClient.ensureQueryData(meQueryOptions);
-    if (!me) throw redirect({ to: "/login", search: { next: location.href } });
+    if (!me) throw redirect({ to: "/employers/login", search: { next: location.href } });
     const path = location.pathname.replace(/\/$/, "");
     if (!me.companies.length && !WITHOUT_COMPANY.has(path)) throw redirect({ to: "/employer/start", replace: true });
   },
@@ -24,7 +24,7 @@ export const Route = createFileRoute("/employer")({
 
 function Hiring() {
   const { me, companies, selected } = useWorkspace();
-  if (!me) return <Navigate to="/login" />;
+  if (!me) return <Navigate to="/employers/login" />;
   return (
     <EmployerShell user={me} companies={companies} selected={selected}>
       <Outlet />

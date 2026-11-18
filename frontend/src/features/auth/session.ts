@@ -20,6 +20,45 @@ export function rememberNext(path: unknown): void {
   }
 }
 
+/**
+ * The job seeker doors call this when they are opened without a destination: a hiring destination left from an
+ * earlier visit to the employer door must not carry a job seeker into the hiring workspace.
+ */
+export function forgetEmployerNext(): void {
+  try {
+    if (isEmployerPath(window.sessionStorage.getItem(NEXT_KEY))) window.sessionStorage.removeItem(NEXT_KEY);
+  } catch {
+    // Storage unavailable: nothing was remembered.
+  }
+}
+
+/**
+ * The employer doors keep a hiring destination already on its way (an invite link, a page that asked for sign-in)
+ * when someone moves between log-in and sign-up, and otherwise start from `fallback`.
+ */
+export function rememberEmployerNext(next: string | undefined, fallback: string): void {
+  const kept = peekNext();
+  rememberNext(next ?? (isEmployerPath(kept) ? kept : fallback));
+}
+
+/** Where this tab is headed after signing in, without forgetting it. */
+export function peekNext(): string | null {
+  try {
+    const path = window.sessionStorage.getItem(NEXT_KEY);
+    return isSafeNext(path) ? path : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether a path belongs to the hiring side (the workspace, not the public `/employers` page). */
+export const isEmployerPath = (path: string | null | undefined): boolean => !!path && /^\/employer(\/|$|\?)/.test(path);
+
+/** Where an employer goes once signed in: their workspace, or creating a company when they have none. */
+export function employerHomeFor(user: Partial<Pick<User, "companies">>): "/employer" | "/employer/start" {
+  return user.companies?.length ? "/employer" : "/employer/start";
+}
+
 function takeNext(): string | null {
   try {
     const path = window.sessionStorage.getItem(NEXT_KEY);

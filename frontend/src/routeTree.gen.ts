@@ -33,6 +33,7 @@ import { Route as EmployerCompanyRouteImport } from './routes/employer/company'
 import { Route as EmployerJoinRouteImport } from './routes/employer/join'
 import { Route as EmployerNotificationsRouteImport } from './routes/employer/notifications'
 import { Route as EmployerStartRouteImport } from './routes/employer/start'
+import { Route as EmployerWelcomeRouteImport } from './routes/employer/welcome'
 import { Route as OnboardingIndexRouteImport } from './routes/onboarding/index'
 import { Route as OnboardingAssistantRouteImport } from './routes/onboarding/assistant'
 import { Route as OnboardingCvRouteImport } from './routes/onboarding/cv'
@@ -53,6 +54,8 @@ import { Route as AppProfileUpdateCvRouteImport } from './routes/_app/profile_.u
 import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings.account'
 import { Route as AppSettingsAssistantRouteImport } from './routes/_app/settings.assistant'
 import { Route as AppSettingsConnectionsRouteImport } from './routes/_app/settings.connections'
+import { Route as AuthEmployersLoginRouteImport } from './routes/_auth/employers.login'
+import { Route as AuthEmployersSignupRouteImport } from './routes/_auth/employers.signup'
 import { Route as AuthLoginCodeRouteImport } from './routes/_auth/login_.code'
 import { Route as AuthLoginEmailRouteImport } from './routes/_auth/login_.email'
 import { Route as AuthLoginHelpRouteImport } from './routes/_auth/login_.help'
@@ -184,6 +187,11 @@ const EmployerStartRoute = EmployerStartRouteImport.update({
   path: '/start',
   getParentRoute: () => EmployerRoute,
 } as any)
+const EmployerWelcomeRoute = EmployerWelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => EmployerRoute,
+} as any)
 const OnboardingIndexRoute = OnboardingIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -286,6 +294,16 @@ const AppSettingsConnectionsRoute = AppSettingsConnectionsRouteImport.update({
   path: '/settings/connections',
   getParentRoute: () => AppRoute,
 } as any)
+const AuthEmployersLoginRoute = AuthEmployersLoginRouteImport.update({
+  id: '/employers/login',
+  path: '/employers/login',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthEmployersSignupRoute = AuthEmployersSignupRouteImport.update({
+  id: '/employers/signup',
+  path: '/employers/signup',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthLoginCodeRoute = AuthLoginCodeRouteImport.update({
   id: '/login_/code',
   path: '/login/code',
@@ -372,6 +390,7 @@ export interface FileRoutesByFullPath {
   '/employer/join': typeof EmployerJoinRoute
   '/employer/notifications': typeof EmployerNotificationsRoute
   '/employer/start': typeof EmployerStartRoute
+  '/employer/welcome': typeof EmployerWelcomeRoute
   '/onboarding/assistant': typeof OnboardingAssistantRoute
   '/onboarding/cv': typeof OnboardingCvRoute
   '/onboarding/done': typeof OnboardingDoneRoute
@@ -393,6 +412,8 @@ export interface FileRoutesByFullPath {
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/assistant': typeof AppSettingsAssistantRoute
   '/settings/connections': typeof AppSettingsConnectionsRoute
+  '/employers/login': typeof AuthEmployersLoginRoute
+  '/employers/signup': typeof AuthEmployersSignupRoute
   '/login/code': typeof AuthLoginCodeRoute
   '/login/email': typeof AuthLoginEmailRoute
   '/login/help': typeof AuthLoginHelpRoute
@@ -426,6 +447,7 @@ export interface FileRoutesByTo {
   '/employer/join': typeof EmployerJoinRoute
   '/employer/notifications': typeof EmployerNotificationsRoute
   '/employer/start': typeof EmployerStartRoute
+  '/employer/welcome': typeof EmployerWelcomeRoute
   '/onboarding/assistant': typeof OnboardingAssistantRoute
   '/onboarding/cv': typeof OnboardingCvRoute
   '/onboarding/done': typeof OnboardingDoneRoute
@@ -447,6 +469,8 @@ export interface FileRoutesByTo {
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/assistant': typeof AppSettingsAssistantRoute
   '/settings/connections': typeof AppSettingsConnectionsRoute
+  '/employers/login': typeof AuthEmployersLoginRoute
+  '/employers/signup': typeof AuthEmployersSignupRoute
   '/login/code': typeof AuthLoginCodeRoute
   '/login/email': typeof AuthLoginEmailRoute
   '/login/help': typeof AuthLoginHelpRoute
@@ -485,6 +509,7 @@ export interface FileRoutesById {
   '/employer/join': typeof EmployerJoinRoute
   '/employer/notifications': typeof EmployerNotificationsRoute
   '/employer/start': typeof EmployerStartRoute
+  '/employer/welcome': typeof EmployerWelcomeRoute
   '/onboarding/assistant': typeof OnboardingAssistantRoute
   '/onboarding/cv': typeof OnboardingCvRoute
   '/onboarding/done': typeof OnboardingDoneRoute
@@ -506,6 +531,8 @@ export interface FileRoutesById {
   '/_app/settings/account': typeof AppSettingsAccountRoute
   '/_app/settings/assistant': typeof AppSettingsAssistantRoute
   '/_app/settings/connections': typeof AppSettingsConnectionsRoute
+  '/_auth/employers/login': typeof AuthEmployersLoginRoute
+  '/_auth/employers/signup': typeof AuthEmployersSignupRoute
   '/_auth/login_/code': typeof AuthLoginCodeRoute
   '/_auth/login_/email': typeof AuthLoginEmailRoute
   '/_auth/login_/help': typeof AuthLoginHelpRoute
@@ -543,6 +570,7 @@ export interface FileRouteTypes {
     | '/employer/join'
     | '/employer/notifications'
     | '/employer/start'
+    | '/employer/welcome'
     | '/onboarding/assistant'
     | '/onboarding/cv'
     | '/onboarding/done'
@@ -564,6 +592,8 @@ export interface FileRouteTypes {
     | '/settings/account'
     | '/settings/assistant'
     | '/settings/connections'
+    | '/employers/login'
+    | '/employers/signup'
     | '/login/code'
     | '/login/email'
     | '/login/help'
@@ -597,6 +627,7 @@ export interface FileRouteTypes {
     | '/employer/join'
     | '/employer/notifications'
     | '/employer/start'
+    | '/employer/welcome'
     | '/onboarding/assistant'
     | '/onboarding/cv'
     | '/onboarding/done'
@@ -618,6 +649,8 @@ export interface FileRouteTypes {
     | '/settings/account'
     | '/settings/assistant'
     | '/settings/connections'
+    | '/employers/login'
+    | '/employers/signup'
     | '/login/code'
     | '/login/email'
     | '/login/help'
@@ -655,6 +688,7 @@ export interface FileRouteTypes {
     | '/employer/join'
     | '/employer/notifications'
     | '/employer/start'
+    | '/employer/welcome'
     | '/onboarding/assistant'
     | '/onboarding/cv'
     | '/onboarding/done'
@@ -676,6 +710,8 @@ export interface FileRouteTypes {
     | '/_app/settings/account'
     | '/_app/settings/assistant'
     | '/_app/settings/connections'
+    | '/_auth/employers/login'
+    | '/_auth/employers/signup'
     | '/_auth/login_/code'
     | '/_auth/login_/email'
     | '/_auth/login_/help'
@@ -875,6 +911,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EmployerStartRouteImport
       parentRoute: typeof EmployerRoute
     }
+    '/employer/welcome': {
+      id: '/employer/welcome'
+      path: '/welcome'
+      fullPath: '/employer/welcome'
+      preLoaderRoute: typeof EmployerWelcomeRouteImport
+      parentRoute: typeof EmployerRoute
+    }
     '/onboarding/': {
       id: '/onboarding/'
       path: '/'
@@ -1015,6 +1058,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsConnectionsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_auth/employers/login': {
+      id: '/_auth/employers/login'
+      path: '/employers/login'
+      fullPath: '/employers/login'
+      preLoaderRoute: typeof AuthEmployersLoginRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/employers/signup': {
+      id: '/_auth/employers/signup'
+      path: '/employers/signup'
+      fullPath: '/employers/signup'
+      preLoaderRoute: typeof AuthEmployersSignupRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/login_/code': {
       id: '/_auth/login_/code'
       path: '/login/code'
@@ -1147,6 +1204,8 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 interface AuthRouteChildren {
   AuthLoginRoute: typeof AuthLoginRoute
   AuthSignupRoute: typeof AuthSignupRoute
+  AuthEmployersLoginRoute: typeof AuthEmployersLoginRoute
+  AuthEmployersSignupRoute: typeof AuthEmployersSignupRoute
   AuthLoginCodeRoute: typeof AuthLoginCodeRoute
   AuthLoginEmailRoute: typeof AuthLoginEmailRoute
   AuthLoginHelpRoute: typeof AuthLoginHelpRoute
@@ -1158,6 +1217,8 @@ interface AuthRouteChildren {
 const AuthRouteChildren: AuthRouteChildren = {
   AuthLoginRoute: AuthLoginRoute,
   AuthSignupRoute: AuthSignupRoute,
+  AuthEmployersLoginRoute: AuthEmployersLoginRoute,
+  AuthEmployersSignupRoute: AuthEmployersSignupRoute,
   AuthLoginCodeRoute: AuthLoginCodeRoute,
   AuthLoginEmailRoute: AuthLoginEmailRoute,
   AuthLoginHelpRoute: AuthLoginHelpRoute,
@@ -1173,6 +1234,7 @@ interface EmployerRouteChildren {
   EmployerJoinRoute: typeof EmployerJoinRoute
   EmployerNotificationsRoute: typeof EmployerNotificationsRoute
   EmployerStartRoute: typeof EmployerStartRoute
+  EmployerWelcomeRoute: typeof EmployerWelcomeRoute
   EmployerIndexRoute: typeof EmployerIndexRoute
   EmployerApplicantsSubmissionIdRoute: typeof EmployerApplicantsSubmissionIdRoute
   EmployerVacanciesNewRoute: typeof EmployerVacanciesNewRoute
@@ -1187,6 +1249,7 @@ const EmployerRouteChildren: EmployerRouteChildren = {
   EmployerJoinRoute: EmployerJoinRoute,
   EmployerNotificationsRoute: EmployerNotificationsRoute,
   EmployerStartRoute: EmployerStartRoute,
+  EmployerWelcomeRoute: EmployerWelcomeRoute,
   EmployerIndexRoute: EmployerIndexRoute,
   EmployerApplicantsSubmissionIdRoute: EmployerApplicantsSubmissionIdRoute,
   EmployerVacanciesNewRoute: EmployerVacanciesNewRoute,

@@ -18,7 +18,8 @@ const stateTone: Record<Company["verification"], string> = {
   rejected: "bg-surface text-ink-2",
 };
 
-function RequestForm({ company }: { company: Company }) {
+/** The request for the verified mark; on the Company page and in a new company's setup (`/employer/welcome`). */
+export function RequestForm({ company }: { company: Company }) {
   const i18n = useI18n();
   const { t } = i18n;
   const id = useId();
