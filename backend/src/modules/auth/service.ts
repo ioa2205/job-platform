@@ -98,8 +98,8 @@ export function publicUser(u: User, companies: CompanySummary[] = []) {
     telegram: u.telegramId ? { linked: true, username: u.telegramUsername } : { linked: false, username: null },
     google: { linked: !!u.googleSub },
     hasPassword: !!u.passwordHash,
-    homeWorkspace: employerSideEnabled() && u.homeWorkspace === "employer" ? ("employer" as const) : ("candidate" as const),
-    companies: employerSideEnabled() ? companies : [],
+    homeWorkspace: employerSideEnabled(u) && u.homeWorkspace === "employer" ? ("employer" as const) : ("candidate" as const),
+    companies: employerSideEnabled(u) ? companies : [],
     createdAt: u.createdAt.toISOString(),
   };
 }

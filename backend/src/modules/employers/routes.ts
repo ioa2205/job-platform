@@ -132,7 +132,7 @@ export const employerRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     "/companies",
     { schema: { tags: ["employer"], response: { 200: z.object({ items: z.array(CompanySummaryOut) }) } } },
-    async (request) => ({ items: await companiesFor(currentUser(request).id) }),
+    async (request) => ({ items: await companiesFor(currentUser(request)) }),
   );
 
   app.post(

@@ -164,21 +164,23 @@ export const capabilityRoutes: FastifyPluginAsyncZod = async (app) => {
         },
       },
     },
-    async () => ({
+    async (request) => ({
       emailConfigured: !!config.GOOGLE_CLIENT_ID && !!config.GOOGLE_CLIENT_SECRET,
       assessmentMode: config.CANDIDATE_ASSESSMENT_MODE,
       // `platform` (direct: delivered on the platform, nothing to connect) exists only while the employer side is on.
-      channels: [...(employerSideEnabled() ? ["platform"] : []), "email", "telegram", "hh", "form", "url", "phone"].map((channel) => ({
-        channel,
-        capability:
-          channel === "platform"
-            ? ("direct" as const)
-            : channel === "email"
-              ? config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET
-                ? ("connection_required" as const)
-                : ("unavailable" as const)
-              : ("handoff" as const),
-      })),
+      channels: [...(employerSideEnabled(request.auth?.user) ? ["platform"] : []), "email", "telegram", "hh", "form", "url", "phone"].map(
+        (channel) => ({
+          channel,
+          capability:
+            channel === "platform"
+              ? ("direct" as const)
+              : channel === "email"
+                ? config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET
+                  ? ("connection_required" as const)
+                  : ("unavailable" as const)
+                : ("handoff" as const),
+        }),
+      ),
       dataUse: {
         aiConfigured:
           config.AI_PROVIDER !== "none" &&

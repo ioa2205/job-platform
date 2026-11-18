@@ -543,5 +543,13 @@ describe("bot", () => {
     config.EMPLOYER_SIDE = "off";
     await bot.handleUpdate(start("/start hire"));
     expect(String(sent[1]!.text)).not.toContain("/employer/start");
+
+    // The admins-only preview: a plain start for everyone but an admin account.
+    config.EMPLOYER_SIDE = "admins";
+    await bot.handleUpdate(start("/start hire"));
+    expect(String(sent[2]!.text)).not.toContain("/employer/start");
+    await db.update(users).set({ role: "admin" }).where(eq(users.telegramId, from.id));
+    await bot.handleUpdate(start("/start hire"));
+    expect(String(sent[3]!.text)).toMatch(/^Hiring\?/);
   });
 });

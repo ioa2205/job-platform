@@ -278,10 +278,10 @@ export function createBot(options: { apiRoot?: string } = {}): Bot {
           .text(t(user.locale, "login_not_me"), `lr:${request.id}:no`),
       });
     }
-    if (payload === "hire" && employerSideEnabled()) {
+    if (payload === "hire" && employerSideEnabled(user)) {
       // Employers arrive from "Post a vacancy" links: one message and a button to the hiring workspace.
       const url = new URL("/employer/start", config.WEB_APP_URL).toString();
-      const hasCompany = (await companiesFor(user.id)).length > 0;
+      const hasCompany = (await companiesFor(user)).length > 0;
       const text = t(user.locale, hasCompany ? "hire_welcome_back" : "hire_welcome", { app: config.APP_NAME });
       if (!url.startsWith("https://"))
         return ctx.reply(`${text}

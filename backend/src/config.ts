@@ -100,7 +100,8 @@ const schema = z.object({
   TIMEZONE: z.string().default("Asia/Tashkent"),
 
   // Employer side (EMPLOYER_ADMIN_PLAN.md 4.7). off = every /api/v1/employer route answers 404 and clients hide it.
-  EMPLOYER_SIDE: z.enum(["off", "on"]).default("off"),
+  // off | admins (owner preview: admin accounts only, nothing public) | on. LAUNCH_PLAN.md L1.
+  EMPLOYER_SIDE: z.enum(["off", "admins", "on"]).default("off"),
   // Postings from companies that are not verified wait for an admin before candidates see them.
   EMPLOYER_REVIEW_UNVERIFIED: bool.default(true),
   // Live (published or waiting for review) postings a company may have before and after verification.

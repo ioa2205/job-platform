@@ -36,8 +36,9 @@ export const INVITE_DAYS = 7;
 export type CompanySummary = { id: string; name: string; role: CompanyRole; verification: Company["verification"]; suspended: boolean };
 
 /** The caller's companies for `/auth/me` and the company switcher, oldest membership first. Empty while the flag is off. */
-export async function companiesFor(userId: string): Promise<CompanySummary[]> {
-  if (!employerSideEnabled()) return [];
+export async function companiesFor(user: { id: string; role: string }): Promise<CompanySummary[]> {
+  if (!employerSideEnabled(user)) return [];
+  const userId = user.id;
   const rows = await db
     .select({ company: companies, role: companyMembers.role })
     .from(companyMembers)
@@ -525,5 +526,5 @@ export async function companiesForExport(userId: string) {
  * as "me"). Memberships are loaded per response, never per request in the session lookup.
  */
 export async function accountOut(user: User) {
-  return publicUser(user, await companiesFor(user.id));
+  return publicUser(user, await companiesFor(user));
 }

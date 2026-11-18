@@ -9,7 +9,7 @@ import { SCAM_HIDE_THRESHOLD } from "../../lib/scam.js";
 import { normalize } from "../../lib/text.js";
 import { canonicalRole } from "../../lib/roles.js";
 import { CompanyCard, companyCard } from "../employers/company-card.js";
-import { employerSideEnabled, routeNotFound } from "../employers/flag.js";
+import { employerSidePublic, routeNotFound } from "../employers/flag.js";
 import { publicVacancy } from "./visibility.js";
 
 const PublicJob = z.object({
@@ -172,8 +172,9 @@ export const publicVacancyRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      // Employer vacancies exist only with the employer side; while it is off this link is unknown, like every employer route.
-      if (!employerSideEnabled()) throw routeNotFound();
+      // Employer vacancies are public only with EMPLOYER_SIDE=on; while it is off (or an admins-only preview) this link
+      // is unknown, like every employer route.
+      if (!employerSidePublic()) throw routeNotFound();
       const notFound = new ApiError(404, "not_found", "Vacancy not found");
       const [row] = await db
         .select({ vacancy: vacancies, company: companies, postingStatus: postings.status })
