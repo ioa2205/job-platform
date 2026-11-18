@@ -3,6 +3,7 @@ import { publicJobsCyrl } from "./public-jobs";
 import { vacancyReportsCyrl } from "./vacancy-reports";
 import { employerCyrl } from "./employer";
 import { applicantsCyrl, overviewCyrl, platformCyrl } from "./employer-applicants";
+import { candidateInviteCyrl, inviteErrorsCyrl, invitesCyrl } from "./employer-invites";
 import { employerJobLineCyrl, postingsCyrl } from "./employer-postings";
 import { cvUzCyrl } from "./cv";
 import { cvUpdateCyrl } from "./cv-update";
@@ -28,8 +29,9 @@ export const uzCyrl: Messages = {
     nav: { ...employerCyrl.nav, vacancies: postingsCyrl.title, applicants: applicantsCyrl.title },
     overview: { ...employerCyrl.overview, ...overviewCyrl },
     applicants: applicantsCyrl,
+    invites: invitesCyrl,
     vacancies: postingsCyrl,
-    errors: { ...employerCyrl.errors, ...postingsCyrl.errors },
+    errors: { ...employerCyrl.errors, ...postingsCyrl.errors, ...inviteErrorsCyrl },
   },
   feedRefresh: feedRefreshCyrl,
   cvExports: cvExportsUzCyrl,
@@ -47,6 +49,7 @@ export const uzCyrl: Messages = {
     evidence: { ...appUzCyrl.evidence, platform: platformCyrl.evidence },
     how: { ...appUzCyrl.how, platform: platformCyrl.how },
     platform: platformCyrl,
+    invite: candidateInviteCyrl,
   },
   profile: profileUzCyrl,
   channels: {

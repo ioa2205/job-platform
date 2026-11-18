@@ -3,6 +3,7 @@ import { publicJobsEn } from "./public-jobs";
 import { vacancyReportsEn } from "./vacancy-reports";
 import { employerEn } from "./employer";
 import { applicantsEn, overviewEn, platformEn } from "./employer-applicants";
+import { candidateInviteEn, inviteErrorsEn, invitesEn } from "./employer-invites";
 import { employerJobLineEn, postingsEn } from "./employer-postings";
 import { cvEn } from "./cv";
 import { feedRefreshEn } from "./feed-refresh";
@@ -31,8 +32,9 @@ export const en = {
     nav: { ...employerEn.nav, vacancies: postingsEn.title, applicants: applicantsEn.title },
     overview: { ...employerEn.overview, ...overviewEn },
     applicants: applicantsEn,
+    invites: invitesEn,
     vacancies: postingsEn,
-    errors: { ...employerEn.errors, ...postingsEn.errors },
+    errors: { ...employerEn.errors, ...postingsEn.errors, ...inviteErrorsEn },
   },
   feedRefresh: feedRefreshEn,
   cvExports: cvExportsEn,
@@ -50,6 +52,7 @@ export const en = {
     evidence: { ...appEn.evidence, platform: platformEn.evidence },
     how: { ...appEn.how, platform: platformEn.how },
     platform: platformEn,
+    invite: candidateInviteEn,
   },
   profile: profileEn,
   channels: {

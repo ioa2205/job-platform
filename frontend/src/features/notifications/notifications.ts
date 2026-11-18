@@ -90,6 +90,26 @@ export function notificationText(item: NotificationItem, i18n: Translator): stri
         i18n.tCode("applications.platform.inbox", stage, { title: job }) ?? i18n.t("applications.platform.inbox.fallback", { title: job })
       );
     }
+    case "interview_invite":
+    case "interview_invite_cancelled": {
+      const at = string(data, "startsAt");
+      const params = { title: job, day: at ? formatDay(at, i18n.locale) : i18n.t("notifications.timeUnknown"), time: time(at) };
+      return kind === "interview_invite"
+        ? i18n.t("applications.invite.inbox.invite", params)
+        : i18n.t("applications.invite.inbox.cancelled", params);
+    }
+    case "employer_invite_answered": {
+      const at = string(data, "startsAt");
+      const params = {
+        title: job,
+        day: at ? formatDay(at, i18n.locale) : i18n.t("notifications.timeUnknown"),
+        time: time(at),
+        reason: i18n.tCode("employer.invites.declineReason", string(data, "reason") || "time") ?? "",
+      };
+      return string(data, "answer") === "accepted"
+        ? i18n.t("employer.invites.inbox.accepted", params)
+        : i18n.t("employer.invites.inbox.declined", params);
+    }
     case "admin_review_needed":
       return i18n.tCode("employer.inbox.review", string(data, "queue")) ?? i18n.t("notifications.kind.unknown");
     default:
@@ -112,6 +132,9 @@ export function notificationTarget(item: NotificationItem): string {
   if (item.kind === "employer_new_applicant" && string(item.data, "submissionId")) return `/employer/applicants/${id("submissionId")}`;
   if (item.kind === "employer_applicants_waiting") return "/employer/applicants";
   if (item.kind === "employer_update" && string(item.data, "applicationId")) return `/applications/${id("applicationId")}`;
+  if ((item.kind === "interview_invite" || item.kind === "interview_invite_cancelled") && string(item.data, "applicationId"))
+    return `/applications/${id("applicationId")}`;
+  if (item.kind === "employer_invite_answered" && string(item.data, "submissionId")) return `/employer/applicants/${id("submissionId")}`;
   if (item.kind === "admin_review_needed") return "/admin";
   return "/jobs";
 }

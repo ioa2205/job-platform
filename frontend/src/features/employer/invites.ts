@@ -1,0 +1,135 @@
+/**
+ * Interview invitations (EMPLOYER_ADMIN_PLAN.md M6), both sides: the employer invites and cancels; the candidate
+ * accepts or says "I can't". Times are checked here with the same bounds as the API (one hour to 60 days ahead).
+ */
+import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { api, unwrap } from "@/api/client";
+import type { paths } from "@/api/schema";
+import { applicationsKeys } from "@/features/applications/queries";
+import { interviewKeys } from "@/features/interviews/queries";
+import { profileKeys } from "@/features/onboarding/queries";
+import { submissionKeys, type Submission } from "./submissions";
+
+export type EmployerInvite = Submission["invites"][number];
+export type InviteFormat = EmployerInvite["format"];
+export type DeclineReason = "time" | "not_interested";
+export type CandidateInvites =
+  paths["/api/v1/applications/invites"]["get"]["responses"][200]["content"]["application/json"]["items"];
+export type CandidateInvite = Omit<CandidateInvites[number], "vacancyId" | "title">;
+export type InviteInput =
+  paths["/api/v1/employer/companies/{companyId}/submissions/{submissionId}/invites"]["post"]["requestBody"]["content"]["application/json"];
+
+export const INVITE_DURATIONS = [15, 30, 45, 60, 90, 120] as const;
+const HOUR = 3_600_000;
+const DAY = 86_400_000;
+
+/** Why a chosen time cannot be used, or null. */
+export function inviteTimeProblem(startsAt: string, now: number): "soon" | "far" | null {
+  const at = Date.parse(startsAt);
+  if (!Number.isFinite(at) || at - now < HOUR) return "soon";
+  if (at - now > 60 * DAY) return "far";
+  return null;
+}
+
+/** https links only, with no spaces or line breaks (they would reach the candidate's calendar file). */
+export function isHttpsLink(value: string): boolean {
+  if (/\s/.test(value) || [...value].some((ch) => ch.charCodeAt(0) < 0x20 || ch.charCodeAt(0) === 0x7f)) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname.includes(".") && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+/** The invitation that is still in play (waiting for an answer, or accepted), if any. Newest first from the API. */
+export const liveInvite = <T extends { status: string }>(invites: T[]): T | undefined =>
+  invites.find((invite) => invite.status === "proposed" || invite.status === "accepted");
+
+// ── Employer ────────────────────────────────────────────────────────────────
+
+/** The applicant, the lists (hasInvite) and the overview (next interview) all change with an invitation. */
+function useRefresh(companyId: string) {
+  const client = useQueryClient();
+  return () => client.invalidateQueries({ queryKey: submissionKeys.all(companyId) });
+}
+
+export function useCreateInvite(companyId: string, submissionId: string) {
+  const refresh = useRefresh(companyId);
+  return useMutation({
+    mutationFn: async (body: InviteInput) =>
+      (
+        await unwrap(
+          api.POST("/api/v1/employer/companies/{companyId}/submissions/{submissionId}/invites", {
+            params: { path: { companyId, submissionId } },
+            body,
+          }),
+        )
+      ).invite,
+    onSuccess: refresh,
+  });
+}
+
+export function useCancelInvite(companyId: string, submissionId: string) {
+  const refresh = useRefresh(companyId);
+  return useMutation({
+    mutationFn: async (inviteId: string) =>
+      (
+        await unwrap(
+          api.POST("/api/v1/employer/companies/{companyId}/submissions/{submissionId}/invites/{inviteId}/cancel", {
+            params: { path: { companyId, submissionId, inviteId } },
+          }),
+        )
+      ).invite,
+    onSuccess: refresh,
+  });
+}
+
+// ── Candidate ───────────────────────────────────────────────────────────────
+
+export const openInvitesOptions = queryOptions({
+  queryKey: ["applications", "invites"] as const,
+  queryFn: async () => (await unwrap(api.GET("/api/v1/applications/invites"))).items,
+  refetchOnWindowFocus: true,
+});
+
+function useAnswered(applicationId: string) {
+  const client = useQueryClient();
+  return () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: openInvitesOptions.queryKey }),
+      client.invalidateQueries({ queryKey: applicationsKeys.one(applicationId) }),
+      client.invalidateQueries({ queryKey: applicationsKeys.list }),
+      client.invalidateQueries({ queryKey: interviewKeys.all }),
+      client.invalidateQueries({ queryKey: profileKeys.today }),
+    ]).then(() => undefined);
+}
+
+export function useAcceptInvite(applicationId: string) {
+  const answered = useAnswered(applicationId);
+  return useMutation({
+    mutationFn: async (inviteId: string) =>
+      (
+        await unwrap(
+          api.POST("/api/v1/applications/{id}/invites/{inviteId}/accept", { params: { path: { id: applicationId, inviteId } } }),
+        )
+      ).invite,
+    onSuccess: answered,
+  });
+}
+
+export function useDeclineInvite(applicationId: string) {
+  const answered = useAnswered(applicationId);
+  return useMutation({
+    mutationFn: async ({ inviteId, reason }: { inviteId: string; reason: DeclineReason }) =>
+      (
+        await unwrap(
+          api.POST("/api/v1/applications/{id}/invites/{inviteId}/decline", {
+            params: { path: { id: applicationId, inviteId } },
+            body: { reason },
+          }),
+        )
+      ).invite,
+    onSuccess: answered,
+  });
+}

@@ -11,6 +11,7 @@ import { cn } from "@/lib/cn";
 import { formatDay, formatTime } from "@/lib/dates";
 import { errorMessage } from "@/lib/errorMessage";
 import { fieldClass } from "./CompanyForm";
+import { InvitePanel } from "./InvitePanel";
 import { RejectDialog } from "./RejectDialog";
 import {
   asTailoredCv,
@@ -242,6 +243,7 @@ export function ApplicantView({ companyId, submission, suspended }: { companyId:
                 </p>
               )}
             </section>
+            <InvitePanel key={`invite-${submission.id}`} companyId={companyId} submission={submission} readOnly={suspended} />
             <Notes key={submission.id} companyId={companyId} submission={submission} readOnly={suspended} />
             <section className="rounded-card bg-surface p-6">
               <h2 className="text-xl font-semibold">{t("employer.applicants.detail.history")}</h2>

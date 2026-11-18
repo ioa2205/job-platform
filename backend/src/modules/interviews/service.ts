@@ -6,6 +6,7 @@ import { and, asc, desc, eq, gt, gte, lt, lte, ne } from "drizzle-orm";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
 import { interviews, vacancies } from "../../db/schema.js";
+import { stripControlChars } from "../../lib/text.js";
 import { ApplicationError, getApplication, setStatus } from "../applications/service.js";
 import { recordEvent } from "../events/service.js";
 import { notify } from "../notifications/service.js";
@@ -173,7 +174,7 @@ export function interviewIcs(i: InterviewRow, now = new Date()): string {
     ...(i.location || i.meetingUrl ? [`LOCATION:${icsText(i.location ?? i.meetingUrl ?? "")}`] : []),
     ...(description ? [`DESCRIPTION:${icsText(description)}`] : []),
     // Control characters (a line break would start a new calendar property) never reach the file.
-    ...(i.meetingUrl && /^https?:\/\//.test(i.meetingUrl) ? [`URL:${i.meetingUrl.replace(/[\u0000-\u001f\u007f]/g, "")}`] : []),
+    ...(i.meetingUrl && /^https?:\/\//.test(i.meetingUrl) ? [`URL:${stripControlChars(i.meetingUrl)}`] : []),
     ...(i.status === "cancelled" ? ["STATUS:CANCELLED"] : []),
     "BEGIN:VALARM",
     "TRIGGER:-PT1H",

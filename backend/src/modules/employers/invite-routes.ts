@@ -6,6 +6,7 @@
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { currentUser } from "../../http/security.js";
+import { hasControlChars } from "../../lib/text.js";
 import { companyAccess } from "./access.js";
 import { isHttpsUrl } from "./contacts.js";
 import { cancelInvite, createInvite, type Invite } from "./invites.js";
@@ -65,7 +66,7 @@ export const inviteRoutes: FastifyPluginAsyncZod = async (app) => {
             .max(500)
             // URL parsing silently drops tabs and line breaks, so they are refused before it: the link reaches the
             // candidate's calendar file.
-            .refine((v) => !/[\u0000-\u0020\u007f]/.test(v) && isHttpsUrl(v, 500), "Must be an https link")
+            .refine((v) => !hasControlChars(v) && !/\s/.test(v) && isHttpsUrl(v, 500), "Must be an https link")
             .nullable()
             .optional(),
           note: z.string().max(500).refine(noNul, "Invalid text").nullable().optional(),
