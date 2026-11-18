@@ -10,6 +10,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { db } from "../../db/client.js";
 import { companies, companyMembers, events, postings, submissions, users, type CompanyVerification } from "../../db/schema.js";
+import { withdrawFromJobsChannel } from "../employers/jobs-channel.js";
 import { pauseCompanyPostings } from "../employers/publish.js";
 import { ApiError, notFound } from "../../http/errors.js";
 import { currentUser } from "../../http/security.js";
@@ -458,6 +459,8 @@ export const employerAdminRoutes: FastifyPluginAsyncZod = async (app) => {
         data: { decision, verification: decision, ...(reason ? { reason } : {}), ...(note ? { note } : {}) },
       });
       await notifyOwners(updated, decision, decision === "rejected" ? reason! : null);
+      // The channel says "verified employer"; it must not keep saying so.
+      if (decision === "unverified") await withdrawFromJobsChannel({ companyId: updated.id });
       return { company: (await companyRow(updated.id)).row };
     },
   );
@@ -498,6 +501,7 @@ export const employerAdminRoutes: FastifyPluginAsyncZod = async (app) => {
         await companyRow(request.params.id);
         throw invalidTransition(suspended ? "The company is already suspended" : "The company is not suspended");
       }
+      if (suspended) await withdrawFromJobsChannel({ companyId: updated.id });
       await recordEvent({
         userId: currentUser(request).id,
         actor: "admin",

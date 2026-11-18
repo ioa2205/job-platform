@@ -26,6 +26,7 @@ import { publicUser, type User } from "../auth/service.js";
 import { recordEvent } from "../events/service.js";
 import { companyNotFound, type Company } from "./access.js";
 import { employerSideEnabled } from "./flag.js";
+import { withdrawFromJobsChannel } from "./jobs-channel.js";
 
 export const MAX_COMPANIES_PER_USER = 3;
 export const MAX_COMPANY_CREATIONS_PER_DAY = 5;
@@ -181,6 +182,8 @@ export async function updateCompany(userId: string, companyId: string, input: Pr
     data: { fields: Object.keys(values).sort() },
   });
   if (result.reset) {
+    // The channel of verified vacancies (M7) must not keep vouching for details nobody checked.
+    if (result.reset.from === "verified") await withdrawFromJobsChannel({ companyId });
     await recordEvent({
       userId,
       actor: "employer",

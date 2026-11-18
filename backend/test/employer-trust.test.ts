@@ -315,6 +315,7 @@ describe("channel of verified vacancies", () => {
   function fakeChannel() {
     const sent: Array<{ chat: string; html: string; button: { text: string; url: string } | null }> = [];
     const edited: Array<{ chat: string; messageId: number; html: string }> = [];
+    const removed: number[] = [];
     let next = 100;
     const transport: JobsChannelTransport = {
       send: vi.fn(async (chat, html, button) => {
@@ -324,9 +325,12 @@ describe("channel of verified vacancies", () => {
       edit: vi.fn(async (chat, messageId, html) => {
         edited.push({ chat, messageId, html });
       }),
+      remove: vi.fn(async (_chat, messageId) => {
+        removed.push(messageId);
+      }),
     };
     setJobsChannelTransport(transport);
-    return { sent, edited };
+    return { sent, edited, removed };
   }
 
   it("posts nothing while TELEGRAM_JOBS_CHANNEL is empty", async () => {
@@ -397,6 +401,9 @@ describe("channel of verified vacancies", () => {
       edit: async () => {
         throw new Error("message is not modified");
       },
+      remove: async () => {
+        throw new Error("message can't be deleted");
+      },
     });
     const c = await company();
     const { postingId } = await posted(c);
@@ -424,6 +431,40 @@ describe("channel of verified vacancies", () => {
     expect(fake.edited).toHaveLength(1);
     expect((await runEmployerMaintenance()).closed).toBe(0);
     expect(fake.edited).toHaveLength(1);
+  });
+
+  it("withdraws the message when an admin takes the vacancy down, suspends the company or it loses verification", async () => {
+    config.TELEGRAM_JOBS_CHANNEL = "@ish_vakansiyalar";
+    const fake = fakeChannel();
+    const admin = await account("admin");
+    const message = async (postingId: string) =>
+      (await db.query.postings.findFirst({ where: eq(postings.id, postingId) }))!.channelMessageId;
+
+    const a = await company({ name: "Taken Down" });
+    const down = await posted(a);
+    const r1 = await admin.client.req("POST", `/api/v1/admin/vacancies/${down.vacancyId}/status`, { status: "removed", reason: "fake" });
+    expect(r1.status, JSON.stringify(r1.body)).toBe(200);
+    expect(await message(down.postingId)).toBe(-1);
+
+    const b = await company({ name: "Suspended" });
+    const sus = await posted(b);
+    const r2 = await admin.client.req("POST", `/api/v1/admin/companies/${b.companyId}/suspension`, { suspended: true, reason: "fraud" });
+    expect(r2.status, JSON.stringify(r2.body)).toBe(200);
+    expect(await message(sus.postingId)).toBe(-1);
+
+    const c = await company({ name: "Renamed" });
+    const ren = await posted(c);
+    expect((await c.client.req("PATCH", c.base, { name: "Renamed Group" })).status).toBe(200);
+    expect(await message(ren.postingId)).toBe(-1);
+
+    expect(fake.sent).toHaveLength(3);
+    expect(fake.removed).toEqual([100, 101, 102]);
+    // A withdrawn message is never edited or posted again.
+    const r3 = await admin.client.req("POST", `/api/v1/admin/vacancies/${down.vacancyId}/status`, { status: "active", reason: "ok" });
+    expect(r3.status, JSON.stringify(r3.body)).toBe(200);
+    await c.client.req("POST", `${c.base}/postings/${ren.postingId}/close`, { reason: "filled" });
+    expect(fake.sent).toHaveLength(3);
+    expect(fake.edited).toHaveLength(0);
   });
 
   it("never lets the channel become a collection source", async () => {

@@ -3,10 +3,13 @@
  *
  * Only when `TELEGRAM_JOBS_CHANNEL` is set and a bot token exists: when a verified company's posting first goes live,
  * the bot sends one message to the channel and stores its id in `postings.channelMessageId`; when the posting closes,
- * the message is edited to say so. Both are best effort: a Telegram failure is logged and never undoes the posting.
+ * the message is edited to say so. When an admin takes the vacancy down, suspends the company or the company is no
+ * longer verified, the message is withdrawn (deleted, or marked closed if Telegram refuses) and never posted again,
+ * so the channel never vouches for something we no longer stand behind. All of this is best effort: a Telegram
+ * failure is logged and never undoes the posting.
  * Only the vacancy's public fields go out (the same as the public page), never contacts or apply methods.
  */
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull } from "drizzle-orm";
 import { InlineKeyboard } from "grammy";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
@@ -19,6 +22,7 @@ import { botApi, escapeHtml, formatSalary } from "../notifications/telegram.js";
 export type JobsChannelTransport = {
   send(chat: string, html: string, button: { text: string; url: string } | null): Promise<number>;
   edit(chat: string, messageId: number, html: string): Promise<void>;
+  remove(chat: string, messageId: number): Promise<void>;
 };
 
 const botTransport = (): JobsChannelTransport | null => {
@@ -36,6 +40,9 @@ const botTransport = (): JobsChannelTransport | null => {
     async edit(chat, messageId, html) {
       await bot.editMessageText(chat, messageId, html, opts);
     },
+    async remove(chat, messageId) {
+      await bot.deleteMessage(chat, messageId);
+    },
   };
 };
 
@@ -51,6 +58,8 @@ const LOCALE: Locale = "uz";
 export const DESCRIPTION_LIMIT = 600;
 /** Marks a message being sent, so two publications at once cannot both post. Never a real Telegram message id. */
 const SENDING = 0;
+/** The message was withdrawn: never edited or posted again. */
+export const WITHDRAWN = -1;
 
 /** "@name" or "-100…" from the configuration; the bare lower-case handle is what collection sources store. */
 export function jobsChannelHandle(): string | null {
@@ -139,10 +148,48 @@ export async function markJobsChannelClosed(postingIds: string[]): Promise<void>
         .innerJoin(companies, eq(companies.id, postings.companyId))
         .innerJoin(vacancies, eq(vacancies.id, postings.vacancyId))
         .where(eq(postings.id, postingId));
-      if (!row?.messageId) continue;
+      if (!row?.messageId || row.messageId <= 0) continue;
       await tg.edit(chat, row.messageId, channelText(row.vacancy, row.company, true));
     } catch (err) {
       logger.warn({ err: err instanceof Error ? err.message : err, postingId }, "Could not mark a jobs channel message closed");
+    }
+  }
+}
+
+/**
+ * Withdraws the channel messages of these postings (or of every posting of a company): deleted, or marked closed when
+ * Telegram refuses the deletion. Used for takedowns, suspensions and lost verification.
+ */
+export async function withdrawFromJobsChannel(target: { postingIds: string[] } | { companyId: string }): Promise<void> {
+  const chat = config.TELEGRAM_JOBS_CHANNEL;
+  const tg = chat ? transport() : null;
+  if (!chat || !tg) return;
+  if ("postingIds" in target && !target.postingIds.length) return;
+  const rows = await db
+    .select({ id: postings.id, messageId: postings.channelMessageId, company: companies.name, vacancy: vacancies })
+    .from(postings)
+    .innerJoin(companies, eq(companies.id, postings.companyId))
+    .innerJoin(vacancies, eq(vacancies.id, postings.vacancyId))
+    .where(
+      and(
+        "postingIds" in target ? inArray(postings.id, target.postingIds) : eq(postings.companyId, target.companyId),
+        gt(postings.channelMessageId, 0),
+      ),
+    );
+  for (const row of rows) {
+    const messageId = row.messageId!;
+    try {
+      try {
+        await tg.remove(chat, messageId);
+      } catch {
+        await tg.edit(chat, messageId, channelText(row.vacancy, row.company, true));
+      }
+      await db
+        .update(postings)
+        .set({ channelMessageId: WITHDRAWN })
+        .where(and(eq(postings.id, row.id), eq(postings.channelMessageId, messageId)));
+    } catch (err) {
+      logger.warn({ err: err instanceof Error ? err.message : err, postingId: row.id }, "Could not withdraw a jobs channel message");
     }
   }
 }
