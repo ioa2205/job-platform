@@ -38,6 +38,8 @@ export const users = pgTable(
   {
     id: id(),
     email: text("email").unique(),
+    // Set when the person proved they read this address (an email code, or Google saying it verified it).
+    emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
     passwordHash: text("password_hash"),
     telegramId: bigint("telegram_id", { mode: "number" }).unique(),
     telegramUsername: text("telegram_username"),
@@ -79,7 +81,9 @@ export type SignInMethod =
   // Confirmed in the bot after scanning a code or opening a link on the web ("Confirm in Telegram").
   | "telegram_confirm"
   | "phone"
-  | "google";
+  | "google"
+  // A password set with an email code (forgotten password).
+  | "email_code";
 
 export const sessions = pgTable(
   "sessions",
@@ -148,6 +152,23 @@ export const phoneCodes = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("phone_codes_phone_idx").on(t.phone, t.createdAt)],
+);
+
+/** One-time codes sent by email (LAUNCH_PLAN.md L3): creating an account and resetting a password. */
+export const emailCodes = pgTable(
+  "email_codes",
+  {
+    id: id(),
+    // Lower-cased address the code was sent to.
+    email: text("email").notNull(),
+    purpose: text("purpose").$type<"signup" | "reset">().notNull(),
+    codeHash: text("code_hash").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    consumedAt: timestamp("consumed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("email_codes_email_idx").on(t.email, t.createdAt)],
 );
 
 // ── Profile ─────────────────────────────────────────────────────────────────
@@ -667,7 +688,7 @@ export const usageMeters = pgTable(
   "usage_meters",
   {
     id: id(),
-    service: text("service").$type<"sms">().notNull(),
+    service: text("service").$type<"sms" | "email">().notNull(),
     units: integer("units").notNull().default(1),
     unitPriceMicros: bigint("unit_price_micros", { mode: "number" }),
     currency: text("currency").$type<"UZS" | "USD">().notNull(),

@@ -42,4 +42,5 @@ export const SignInMethod = z.enum([
   "telegram_confirm",
   "phone",
   "google",
+  "email_code",
 ]);

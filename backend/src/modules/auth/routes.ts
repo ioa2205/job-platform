@@ -7,6 +7,7 @@ import { db } from "../../db/client.js";
 import { answers, applications, documents, events, facts, matches, preferences, users } from "../../db/schema.js";
 import { ApiError, badRequest, notFound } from "../../http/errors.js";
 import { clearSessionCookie, currentUser, requireUser } from "../../http/security.js";
+import { mailProvider } from "../../lib/mail.js";
 import { smsProvider } from "../../lib/sms.js";
 import { googleConfigured } from "../connections/google.js";
 import { deleteFile } from "../../lib/storage.js";
@@ -81,6 +82,8 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
             telegramEnabled: z.boolean(),
             googleEnabled: z.boolean(),
             phoneEnabled: z.boolean(),
+            // Email codes can be sent: sign-up with email and "forgot password" by email are offered.
+            emailEnabled: z.boolean(),
             employerEnabled: z.boolean(),
           }),
         },
@@ -95,6 +98,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
         telegramEnabled: !!config.TELEGRAM_BOT_TOKEN,
         googleEnabled: googleConfigured(),
         phoneEnabled: smsProvider() !== null,
+        emailEnabled: mailProvider() !== null,
         employerEnabled: employerSideEnabled(request.auth?.user),
       };
     },
@@ -116,6 +120,8 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
+      // Once email can be sent, an address must be confirmed with a code (`/email/start`, `/email/signup`).
+      if (mailProvider()) throw new ApiError(400, "email_code_required", "Confirm the email address with a code first");
       const user = await register(request.body).catch(authFailure);
       const session = await issueSession(request, reply, user, "registration");
       return reply.status(201).send({ user: await accountOut(user), session });
