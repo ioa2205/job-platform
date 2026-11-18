@@ -104,17 +104,24 @@ function useAnswered(applicationId: string) {
     ]).then(() => undefined);
 }
 
-export function useAcceptInvite(applicationId: string) {
+/**
+ * `onAnswered` runs before the lists refresh: on Today the refreshed list no longer has the invitation, and a card that
+ * unmounts never gets the mutate call's own callbacks.
+ */
+export function useAcceptInvite(applicationId: string, onAnswered?: (invite: CandidateInvite) => void) {
   const answered = useAnswered(applicationId);
   return useMutation({
     mutationFn: async (inviteId: string) =>
       (await unwrap(api.POST("/api/v1/applications/{id}/invites/{inviteId}/accept", { params: { path: { id: applicationId, inviteId } } })))
         .invite,
-    onSuccess: answered,
+    onSuccess: (invite) => {
+      onAnswered?.(invite);
+      return answered();
+    },
   });
 }
 
-export function useDeclineInvite(applicationId: string) {
+export function useDeclineInvite(applicationId: string, onAnswered?: (invite: CandidateInvite) => void) {
   const answered = useAnswered(applicationId);
   return useMutation({
     mutationFn: async ({ inviteId, reason }: { inviteId: string; reason: DeclineReason }) =>
@@ -126,6 +133,9 @@ export function useDeclineInvite(applicationId: string) {
           }),
         )
       ).invite,
-    onSuccess: answered,
+    onSuccess: (invite) => {
+      onAnswered?.(invite);
+      return answered();
+    },
   });
 }

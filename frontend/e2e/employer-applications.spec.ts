@@ -280,7 +280,7 @@ test("the employer invites to an interview, the candidate accepts on Today, and 
     await noHorizontalOverflow(a.page);
     await look(a.page, "today-invite", isMobile, "employer-m6");
     await a.page.getByRole("button", { name: "Accept" }).click();
-    await expect(a.page.getByText(/Interview accepted/)).toBeVisible();
+    await expect(a.page.getByText(/Interview accepted. It is in your Interviews/)).toBeVisible();
     await a.page.getByRole("link", { name: "Open the interview" }).click();
     await expect(a.page.getByRole("link", { name: "Add to calendar" })).toBeVisible();
     await expect(a.page.getByText(`Interview with ${companyName}`).first()).toBeVisible();

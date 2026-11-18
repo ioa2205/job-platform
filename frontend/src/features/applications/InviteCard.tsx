@@ -26,8 +26,14 @@ export function InviteCard({
 }) {
   const i18n = useI18n();
   const { t, locale } = i18n;
-  const accept = useAcceptInvite(invite.applicationId);
-  const decline = useDeclineInvite(invite.applicationId);
+  // Runs inside the mutation, before the lists refresh: on Today the refreshed list drops the invitation and unmounts
+  // this card, which would skip callbacks given to `mutate`.
+  const answered = (answer: CandidateInvite) => {
+    announce(t(answer.status === "accepted" ? "applications.invite.announceAccepted" : "applications.invite.announceDeclined"));
+    onAnswered?.(answer);
+  };
+  const accept = useAcceptInvite(invite.applicationId, answered);
+  const decline = useDeclineInvite(invite.applicationId, answered);
   const [choosing, setChoosing] = useState(false);
   const current = accept.data ?? decline.data ?? invite;
   const when = t("applications.invite.when", {
@@ -72,23 +78,8 @@ export function InviteCard({
     );
   }
 
-  const onAccept = () =>
-    accept.mutate(current.id, {
-      onSuccess: (answer) => {
-        announce(t("applications.invite.announceAccepted"));
-        onAnswered?.(answer);
-      },
-    });
-  const onDecline = (reason: DeclineReason) =>
-    decline.mutate(
-      { inviteId: current.id, reason },
-      {
-        onSuccess: (answer) => {
-          announce(t("applications.invite.announceDeclined"));
-          onAnswered?.(answer);
-        },
-      },
-    );
+  const onAccept = () => accept.mutate(current.id);
+  const onDecline = (reason: DeclineReason) => decline.mutate({ inviteId: current.id, reason });
 
   return (
     <section className="rounded-card bg-apricot-soft p-6 sm:p-8">
