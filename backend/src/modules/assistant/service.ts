@@ -17,7 +17,7 @@ import {
 import { senderFor } from "../applications/senders.js";
 import { ALL_CHANNELS, AUTOPILOT_UNLOCK_REVIEWS, CHANNEL_LIMITS, DEFAULT_LEVEL, type LockReason } from "./channels.js";
 import { isDegraded } from "./health.js";
-import { employerSideEnabled } from "../employers/flag.js";
+import { employerSideEnabledFor } from "../employers/flag.js";
 
 export type Settings = {
   levels: Partial<Record<ApplicationChannel, AssistantLevel>>;
@@ -127,12 +127,13 @@ export async function channelState(
 export async function channelStates(userId: string, settings?: Settings): Promise<ChannelState[]> {
   const s = settings ?? (await getSettings(userId));
   const { unlocked } = await autopilotProgress(userId);
-  return Promise.all(visibleChannels().map((c) => channelState(userId, c, s, unlocked)));
+  const channels = visibleChannels(await employerSideEnabledFor(userId));
+  return Promise.all(channels.map((c) => channelState(userId, c, s, unlocked)));
 }
 
-/** Channels the candidate can see: the platform channel exists only while the employer side is on. */
-export function visibleChannels(): ApplicationChannel[] {
-  return ALL_CHANNELS.filter((c) => c !== "platform" || employerSideEnabled());
+/** Channels the candidate can see: the platform channel exists only while the employer side is open to them. */
+export function visibleChannels(employerSide: boolean): ApplicationChannel[] {
+  return ALL_CHANNELS.filter((c) => c !== "platform" || employerSide);
 }
 
 /** Midnight in the service timezone, as a Date. */

@@ -6,7 +6,7 @@
 import type { ApplicationChannel, ApplicationEvidence, users, vacancies } from "../../db/schema.js";
 import type { LockReason } from "../assistant/channels.js";
 import { googleConfigured } from "../connections/google.js";
-import { employerSideEnabled } from "../employers/flag.js";
+import { employerSideRunning } from "../employers/flag.js";
 import { gmailSender } from "./email-sender.js";
 import { platformSender } from "./platform-sender.js";
 import type { ApplicationRow } from "./service.js";
@@ -50,8 +50,9 @@ export function unregisterSender(channel: ApplicationChannel): void {
 }
 
 export function senderFor(channel: ApplicationChannel): ChannelSender | null {
-  // The platform channel exists only while the employer side is on (EMPLOYER_ADMIN_PLAN.md 4.7). The flag is read
-  // at call time, so turning it off stops every send in progress on this channel.
-  if (channel === "platform") return employerSideEnabled() ? (senders.get(channel) ?? platformSender) : null;
+  // The platform channel exists only while the employer side runs (`admins` or `on`, EMPLOYER_ADMIN_PLAN.md 4.7); in
+  // `admins` mode only admin accounts can see a company's vacancy, so only they can apply to one. The flag is read at
+  // call time, so turning it off stops every send in progress on this channel.
+  if (channel === "platform") return employerSideRunning() ? (senders.get(channel) ?? platformSender) : null;
   return senders.get(channel) ?? null;
 }

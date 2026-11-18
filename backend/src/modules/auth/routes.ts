@@ -86,14 +86,18 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
         },
       },
     },
-    async () => ({
-      botUsername: config.TELEGRAM_BOT_USERNAME || null,
-      aiEnabled: aiStatus().enabled,
-      telegramEnabled: !!config.TELEGRAM_BOT_TOKEN,
-      googleEnabled: googleConfigured(),
-      phoneEnabled: smsProvider() !== null,
-      employerEnabled: employerSideEnabled(),
-    }),
+    async (request, reply) => {
+      // `employerEnabled` depends on who is asking (EMPLOYER_SIDE=admins), so no shared cache may keep this answer.
+      reply.header("Cache-Control", "private, no-cache").header("Vary", "Cookie, Authorization");
+      return {
+        botUsername: config.TELEGRAM_BOT_USERNAME || null,
+        aiEnabled: aiStatus().enabled,
+        telegramEnabled: !!config.TELEGRAM_BOT_TOKEN,
+        googleEnabled: googleConfigured(),
+        phoneEnabled: smsProvider() !== null,
+        employerEnabled: employerSideEnabled(request.auth?.user),
+      };
+    },
   );
 
   app.post(

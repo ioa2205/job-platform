@@ -17,6 +17,7 @@ import { companies, postings, vacancies, type Locale } from "../../db/schema.js"
 import { t } from "../../i18n.js";
 import { logger } from "../../logger.js";
 import { botApi, escapeHtml, formatSalary } from "../notifications/telegram.js";
+import { employerSidePublic } from "./flag.js";
 
 /** What the module needs from Telegram; tests replace it with a fake. */
 export type JobsChannelTransport = {
@@ -97,6 +98,8 @@ const publicLink = (vacancyId: string) => (config.WEB_APP_URL.startsWith("https:
  * already has a message (or is being sent) is skipped.
  */
 export async function postToJobsChannel(postingId: string): Promise<boolean> {
+  // Public by nature: never during the admins-only preview.
+  if (!employerSidePublic()) return false;
   const chat = config.TELEGRAM_JOBS_CHANNEL;
   const tg = chat ? transport() : null;
   if (!chat || !tg) return false;

@@ -27,7 +27,7 @@ import { visibleVacancy } from "../vacancies/visibility.js";
 import { assessCandidate } from "../matching/assessment.js";
 import { buildProfile } from "../matching/service.js";
 import { config } from "../../config.js";
-import { employerSideEnabled } from "../employers/flag.js";
+import { employerSideRunning } from "../employers/flag.js";
 import { withdrawSubmission } from "../employers/submissions.js";
 
 export type ApplicationRow = typeof applications.$inferSelect;
@@ -94,10 +94,10 @@ export function chooseChannel(
   methods: ApplyMethod[],
   requested?: ApplicationChannel,
 ): { channel: ApplicationChannel; target: string } | null {
-  // Applying on the platform (EMPLOYER_ADMIN_PLAN.md 4.3) exists only while the employer side is on; otherwise the
-  // posting's other contacts are used.
+  // Applying on the platform (EMPLOYER_ADMIN_PLAN.md 4.3) exists only while the employer side runs; otherwise the
+  // posting's other contacts are used. Who can see the vacancy at all is decided by `visibleVacancy`.
   const valid = methods
-    .filter((m): m is ApplyMethod & { type: ApplicationChannel } => m.type !== "platform" || employerSideEnabled())
+    .filter((m): m is ApplyMethod & { type: ApplicationChannel } => m.type !== "platform" || employerSideRunning())
     .filter((m) => (["url", "form", "hh"].includes(m.type) ? isSafeHttpUrl(m.value) : true));
   const pick = requested ? valid.find((m) => m.type === requested) : undefined;
   if (pick) return { channel: pick.type, target: pick.value };

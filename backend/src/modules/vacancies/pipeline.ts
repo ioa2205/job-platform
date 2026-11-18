@@ -70,7 +70,7 @@ async function findDuplicate(
   ownerUserId: string | null,
 ): Promise<VacancyRow | null> {
   const since = new Date(Date.now() - DEDUP_WINDOW_DAYS * 86_400_000);
-  const ownership = ownerUserId ? and(eq(vacancies.ownerUserId, ownerUserId), visibleVacancy(ownerUserId)) : publicVacancy();
+  const ownership = ownerUserId ? and(eq(vacancies.ownerUserId, ownerUserId), visibleVacancy(ownerUserId)) : publicVacancy("merge");
   const exact = await db.query.vacancies.findFirst({
     where: and(
       eq(vacancies.fingerprint, fingerprint),
