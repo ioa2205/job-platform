@@ -79,6 +79,8 @@ const SENT_STATUSES: ApplicationStatus[] = ["submitted", "viewed", "responded", 
 const CHANNEL_PRIORITY: ApplicationChannel[] = ["platform", "telegram", "email", "form", "hh", "url", "phone"];
 
 export function isSafeHttpUrl(value: string): boolean {
+  // URL parsing silently drops tabs and line breaks; a link containing them is refused instead.
+  if (/[\u0000-\u001f\u007f]/.test(value)) return false;
   try {
     const u = new URL(value);
     return u.protocol === "https:" || u.protocol === "http:";

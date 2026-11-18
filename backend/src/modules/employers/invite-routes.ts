@@ -63,7 +63,9 @@ export const inviteRoutes: FastifyPluginAsyncZod = async (app) => {
           meetingUrl: z
             .string()
             .max(500)
-            .refine((v) => isHttpsUrl(v, 500), "Must be an https link")
+            // URL parsing silently drops tabs and line breaks, so they are refused before it: the link reaches the
+            // candidate's calendar file.
+            .refine((v) => !/[\u0000-\u0020\u007f]/.test(v) && isHttpsUrl(v, 500), "Must be an https link")
             .nullable()
             .optional(),
           note: z.string().max(500).refine(noNul, "Invalid text").nullable().optional(),

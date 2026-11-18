@@ -149,6 +149,9 @@ describe("employer: inviting", () => {
     expect((await emp.client.req("POST", url, inviteBody(later(24 * 60), { durationMinutes: 300 }))).status).toBe(400);
     expect((await emp.client.req("POST", url, inviteBody(later(24 * 60), { meetingUrl: "http://meet.example.com/x" }))).status).toBe(400);
     expect((await emp.client.req("POST", url, inviteBody(later(24 * 60), { meetingUrl: "javascript:alert(1)" }))).status).toBe(400);
+    // A line break would start a new property in the candidate's calendar file.
+    const injected = { meetingUrl: "https://meet.example.com/x\r\nATTENDEE:mailto:someone@example.com" };
+    expect((await emp.client.req("POST", url, inviteBody(later(24 * 60), injected))).status).toBe(400);
     expect((await emp.client.req("POST", url, inviteBody(new Date(Date.now() + 2 * HOUR)))).status).toBe(201);
   });
 

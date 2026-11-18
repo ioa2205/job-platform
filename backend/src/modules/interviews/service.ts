@@ -172,7 +172,8 @@ export function interviewIcs(i: InterviewRow, now = new Date()): string {
     `SUMMARY:${icsText(summary)}`,
     ...(i.location || i.meetingUrl ? [`LOCATION:${icsText(i.location ?? i.meetingUrl ?? "")}`] : []),
     ...(description ? [`DESCRIPTION:${icsText(description)}`] : []),
-    ...(i.meetingUrl && /^https?:\/\//.test(i.meetingUrl) ? [`URL:${i.meetingUrl}`] : []),
+    // Control characters (a line break would start a new calendar property) never reach the file.
+    ...(i.meetingUrl && /^https?:\/\//.test(i.meetingUrl) ? [`URL:${i.meetingUrl.replace(/[\u0000-\u001f\u007f]/g, "")}`] : []),
     ...(i.status === "cancelled" ? ["STATUS:CANCELLED"] : []),
     "BEGIN:VALARM",
     "TRIGGER:-PT1H",
