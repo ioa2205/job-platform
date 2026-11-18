@@ -2,6 +2,7 @@ import { cvExportsEn } from "./cv-exports";
 import { publicJobsEn } from "./public-jobs";
 import { vacancyReportsEn } from "./vacancy-reports";
 import { employerEn } from "./employer";
+import { doorsEn } from "./employer-doors";
 import { applicantsEn, overviewEn, platformEn } from "./employer-applicants";
 import { candidateInviteEn, inviteErrorsEn, invitesEn } from "./employer-invites";
 import { shareEn, trustEn } from "./employer-trust";
@@ -33,6 +34,7 @@ export const en = {
   vacancyReports: vacancyReportsEn,
   employer: {
     ...employerEn,
+    doors: doorsEn,
     nav: { ...employerEn.nav, vacancies: postingsEn.title, applicants: applicantsEn.title },
     overview: { ...employerEn.overview, ...overviewEn },
     applicants: applicantsEn,

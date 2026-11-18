@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { Button } from "@/components/Button";
 import { fieldClass } from "@/features/employer/CompanyForm";
+import { SetupSteps } from "@/features/employer/SetupSteps";
 import { useCreatePosting, useParsePost, type PostingContent } from "@/features/employer/postings";
 import { useWorkspace } from "@/features/employer/workspace";
 import { useI18n } from "@/i18n";
@@ -16,13 +17,19 @@ const MAX_TEXT = 20_000;
  * Step 1: paste a post the employer already wrote (one AI call fills the form) or start blank. Either way a draft is
  * created at once and the editor opens on it, so nothing typed is lost.
  */
-export const Route = createFileRoute("/employer/vacancies/new")({ component: NewPostingPage });
+export const Route = createFileRoute("/employer/vacancies/new")({
+  // `setup`: arrived from a new company's guided setup (step 3 of 3).
+  validateSearch: (search: Record<string, unknown>): { setup?: true } =>
+    search.setup === true || search.setup === "true" ? { setup: true } : {},
+  component: NewPostingPage,
+});
 
 function NewPostingPage() {
   const i18n = useI18n();
   const { t } = i18n;
   const navigate = useNavigate();
   const { selected } = useWorkspace();
+  const { setup } = Route.useSearch();
   useDocumentTitle(t("employer.vacancies.start.title"));
   const id = useId();
   const [text, setText] = useState("");
@@ -52,6 +59,7 @@ function NewPostingPage() {
   const error = parse.error ?? create.error;
   return (
     <div className="max-w-3xl pt-2 lg:pt-6">
+      {setup && <SetupSteps step={3} className="mb-6" />}
       <p className="text-sm text-ink-3">{t("employer.vacancies.step", { step: 1 })}</p>
       <h1 className="mt-2 font-display text-display-md font-medium lg:text-display-lg">{t("employer.vacancies.start.title")}</h1>
       <p className="mt-4 text-lg leading-relaxed text-ink-2">{t("employer.vacancies.start.lead")}</p>

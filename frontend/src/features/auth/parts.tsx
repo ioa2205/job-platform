@@ -14,6 +14,7 @@ import { supportLink } from "@/lib/config";
 import { errorMessage } from "@/lib/errorMessage";
 import { formatNational, fullNumber, nationalDigits, pendingPhone } from "./phone";
 import { googleStartUrl, usePhoneStart } from "./queries";
+import { isEmployerPath, peekNext } from "./session";
 import { isSuspended } from "./suspended";
 
 export function AuthHeading({ title, lead }: { title: string; lead?: ReactNode }) {
@@ -31,10 +32,12 @@ export function BackLink({ fallback = "/login", label }: { fallback?: "/login" |
   const router = useRouter();
   const canGoBack = useCanGoBack();
   const navigate = useNavigate();
+  // Without history, someone headed to hiring goes back to the employer door they came through.
+  const to = isEmployerPath(peekNext()) ? (fallback === "/signup" ? "/employers/signup" : "/employers/login") : fallback;
   return (
     <button
       type="button"
-      onClick={() => (canGoBack ? router.history.back() : void navigate({ to: fallback }))}
+      onClick={() => (canGoBack ? router.history.back() : void navigate({ to }))}
       className="group mb-8 inline-flex min-h-11 cursor-pointer items-center gap-2 text-[0.9375rem] font-semibold text-ink-2 hover:text-ink"
     >
       <Icon name="arrowLeft" className="transition-transform duration-300 ease-settle group-hover:-translate-x-1" />
@@ -267,7 +270,16 @@ export function QrCode({ value, label, className }: { value: string; label: stri
  * (where the morning shortlist arrives), then Google, email, then phone. Signing up with email needs email
  * sending (a code confirms the address); logging in with email and password always works.
  */
-export function MethodButtons({ mode, phone }: { mode: "signup" | "login"; phone: ReactNode }) {
+export function MethodButtons({
+  mode,
+  phone,
+  audience = "candidate",
+}: {
+  mode: "signup" | "login";
+  phone: ReactNode;
+  /** Employers mostly work at a computer with a work Google account: Google and email come first for them. */
+  audience?: "candidate" | "employer";
+}) {
   const { t } = useI18n();
   const auth = useQuery(authConfigQueryOptions).data;
   if (!auth) return null;
@@ -275,29 +287,40 @@ export function MethodButtons({ mode, phone }: { mode: "signup" | "login"; phone
   const none = !auth.telegramEnabled && !auth.googleEnabled && !auth.phoneEnabled && !email;
   if (none) return <p className="rounded-panel bg-apricot-soft px-5 py-4 text-apricot-ink">{t("auth.telegram.unavailable")}</p>;
 
+  const employer = audience === "employer";
+  const telegram = auth.telegramEnabled && (
+    <Link
+      key="telegram"
+      to="/login/telegram"
+      className={cn(buttonClass({ variant: employer ? "secondary" : "primary", size: "lg" }), "w-full")}
+    >
+      <Icon name="telegram" size={18} strokeWidth={1.7} className={employer ? undefined : "text-lime"} />
+      {t(mode === "signup" ? "auth.signup.telegram" : "auth.login.telegram")}
+    </Link>
+  );
+  const google = auth.googleEnabled && (
+    <a
+      key="google"
+      href={googleStartUrl}
+      className={cn(buttonClass({ variant: employer ? "primary" : "secondary", size: "lg" }), "w-full")}
+    >
+      <GoogleMark />
+      {t(mode === "signup" ? "auth.signup.google" : "auth.login.google")}
+    </a>
+  );
+  const mail = email && (
+    <Link
+      key="email"
+      to={mode === "signup" ? "/signup/email" : "/login/email"}
+      className={cn(buttonClass({ variant: "secondary", size: "lg" }), "w-full")}
+    >
+      <Icon name="mail" size={18} />
+      {t(mode === "signup" ? "emailAuth.signupButton" : "emailAuth.loginButton")}
+    </Link>
+  );
   return (
     <div className="flex flex-col gap-3">
-      {auth.telegramEnabled && (
-        <Link to="/login/telegram" className={cn(buttonClass({ size: "lg" }), "w-full")}>
-          <Icon name="telegram" size={18} strokeWidth={1.7} className="text-lime" />
-          {t(mode === "signup" ? "auth.signup.telegram" : "auth.login.telegram")}
-        </Link>
-      )}
-      {auth.googleEnabled && (
-        <a href={googleStartUrl} className={cn(buttonClass({ variant: "secondary", size: "lg" }), "w-full")}>
-          <GoogleMark />
-          {t(mode === "signup" ? "auth.signup.google" : "auth.login.google")}
-        </a>
-      )}
-      {email && (
-        <Link
-          to={mode === "signup" ? "/signup/email" : "/login/email"}
-          className={cn(buttonClass({ variant: "secondary", size: "lg" }), "w-full")}
-        >
-          <Icon name="mail" size={18} />
-          {t(mode === "signup" ? "emailAuth.signupButton" : "emailAuth.loginButton")}
-        </Link>
-      )}
+      {employer ? [google, mail, telegram] : [telegram, google, mail]}
       {auth.phoneEnabled && phone}
     </div>
   );

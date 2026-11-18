@@ -2,6 +2,7 @@ import { cvExportsUzCyrl } from "./cv-exports";
 import { publicJobsCyrl } from "./public-jobs";
 import { vacancyReportsCyrl } from "./vacancy-reports";
 import { employerCyrl } from "./employer";
+import { doorsCyrl } from "./employer-doors";
 import { applicantsCyrl, overviewCyrl, platformCyrl } from "./employer-applicants";
 import { candidateInviteCyrl, inviteErrorsCyrl, invitesCyrl } from "./employer-invites";
 import { shareCyrl, trustCyrl } from "./employer-trust";
@@ -30,6 +31,7 @@ export const uzCyrl: Messages = {
   vacancyReports: vacancyReportsCyrl,
   employer: {
     ...employerCyrl,
+    doors: doorsCyrl,
     nav: { ...employerCyrl.nav, vacancies: postingsCyrl.title, applicants: applicantsCyrl.title },
     overview: { ...employerCyrl.overview, ...overviewCyrl },
     applicants: applicantsCyrl,

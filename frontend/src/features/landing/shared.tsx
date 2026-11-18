@@ -44,8 +44,39 @@ export function StartInTelegram({
   );
 }
 
+/**
+ * "Job seekers / Employers" (LAUNCH_PLAN.md L4, F8): the two front pages as one switch on the night header. Shown
+ * only while the employer side is on for this visitor.
+ */
+export function AudienceSwitch({ current, className }: { current: "seekers" | "employers"; className?: string }) {
+  const { t } = useI18n();
+  const item = (active: boolean) =>
+    cn(
+      "inline-flex min-h-10 flex-1 items-center justify-center rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors",
+      active ? "bg-white text-ink" : "text-on-night-2 hover:text-white",
+    );
+  return (
+    <nav aria-label={t("employer.doors.switchLabel")} className={cn("flex rounded-full bg-white/10 p-1", className)}>
+      <Link to="/" aria-current={current === "seekers" ? "page" : undefined} className={item(current === "seekers")}>
+        {t("employer.doors.seekers")}
+      </Link>
+      <Link to="/employers" aria-current={current === "employers" ? "page" : undefined} className={item(current === "employers")}>
+        {t("employer.doors.employers")}
+      </Link>
+    </nav>
+  );
+}
+
 /** A text link with a trailing arrow that nudges forward on hover. */
-export function ArrowLink({ to, children, className }: { to: "/signup" | "/login"; children: ReactNode; className?: string }) {
+export function ArrowLink({
+  to,
+  children,
+  className,
+}: {
+  to: "/signup" | "/login" | "/employers" | "/employers/signup";
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <Link to={to} className={cn("group inline-flex min-h-11 items-center gap-2 font-semibold", className)}>
       {children}

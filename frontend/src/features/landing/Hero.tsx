@@ -10,7 +10,7 @@ import { useCountUp } from "@/lib/motion";
 import { useEmployerEnabled } from "@/features/employer/queries";
 import { JobStack } from "./JobStack";
 import { VACANCIES_READ } from "./sample";
-import { ArrowLink, LanguageSwitch, StartInTelegram } from "./shared";
+import { ArrowLink, AudienceSwitch, LanguageSwitch, StartInTelegram } from "./shared";
 
 function LandingHeader() {
   const { t } = useI18n();
@@ -22,46 +22,46 @@ function LandingHeader() {
     { href: "#questions", label: t("landing.nav.questions") },
   ];
   return (
-    <header className={cn("mx-auto flex h-16 max-w-[90rem] items-center justify-between gap-4 lg:h-24", pageGutter)}>
-      <div className="flex items-center gap-16">
-        <Link to="/" aria-label={t("app.home", { app: config.appName })} className="text-white">
-          <Wordmark className="text-[1.625rem] lg:text-[1.875rem]" />
-        </Link>
-        <nav aria-label={t("nav.main")} className="hidden xl:block">
-          <ul className="flex gap-6 text-base font-medium">
-            {links.map((link) => (
-              <li key={link.href}>
-                <a href={link.href} className="text-on-night-2 transition-colors hover:text-white">
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </div>
-      <div className="flex items-center gap-1 sm:gap-3 lg:gap-6">
-        <div className="hidden sm:block">
-          <LanguageSwitch tone="night" />
-        </div>
-        <div className="sm:hidden">
-          <LanguageMenu tone="night" />
-        </div>
-        {employerEnabled && (
-          <Link
-            to="/employers"
-            className="hidden min-h-11 items-center px-2 text-[0.9375rem] font-medium text-on-night-2 transition-colors hover:text-white md:inline-flex"
-          >
-            {t("employer.landing.nav")}
+    <>
+      <header className={cn("mx-auto flex h-16 max-w-[90rem] items-center justify-between gap-4 lg:h-24", pageGutter)}>
+        <div className="flex items-center gap-16">
+          <Link to="/" aria-label={t("app.home", { app: config.appName })} className="text-white">
+            <Wordmark className="text-[1.625rem] lg:text-[1.875rem]" />
           </Link>
-        )}
-        <Link to="/login" className="inline-flex min-h-11 items-center px-2 text-[0.9375rem] font-semibold text-white">
-          {t("landing.nav.logIn")}
-        </Link>
-        <div className="hidden md:block">
-          <StartInTelegram size="md" />
+          <nav aria-label={t("nav.main")} className="hidden xl:block">
+            <ul className="flex gap-6 text-base font-medium">
+              {links.map((link) => (
+                <li key={link.href}>
+                  <a href={link.href} className="text-on-night-2 transition-colors hover:text-white">
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
-      </div>
-    </header>
+        <div className="flex items-center gap-1 sm:gap-3 lg:gap-6">
+          <div className="hidden sm:block">
+            <LanguageSwitch tone="night" />
+          </div>
+          <div className="sm:hidden">
+            <LanguageMenu tone="night" />
+          </div>
+          {employerEnabled && <AudienceSwitch current="seekers" className="hidden lg:flex" />}
+          <Link to="/login" className="inline-flex min-h-11 items-center px-2 text-[0.9375rem] font-semibold text-white">
+            {t("landing.nav.logIn")}
+          </Link>
+          <div className="hidden md:block">
+            <StartInTelegram size="md" />
+          </div>
+        </div>
+      </header>
+      {employerEnabled && (
+        <div className={cn("mx-auto max-w-[90rem] pt-1 lg:hidden", pageGutter)}>
+          <AudienceSwitch current="seekers" className="w-full max-w-[24rem]" />
+        </div>
+      )}
+    </>
   );
 }
 
