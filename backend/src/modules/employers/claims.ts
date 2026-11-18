@@ -4,7 +4,9 @@
  * A verified, unsuspended company takes over a collected vacancy that is provably its own, so it does not have to post
  * it again. The proof is checked on the server at claim time: one of the vacancy's ways to apply is the current Telegram
  * username of a member who signed in with Telegram, or a member's verified phone. Email is never proof (emails are not
- * verified).
+ * verified). Collection merges near-identical posts into one vacancy, so the merged contacts alone could carry
+ * someone else's username onto a company's vacancy: the contact must also be written in every collected post linked to
+ * the vacancy. When the posts disagree, nobody can claim it (the employer can still post it directly).
  *
  * The claim keeps the vacancy row (same id), so candidates' matches, saves and applications stay where they are; it
  * adds a published posting with `origin = "claimed"`, sets the company, and puts the platform first among the ways to
@@ -23,7 +25,7 @@ import {
 } from "../../db/schema.js";
 import { ApiError } from "../../http/errors.js";
 import { SCAM_HIDE_THRESHOLD } from "../../lib/scam.js";
-import { normalizePhone } from "../../lib/text.js";
+import { extractContacts, normalizePhone } from "../../lib/text.js";
 import { recordEvent } from "../events/service.js";
 import { publicVacancy } from "../vacancies/visibility.js";
 import type { Company } from "./access.js";
@@ -123,6 +125,28 @@ function contactPrefilter(ids: Identities): SQL | null {
   return sql`exists (select 1 from jsonb_array_elements(${vacancies.applyMethods}) m where ${sql.join(parts, sql` or `)})`;
 }
 
+/**
+ * The vacancies (of these) whose every linked post names a member's Telegram username or phone in its own text, so a
+ * copy someone else posted, merged into the vacancy, cannot lend it their contact.
+ */
+export async function provenByEveryPost(vacancyIds: string[], ids: Identities, tx: Tx | typeof db = db): Promise<Set<string>> {
+  if (!vacancyIds.length) return new Set();
+  const rows = await tx.execute<{ vacancyId: string; rawText: string }>(sql`
+    select vl.vacancy_id as "vacancyId", l.raw_text as "rawText"
+    from vacancy_listings vl join listings l on l.id = vl.listing_id
+    where vl.vacancy_id in (${sql.join(
+      vacancyIds.map((id) => sql`${id}::uuid`),
+      sql`, `,
+    )})`);
+  const proven = new Map<string, boolean>();
+  for (const row of rows) {
+    const found = extractContacts(row.rawText ?? "");
+    const names = found.telegram.some((h) => ids.telegram.has(h.toLowerCase())) || found.phones.some((p) => ids.phones.has(p));
+    proven.set(row.vacancyId, (proven.get(row.vacancyId) ?? true) && names);
+  }
+  return new Set([...proven].filter(([, ok]) => ok).map(([id]) => id));
+}
+
 export type Claimable = { vacancy: Vacancy; proof: ClaimProof };
 
 /** Up to 50 collected vacancies the company can prove are its own, newest first. Empty when no member can prove any. */
@@ -136,9 +160,13 @@ export async function claimableVacancies(company: Company): Promise<Claimable[]>
     .where(and(claimableWhere(company), contacts))
     .orderBy(desc(vacancies.firstSeenAt), desc(vacancies.id))
     .limit(CLAIMABLE_LIMIT * 2);
+  const posts = await provenByEveryPost(
+    rows.map((r) => r.id),
+    ids,
+  );
   const out: Claimable[] = [];
   for (const vacancy of rows) {
-    const proof = claimProof(vacancy.applyMethods, ids);
+    const proof = posts.has(vacancy.id) ? claimProof(vacancy.applyMethods, ids) : null;
     if (proof) out.push({ vacancy, proof });
     if (out.length === CLAIMABLE_LIMIT) break;
   }
@@ -256,8 +284,9 @@ export async function claimVacancy(companyId: string, vacancyId: string, userId:
       .where(and(eq(vacancies.id, vacancyId), claimableWhere(company)))
       .for("update");
     if (!vacancy) throw notClaimable();
-    const proof = claimProof(vacancy.applyMethods, await memberIdentities(company.id, tx));
-    if (!proof) throw notClaimable();
+    const ids = await memberIdentities(company.id, tx);
+    const proof = claimProof(vacancy.applyMethods, ids);
+    if (!proof || !(await provenByEveryPost([vacancy.id], ids, tx)).has(vacancy.id)) throw notClaimable();
     await checkLimit(tx, company, null);
 
     const content = contentFromVacancy(vacancy, now);

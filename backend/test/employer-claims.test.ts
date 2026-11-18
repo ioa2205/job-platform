@@ -122,10 +122,21 @@ async function source(kind: "telegram_channel" | "hh" | "manual" = "telegram_cha
   return row!;
 }
 
-/** A vacancy collected from a channel, through the real pipeline, with these ways to apply. */
-async function collected(applyMethods: ApplyMethod[], opts: { title?: string; company?: string | null; kind?: "telegram_channel" | "hh" | "manual" } = {}) {
+/** How a channel post writes its contacts: "@handle" or a t.me link, the phone and the email as typed. */
+const contactLines = (methods: ApplyMethod[]) => methods.map((m) => `Murojaat: ${m.value}`).join("\n");
+
+/**
+ * A vacancy collected from a channel, through the real pipeline, with these ways to apply written in the post (or
+ * `text` instead, for a post that does not show them).
+ */
+async function collected(
+  applyMethods: ApplyMethod[],
+  opts: { title?: string; company?: string | null; kind?: "telegram_channel" | "hh" | "manual"; text?: string } = {},
+) {
   const src = await source(opts.kind);
-  const { vacancy, rawText } = toVacancy({ ...POST, title: opts.title ?? POST.title }, "unused", opts.company ?? "Oila Market MChJ");
+  const built = toVacancy({ ...POST, title: opts.title ?? POST.title }, "unused", opts.company ?? "Oila Market MChJ");
+  const { vacancy } = built;
+  const rawText = opts.text ?? `${built.rawText}\n${contactLines(applyMethods)}`;
   const [listing] = await db.insert(listings).values({ sourceId: src.id, externalId: randomUUID(), rawText }).returning();
   const v = { ...vacancy, applyMethods, company: opts.company === undefined ? "Oila Market MChJ" : opts.company };
   const { id } = await upsertVacancy(v, { postedAt: new Date(), rawText, extractedBy: "heuristic", listingId: listing!.id });
@@ -285,6 +296,29 @@ describe("claiming", () => {
     expect((await claim(unverified, vacancyId)).status).toBe(404);
     config.EMPLOYER_SIDE = "on";
     expect((await vacancyOf(vacancyId)).companyId).toBeNull();
+  });
+
+  it("needs the contact in every collected post: a copy merged in cannot lend another company its username", async () => {
+    const owner = await employer();
+    const rival = await employer({ name: "Rival Market", telegram: "rival_hr" });
+    const vacancyId = await collected([OWN_TELEGRAM]);
+    // Someone posts the same job, under the same company name, with their own contact; collection merges it.
+    const copy = await collected([{ type: "telegram", value: "@rival_hr" }]);
+    expect(copy).toBe(vacancyId);
+    expect((await vacancyOf(vacancyId)).applyMethods.map((m) => m.value)).toEqual(["https://t.me/oila_hr", "@rival_hr"]);
+    expect((await claimable(rival)).body.items).toEqual([]);
+    expect((await claim(rival, vacancyId)).status).toBe(404);
+    // The posts disagree on who posted it, so nobody can take it over; the employer can still post it directly.
+    expect((await claimable(owner)).body.items).toEqual([]);
+    expect((await claim(owner, vacancyId)).status).toBe(404);
+    expect((await vacancyOf(vacancyId)).companyId).toBeNull();
+  });
+
+  it("is refused when the contact came from the post's picture rather than its text", async () => {
+    const emp = await employer();
+    const vacancyId = await collected([OWN_TELEGRAM], { text: "Buxgalter kerak. Batafsil rasmda." });
+    expect((await claimable(emp)).body.items).toEqual([]);
+    expect((await claim(emp, vacancyId)).status).toBe(404);
   });
 
   it("is 404 without proof, and no other company can claim a vacancy once it is claimed", async () => {
