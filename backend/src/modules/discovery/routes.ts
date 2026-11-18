@@ -2,6 +2,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { config } from "../../config.js";
+import { employerSideEnabled } from "../employers/flag.js";
 import { db } from "../../db/client.js";
 import { preferences, savedSearches, users } from "../../db/schema.js";
 import { ApiError, notFound } from "../../http/errors.js";
@@ -149,7 +150,9 @@ export const capabilityRoutes: FastifyPluginAsyncZod = async (app) => {
           200: z.object({
             emailConfigured: z.boolean(),
             assessmentMode: z.string(),
-            channels: z.array(z.object({ channel: z.string(), capability: z.enum(["connection_required", "handoff", "unavailable"]) })),
+            channels: z.array(
+              z.object({ channel: z.string(), capability: z.enum(["direct", "connection_required", "handoff", "unavailable"]) }),
+            ),
             dataUse: z.object({
               aiConfigured: z.boolean(),
               encryptedStorageConfigured: z.boolean(),
@@ -164,10 +167,13 @@ export const capabilityRoutes: FastifyPluginAsyncZod = async (app) => {
     async () => ({
       emailConfigured: !!config.GOOGLE_CLIENT_ID && !!config.GOOGLE_CLIENT_SECRET,
       assessmentMode: config.CANDIDATE_ASSESSMENT_MODE,
-      channels: ["email", "telegram", "hh", "form", "url", "phone"].map((channel) => ({
+      // `platform` (direct: delivered on the platform, nothing to connect) exists only while the employer side is on.
+      channels: [...(employerSideEnabled() ? ["platform"] : []), "email", "telegram", "hh", "form", "url", "phone"].map((channel) => ({
         channel,
         capability:
-          channel === "email"
+          channel === "platform"
+            ? ("direct" as const)
+            : channel === "email"
             ? config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET
               ? ("connection_required" as const)
               : ("unavailable" as const)

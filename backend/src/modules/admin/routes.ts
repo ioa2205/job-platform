@@ -374,7 +374,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags: ["admin"],
         description: "Brings a degraded channel back to automatic sending (after the cause is fixed).",
-        params: z.object({ channel: z.enum(["email", "hh", "telegram", "form", "url", "phone"]) }),
+        params: z.object({ channel: z.enum(["platform", "email", "hh", "telegram", "form", "url", "phone"]) }),
         response: { 204: z.void() },
       },
     },

@@ -3,7 +3,7 @@
  * Notification; delivery channels (Telegram today; push and email later) decide how to show it.
  * Each notification carries a small snapshot (title, company) so the in-app inbox can show it without joins.
  */
-import type { ApplicationChannel, CompanyVerification } from "../../db/schema.js";
+import type { ApplicationChannel, CompanyVerification, SubmissionStage } from "../../db/schema.js";
 
 type VacancyRef = { vacancyId: string; title: string; company: string | null };
 
@@ -48,7 +48,14 @@ export type Notification =
       reason: string | null;
     }
   // M3: once per posting, to every member, when it leaves the feed within 3 days unless extended.
-  | { kind: "employer_posting_expiring"; companyId: string; postingId: string; title: string; expiresAt: string };
+  | { kind: "employer_posting_expiring"; companyId: string; postingId: string; title: string; expiresAt: string }
+  // M5: to every member when an application arrives on the platform. No candidate name (it may reach Telegram).
+  // At most 10 a company per local day; after that one `employer_applicants_waiting` summary.
+  | { kind: "employer_new_applicant"; companyId: string; postingId: string | null; submissionId: string; title: string }
+  // M5: applicants still waiting for an answer (stage new or viewed), from the daily job or after the daily cap.
+  | { kind: "employer_applicants_waiting"; companyId: string; waiting: number; oldestDays: number }
+  // M5: to the candidate when the employer moved their application (reason is a rejection code).
+  | ({ kind: "employer_update"; applicationId: string; stage: SubmissionStage; reason: string | null } & VacancyRef);
 
 export type ReviewQueue = "company" | "posting" | "report";
 
@@ -63,7 +70,14 @@ export const WORKSPACE_KINDS = new Set<NotificationKind>([
   "admin_review_needed",
   "employer_posting_reviewed",
   "employer_posting_expiring",
+  "employer_new_applicant",
+  "employer_applicants_waiting",
 ]);
+
+/** Kinds shown in the hiring workspace's inbox (`audience=employer`); every other kind belongs to job search. */
+export function isEmployerKind(kind: string): boolean {
+  return kind.startsWith("employer_") && kind !== "employer_update";
+}
 
 /**
  * Sent even while the candidate has paused the assistant: they report something already under way or
@@ -75,4 +89,5 @@ export const ESSENTIAL_KINDS = new Set<NotificationKind>([
   "channel_degraded",
   "mailbox_disconnected",
   "interview_reminder",
+  "employer_update",
 ]);

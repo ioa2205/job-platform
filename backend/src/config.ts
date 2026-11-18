@@ -106,6 +106,8 @@ const schema = z.object({
   // Live (published or waiting for review) postings a company may have before and after verification.
   EMPLOYER_MAX_ACTIVE_UNVERIFIED: z.coerce.number().int().min(0).default(3),
   EMPLOYER_MAX_ACTIVE_VERIFIED: z.coerce.number().int().min(0).default(20),
+  // Days an applicant's CV and message stay in the employer's inbox after the posting closed (M5).
+  EMPLOYER_SNAPSHOT_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(180),
 
   // Security.
   // 32-byte key (base64) that encrypts stored documents. Generate: `pnpm secrets:generate`.

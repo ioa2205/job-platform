@@ -59,27 +59,36 @@ export async function notify(userId: string, notification: Notification): Promis
   return { id: row!.id, deliveredVia };
 }
 
+export type Audience = "candidate" | "employer";
+
+/** The hiring workspace's kinds (`isEmployerKind`) or everything else. */
+export function audienceFilter(audience: Audience) {
+  const employer = sql`(starts_with(${notifications.kind}, 'employer_') and ${notifications.kind} <> 'employer_update')`;
+  return audience === "employer" ? employer : sql`not ${employer}`;
+}
+
 export async function listNotifications(
   userId: string,
-  opts: { limit: number; before?: Date },
+  opts: { limit: number; before?: Date; audience?: Audience },
 ): Promise<{ items: NotificationRow[]; unread: number }> {
+  const audience = audienceFilter(opts.audience ?? "candidate");
   const where = opts.before
-    ? and(eq(notifications.userId, userId), lt(notifications.createdAt, opts.before))
-    : eq(notifications.userId, userId);
+    ? and(eq(notifications.userId, userId), audience, lt(notifications.createdAt, opts.before))
+    : and(eq(notifications.userId, userId), audience);
   const [items, [unread]] = await Promise.all([
     db.select().from(notifications).where(where).orderBy(desc(notifications.createdAt)).limit(opts.limit),
     db
       .select({ n: sql<number>`count(*)::int` })
       .from(notifications)
-      .where(and(eq(notifications.userId, userId), isNull(notifications.readAt))),
+      .where(and(eq(notifications.userId, userId), audience, isNull(notifications.readAt))),
   ]);
   return { items, unread: unread?.n ?? 0 };
 }
 
-export async function markRead(userId: string, ids: string[] | "all"): Promise<number> {
+export async function markRead(userId: string, ids: string[] | "all", audience?: Audience): Promise<number> {
   const where =
     ids === "all"
-      ? and(eq(notifications.userId, userId), isNull(notifications.readAt))
+      ? and(eq(notifications.userId, userId), isNull(notifications.readAt), audience ? audienceFilter(audience) : undefined)
       : and(eq(notifications.userId, userId), isNull(notifications.readAt), inArray(notifications.id, ids));
   const rows = await db.update(notifications).set({ readAt: new Date() }).where(where).returning({ id: notifications.id });
   return rows.length;

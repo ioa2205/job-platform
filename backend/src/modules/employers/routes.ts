@@ -12,6 +12,7 @@ import { normalizePhone } from "../../lib/text.js";
 import { companyAccess, requireEmployerSide } from "./access.js";
 import { isHttpsUrl, normalizeTelegram } from "./contacts.js";
 import { postingRoutes } from "./posting-routes.js";
+import { submissionRoutes } from "./submission-routes.js";
 import {
   acceptInvite,
   changeMemberRole,
@@ -298,6 +299,8 @@ export const employerRoutes: FastifyPluginAsyncZod = async (app) => {
 
   // Vacancy postings (M3). Registered here so the flag and sign-in hooks above apply to them too.
   await app.register(postingRoutes);
+  // The applicant inbox (M5).
+  await app.register(submissionRoutes);
 
   app.put(
     "/workspace",

@@ -14,7 +14,7 @@ import { assessCandidate, withAutomationFloor } from "../matching/assessment.js"
 import { buildProfile } from "../matching/service.js";
 import { visibleVacancy } from "../vacancies/visibility.js";
 import { db } from "../../db/client.js";
-import { applications, users, vacancies, type ApplicationChannel } from "../../db/schema.js";
+import { applications, submissions, users, vacancies, type ApplicationChannel, type ApplicationEvidence } from "../../db/schema.js";
 import { enqueue } from "../../jobs/queue.js";
 import { alwaysAskReasons } from "../../lib/sensitive.js";
 import { logger } from "../../logger.js";
@@ -26,6 +26,7 @@ import { notify } from "../notifications/service.js";
 import { renderCvPdf } from "./pdf.js";
 import { materialsAreCurrent } from "./materials.js";
 import { restoreSourceProjectLinks } from "../profile/cv-source-links.js";
+import { platformEvidence } from "./platform-sender.js";
 import { senderFor } from "./senders.js";
 import { ApplicationError, getApplication, transition, type ApplicationRow } from "./service.js";
 
@@ -175,6 +176,47 @@ async function announceDegraded(channel: ApplicationChannel): Promise<void> {
 
 export type SendOutcome = "sent" | "test" | "failed" | "unconfirmed" | "skipped" | "rescheduled";
 
+type Ref = { applicationId: string; vacancyId: string; title: string; company: string | null };
+
+/**
+ * A send that stopped before anything was delivered goes back to review. Only for "sending" applications whose channel
+ * proved nothing went out (the platform channel refuses inside its own transaction).
+ */
+async function cancelSending(app: ApplicationRow, reason: string): Promise<void> {
+  await db
+    .update(applications)
+    .set({ status: "prepared", sendAt: null, statusChangedAt: new Date(), updatedAt: new Date() })
+    .where(and(eq(applications.id, app.id), eq(applications.status, "sending")));
+  await recordEvent({
+    userId: app.userId,
+    actor: "system",
+    type: "application.send_cancelled",
+    entityType: "application",
+    entityId: app.id,
+    data: { reason },
+  });
+}
+
+async function recordSubmitted(
+  app: ApplicationRow,
+  evidence: Pick<ApplicationEvidence, "kind" | "details">,
+  ref: Ref,
+  now: Date,
+): Promise<SendOutcome> {
+  await transition(app, "submitted", { submittedAt: now, evidence: { ...evidence, at: now.toISOString() } });
+  await recordChannelSuccess(app.channel, now);
+  await recordEvent({
+    userId: app.userId,
+    actor: "assistant",
+    type: "application.submitted",
+    entityType: "application",
+    entityId: app.id,
+    data: { evidence: evidence.kind, origin: app.origin },
+  });
+  await notify(app.userId, { kind: "application_sent", test: false, ...ref });
+  return "sent";
+}
+
 /** The worker's side. Safe to run more than once for the same application. */
 export async function sendApplication(applicationId: string, now = new Date()): Promise<SendOutcome> {
   let app = await db.query.applications.findFirst({ where: eq(applications.id, applicationId) });
@@ -183,6 +225,22 @@ export async function sendApplication(applicationId: string, now = new Date()): 
   const ref = { applicationId: app.id, vacancyId: vacancy.id, title: vacancy.title, company: vacancy.company };
 
   if (app.status === "sending") {
+    if (app.channel === "platform") {
+      // The platform delivers in one transaction with a unique row per application, so the database itself says
+      // whether the previous attempt delivered. Delivered: record it. Not delivered: deliver now (it cannot double).
+      const [delivered] = await db
+        .select({ id: submissions.id })
+        .from(submissions)
+        .where(eq(submissions.applicationId, app.id))
+        .limit(1);
+      if (delivered) return recordSubmitted(app, platformEvidence(delivered.id), ref, now);
+      const user = (await db.query.users.findFirst({ where: eq(users.id, app.userId) }))!;
+      if (user.status !== "active") {
+        await cancelSending(app, "account_suspended");
+        return "skipped";
+      }
+      return deliver(app, user, await getSettings(app.userId), vacancy, ref, now);
+    }
     // A previous attempt stopped after calling the channel, or before it answered. Never send twice.
     await transition(app, "submission_unconfirmed", { error: "interrupted" });
     await recordEvent({
@@ -237,6 +295,19 @@ export async function sendApplication(applicationId: string, now = new Date()): 
     return "skipped";
   }
   app = await transition(app, "sending");
+  return deliver(app, user, settings, vacancy, ref, now);
+}
+
+/** From "sending": records it in test mode, or hands it to the channel and records the honest result. */
+async function deliver(
+  app: ApplicationRow,
+  user: typeof users.$inferSelect,
+  settings: Settings,
+  vacancy: VacancyRow,
+  ref: Ref,
+  now: Date,
+): Promise<SendOutcome> {
+  const applicationId = app.id;
   if (settings.testMode) {
     await transition(app, "test_recorded", {
       submittedAt: now,
@@ -258,7 +329,11 @@ export async function sendApplication(applicationId: string, now = new Date()): 
   let result;
   try {
     if (!sender) throw new Error(`No sender for ${app.channel}`);
-    const cvPdf = await renderCvPdf(await restoreSourceProjectLinks(app.userId, materials.cv), app.language);
+    // The platform keeps the CV as data and renders it when the employer downloads it.
+    const cvPdf =
+      app.channel === "platform"
+        ? Buffer.alloc(0)
+        : await renderCvPdf(await restoreSourceProjectLinks(app.userId, materials.cv), app.language);
     result = await sender.send(app, { user, vacancy, cvPdf, cvFilename: cvFileName(materials.cv.fullName) });
   } catch (err) {
     // An exception from our side (rendering, a bug): nothing reached the channel.
@@ -267,19 +342,12 @@ export async function sendApplication(applicationId: string, now = new Date()): 
     result = { ok: false as const, code: "internal_error", message, channelFault: false };
   }
 
-  if (result.ok) {
-    await transition(app, "submitted", { submittedAt: now, evidence: { ...result.evidence, at: now.toISOString() } });
-    await recordChannelSuccess(app.channel, now);
-    await recordEvent({
-      userId: app.userId,
-      actor: "assistant",
-      type: "application.submitted",
-      entityType: "application",
-      entityId: app.id,
-      data: { evidence: result.evidence.kind, origin: app.origin },
-    });
-    await notify(app.userId, { kind: "application_sent", test: false, ...ref });
-    return "sent";
+  if (result.ok) return recordSubmitted(app, result.evidence, ref, now);
+
+  if (app.channel === "platform" && result.code === "vacancy_closed") {
+    // The posting closed (or its company was suspended) just before delivery; nothing reached the employer.
+    await cancelSending(app, "vacancy_unavailable");
+    return "skipped";
   }
 
   if (result.unconfirmed) {

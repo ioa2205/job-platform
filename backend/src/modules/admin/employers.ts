@@ -9,7 +9,7 @@ import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, or, sql, type SQ
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { db } from "../../db/client.js";
-import { companies, companyMembers, events, postings, users, type CompanyVerification } from "../../db/schema.js";
+import { companies, companyMembers, events, postings, submissions, users, type CompanyVerification } from "../../db/schema.js";
 import { pauseCompanyPostings } from "../employers/publish.js";
 import { ApiError, notFound } from "../../http/errors.js";
 import { currentUser } from "../../http/security.js";
@@ -245,7 +245,7 @@ export const employerAdminRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (request) => {
       const { record: c, row } = await companyRow(request.params.id);
-      const [members, history, verifier, postingCounts] = await Promise.all([
+      const [members, history, verifier, postingCounts, submissionCounts] = await Promise.all([
         db
           .select({
             userId: companyMembers.userId,
@@ -279,6 +279,11 @@ export const employerAdminRoutes: FastifyPluginAsyncZod = async (app) => {
           .from(postings)
           .where(eq(postings.companyId, c.id))
           .groupBy(postings.status),
+        db
+          .select({ stage: submissions.stage, n: sql<number>`count(*)::int` })
+          .from(submissions)
+          .where(eq(submissions.companyId, c.id))
+          .groupBy(submissions.stage),
       ]);
       await recordEvent({
         userId: currentUser(request).id,
@@ -314,7 +319,7 @@ export const employerAdminRoutes: FastifyPluginAsyncZod = async (app) => {
           joinedAt: m.joinedAt.toISOString(),
         })),
         postings: Object.fromEntries(postingCounts.map((p) => [p.status, p.n])),
-        submissions: {},
+        submissions: Object.fromEntries(submissionCounts.map((s) => [s.stage, s.n])),
         history: history.map((e) => ({
           id: e.id,
           at: e.at.toISOString(),

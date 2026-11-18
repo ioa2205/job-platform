@@ -8,7 +8,7 @@ import { markPreparationFailed, prepareApplication } from "../modules/applicatio
 import { failCurrentCv, prepareCurrentCv } from "../modules/applications/current-cv.js";
 import { afterAutopilotPrepared, considerAutopilot } from "../modules/assistant/autopilot.js";
 import { purgePhoneCodes } from "../modules/auth/phone.js";
-import { runEmployerMaintenance } from "../modules/employers/maintenance.js";
+import { runApplicantMaintenance, runEmployerMaintenance } from "../modules/employers/maintenance.js";
 import { purgeOldTraffic } from "../modules/admin/traffic.js";
 import { purgeExpired } from "../modules/auth/service.js";
 import { purgeLoginRequests } from "../modules/auth/telegram-confirm.js";
@@ -81,6 +81,7 @@ const handlers: { [N in JobName]: Handler<N> } = {
   },
   "employer-maintenance": async () => {
     await runEmployerMaintenance();
+    await runApplicantMaintenance();
   },
   "process-document": async ({ documentId }) => {
     await processDocument(documentId);

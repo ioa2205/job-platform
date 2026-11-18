@@ -484,6 +484,8 @@ const GeneratedSchema = z.object({
 });
 
 const CHANNEL_GUIDE: Record<ApplicationChannel, string> = {
+  platform:
+    "a short cover message (3–5 sentences) that the employer reads next to the CV in their inbox on the platform; subject is null",
   telegram:
     "a short Telegram message to the recruiter (3–5 sentences), friendly and professional, saying the CV file is attached; subject is null",
   email: "an email: a clear subject line and a body of 4–7 sentences, saying the CV is attached",

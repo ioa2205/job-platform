@@ -7,6 +7,21 @@ import type { Locale, MatchNote } from "./db/schema.js";
 type Dict = Record<string, string>;
 
 const uz: Dict = {
+  // Employer side M5: applications on the platform.
+  channel_platform: "Platforma orqali",
+  send_how_platform: "Bu vakansiyaga ariza shu yerning o‘zida yuboriladi: ish beruvchi rezyume va quyidagi xabarni o‘z kabinetida oladi.",
+  send_now: "Yuborish",
+  employer_new_applicant_note: "«{title}» vakansiyasiga yangi nomzod. Rezyumeni ilovada ko‘ring.",
+  employer_applicants_waiting_note: "{waiting} ta nomzod javob kutyapti, eng birinchisi {days} kundan beri.",
+  employer_update_contacted_note: "{job}: ish beruvchi siz bilan bog‘langanini belgiladi.",
+  employer_update_interview_note: "{job}: ish beruvchi sizni suhbatga chaqirmoqchi.",
+  employer_update_offer_note: "{job}: ish beruvchi sizga taklif tayyorlayapti.",
+  employer_update_rejected_note: "{job}: bu safar boshqa nomzod tanlandi. Sabab: {reason}.",
+  employer_update_note: "{job}: arizangiz holati o‘zgardi.",
+  "employer_reason.position_filled": "o‘rin band bo‘ldi",
+  "employer_reason.other_candidate": "boshqa nomzod tanlandi",
+  "employer_reason.requirements_not_met": "talablarga to‘liq mos kelmadi",
+  "employer_reason.not_stated": "sabab ko‘rsatilmagan",
   cv_profile_changed: "Profilingiz o‘zgargan. Ilovada so‘nggi profildan rezyume tayyorlang va yuborishdan oldin tekshiring.",
   "needs.profile_changed": "profil o‘zgargan; rezyumeni yangilab, qayta tekshiring",
   login_confirm_prompt: "{app} saytiga {device} orqali kirishni tasdiqlaysizmi?",
@@ -184,6 +199,21 @@ const uz: Dict = {
 };
 
 const ru: Dict = {
+  // Employer side M5: applications on the platform.
+  channel_platform: "Через платформу",
+  send_how_platform: "Отклик на эту вакансию отправляется прямо здесь: работодатель получит резюме и текст ниже в своём кабинете.",
+  send_now: "Отправить",
+  employer_new_applicant_note: "Новый кандидат на вакансию «{title}». Резюме — в приложении.",
+  employer_applicants_waiting_note: "Ответа ждут кандидатов: {waiting}, самый первый — {days} дн.",
+  employer_update_contacted_note: "{job}: работодатель отметил, что связался с вами.",
+  employer_update_interview_note: "{job}: работодатель хочет пригласить вас на собеседование.",
+  employer_update_offer_note: "{job}: работодатель готовит для вас предложение.",
+  employer_update_rejected_note: "{job}: в этот раз выбрали другого кандидата. Причина: {reason}.",
+  employer_update_note: "{job}: статус вашего отклика изменился.",
+  "employer_reason.position_filled": "вакансия уже закрыта",
+  "employer_reason.other_candidate": "выбран другой кандидат",
+  "employer_reason.requirements_not_met": "не все требования совпали",
+  "employer_reason.not_stated": "причина не указана",
   cv_profile_changed: "Ваш профиль изменился. Подготовьте резюме из актуального профиля в приложении и проверьте его перед отправкой.",
   "needs.profile_changed": "профиль изменился; обновите и проверьте резюме",
   login_confirm_prompt: "Подтвердить вход в {app} с устройства {device}?",
@@ -360,6 +390,21 @@ const ru: Dict = {
 };
 
 const en: Dict = {
+  // Employer side M5: applications on the platform.
+  channel_platform: "On the platform",
+  send_how_platform: "This application is sent right here: the employer receives the CV and the message below in their inbox.",
+  send_now: "Send",
+  employer_new_applicant_note: 'New applicant for "{title}". Open the app to see the CV.',
+  employer_applicants_waiting_note: "{waiting} applicants are waiting for an answer, the oldest for {days} days.",
+  employer_update_contacted_note: "{job}: the employer says they contacted you.",
+  employer_update_interview_note: "{job}: the employer wants to invite you to an interview.",
+  employer_update_offer_note: "{job}: the employer is preparing an offer for you.",
+  employer_update_rejected_note: "{job}: they chose another candidate this time. Reason: {reason}.",
+  employer_update_note: "{job}: your application status changed.",
+  "employer_reason.position_filled": "the position is filled",
+  "employer_reason.other_candidate": "another candidate was chosen",
+  "employer_reason.requirements_not_met": "not every requirement matched",
+  "employer_reason.not_stated": "no reason given",
   cv_profile_changed: "Your profile changed. Prepare a CV from your latest profile in the app and review it before sending.",
   "needs.profile_changed": "your profile changed; refresh and review the CV",
   login_confirm_prompt: "Sign in to {app} on {device}?",

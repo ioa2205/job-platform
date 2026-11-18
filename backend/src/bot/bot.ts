@@ -33,12 +33,14 @@ import {
   prepareApplication,
   type ApplicationRow,
 } from "../modules/applications/service.js";
-import { SendingError, undoApplication } from "../modules/applications/sending.js";
+import { approveApplication, SendingError, undoApplication } from "../modules/applications/sending.js";
+import { channelState } from "../modules/assistant/service.js";
 import { answerCheckIn } from "../modules/tracking/follow-ups.js";
 import { answerLoginRequest, findLoginRequest } from "../modules/auth/telegram-confirm.js";
 import { recordEvent } from "../modules/events/service.js";
 import { enqueue } from "../jobs/queue.js";
 import { escapeHtml, matchKeyboard, sendLoginLink, sourceUrl, vacancyCard } from "../modules/notifications/telegram.js";
+import { jobLabel, localTime } from "../modules/notifications/telegram-channel.js";
 import { addVacancyFromCandidate } from "../modules/vacancies/manual.js";
 import { ensureCatalogue } from "../modules/matching/catalogue.js";
 import { visibleVacancy } from "../modules/vacancies/visibility.js";
@@ -51,6 +53,7 @@ const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const DECISION_RE = new RegExp(`^m:(${UUID}):(apply|save|skip)$`);
 const REASON_RE = new RegExp(`^r:(${UUID}):(role|salary|location|company|other)$`);
 const SENT_RE = new RegExp(`^a:(${UUID}):sent$`);
+const SEND_RE = new RegExp(`^a:(${UUID}):send$`);
 const UNDO_RE = new RegExp(`^u:(${UUID})$`);
 const CHECK_IN_RE = new RegExp(`^f:(${UUID}):(responded|interview|rejected|waiting)$`);
 const LOGIN_RE = new RegExp(`^lr:(${UUID}):(ok|no)$`);
@@ -120,7 +123,7 @@ function appButton(locale: Locale): InlineKeyboard | undefined {
 }
 
 function applyInstructions(locale: Locale, all: Array<{ type: string; value: string }>): string {
-  // "platform" carries a posting id, not a contact; applying through it arrives with M5 of EMPLOYER_ADMIN_PLAN.md.
+  // "platform" carries a posting id, not a contact: the assistant sends those itself (sendApplicationKit).
   const methods = all.filter((m) => m.type !== "platform");
   if (!methods.length) return t(locale, "apply_unknown");
   return methods.map((m) => `• ${escapeHtml(t(locale, `apply_${m.type}`, { value: m.value }))}`).join("\n");
@@ -173,6 +176,24 @@ async function sendApplicationKit(ctx: Context, user: User, app: ApplicationRow)
   }
   const m = app.materials!;
   const how = instructionsFor(app);
+  // A channel with nothing for the candidate to open (the platform) and automatic sending allowed: offer Send, which
+  // approves it with the usual undo window, instead of "I sent it".
+  if (!how.link && (await channelState(user.id, app.channel)).effective >= 2) {
+    await ctx.reply(
+      [`<b>${escapeHtml(t(locale, "application_ready"))}</b>`, escapeHtml(t(locale, `send_how_${app.channel}`))].join(
+        "\n",
+      ),
+      { parse_mode: "HTML", link_preview_options: { is_disabled: true } },
+    );
+    await ctx.reply(m.message.body, {
+      link_preview_options: { is_disabled: true },
+      reply_markup: new InlineKeyboard()
+        .text(`✅ ${t(locale, "send_now")}`, `a:${app.id}:send`)
+        .row()
+        .url(t(locale, "open_link"), `${config.WEB_APP_URL.replace(/\/$/, "")}/applications/${app.id}`),
+    });
+    return;
+  }
   const steps = t(locale, `send_how_${app.channel === "hh" || app.channel === "url" ? "form" : app.channel}`, {
     target: app.channel === "telegram" ? `@${app.target}` : app.target,
     subject: m.message.subject ?? "",
@@ -446,6 +467,24 @@ ${url}`);
       await ctx.reply(t(user.locale, result === "draft_ready" ? "fu_waiting_reply" : "fu_saved"), { reply_markup: appButton(user.locale) });
     } catch {
       await ctx.answerCallbackQuery({ text: t(user.locale, "error") });
+    }
+  });
+
+  bot.callbackQuery(SEND_RE, async (ctx) => {
+    const user = await account(ctx);
+    if (!user) return;
+    try {
+      const app = await approveApplication(user.id, ctx.match[1]!);
+      const vacancy = await db.query.vacancies.findFirst({ where: eq(vacancies.id, app.vacancyId) });
+      await ctx.answerCallbackQuery();
+      await ctx.editMessageReplyMarkup({ reply_markup: undefined }).catch(() => undefined);
+      await ctx.reply(
+        t(user.locale, "scheduled_note", { job: jobLabel(vacancy?.title ?? "", vacancy?.company ?? null), time: localTime(app.sendAt!.toISOString()) }),
+        { reply_markup: new InlineKeyboard().text(`↩ ${t(user.locale, "undo")}`, `u:${app.id}`) },
+      );
+    } catch (err) {
+      const known = err instanceof ApplicationError || err instanceof SendingError;
+      await ctx.answerCallbackQuery({ text: known ? err.message : t(user.locale, "error") });
     }
   });
 
