@@ -6,13 +6,14 @@
  * applications are never read, except `syncCandidateStatus`, which only moves the status of the one application this
  * submission came from. `candidateUserId` never leaves this module in a response.
  */
-import { and, eq, gte, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, isNull, lte, sql, type SQL } from "drizzle-orm";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
 import {
   applications,
   companies,
   events,
+  interviewInvites,
   submissions,
   vacancies,
   type ApplicationStatus,
@@ -94,6 +95,7 @@ export async function syncCandidateStatus(
   submission: Pick<Submission, "applicationId" | "candidateUserId" | "vacancyId">,
   stage: SubmissionStage,
   reason: SubmissionRejectionReason | null = null,
+  options: { notify?: boolean } = {},
 ): Promise<{ changed: boolean }> {
   const rule = CANDIDATE_STATUS[stage];
   const app = await db.query.applications.findFirst({ where: eq(applications.id, submission.applicationId) });
@@ -115,7 +117,7 @@ export async function syncCandidateStatus(
     entityId: app.id,
     data: { stage, ...(reason ? { reason } : {}) },
   });
-  if (rule.notify) {
+  if (rule.notify && options.notify !== false) {
     const vacancy = await db.query.vacancies.findFirst({ where: eq(vacancies.id, submission.vacancyId) });
     await notify(submission.candidateUserId, {
       kind: "employer_update",
@@ -190,8 +192,21 @@ export async function changeStage(
       ...(stage === "rejected" ? { reason: rejectionReason } : {}),
     },
   });
+  if (FINAL_STAGES.includes(stage)) await closeOpenInvites(eq(interviewInvites.submissionId, submission.id), now);
   await syncCandidateStatus(updated, stage, stage === "rejected" ? rejectionReason! : null);
   return updated;
+}
+
+/**
+ * Proposed interview invitations (M6) end without a word when the applicant's outcome becomes final (rejected,
+ * hired, withdrawn): the candidate is told about the outcome itself, and an invitation they can no longer use would
+ * only confuse. Accepted ones stay: the interview is the candidate's to keep or cancel.
+ */
+async function closeOpenInvites(which: SQL, now: Date): Promise<void> {
+  await db
+    .update(interviewInvites)
+    .set({ status: "cancelled", updatedAt: now })
+    .where(and(which, eq(interviewInvites.status, "proposed")));
 }
 
 /** The candidate withdrew: the employer keeps a row saying so, but no longer sees the CV, message or name. */
@@ -200,6 +215,10 @@ export async function withdrawSubmission(applicationId: string, now = new Date()
     .update(submissions)
     .set({ stage: "withdrawn", snapshot: null, stageChangedAt: now, updatedAt: now })
     .where(eq(submissions.applicationId, applicationId));
+  await closeOpenInvites(
+    sql`${interviewInvites.submissionId} in (select id from submissions where application_id = ${applicationId})`,
+    now,
+  );
 }
 
 /**

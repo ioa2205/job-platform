@@ -1,6 +1,8 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
+import { latestInvite } from "../employers/invites.js";
+import { CandidateInviteOut, candidateInviteOut } from "./invite-routes.js";
 import { db } from "../../db/client.js";
 import { applications, submissions, vacancies, type ApplicationStatus } from "../../db/schema.js";
 import { ApiError, badRequest } from "../../http/errors.js";
@@ -134,6 +136,8 @@ const ApplicationOut = z.object({
     .nullable()
     .optional(),
   employer: EmployerStatus.optional(),
+  // M6: the newest interview invitation from the employer (detail view, platform applications only).
+  invite: CandidateInviteOut.nullable().optional(),
 });
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
@@ -183,12 +187,13 @@ function fail(err: unknown): never {
 
 /** Detail view: adds whether automatic sending is possible and the always-ask items. */
 async function detailed(a: ApplicationRow) {
-  const [state, vacancy, confirmed, revision, employer] = await Promise.all([
+  const [state, vacancy, confirmed, revision, employer, invite] = await Promise.all([
     channelState(a.userId, a.channel),
     db.query.vacancies.findFirst({ where: eq(vacancies.id, a.vacancyId) }),
     a.materials ? confirmedFacts(a.userId) : Promise.resolve([]),
     a.materials ? currentProfileRevision(a.userId) : Promise.resolve(null),
     employerStatuses([a.id]),
+    a.channel === "platform" ? latestInvite(a.userId, a.id) : Promise.resolve(null),
   ]);
   return {
     ...out(a),
@@ -199,6 +204,7 @@ async function detailed(a: ApplicationRow) {
     profileChanged: !!a.materials && a.materials.profileRevision !== revision,
     currentCvChanged: !!a.materials?.currentCv && a.materials.currentCv.profileRevision !== revision,
     employer: employer.get(a.id) ?? null,
+    invite: invite ? candidateInviteOut(invite) : null,
   };
 }
 

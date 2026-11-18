@@ -176,6 +176,13 @@
       "when": 1794969493677,
       "tag": "0024_employer_submissions",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1794983411708,
+      "tag": "0025_employer_invites",
+      "breakpoints": true
     }
   ]
 }

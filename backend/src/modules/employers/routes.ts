@@ -12,6 +12,7 @@ import { normalizePhone } from "../../lib/text.js";
 import { companyAccess, requireEmployerSide } from "./access.js";
 import { isHttpsUrl, normalizeTelegram } from "./contacts.js";
 import { postingRoutes } from "./posting-routes.js";
+import { inviteRoutes } from "./invite-routes.js";
 import { submissionRoutes } from "./submission-routes.js";
 import {
   acceptInvite,
@@ -301,6 +302,7 @@ export const employerRoutes: FastifyPluginAsyncZod = async (app) => {
   await app.register(postingRoutes);
   // The applicant inbox (M5).
   await app.register(submissionRoutes);
+  await app.register(inviteRoutes);
 
   app.put(
     "/workspace",

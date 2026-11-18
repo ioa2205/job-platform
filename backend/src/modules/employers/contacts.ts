@@ -9,10 +9,10 @@ export function normalizeTelegram(value: string): string | null {
 }
 
 /** https only, no credentials, a real host. Employers type it, candidates will click it. */
-export function isHttpsUrl(value: string): boolean {
+export function isHttpsUrl(value: string, maxLength = 200): boolean {
   try {
     const url = new URL(value);
-    return url.protocol === "https:" && !url.username && !url.password && url.hostname.includes(".") && value.length <= 200;
+    return url.protocol === "https:" && !url.username && !url.password && url.hostname.includes(".") && value.length <= maxLength;
   } catch {
     return false;
   }

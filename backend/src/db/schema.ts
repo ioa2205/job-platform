@@ -1261,3 +1261,41 @@ export const submissions = pgTable(
     index("submissions_posting_idx").on(t.postingId),
   ],
 );
+
+export type InviteStatus = "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+export type InviteDeclineReason = "time" | "not_interested";
+
+/**
+ * An employer's interview invitation to one applicant (EMPLOYER_ADMIN_PLAN.md M6). Accepting it creates an ordinary
+ * row in `interviews` for the candidate, so the calendar file, brief and reminders work as for one typed by hand.
+ * At most one `proposed` invitation per applicant (partial unique index).
+ */
+export const interviewInvites = pgTable(
+  "interview_invites",
+  {
+    id: id(),
+    submissionId: uuid("submission_id")
+      .notNull()
+      .references(() => submissions.id, { onDelete: "cascade" }),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    durationMinutes: integer("duration_minutes").notNull().default(60),
+    format: text("format").$type<"online" | "in_person" | "phone">().notNull(),
+    location: text("location"),
+    meetingUrl: text("meeting_url"),
+    note: text("note"),
+    status: text("status").$type<InviteStatus>().notNull().default("proposed"),
+    declineReason: text("decline_reason").$type<InviteDeclineReason | null>(),
+    respondedAt: timestamp("responded_at", { withTimezone: true }),
+    interviewId: uuid("interview_id").references(() => interviews.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("interview_invites_submission_idx").on(t.submissionId, t.createdAt),
+    uniqueIndex("interview_invites_one_proposed_idx")
+      .on(t.submissionId)
+      .where(sql`${t.status} = 'proposed'`),
+    index("interview_invites_status_idx").on(t.status, t.startsAt),
+  ],
+);

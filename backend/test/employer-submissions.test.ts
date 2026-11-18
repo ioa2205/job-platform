@@ -373,6 +373,8 @@ describe("the employer's inbox", () => {
         "history",
         "id",
         "internalNotes",
+        // M6: the company's own interview invitations.
+        "invites",
         "language",
         "message",
         "postingId",

@@ -4481,6 +4481,27 @@ export interface paths {
                                     reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
                                     updatedAt: string;
                                 } | null;
+                                invite?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    company: string;
+                                    startsAt: string;
+                                    durationMinutes: number;
+                                    /** @enum {string} */
+                                    format: "online" | "in_person" | "phone";
+                                    location: string | null;
+                                    meetingUrl: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+                                    /** @enum {string|null} */
+                                    declineReason: "time" | "not_interested" | null;
+                                    respondedAt: string | null;
+                                    /** Format: uuid */
+                                    interviewId: string | null;
+                                } | null;
                             };
                             created: boolean;
                         };
@@ -4733,6 +4754,27 @@ export interface paths {
                                     /** @enum {string|null} */
                                     reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
                                     updatedAt: string;
+                                } | null;
+                                invite?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    company: string;
+                                    startsAt: string;
+                                    durationMinutes: number;
+                                    /** @enum {string} */
+                                    format: "online" | "in_person" | "phone";
+                                    location: string | null;
+                                    meetingUrl: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+                                    /** @enum {string|null} */
+                                    declineReason: "time" | "not_interested" | null;
+                                    respondedAt: string | null;
+                                    /** Format: uuid */
+                                    interviewId: string | null;
                                 } | null;
                             };
                             created: boolean;
@@ -5081,6 +5123,27 @@ export interface paths {
                                     /** @enum {string|null} */
                                     reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
                                     updatedAt: string;
+                                } | null;
+                                invite?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    company: string;
+                                    startsAt: string;
+                                    durationMinutes: number;
+                                    /** @enum {string} */
+                                    format: "online" | "in_person" | "phone";
+                                    location: string | null;
+                                    meetingUrl: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+                                    /** @enum {string|null} */
+                                    declineReason: "time" | "not_interested" | null;
+                                    respondedAt: string | null;
+                                    /** Format: uuid */
+                                    interviewId: string | null;
                                 } | null;
                             };
                         };
@@ -5437,6 +5500,27 @@ export interface paths {
                                     reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
                                     updatedAt: string;
                                 } | null;
+                                invite?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    company: string;
+                                    startsAt: string;
+                                    durationMinutes: number;
+                                    /** @enum {string} */
+                                    format: "online" | "in_person" | "phone";
+                                    location: string | null;
+                                    meetingUrl: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+                                    /** @enum {string|null} */
+                                    declineReason: "time" | "not_interested" | null;
+                                    respondedAt: string | null;
+                                    /** Format: uuid */
+                                    interviewId: string | null;
+                                } | null;
                             };
                         };
                     };
@@ -5713,6 +5797,27 @@ export interface paths {
                                     /** @enum {string|null} */
                                     reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
                                     updatedAt: string;
+                                } | null;
+                                invite?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    company: string;
+                                    startsAt: string;
+                                    durationMinutes: number;
+                                    /** @enum {string} */
+                                    format: "online" | "in_person" | "phone";
+                                    location: string | null;
+                                    meetingUrl: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+                                    /** @enum {string|null} */
+                                    declineReason: "time" | "not_interested" | null;
+                                    respondedAt: string | null;
+                                    /** Format: uuid */
+                                    interviewId: string | null;
                                 } | null;
                             };
                         };
@@ -5995,6 +6100,27 @@ export interface paths {
                                     reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
                                     updatedAt: string;
                                 } | null;
+                                invite?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    company: string;
+                                    startsAt: string;
+                                    durationMinutes: number;
+                                    /** @enum {string} */
+                                    format: "online" | "in_person" | "phone";
+                                    location: string | null;
+                                    meetingUrl: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+                                    /** @enum {string|null} */
+                                    declineReason: "time" | "not_interested" | null;
+                                    respondedAt: string | null;
+                                    /** Format: uuid */
+                                    interviewId: string | null;
+                                } | null;
                             };
                         };
                     };
@@ -6275,6 +6401,27 @@ export interface paths {
                                     /** @enum {string|null} */
                                     reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
                                     updatedAt: string;
+                                } | null;
+                                invite?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    company: string;
+                                    startsAt: string;
+                                    durationMinutes: number;
+                                    /** @enum {string} */
+                                    format: "online" | "in_person" | "phone";
+                                    location: string | null;
+                                    meetingUrl: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+                                    /** @enum {string|null} */
+                                    declineReason: "time" | "not_interested" | null;
+                                    respondedAt: string | null;
+                                    /** Format: uuid */
+                                    interviewId: string | null;
                                 } | null;
                             };
                         };
@@ -6563,6 +6710,27 @@ export interface paths {
                                     reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
                                     updatedAt: string;
                                 } | null;
+                                invite?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    company: string;
+                                    startsAt: string;
+                                    durationMinutes: number;
+                                    /** @enum {string} */
+                                    format: "online" | "in_person" | "phone";
+                                    location: string | null;
+                                    meetingUrl: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+                                    /** @enum {string|null} */
+                                    declineReason: "time" | "not_interested" | null;
+                                    respondedAt: string | null;
+                                    /** Format: uuid */
+                                    interviewId: string | null;
+                                } | null;
                             };
                         };
                     };
@@ -6843,6 +7011,27 @@ export interface paths {
                                     /** @enum {string|null} */
                                     reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
                                     updatedAt: string;
+                                } | null;
+                                invite?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    company: string;
+                                    startsAt: string;
+                                    durationMinutes: number;
+                                    /** @enum {string} */
+                                    format: "online" | "in_person" | "phone";
+                                    location: string | null;
+                                    meetingUrl: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+                                    /** @enum {string|null} */
+                                    declineReason: "time" | "not_interested" | null;
+                                    respondedAt: string | null;
+                                    /** Format: uuid */
+                                    interviewId: string | null;
                                 } | null;
                             };
                         };
@@ -7132,6 +7321,27 @@ export interface paths {
                                     /** @enum {string|null} */
                                     reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
                                     updatedAt: string;
+                                } | null;
+                                invite?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    company: string;
+                                    startsAt: string;
+                                    durationMinutes: number;
+                                    /** @enum {string} */
+                                    format: "online" | "in_person" | "phone";
+                                    location: string | null;
+                                    meetingUrl: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+                                    /** @enum {string|null} */
+                                    declineReason: "time" | "not_interested" | null;
+                                    respondedAt: string | null;
+                                    /** Format: uuid */
+                                    interviewId: string | null;
                                 } | null;
                             };
                         };
@@ -7452,6 +7662,217 @@ export interface paths {
                                     reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
                                     updatedAt: string;
                                 } | null;
+                                invite?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    company: string;
+                                    startsAt: string;
+                                    durationMinutes: number;
+                                    /** @enum {string} */
+                                    format: "online" | "in_person" | "phone";
+                                    location: string | null;
+                                    meetingUrl: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+                                    /** @enum {string|null} */
+                                    declineReason: "time" | "not_interested" | null;
+                                    respondedAt: string | null;
+                                    /** Format: uuid */
+                                    interviewId: string | null;
+                                } | null;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Interview invitations waiting for the candidate's answer, soonest first, with the job title. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                company: string;
+                                startsAt: string;
+                                durationMinutes: number;
+                                /** @enum {string} */
+                                format: "online" | "in_person" | "phone";
+                                location: string | null;
+                                meetingUrl: string | null;
+                                note: string | null;
+                                /** @enum {string} */
+                                status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+                                /** @enum {string|null} */
+                                declineReason: "time" | "not_interested" | null;
+                                respondedAt: string | null;
+                                /** Format: uuid */
+                                interviewId: string | null;
+                                /** Format: uuid */
+                                vacancyId: string;
+                                title: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/{id}/invites/{inviteId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Accepts an interview invitation: adds it to Interviews (calendar file, brief and reminders as for any interview) and moves the application to Interview. Accepting twice returns the same interview. invite_expired when its time has passed, invite_not_open when the employer cancelled it or the outcome is final. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    inviteId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            invite: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                company: string;
+                                startsAt: string;
+                                durationMinutes: number;
+                                /** @enum {string} */
+                                format: "online" | "in_person" | "phone";
+                                location: string | null;
+                                meetingUrl: string | null;
+                                note: string | null;
+                                /** @enum {string} */
+                                status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+                                /** @enum {string|null} */
+                                declineReason: "time" | "not_interested" | null;
+                                respondedAt: string | null;
+                                /** Format: uuid */
+                                interviewId: string | null;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/{id}/invites/{inviteId}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description "I can't": the time does not suit, or no longer interested. The employer is told; nothing else changes. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    inviteId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        reason: "time" | "not_interested";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            invite: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                company: string;
+                                startsAt: string;
+                                durationMinutes: number;
+                                /** @enum {string} */
+                                format: "online" | "in_person" | "phone";
+                                location: string | null;
+                                meetingUrl: string | null;
+                                note: string | null;
+                                /** @enum {string} */
+                                status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+                                /** @enum {string|null} */
+                                declineReason: "time" | "not_interested" | null;
+                                respondedAt: string | null;
+                                /** Format: uuid */
+                                interviewId: string | null;
                             };
                         };
                     };
@@ -10937,6 +11358,23 @@ export interface paths {
                                 firstViewedAt: string | null;
                                 stageChangedAt: string;
                                 internalNotes: string | null;
+                                invites: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    startsAt: string;
+                                    durationMinutes: number;
+                                    /** @enum {string} */
+                                    format: "online" | "in_person" | "phone";
+                                    location: string | null;
+                                    meetingUrl: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+                                    /** @enum {string|null} */
+                                    declineReason: "time" | "not_interested" | null;
+                                    respondedAt: string | null;
+                                    createdAt: string;
+                                }[];
                                 history: {
                                     at: string;
                                     /** @enum {string|null} */
@@ -11100,6 +11538,23 @@ export interface paths {
                                 firstViewedAt: string | null;
                                 stageChangedAt: string;
                                 internalNotes: string | null;
+                                invites: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    startsAt: string;
+                                    durationMinutes: number;
+                                    /** @enum {string} */
+                                    format: "online" | "in_person" | "phone";
+                                    location: string | null;
+                                    meetingUrl: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+                                    /** @enum {string|null} */
+                                    declineReason: "time" | "not_interested" | null;
+                                    respondedAt: string | null;
+                                    createdAt: string;
+                                }[];
                                 history: {
                                     at: string;
                                     /** @enum {string|null} */
@@ -11257,6 +11712,23 @@ export interface paths {
                                 firstViewedAt: string | null;
                                 stageChangedAt: string;
                                 internalNotes: string | null;
+                                invites: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    startsAt: string;
+                                    durationMinutes: number;
+                                    /** @enum {string} */
+                                    format: "online" | "in_person" | "phone";
+                                    location: string | null;
+                                    meetingUrl: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+                                    /** @enum {string|null} */
+                                    declineReason: "time" | "not_interested" | null;
+                                    respondedAt: string | null;
+                                    createdAt: string;
+                                }[];
                                 history: {
                                     at: string;
                                     /** @enum {string|null} */
@@ -11359,7 +11831,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The hiring workspace's first screen: new applicants and those waiting more than three days, up to five new applicants oldest first, the next interview (M6), the last 7 days (candidates shown a live vacancy of the company in their feed, applied, shortlisted, interviews) and the postings' state. */
+        /** @description The hiring workspace's first screen: new applicants and those waiting more than three days, up to five new applicants oldest first, the next accepted interview, the last 7 days (candidates shown a live vacancy of the company in their feed, applied, shortlisted, interviews) and the postings' state. */
         get: {
             parameters: {
                 query?: never;
@@ -11419,6 +11891,134 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/submissions/{submissionId}/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Invites the applicant to an interview from one hour to 60 days ahead. One invitation can wait for an answer at a time (invite_exists); to suggest another time, cancel it and invite again. The candidate is told in the app and in Telegram. Refused for a final outcome (invalid_transition). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    submissionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        startsAt: string;
+                        durationMinutes: number;
+                        /** @enum {string} */
+                        format: "online" | "in_person" | "phone";
+                        location?: string | null;
+                        meetingUrl?: string | null;
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            invite: {
+                                /** Format: uuid */
+                                id: string;
+                                startsAt: string;
+                                durationMinutes: number;
+                                /** @enum {string} */
+                                format: "online" | "in_person" | "phone";
+                                location: string | null;
+                                meetingUrl: string | null;
+                                note: string | null;
+                                /** @enum {string} */
+                                status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+                                /** @enum {string|null} */
+                                declineReason: "time" | "not_interested" | null;
+                                respondedAt: string | null;
+                                createdAt: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/submissions/{submissionId}/invites/{inviteId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Cancels an invitation waiting for an answer or already accepted. An accepted one also cancels the candidate's interview. The candidate is told. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    submissionId: string;
+                    inviteId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            invite: {
+                                /** Format: uuid */
+                                id: string;
+                                startsAt: string;
+                                durationMinutes: number;
+                                /** @enum {string} */
+                                format: "online" | "in_person" | "phone";
+                                location: string | null;
+                                meetingUrl: string | null;
+                                note: string | null;
+                                /** @enum {string} */
+                                status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+                                /** @enum {string|null} */
+                                declineReason: "time" | "not_interested" | null;
+                                respondedAt: string | null;
+                                createdAt: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
