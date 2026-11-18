@@ -17,6 +17,7 @@ import {
 import { senderFor } from "../applications/senders.js";
 import { ALL_CHANNELS, AUTOPILOT_UNLOCK_REVIEWS, CHANNEL_LIMITS, DEFAULT_LEVEL, type LockReason } from "./channels.js";
 import { isDegraded } from "./health.js";
+import { employerSideEnabled } from "../employers/flag.js";
 
 export type Settings = {
   levels: Partial<Record<ApplicationChannel, AssistantLevel>>;
@@ -117,7 +118,7 @@ export async function channelState(
       lock = "channel_degraded";
     }
   }
-  const chosen = s.levels[channel] ?? (Math.min(DEFAULT_LEVEL, limits.maxLevel) as AssistantLevel);
+  const chosen = Math.max(s.levels[channel] ?? Math.min(DEFAULT_LEVEL, limits.maxLevel), limits.minLevel ?? 0) as AssistantLevel;
   let effective = Math.min(chosen, max) as AssistantLevel;
   if (effective === 3 && !(unlocked ?? (await autopilotProgress(userId)).unlocked)) effective = 2;
   return { channel, chosen, max, effective, lock };
@@ -126,7 +127,12 @@ export async function channelState(
 export async function channelStates(userId: string, settings?: Settings): Promise<ChannelState[]> {
   const s = settings ?? (await getSettings(userId));
   const { unlocked } = await autopilotProgress(userId);
-  return Promise.all(ALL_CHANNELS.map((c) => channelState(userId, c, s, unlocked)));
+  return Promise.all(visibleChannels().map((c) => channelState(userId, c, s, unlocked)));
+}
+
+/** Channels the candidate can see: the platform channel exists only while the employer side is on. */
+export function visibleChannels(): ApplicationChannel[] {
+  return ALL_CHANNELS.filter((c) => c !== "platform" || employerSideEnabled());
 }
 
 /** Midnight in the service timezone, as a Date. */
@@ -179,7 +185,7 @@ export async function updateSettings(userId: string, patch: SettingsPatch): Prom
     const { unlocked } = await autopilotProgress(userId);
     for (const [channel, level] of Object.entries(patch.levels) as Array<[ApplicationChannel, AssistantLevel]>) {
       const limits = CHANNEL_LIMITS[channel];
-      if (level > limits.maxLevel) {
+      if (level > limits.maxLevel || level < (limits.minLevel ?? 0)) {
         throw new AssistantError("level_not_available", `This level is not available for ${channel}`, { channel, reason: limits.lock });
       }
       if (level === 3 && !unlocked) {

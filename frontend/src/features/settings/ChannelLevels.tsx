@@ -13,9 +13,11 @@ import { announce } from "@/lib/announce";
 import { cn } from "@/lib/cn";
 import { errorMessage } from "@/lib/errorMessage";
 import { levelOptions } from "./levels";
+import { config } from "@/lib/config";
 
 const levelIds = [0, 1, 2, 3] as const;
 const iconByChannel: Record<AssistantChannel["channel"], IconName> = {
+  platform: "briefcase",
   email: "mail",
   hh: "briefcase",
   telegram: "telegram",
@@ -57,7 +59,7 @@ function ChannelRow({ channel, view, connections }: { channel: AssistantChannel;
   const [confirm, setConfirm] = useState(false);
   const id = useId();
   const options = levelOptions(channel, view);
-  const name = t(`settings.channelName.${channel.channel}`);
+  const name = t(`settings.channelName.${channel.channel}`, { app: config.appName });
   const gmail = connections?.items.find((item) => item.provider === "google" && item.status === "active");
   const channelReason = (code: string | null) =>
     code
@@ -110,7 +112,7 @@ function ChannelRow({ channel, view, connections }: { channel: AssistantChannel;
                 </button>
               )
             ) : (
-              <p className="mt-0.5 text-sm text-ink-3">{t(`settings.channelLine.${channel.channel}`)}</p>
+              <p className="mt-0.5 text-sm text-ink-3">{t(`settings.channelLine.${channel.channel}`, { app: config.appName })}</p>
             )}
           </div>
         </div>

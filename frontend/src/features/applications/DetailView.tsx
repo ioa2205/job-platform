@@ -11,8 +11,10 @@ import { FollowUpCard } from "./FollowUpCard";
 import { MessageCard } from "./MessageCard";
 import { OfferCard } from "./OfferCard";
 import { useMarkSent, useRetryApplication, useSetApplicationStatus } from "./queries";
+import { employerStatusLine } from "./status";
 import { SendYourself } from "./SendYourself";
 import { UpdatedCvCard } from "./UpdatedCvCard";
+import { config } from "@/lib/config";
 
 const manual = ["responded", "interview", "offer", "rejected", "no_response", "withdrawn"] as const;
 export function DetailView({
@@ -36,6 +38,9 @@ export function DetailView({
   const evidence = application.evidence;
   const allowed = manual.filter((next) => application.allowedStatuses.includes(next));
   const onSent = () => sent.mutate(undefined, { onSuccess: () => onAdvance(t("applications.recordedSent")) });
+  const employerLine = employerStatusLine(application.employer ?? null, i18n);
+  // The platform delivers by itself; there is no path for sending it by hand.
+  const canSendYourself = application.channel !== "platform";
   return (
     <div className="mx-auto max-w-4xl space-y-8">
       <header>
@@ -43,7 +48,7 @@ export function DetailView({
           <CompanyTile company={company} title={title} />
           <p className="text-ink-3">
             {company && `${company} · `}
-            {t(`channels.via.${application.channel}`)}
+            {t(`channels.via.${application.channel}`, { app: config.appName })}
           </p>
         </div>
         <h1 className="mt-5 font-display text-display-sm font-medium sm:text-display-md">{title}</h1>
@@ -57,12 +62,18 @@ export function DetailView({
         {evidence && (
           <p className="mt-2 text-sm text-ink-3">
             {t("applications.evidenceAt", {
-              text: i18n.tCode("applications.evidence", evidence.kind) ?? t("applications.status.submitted"),
+              text: i18n.tCode("applications.evidence", evidence.kind, { app: config.appName }) ?? t("applications.status.submitted"),
               when: `${formatDay(evidence.at, locale)} ${formatTime(evidence.at, locale)}`,
             })}
           </p>
         )}
         {application.origin === "autopilot" && <p className="mt-2 text-sm text-ink-3">{t("applications.sentByAutopilot")}</p>}
+        {employerLine && (
+          <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-lime-soft px-3 py-1.5 text-sm font-semibold text-lime-ink">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-lime-deep" />
+            {employerLine}
+          </p>
+        )}
       </header>
       {application.status === "submission_unconfirmed" && (
         <section className="rounded-card bg-apricot-soft p-6 sm:p-8">
@@ -88,9 +99,11 @@ export function DetailView({
             <Button busy={retry.isPending} onClick={() => retry.mutate()}>
               {t("applications.tryAgain")}
             </Button>
-            <Button variant="secondary" onClick={() => setShowManual(true)}>
-              {t("applications.sendYourself")}
-            </Button>
+            {canSendYourself && (
+              <Button variant="secondary" onClick={() => setShowManual(true)}>
+                {t("applications.sendYourself")}
+              </Button>
+            )}
           </div>
           {showManual && (
             <div className="mt-6">

@@ -8,7 +8,7 @@ import { currentUser, requireUser } from "../../http/security.js";
 import { recordEvent } from "../events/service.js";
 import { automaticToday, autopilotProgress, AssistantError, channelStates, getSettings, updateSettings } from "./service.js";
 
-const Channel = z.enum(["email", "hh", "telegram", "form", "url", "phone"]);
+const Channel = z.enum(["platform", "email", "hh", "telegram", "form", "url", "phone"]);
 const Level = z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]);
 const Rules = z.object({
   minScore: z.number().int().min(50).max(100),

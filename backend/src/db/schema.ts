@@ -367,7 +367,7 @@ export const extractionCache = pgTable("extraction_cache", {
 
 /**
  * `platform` (EMPLOYER_ADMIN_PLAN.md 4.3) is a vacancy posted on the platform by its employer; its value is the
- * posting id. Applying through it arrives in M5; until then it is never chosen as a channel.
+ * posting id. Applying through it (M5) delivers the application to the employer's inbox (`submissions`).
  */
 export type ApplyMethod = {
   type: "telegram" | "email" | "phone" | "url" | "form" | "hh" | "platform";
@@ -749,7 +749,8 @@ export type ApplicationStatus =
   | "no_response"
   | "withdrawn";
 
-export type ApplicationChannel = "telegram" | "email" | "phone" | "url" | "form" | "hh";
+// `platform` (EMPLOYER_ADMIN_PLAN.md M5): delivered to the employer's inbox on the platform (a `submissions` row).
+export type ApplicationChannel = "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
 export type MaterialLanguage = "uz" | "uz_cyrl" | "ru" | "en";
 
 /** A statement in generated materials and the facts that support it. */
@@ -814,7 +815,7 @@ export type OfferDetails = {
 };
 
 export type ApplicationEvidence = {
-  kind: "candidate_confirmed" | "email_sent" | "api" | "test_mode";
+  kind: "candidate_confirmed" | "email_sent" | "api" | "test_mode" | "platform";
   at: string;
   details?: string;
 };
@@ -1194,5 +1195,69 @@ export const vacancyReports = pgTable(
     uniqueIndex("vacancy_reports_vacancy_user_idx").on(t.vacancyId, t.userId),
     index("vacancy_reports_status_idx").on(t.status, t.vacancyId),
     index("vacancy_reports_user_updated_idx").on(t.userId, t.updatedAt),
+  ],
+);
+
+export type SubmissionStage = "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+export type SubmissionRejectionReason = "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated";
+
+/** What the CV mentions of the vacancy's skills and languages. Never a score (EMPLOYER_ADMIN_PLAN.md 3.3). */
+export type Coverage = {
+  skills: { mentioned: string[]; notMentioned: string[] };
+  languages: { mentioned: string[]; notMentioned: string[] };
+};
+
+/** Exactly what the candidate sent, copied at delivery. Later profile edits never change it. */
+export type SubmissionSnapshot = {
+  fullName: string | null;
+  headline: string | null;
+  language: MaterialLanguage;
+  cv: ApplicationMaterials["cv"];
+  message: ApplicationMaterials["message"];
+  coverage: Coverage;
+};
+
+/**
+ * An application delivered on the platform: the employer's inbox row (EMPLOYER_ADMIN_PLAN.md 4.3, 4.4 and M5).
+ * The snapshot is cleared when the candidate withdraws and purged after the posting closed; the row goes with the
+ * candidate's account.
+ */
+export const submissions = pgTable(
+  "submissions",
+  {
+    id: id(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .unique()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    vacancyId: uuid("vacancy_id")
+      .notNull()
+      .references(() => vacancies.id, { onDelete: "cascade" }),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    postingId: uuid("posting_id").references(() => postings.id, { onDelete: "set null" }),
+    // Never returned by an employer endpoint.
+    candidateUserId: uuid("candidate_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    stage: text("stage").$type<SubmissionStage>().notNull().default("new"),
+    snapshot: jsonb("snapshot").$type<SubmissionSnapshot | null>(),
+    deliveredAt: timestamp("delivered_at", { withTimezone: true }).notNull().defaultNow(),
+    firstViewedAt: timestamp("first_viewed_at", { withTimezone: true }),
+    // The first stage beyond "viewed".
+    firstActionAt: timestamp("first_action_at", { withTimezone: true }),
+    stageChangedAt: timestamp("stage_changed_at", { withTimezone: true }).notNull().defaultNow(),
+    decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+    rejectionReason: text("rejection_reason").$type<SubmissionRejectionReason | null>(),
+    internalNotes: text("internal_notes"),
+    purgedAt: timestamp("purged_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("submissions_company_stage_idx").on(t.companyId, t.stage, t.deliveredAt),
+    index("submissions_vacancy_idx").on(t.vacancyId, t.deliveredAt),
+    index("submissions_posting_idx").on(t.postingId),
   ],
 );

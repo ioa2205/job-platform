@@ -2,6 +2,7 @@ import { cvExportsUzCyrl } from "./cv-exports";
 import { publicJobsCyrl } from "./public-jobs";
 import { vacancyReportsCyrl } from "./vacancy-reports";
 import { employerCyrl } from "./employer";
+import { applicantsCyrl, overviewCyrl, platformCyrl } from "./employer-applicants";
 import { employerJobLineCyrl, postingsCyrl } from "./employer-postings";
 import { cvUzCyrl } from "./cv";
 import { cvUpdateCyrl } from "./cv-update";
@@ -24,7 +25,9 @@ export const uzCyrl: Messages = {
   vacancyReports: vacancyReportsCyrl,
   employer: {
     ...employerCyrl,
-    nav: { ...employerCyrl.nav, vacancies: postingsCyrl.title },
+    nav: { ...employerCyrl.nav, vacancies: postingsCyrl.title, applicants: applicantsCyrl.title },
+    overview: { ...employerCyrl.overview, ...overviewCyrl },
+    applicants: applicantsCyrl,
     vacancies: postingsCyrl,
     errors: { ...employerCyrl.errors, ...postingsCyrl.errors },
   },
@@ -38,9 +41,18 @@ export const uzCyrl: Messages = {
   cv: cvUzCyrl,
   personal: personalCyrl,
   telegram: telegramCyrl,
-  applications: { ...appUzCyrl, weekly: weeklyUzCyrl },
+  applications: {
+    ...appUzCyrl,
+    weekly: weeklyUzCyrl,
+    evidence: { ...appUzCyrl.evidence, platform: platformCyrl.evidence },
+    how: { ...appUzCyrl.how, platform: platformCyrl.how },
+    platform: platformCyrl,
+  },
   profile: profileUzCyrl,
-  channels: channelsUzCyrl,
+  channels: {
+    name: { ...channelsUzCyrl.name, platform: platformCyrl.channelName },
+    via: { ...channelsUzCyrl.via, platform: platformCyrl.channelVia },
+  },
   today: {
     day: {
       today: "Бугун",
@@ -855,7 +867,12 @@ export const uzCyrl: Messages = {
       action: "Созлашни давом эттириш",
     },
   },
-  settings: settingsUzCyrl,
+  settings: {
+    ...settingsUzCyrl,
+    channelName: { ...settingsUzCyrl.channelName, platform: platformCyrl.settingsName },
+    lock: { ...settingsUzCyrl.lock, direct: platformCyrl.lockDirect },
+    channelLine: { ...settingsUzCyrl.channelLine, platform: platformCyrl.channelLine },
+  },
   notifications: notificationsUzCyrl,
   legal: {
     privacy: "Махфийлик сиёсати",

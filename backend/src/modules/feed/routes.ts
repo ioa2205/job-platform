@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, or, sql } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { config } from "../../config.js";
@@ -16,6 +16,7 @@ import { assessCandidate } from "../matching/assessment.js";
 import { AssessmentOut } from "../matching/schema.js";
 import { visibleVacancy } from "../vacancies/visibility.js";
 import { FeedQuery } from "./filters.js";
+import { feedRules } from "./shortlist.js";
 import { searchTerms } from "../matching/signals.js";
 import { canonicalCity } from "../../lib/geo.js";
 import { addVacancyFromCandidate } from "../vacancies/manual.js";
@@ -173,14 +174,8 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
       const { tab, limit, offset, q, location, workFormat, salaryMin, salaryCurrency, salaryPeriod, statedSalary, days, confidence, sort } =
         request.query;
       const refresh = await ensureCatalogue(user.id);
-      const discovery = config.CANDIDATE_ASSESSMENT_MODE === "enabled";
       const decision = tab === "new" || tab === "explore" ? "none" : tab === "applied" ? "apply" : tab === "saved" ? "save" : "skip";
-      const eligible = discovery ? sql`${matches.assessment}->>'eligibility' = 'eligible'` : isNull(matches.excludedBy);
-      const rank = discovery ? sql<number>`coalesce((${matches.assessment}->>'rank')::int, 0)` : matches.score;
-      const live = sql`${vacancies.status} = 'active' and (${vacancies.expiresAt} is null or ${vacancies.expiresAt} > now()) and (${vacancies.deadline} is null or ${vacancies.deadline} > now())`;
-      const shortlist = discovery
-        ? sql`(${rank} >= 20 or ${matches.assessment}->>'fit' in ('good','strong'))`
-        : sql`${matches.score} >= 45`;
+      const { eligible, rank, live, shortlist } = feedRules();
       const terms = q ? searchTerms(q) : [];
       const textMatch = terms.length
         ? or(

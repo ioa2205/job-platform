@@ -27,6 +27,8 @@ import { visibleVacancy } from "../vacancies/visibility.js";
 import { assessCandidate } from "../matching/assessment.js";
 import { buildProfile } from "../matching/service.js";
 import { config } from "../../config.js";
+import { employerSideEnabled } from "../employers/flag.js";
+import { withdrawSubmission } from "../employers/submissions.js";
 
 export type ApplicationRow = typeof applications.$inferSelect;
 
@@ -74,7 +76,7 @@ export const TRANSITIONS: Record<ApplicationStatus, ApplicationStatus[]> = {
 export const MANUAL_STATUSES = ["responded", "interview", "offer", "rejected", "no_response", "withdrawn"] as const;
 
 const SENT_STATUSES: ApplicationStatus[] = ["submitted", "viewed", "responded", "interview", "offer", "rejected", "no_response"];
-const CHANNEL_PRIORITY: ApplicationChannel[] = ["telegram", "email", "form", "hh", "url", "phone"];
+const CHANNEL_PRIORITY: ApplicationChannel[] = ["platform", "telegram", "email", "form", "hh", "url", "phone"];
 
 export function isSafeHttpUrl(value: string): boolean {
   try {
@@ -90,9 +92,10 @@ export function chooseChannel(
   methods: ApplyMethod[],
   requested?: ApplicationChannel,
 ): { channel: ApplicationChannel; target: string } | null {
-  // Applying on the platform (EMPLOYER_ADMIN_PLAN.md 4.3) arrives in M5; until then only the posting's other contacts count.
+  // Applying on the platform (EMPLOYER_ADMIN_PLAN.md 4.3) exists only while the employer side is on; otherwise the
+  // posting's other contacts are used.
   const valid = methods
-    .filter((m): m is ApplyMethod & { type: ApplicationChannel } => m.type !== "platform")
+    .filter((m): m is ApplyMethod & { type: ApplicationChannel } => m.type !== "platform" || employerSideEnabled())
     .filter((m) => (["url", "form", "hh"].includes(m.type) ? isSafeHttpUrl(m.value) : true));
   const pick = requested ? valid.find((m) => m.type === requested) : undefined;
   if (pick) return { channel: pick.type, target: pick.value };
@@ -109,6 +112,9 @@ export type Instructions = { channel: ApplicationChannel; target: string; link: 
 export function instructionsFor(app: Pick<ApplicationRow, "channel" | "target" | "materials">): Instructions {
   const m = app.materials?.message;
   switch (app.channel) {
+    // Delivered to the employer's inbox here; there is nothing for the candidate to open or copy.
+    case "platform":
+      return { channel: "platform", target: "", link: null };
     case "telegram":
       return {
         channel: app.channel,
@@ -349,6 +355,8 @@ export async function transition(
     .where(and(eq(applications.id, app.id), eq(applications.status, app.status)))
     .returning();
   if (!updated) throw new ApplicationError("invalid_transition", "The application changed meanwhile; reload and try again");
+  // Withdrawing takes the CV and message back from the employer (EMPLOYER_ADMIN_PLAN.md 4.4).
+  if (next === "withdrawn") await withdrawSubmission(updated.id);
   return updated;
 }
 
@@ -375,6 +383,8 @@ export async function regenerate(userId: string, id: string, choice?: LanguageCh
 /** The candidate sent it themselves (assisted channels). Evidence says so honestly. */
 export async function markSent(userId: string, id: string, via: "web" | "telegram"): Promise<ApplicationRow> {
   const app = await getApplication(userId, id);
+  // Only the platform itself can say an application reached the employer's inbox.
+  if (app.channel === "platform") throw new ApplicationError("invalid_transition", "This application is sent on the platform");
   const now = new Date();
   const updated = await transition(app, "submitted", {
     submittedAt: now,

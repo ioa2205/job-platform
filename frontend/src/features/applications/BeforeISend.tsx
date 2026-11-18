@@ -21,6 +21,7 @@ import {
 import { SendYourself } from "./SendYourself";
 import { CvLanguageControl } from "./CvLanguageControl";
 import type { LanguageChoice } from "@/lib/material-language";
+import { config } from "@/lib/config";
 
 export function BeforeISend({
   application,
@@ -58,7 +59,9 @@ export function BeforeISend({
     approve.mutate(undefined, {
       onSuccess: () => announce(t("applications.status.approved")),
       onError: (error) => {
-        if (isApiError(error) && ["daily_limit", "channel_not_automatic"].includes(error.code)) setManualFallback(true);
+        // The platform has no path for sending by hand: keep the error instead of offering one.
+        if (isApiError(error) && ["daily_limit", "channel_not_automatic"].includes(error.code) && application.channel !== "platform")
+          setManualFallback(true);
       },
     });
   const onRegenerate = () =>
@@ -262,6 +265,13 @@ export function BeforeISend({
             <p className="text-sm leading-relaxed text-ink-3">
               {t("applications.sendHint", { minutes: assistant.data?.limits.undoMinutes ?? 0 })}
             </p>
+            {application.channel === "platform" && (
+              <p className="text-sm leading-relaxed text-ink-2">
+                {company
+                  ? t("applications.platform.receives", { company, app: config.appName })
+                  : t("applications.platform.receivesPlain", { app: config.appName })}
+              </p>
+            )}
             {assistant.data?.testMode && (
               <p className="rounded-panel bg-apricot-soft p-3 text-sm text-apricot-ink">{t("applications.testMode")}</p>
             )}

@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { db } from "../../db/client.js";
-import { applications, vacancies, type ApplicationStatus } from "../../db/schema.js";
+import { applications, submissions, vacancies, type ApplicationStatus } from "../../db/schema.js";
 import { ApiError, badRequest } from "../../http/errors.js";
 import { currentUser, requireUser } from "../../http/security.js";
 import { enqueue } from "../../jobs/queue.js";
@@ -27,7 +27,7 @@ import {
   type ApplicationRow,
 } from "./service.js";
 
-const Channel = z.enum(["telegram", "email", "phone", "url", "form", "hh"]);
+const Channel = z.enum(["platform", "telegram", "email", "phone", "url", "form", "hh"]);
 const LanguageChoice = z.enum(["auto", "en", "ru", "uz", "uz_cyrl"]);
 const Status = z.enum([
   "preparing",
@@ -65,6 +65,31 @@ const Materials = z.object({
     })
     .optional(),
 });
+
+// Where the status came from when the vacancy was posted here (EMPLOYER_ADMIN_PLAN.md M5): the employer's own stage
+// and, for a rejection, the reason code. Null for every other application.
+const EmployerStatus = z
+  .object({
+    stage: z.enum(["new", "viewed", "shortlisted", "contacted", "interview", "offer", "hired", "rejected", "withdrawn"]),
+    reason: z.enum(["position_filled", "other_candidate", "requirements_not_met", "not_stated"]).nullable(),
+    updatedAt: z.string(),
+  })
+  .nullable();
+
+/** The employer's side of platform applications, for the tracker. Never the employer's notes. */
+async function employerStatuses(applicationIds: string[]) {
+  if (!applicationIds.length) return new Map<string, z.infer<typeof EmployerStatus>>();
+  const rows = await db
+    .select({
+      applicationId: submissions.applicationId,
+      stage: submissions.stage,
+      reason: submissions.rejectionReason,
+      updatedAt: submissions.stageChangedAt,
+    })
+    .from(submissions)
+    .where(inArray(submissions.applicationId, applicationIds));
+  return new Map(rows.map((r) => [r.applicationId, { stage: r.stage, reason: r.reason, updatedAt: r.updatedAt.toISOString() }]));
+}
 
 const ApplicationOut = z.object({
   id: z.uuid(),
@@ -108,6 +133,7 @@ const ApplicationOut = z.object({
     })
     .nullable()
     .optional(),
+  employer: EmployerStatus.optional(),
 });
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
@@ -157,11 +183,12 @@ function fail(err: unknown): never {
 
 /** Detail view: adds whether automatic sending is possible and the always-ask items. */
 async function detailed(a: ApplicationRow) {
-  const [state, vacancy, confirmed, revision] = await Promise.all([
+  const [state, vacancy, confirmed, revision, employer] = await Promise.all([
     channelState(a.userId, a.channel),
     db.query.vacancies.findFirst({ where: eq(vacancies.id, a.vacancyId) }),
     a.materials ? confirmedFacts(a.userId) : Promise.resolve([]),
     a.materials ? currentProfileRevision(a.userId) : Promise.resolve(null),
+    employerStatuses([a.id]),
   ]);
   return {
     ...out(a),
@@ -171,6 +198,7 @@ async function detailed(a: ApplicationRow) {
     changes: a.materials ? describeChanges(a.materials, confirmed, a.check) : null,
     profileChanged: !!a.materials && a.materials.profileRevision !== revision,
     currentCvChanged: !!a.materials?.currentCv && a.materials.currentCv.profileRevision !== revision,
+    employer: employer.get(a.id) ?? null,
   };
 }
 
@@ -241,6 +269,7 @@ export const applicationRoutes: FastifyPluginAsyncZod = async (app) => {
                   city: z.string().nullable(),
                   status: z.enum(["active", "expired", "removed"]),
                 }),
+                employer: EmployerStatus,
               }),
             ),
             counts: z.record(z.string(), z.number()),
@@ -274,6 +303,7 @@ export const applicationRoutes: FastifyPluginAsyncZod = async (app) => {
         .from(applications)
         .where(eq(applications.userId, user.id))
         .groupBy(applications.status);
+      const employer = await employerStatuses(rows.filter((r) => r.app.channel === "platform").map((r) => r.app.id));
       return {
         items: rows.map((r) => ({
           id: r.app.id,
@@ -282,6 +312,7 @@ export const applicationRoutes: FastifyPluginAsyncZod = async (app) => {
           statusChangedAt: r.app.statusChangedAt.toISOString(),
           submittedAt: iso(r.app.submittedAt),
           vacancy: { id: r.app.vacancyId, title: r.title, company: r.company, city: r.city, status: r.vacancyStatus },
+          employer: employer.get(r.app.id) ?? null,
         })),
         counts: Object.fromEntries(counts.map((c) => [c.status, c.n])),
       };
@@ -378,7 +409,9 @@ export const applicationRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: ["applications"],
-        description: "The candidate confirms they sent the application themselves. Recorded as candidate-confirmed evidence.",
+        description:
+          "The candidate confirms they sent the application themselves. Recorded as candidate-confirmed evidence. Refused " +
+          "for platform applications (invalid_transition): only the platform itself records those as sent.",
         params: z.object({ id: z.uuid() }),
         response: { 200: z.object({ application: ApplicationOut }) },
       },

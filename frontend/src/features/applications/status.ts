@@ -1,4 +1,5 @@
 import type { Application, ApplicationListItem, ApplicationStatus, AssistantView } from "@/api/types";
+import type { Translator } from "@/i18n";
 
 export type ApplicationView = "review" | "scheduled" | "detail";
 export function applicationView(status: ApplicationStatus): ApplicationView {
@@ -95,4 +96,17 @@ export function trackerCounts(counts: Record<string, number>): { needs: number; 
 
 export function nextFollowUpDate(submittedAt: string): string {
   return new Date(new Date(submittedAt).getTime() + 7 * 86_400_000).toISOString();
+}
+
+/**
+ * What the employer did, for applications delivered on the platform (EMPLOYER_ADMIN_PLAN.md M5): "Viewed by the
+ * employer", "Says they contacted you", "Not selected — position filled". Null for every other application, and for
+ * stages the candidate does not need to hear about (new, withdrawn).
+ */
+export function employerStatusLine(employer: Application["employer"] | null | undefined, i18n: Translator): string | null {
+  if (!employer || employer.stage === "new" || employer.stage === "withdrawn") return null;
+  const reason =
+    i18n.tCode("applications.platform.employerReason", employer.reason ?? "not_stated") ??
+    i18n.t("applications.platform.employerReason.not_stated");
+  return i18n.tCode("applications.platform.employerStage", employer.stage, { reason });
 }

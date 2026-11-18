@@ -19,9 +19,20 @@ export type LockReason =
   // The channel is failing and dropped back to Prepare for a while.
   | "channel_degraded";
 
-export const ALL_CHANNELS: ApplicationChannel[] = ["email", "hh", "telegram", "form", "url", "phone"];
+export const ALL_CHANNELS: ApplicationChannel[] = ["platform", "email", "hh", "telegram", "form", "url", "phone"];
 
-export const CHANNEL_LIMITS: Record<ApplicationChannel, { maxLevel: AssistantLevel; lock: LockReason | null; dailyCap: number }> = {
+export type ChannelLimits = {
+  maxLevel: AssistantLevel;
+  lock: LockReason | null;
+  dailyCap: number;
+  // The lowest level the candidate can choose. The platform channel has no "send it yourself" path, so it starts at
+  // Send on approval.
+  minLevel?: AssistantLevel;
+};
+
+export const CHANNEL_LIMITS: Record<ApplicationChannel, ChannelLimits> = {
+  // Delivered to the employer's inbox on the platform (EMPLOYER_ADMIN_PLAN.md M5), only while EMPLOYER_SIDE is on.
+  platform: { maxLevel: 3, lock: null, dailyCap: 25, minLevel: 2 },
   email: { maxLevel: 3, lock: null, dailyCap: 25 },
   hh: { maxLevel: 1, lock: "awaiting_hh_approval", dailyCap: 25 },
   telegram: { maxLevel: 1, lock: "account_safety", dailyCap: 25 },

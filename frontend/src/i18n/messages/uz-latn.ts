@@ -2,6 +2,7 @@ import { cvExportsUzLatn } from "./cv-exports";
 import { publicJobsUz } from "./public-jobs";
 import { vacancyReportsUz } from "./vacancy-reports";
 import { employerUz } from "./employer";
+import { applicantsUz, overviewUz, platformUz } from "./employer-applicants";
 import { employerJobLineUz, postingsUz } from "./employer-postings";
 import { cvUzLatn } from "./cv";
 import { cvUpdateUz } from "./cv-update";
@@ -24,7 +25,9 @@ export const uzLatn: Messages = {
   vacancyReports: vacancyReportsUz,
   employer: {
     ...employerUz,
-    nav: { ...employerUz.nav, vacancies: postingsUz.title },
+    nav: { ...employerUz.nav, vacancies: postingsUz.title, applicants: applicantsUz.title },
+    overview: { ...employerUz.overview, ...overviewUz },
+    applicants: applicantsUz,
     vacancies: postingsUz,
     errors: { ...employerUz.errors, ...postingsUz.errors },
   },
@@ -38,9 +41,18 @@ export const uzLatn: Messages = {
   cv: cvUzLatn,
   personal: personalUz,
   telegram: telegramUz,
-  applications: { ...appUz, weekly: weeklyUz },
+  applications: {
+    ...appUz,
+    weekly: weeklyUz,
+    evidence: { ...appUz.evidence, platform: platformUz.evidence },
+    how: { ...appUz.how, platform: platformUz.how },
+    platform: platformUz,
+  },
   profile: profileUz,
-  channels: channelsUz,
+  channels: {
+    name: { ...channelsUz.name, platform: platformUz.channelName },
+    via: { ...channelsUz.via, platform: platformUz.channelVia },
+  },
   today: {
     day: {
       today: "Bugun",
@@ -857,7 +869,12 @@ export const uzLatn: Messages = {
       action: "Sozlashni davom ettirish",
     },
   },
-  settings: settingsUz,
+  settings: {
+    ...settingsUz,
+    channelName: { ...settingsUz.channelName, platform: platformUz.settingsName },
+    lock: { ...settingsUz.lock, direct: platformUz.lockDirect },
+    channelLine: { ...settingsUz.channelLine, platform: platformUz.channelLine },
+  },
   notifications: notificationsUz,
   legal: {
     privacy: "Maxfiylik siyosati",

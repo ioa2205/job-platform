@@ -1,0 +1,36 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { ApplicantList } from "@/features/employer/ApplicantList";
+import { listSearch, type ListState } from "@/features/employer/submissions";
+import { useWorkspace } from "@/features/employer/workspace";
+import { useI18n } from "@/i18n";
+import { useDocumentTitle } from "@/lib/useDocumentTitle";
+
+/** Applicants: everyone who applied to any of the company's vacancies (EMPLOYER_ADMIN_PLAN.md M5). */
+export const Route = createFileRoute("/employer/applicants/")({
+  validateSearch: (search: Record<string, unknown>): Partial<ListState> => listSearch(search),
+  component: ApplicantsPage,
+});
+
+function ApplicantsPage() {
+  const { t } = useI18n();
+  const { selected } = useWorkspace();
+  const search = listSearch(Route.useSearch());
+  const navigate = useNavigate({ from: "/employer/applicants/" });
+  useDocumentTitle(t("employer.applicants.title"));
+  if (!selected) return null;
+  return (
+    <div className="pt-2 lg:pt-6">
+      <h1 className="font-display text-display-md font-medium lg:text-display-lg">{t("employer.applicants.title")}</h1>
+      <p className="mt-4 max-w-2xl text-lg text-ink-2">{t("employer.applicants.lead")}</p>
+      <div className="mt-8">
+        <ApplicantList
+          key={selected.id}
+          companyId={selected.id}
+          postingId={null}
+          state={search}
+          onChange={(next) => void navigate({ search: next, replace: true })}
+        />
+      </div>
+    </div>
+  );
+}

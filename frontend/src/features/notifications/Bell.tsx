@@ -1,14 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { Icon } from "@/components/Icon";
 import { useI18n } from "@/i18n";
-import { useUnreadCount } from "./queries";
+import { useUnreadCount, type Audience } from "./queries";
 
-export function Bell() {
+export function Bell({ audience = "candidate" }: { audience?: Audience }) {
   const { t } = useI18n();
-  const unread = useUnreadCount().data ?? 0;
+  const unread = useUnreadCount(audience).data ?? 0;
   return (
     <Link
-      to="/notifications"
+      to={audience === "employer" ? "/employer/notifications" : "/notifications"}
       aria-label={unread ? t("notifications.bellUnread", { count: unread }) : t("notifications.bell")}
       className="relative flex size-11 shrink-0 items-center justify-center rounded-full text-ink-2 hover:bg-surface hover:text-ink"
     >

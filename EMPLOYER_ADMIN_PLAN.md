@@ -1,6 +1,6 @@
 # Employer and admin sides — build plan
 
-Written 17 November 2026. Status: **M1–M4 built** (17 November 2026; the employer side behind `EMPLOYER_SIDE=off`); M5–M8 not started. Progress is tracked in the checklist at the end of this file.
+Written 17 November 2026. Status: **M1–M5 built** (M1–M4 on 17 November, M5 on 18 November 2026; the employer side behind `EMPLOYER_SIDE=off` until the owner turns it on); M6–M8 not started. Progress is tracked in the checklist at the end of this file.
 
 This plan adds a hiring workspace for employers (HR, recruiters, small-business owners) and the admin tools needed to run it safely. It was written after reading `CLAUDE.md`, `PROGRESS.md`, `PLAN.md`, `track_design.md`, the D09 designs and the current code. It describes the repository as it was on that date; check the code before relying on a file or function named here.
 
@@ -423,12 +423,12 @@ Tests
 
 Done when
 
-- [ ] A candidate at level 2 sends an application to a direct posting and sees "Sent · delivered on ish"; at level 3 Autopilot can do the same within its existing rules.
-- [ ] The employer sees the applicant, the CV and message exactly as sent, what the CV mentions, and can download the PDF.
-- [ ] Each employer action in the table changes what the candidate sees, and nothing else does.
-- [ ] No employer endpoint returns data from outside the snapshot (tested), and cross-company access is 404 everywhere (tested).
-- [ ] `SECURITY.md` documents the snapshot boundary, retention and withdrawal.
-- [ ] `PROGRESS.md → Needs the owner` lists "turn on `EMPLOYER_SIDE`".
+- [x] A candidate at level 2 sends an application to a direct posting and sees "Sent · delivered on ish"; at level 3 Autopilot can do the same within its existing rules.
+- [x] The employer sees the applicant, the CV and message exactly as sent, what the CV mentions, and can download the PDF.
+- [x] Each employer action in the table changes what the candidate sees, and nothing else does.
+- [x] No employer endpoint returns data from outside the snapshot (tested), and cross-company access is 404 everywhere (tested).
+- [x] `SECURITY.md` documents the snapshot boundary, retention and withdrawal.
+- [x] `PROGRESS.md → Needs the owner` lists "turn on `EMPLOYER_SIDE`".
 
 ---
 
@@ -599,7 +599,7 @@ Each has a default that the plan already uses. Implementation does not wait for 
 - [x] M2 — Admin · Employers: verification and suspension
 - [x] M3 — Vacancy postings: create, review, live
 - [x] M4 — Admin · safety tools: takedown, reports, account suspension
-- [ ] M5 — Applications on the platform
+- [x] M5 — Applications on the platform
 - [ ] M6 — Interview invitations and reminders
 - [ ] M7 — Trust and reach
 - [ ] M8 — Claim vacancies we already collected
