@@ -10,6 +10,7 @@ const uz: Dict = {
   // Employer side M7: the channel of verified vacancies.
   jobs_channel_apply: "Batafsil va ariza berish",
   jobs_channel_closed: "Bu vakansiya yopildi.",
+  jobs_channel_withdrawn: "Bu vakansiya endi mavjud emas.",
   jobs_channel_verified: "Tasdiqlangan ish beruvchi",
   "jobs_channel_format.office": "Ofisda",
   "jobs_channel_format.remote": "Masofaviy",
@@ -216,6 +217,7 @@ const ru: Dict = {
   // Employer side M7: the channel of verified vacancies.
   jobs_channel_apply: "Подробнее и отклик",
   jobs_channel_closed: "Эта вакансия закрыта.",
+  jobs_channel_withdrawn: "Эта вакансия больше недоступна.",
   jobs_channel_verified: "Проверенный работодатель",
   "jobs_channel_format.office": "В офисе",
   "jobs_channel_format.remote": "Удалённо",
@@ -421,6 +423,7 @@ const en: Dict = {
   // Employer side M7: the channel of verified vacancies.
   jobs_channel_apply: "Details and apply",
   jobs_channel_closed: "This vacancy is closed.",
+  jobs_channel_withdrawn: "This vacancy is no longer available.",
   jobs_channel_verified: "Verified employer",
   "jobs_channel_format.office": "In the office",
   "jobs_channel_format.remote": "Remote",

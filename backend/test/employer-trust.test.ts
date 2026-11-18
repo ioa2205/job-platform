@@ -14,7 +14,14 @@ import { missingTranslations } from "../src/i18n.js";
 import { stopQueue } from "../src/jobs/queue.js";
 import { employerSummary } from "../src/modules/admin/employers.js";
 import { clearReplyDaysCache, REPLY_MIN_SAMPLE } from "../src/modules/employers/company-card.js";
-import { channelText, DESCRIPTION_LIMIT, setJobsChannelTransport, type JobsChannelTransport } from "../src/modules/employers/jobs-channel.js";
+import {
+  channelText,
+  DESCRIPTION_LIMIT,
+  setJobsChannelTransport,
+  withdrawFromJobsChannel,
+  withdrawnText,
+  type JobsChannelTransport,
+} from "../src/modules/employers/jobs-channel.js";
 import { runEmployerMaintenance } from "../src/modules/employers/maintenance.js";
 import { Client, resetDb } from "./helpers.js";
 
@@ -465,6 +472,40 @@ describe("channel of verified vacancies", () => {
     await c.client.req("POST", `${c.base}/postings/${ren.postingId}/close`, { reason: "filled" });
     expect(fake.sent).toHaveLength(3);
     expect(fake.edited).toHaveLength(0);
+  });
+
+  it("takes a message down again when the company is suspended while it is being sent", async () => {
+    config.TELEGRAM_JOBS_CHANNEL = "@ish_vakansiyalar";
+    const removed: number[] = [];
+    const edits: string[] = [];
+    let companyId = "";
+    setJobsChannelTransport({
+      send: async () => {
+        // The admin suspends the company while Telegram is still answering.
+        await db.update(companies).set({ suspendedAt: new Date(), suspendedReason: "fraud" }).where(eq(companies.id, companyId));
+        await withdrawFromJobsChannel({ companyId });
+        return 55;
+      },
+      edit: async (_chat, _id, html) => {
+        edits.push(html);
+      },
+      remove: async (_chat, id) => {
+        removed.push(id);
+        if (removed.length > 1) throw new Error("message can't be deleted");
+      },
+    });
+    const c = await company();
+    companyId = c.companyId;
+    const { postingId } = await posted(c);
+    expect(removed).toEqual([55]);
+    expect((await db.query.postings.findFirst({ where: eq(postings.id, postingId) }))!.channelMessageId).toBe(-1);
+
+    // When Telegram refuses a deletion, the fallback edit names neither the company nor the badge.
+    const html = withdrawnText({ title: "Buxgalter" });
+    expect(html).toContain("Bu vakansiya endi mavjud emas.");
+    expect(html).not.toContain("Oila Market");
+    expect(html).not.toContain("Tasdiqlangan");
+    expect(edits).toEqual([]);
   });
 
   it("never lets the channel become a collection source", async () => {

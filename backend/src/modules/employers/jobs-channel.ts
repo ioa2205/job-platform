@@ -9,7 +9,7 @@
  * failure is logged and never undoes the posting.
  * Only the vacancy's public fields go out (the same as the public page), never contacts or apply methods.
  */
-import { and, eq, gt, inArray, isNull } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull } from "drizzle-orm";
 import { InlineKeyboard } from "grammy";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
@@ -83,6 +83,13 @@ export function channelText(v: VacancyRow, companyName: string, closed = false):
   return lines.join("\n");
 }
 
+/** What a withdrawn message says when it cannot be deleted: no company, no badge, no link. */
+export function withdrawnText(v: Pick<VacancyRow, "title">): string {
+  return `<b>${escapeHtml(t(LOCALE, "jobs_channel_withdrawn"))}</b>
+
+${escapeHtml(v.title)}`;
+}
+
 const publicLink = (vacancyId: string) =>
   config.WEB_APP_URL.startsWith("https://") ? `${config.WEB_APP_URL}/v/${vacancyId}` : null;
 
@@ -122,7 +129,18 @@ export async function postToJobsChannel(postingId: string): Promise<boolean> {
       channelText(row.vacancy, row.company.name),
       link ? { text: t(LOCALE, "jobs_channel_apply"), url: link } : null,
     );
-    await db.update(postings).set({ channelMessageId: messageId }).where(eq(postings.id, postingId));
+    // Kept only if nothing withdrew the posting while the message was on its way; otherwise it comes straight down.
+    const [kept] = await db
+      .update(postings)
+      .set({ channelMessageId: messageId })
+      .where(and(eq(postings.id, postingId), eq(postings.channelMessageId, SENDING)))
+      .returning({ id: postings.id });
+    if (!kept) {
+      await tg.remove(chat, messageId).catch((err: unknown) => {
+        logger.warn({ err: err instanceof Error ? err.message : err, postingId }, "Could not remove a withdrawn jobs channel message");
+      });
+      return false;
+    }
     return true;
   } catch (err) {
     // Released, so the next publication of this posting (an edit, a resume) tries again.
@@ -166,23 +184,26 @@ export async function withdrawFromJobsChannel(target: { postingIds: string[] } |
   if (!chat || !tg) return;
   if ("postingIds" in target && !target.postingIds.length) return;
   const rows = await db
-    .select({ id: postings.id, messageId: postings.channelMessageId, company: companies.name, vacancy: vacancies })
+    .select({ id: postings.id, messageId: postings.channelMessageId, vacancy: vacancies })
     .from(postings)
-    .innerJoin(companies, eq(companies.id, postings.companyId))
     .innerJoin(vacancies, eq(vacancies.id, postings.vacancyId))
     .where(
       and(
         "postingIds" in target ? inArray(postings.id, target.postingIds) : eq(postings.companyId, target.companyId),
-        gt(postings.channelMessageId, 0),
+        // 0 = being sent right now: marking it withdrawn makes the sender take its message down again.
+        gte(postings.channelMessageId, SENDING),
       ),
     );
   for (const row of rows) {
     const messageId = row.messageId!;
     try {
-      try {
-        await tg.remove(chat, messageId);
-      } catch {
-        await tg.edit(chat, messageId, channelText(row.vacancy, row.company, true));
+      if (messageId > SENDING) {
+        try {
+          await tg.remove(chat, messageId);
+        } catch {
+          // Telegram refused the deletion: leave nothing that names the company or vouches for it.
+          await tg.edit(chat, messageId, withdrawnText(row.vacancy));
+        }
       }
       await db
         .update(postings)
