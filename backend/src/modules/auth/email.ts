@@ -8,10 +8,10 @@
  * count against the same limits, and take the same time, because the email itself goes out after the answer.
  */
 import { randomBytes, randomInt, timingSafeEqual } from "node:crypto";
-import { and, desc, eq, gt, isNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
-import { emailCodes, usageMeters, users, type Locale } from "../../db/schema.js";
+import { emailCodes, loginRequests, oneTimeCodes, phoneCodes, usageMeters, users, type Locale } from "../../db/schema.js";
 import { t } from "../../i18n.js";
 import { composeMail, mailProvider, type MailMessage, type MailProvider } from "../../lib/mail.js";
 import { hashPassword } from "../../lib/crypto.js";
@@ -296,6 +296,20 @@ export async function resetPasswordWithEmail(
       })
       .where(eq(users.id, before.id))
       .returning();
+    // Ways in that were handed out before the reset stop working too: sign-in links, Telegram sign-ins waiting to be
+    // picked up, and phone codes issued for this account.
+    await tx
+      .update(oneTimeCodes)
+      .set({ usedAt: now })
+      .where(and(eq(oneTimeCodes.userId, before.id), isNull(oneTimeCodes.usedAt)));
+    await tx
+      .update(loginRequests)
+      .set({ status: "denied" })
+      .where(and(eq(loginRequests.userId, before.id), inArray(loginRequests.status, ["pending", "confirmed"])));
+    await tx
+      .update(phoneCodes)
+      .set({ consumedAt: now })
+      .where(and(eq(phoneCodes.userId, before.id), isNull(phoneCodes.consumedAt)));
     return { user: user!, unlinked };
   });
   if (!result) throw new EmailCodeError("invalid_code", "The code is wrong or has expired. Ask for a new one.");

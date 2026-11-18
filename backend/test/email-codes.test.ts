@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { db, sqlClient } from "../src/db/client.js";
-import { emailCodes, events, usageMeters, users } from "../src/db/schema.js";
+import { emailCodes, events, loginRequests, oneTimeCodes, usageMeters, users } from "../src/db/schema.js";
 import { type App } from "../src/http/server.js";
 import { stopQueue } from "../src/jobs/queue.js";
 import { composeMail, MailError, setMailProvider, type MailMessage } from "../src/lib/mail.js";
@@ -179,10 +179,19 @@ describe("email codes", () => {
     const squatted = fresh();
     await existing(squatted);
     await linkAll(squatted, 1);
+    // ...and holds a sign-in link and a Telegram sign-in confirmed but not yet picked up.
+    const owner = (await db.query.users.findFirst({ where: eq(users.email, squatted) }))!;
+    const soon = new Date(Date.now() + 600_000);
+    await db.insert(oneTimeCodes).values({ userId: owner.id, purpose: "login", codeHash: randomUUID(), expiresAt: soon });
+    await db
+      .insert(loginRequests)
+      .values({ codeHash: randomUUID(), pollTokenHash: randomUUID(), status: "confirmed", userId: owner.id, expiresAt: soon });
     expect(await reset(squatted, "Owner-takes-it-back-31!")).toEqual(["telegram", "phone", "google"]);
     const cleared = await db.query.users.findFirst({ where: eq(users.email, squatted) });
     expect(cleared).toMatchObject({ telegramId: null, telegramUsername: null, phone: null, googleSub: null });
     expect(cleared!.emailVerifiedAt).not.toBeNull();
+    expect((await db.query.oneTimeCodes.findFirst({ where: eq(oneTimeCodes.userId, owner.id) }))!.usedAt).not.toBeNull();
+    expect((await db.query.loginRequests.findFirst({ where: eq(loginRequests.userId, owner.id) }))!.status).toBe("denied");
 
     // Once the address is proven, a later reset leaves the owner's own methods alone.
     await linkAll(squatted, 2);
