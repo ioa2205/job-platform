@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "@/components/Button";
 import { EmptyState, QueryState } from "@/components/States";
 import { useI18n } from "@/i18n";
@@ -18,6 +18,7 @@ import {
   useDecideCompany,
   useEmployerSummary,
   useSuspendCompany,
+  useUnclaimVacancy,
 } from "../queries";
 import { useAdminFormats } from "../useAdminFormats";
 
@@ -219,6 +220,49 @@ function Queue({ timezone, onAction, onOpen }: { timezone: string; onAction: (a:
   );
 }
 
+type Unclaim = { vacancyId: string; title: string };
+
+/** An admin reverses a claim (EMPLOYER_ADMIN_PLAN.md M8) with an internal reason, like a takedown. */
+function UnclaimDialog({ target, onClose }: { target: Unclaim | null; onClose: () => void }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const unclaim = useUnclaimVacancy();
+  const [reason, setReason] = useState("");
+  const reasonId = useId();
+  const close = () => {
+    setReason("");
+    unclaim.reset();
+    onClose();
+  };
+  if (!target) return null;
+  return (
+    <ConfirmDialog
+      open
+      onOpenChange={(open) => !open && !unclaim.isPending && close()}
+      title={t("admin.empUnclaimTitle", { title: target.title })}
+      description={t("admin.empUnclaimBody")}
+      confirmLabel={t("admin.empUnclaim")}
+      busy={unclaim.isPending}
+      confirmDisabled={!reason.trim()}
+      error={unclaim.error ? errorMessage(i18n, unclaim.error) : null}
+      onConfirm={() => unclaim.mutate({ vacancyId: target.vacancyId, reason: reason.trim() }, { onSuccess: close })}
+    >
+      <label htmlFor={reasonId} className="block text-sm font-medium">
+        {t("admin.empUnclaimReason")}
+      </label>
+      <textarea
+        id={reasonId}
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+        maxLength={200}
+        rows={2}
+        required
+        className={`${selectClass} resize-y`}
+      />
+    </ConfirmDialog>
+  );
+}
+
 function CompanyDetailBody({
   detail,
   timezone,
@@ -229,6 +273,7 @@ function CompanyDetailBody({
   onAction: (a: Action) => void;
 }) {
   const { t, tCode, date, eventLabel, auditDetailEntries } = useAdminFormats(timezone);
+  const [unclaim, setUnclaim] = useState<Unclaim | null>(null);
   const c = detail.company;
   const target = { id: c.id, name: c.name };
   // Postings by state (M3), translated; applications on the platform arrive in M5.
@@ -368,6 +413,42 @@ function CompanyDetailBody({
         )}
       </section>
 
+      <section aria-labelledby="emp-claims" className="rounded-panel bg-surface p-5">
+        <h3 id="emp-claims" className="text-sm font-semibold">
+          {t("admin.empClaimsTitle")}
+        </h3>
+        <p className="mt-1 text-xs text-ink-3">{t("admin.empClaimsBody")}</p>
+        {detail.claims.length ? (
+          <ul className="mt-3 space-y-4 text-sm">
+            {detail.claims.map((claim) => (
+              <li key={claim.postingId} className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium break-words">{claim.title}</p>
+                  <p className="mt-0.5 text-xs text-ink-3">
+                    {[
+                      t("admin.empClaimProof", { proof: tCode("admin", `emp_proof_${claim.proof}`) ?? claim.proof }),
+                      t("admin.empClaimBy", { name: claim.claimedByName ?? t("admin.unnamed"), date: date(claim.claimedAt) }),
+                      tCode("admin", `mod_status_${claim.postingStatus}`) ?? claim.postingStatus,
+                    ].join(" · ")}
+                  </p>
+                  {claim.unclaimedAt && (
+                    <p className="mt-0.5 text-xs text-ink-3">{t("admin.empClaimUnclaimed", { date: date(claim.unclaimedAt) })}</p>
+                  )}
+                  <p className="font-mono mt-0.5 text-xs break-all text-ink-3">{claim.vacancyId}</p>
+                </div>
+                {!claim.unclaimedAt && (
+                  <Button variant="secondary" onClick={() => setUnclaim({ vacancyId: claim.vacancyId, title: claim.title })}>
+                    {t("admin.empUnclaim")}
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2 text-sm text-ink-3">{t("admin.empClaimsEmpty")}</p>
+        )}
+      </section>
+
       <section className="rounded-panel bg-surface p-5">
         <h3 className="text-sm font-semibold">{t("admin.empHistory")}</h3>
         {detail.history.length ? (
@@ -393,6 +474,7 @@ function CompanyDetailBody({
           <p className="mt-2 text-sm text-ink-3">{t("admin.empHistoryEmpty")}</p>
         )}
       </section>
+      <UnclaimDialog target={unclaim} onClose={() => setUnclaim(null)} />
     </div>
   );
 }
