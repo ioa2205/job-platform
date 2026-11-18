@@ -46,15 +46,15 @@ export function AiTab({ data, days }: { data: Analytics; days: number }) {
 
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label={t("admin.input")} value={number(inputTokens)} note={t("admin.period")} accent />
-        <Stat label={t("admin.output")} value={number(outputTokens)} note={t("admin.period")} />
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <Stat label={t("admin.input")} value={number(inputTokens)} accent />
+        <Stat label={t("admin.output")} value={number(outputTokens)} />
         <Stat label={t("admin.calls")} value={number(totalCalls)} note={`${t("admin.failures")}: ${number(totalFailures)}`} />
-        <Stat label={t("admin.cost")} value={usd(totalUsd)} note={t("admin.period")} />
+        <Stat label={t("admin.cost")} value={usd(totalUsd)} />
       </div>
 
       {report && (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           <Stat label={t("admin.cachedInputTokens")} value={number(report.summary.cachedInputTokens)} note={t("admin.tokenSplitTitle")} />
           <Stat
             label={t("admin.visibleOutputTokens")}

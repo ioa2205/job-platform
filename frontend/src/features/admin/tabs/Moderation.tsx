@@ -4,6 +4,7 @@ import { QueryState } from "@/components/States";
 import { contactMethods, placeLine } from "@/features/jobs/format";
 import { JobCardHeader } from "@/features/jobs/JobCardHeader";
 import { useI18n } from "@/i18n";
+import { cn } from "@/lib/cn";
 import { errorMessage } from "@/lib/errorMessage";
 import { ConfirmDialog } from "../components";
 import { POSTING_REFUSAL_REASONS, type AdminPosting, type PostingRefusalReason, useAdminPostings, useReviewPosting } from "../queries";
@@ -166,14 +167,16 @@ export function ModerationTab({ timezone = "Asia/Tashkent" }: { timezone?: strin
   const [page, setPage] = useState(1);
   const [action, setAction] = useState<Action | null>(null);
   const query = useAdminPostings(page);
+  // Apricot only while something waits; an empty queue is a quiet line, not an alert.
+  const waiting = Boolean(query.data?.items.length);
   return (
     <div className="space-y-6">
-      <section aria-labelledby="mod-queue" className="rounded-card bg-apricot-soft p-5 sm:p-6">
-        <h2 id="mod-queue" className="text-base font-semibold text-apricot-ink">
+      <section aria-labelledby="mod-queue" className={cn("rounded-card p-5 sm:p-6", waiting ? "bg-apricot-soft" : "bg-surface")}>
+        <h2 id="mod-queue" className={cn("text-base font-semibold", waiting && "text-apricot-ink")}>
           {t("admin.modQueue")}
         </h2>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-apricot-ink">{t("admin.modQueueBody")}</p>
-        <div className="mt-5">
+        {waiting && <p className="mt-2 max-w-3xl text-sm leading-relaxed text-apricot-ink">{t("admin.modQueueBody")}</p>}
+        <div className={waiting ? "mt-5" : "mt-2"}>
           <QueryState query={query}>
             {(data) =>
               data.items.length ? (
@@ -196,7 +199,7 @@ export function ModerationTab({ timezone = "Asia/Tashkent" }: { timezone?: strin
                   )}
                 </>
               ) : (
-                <p className="text-sm text-apricot-ink">{t("admin.modQueueEmpty")}</p>
+                <p className="text-sm text-ink-3">{t("admin.modQueueEmpty")}</p>
               )
             }
           </QueryState>

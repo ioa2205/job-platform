@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { QueryState } from "@/components/States";
-import { DataTable, Panel, Stat } from "../components";
+import { DataTable, Pager, Panel, Stat } from "../components";
 import { downloadCsv } from "../export";
 import { type SystemReport, useAudit, useSystem } from "../queries";
 import { useAdminFormats } from "../useAdminFormats";
@@ -49,7 +49,7 @@ function SystemBody({ sys, timezone }: { sys: SystemReport; timezone: string }) 
 
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Stat label={t("admin.uptime")} value={duration(sys.runtime.uptimeSec)} note={sys.runtime.node} accent />
         <Stat
           label={t("admin.memoryRss")}
@@ -183,7 +183,7 @@ function SystemBody({ sys, timezone }: { sys: SystemReport; timezone: string }) 
         {(audit) => (
           <Panel
             title={t("admin.auditTitle")}
-            note={`${t("admin.auditBody")} · ${t("admin.pagination", { page: audit.page, total: audit.total })}`}
+            note={`${t("admin.auditBody")} · ${t("admin.auditPagination", { page: audit.page, total: audit.total })}`}
           >
             {audit.items.length ? (
               <DataTable
@@ -213,14 +213,8 @@ function SystemBody({ sys, timezone }: { sys: SystemReport; timezone: string }) 
             ) : (
               <p className="py-4 text-sm text-ink-3">{t("admin.auditEmpty")}</p>
             )}
-            <div className="mt-5 flex items-center justify-between gap-3">
-              <Button variant="secondary" disabled={auditPage <= 1} onClick={() => setAuditPage((p) => p - 1)}>
-                {t("admin.previous")}
-              </Button>
-              <span className="text-xs text-ink-3">{t("admin.pagination", { page: audit.page, total: audit.total })}</span>
-              <Button variant="secondary" disabled={auditPage * audit.pageSize >= audit.total} onClick={() => setAuditPage((p) => p + 1)}>
-                {t("admin.next")}
-              </Button>
+            <div className="mt-5">
+              <Pager page={auditPage} pageSize={audit.pageSize} total={audit.total} onPage={setAuditPage} />
             </div>
           </Panel>
         )}

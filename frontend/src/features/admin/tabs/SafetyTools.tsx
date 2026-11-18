@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/Button";
 import { QueryState } from "@/components/States";
 import { useI18n } from "@/i18n";
+import { cn } from "@/lib/cn";
 import { errorMessage } from "@/lib/errorMessage";
 import { ConfirmDialog } from "../components";
 import {
@@ -108,13 +109,15 @@ export function ReportsQueue({ timezone }: { timezone: string }) {
   const [page, setPage] = useState(1);
   const [action, setAction] = useState<Resolve | null>(null);
   const query = useAdminReports(page);
+  // Apricot only while something waits; an empty queue is a quiet line, not an alert.
+  const waiting = Boolean(query.data?.items.length);
   return (
-    <section aria-labelledby="mod-reports" className="rounded-card bg-apricot-soft p-5 sm:p-6">
-      <h2 id="mod-reports" className="text-base font-semibold text-apricot-ink">
+    <section aria-labelledby="mod-reports" className={cn("rounded-card p-5 sm:p-6", waiting ? "bg-apricot-soft" : "bg-surface")}>
+      <h2 id="mod-reports" className={cn("text-base font-semibold", waiting && "text-apricot-ink")}>
         {t("admin.repQueue")}
       </h2>
-      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-apricot-ink">{t("admin.repQueueBody")}</p>
-      <div className="mt-5">
+      {waiting && <p className="mt-2 max-w-3xl text-sm leading-relaxed text-apricot-ink">{t("admin.repQueueBody")}</p>}
+      <div className={waiting ? "mt-5" : "mt-2"}>
         <QueryState query={query}>
           {(data) =>
             data.items.length ? (
@@ -137,7 +140,7 @@ export function ReportsQueue({ timezone }: { timezone: string }) {
                 )}
               </>
             ) : (
-              <p className="text-sm text-apricot-ink">{t("admin.repQueueEmpty")}</p>
+              <p className="text-sm text-ink-3">{t("admin.repQueueEmpty")}</p>
             )
           }
         </QueryState>

@@ -36,9 +36,9 @@ export function CostControls({ data }: { data: NonNullable<Analytics["costContro
         </DataTable>
         <p className="mt-4 text-sm text-ink-3">{t("admin.userAllowance", { limit: usd(data.userDailyUsd) })}</p>
       </Panel>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label={t("admin.cacheHits")} value={number(data.cacheHits)} note={t("admin.period")} accent />
-        <Stat label={t("admin.escalations")} value={number(data.escalations)} note={t("admin.period")} />
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <Stat label={t("admin.cacheHits")} value={number(data.cacheHits)} accent />
+        <Stat label={t("admin.escalations")} value={number(data.escalations)} />
         <Stat label={t("admin.deferred")} value={number(data.deferred)} note={t("admin.current")} />
         <Stat label={t("admin.stale")} value={number(data.stale)} note={t("admin.current")} />
       </div>

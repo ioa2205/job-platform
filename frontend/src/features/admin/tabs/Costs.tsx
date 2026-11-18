@@ -147,16 +147,12 @@ function CostsBody({ costs, items, timezone }: { costs: CostsReport; items: Cost
     <>
       {notice && <p className="rounded-panel bg-lime-soft px-5 py-3.5 text-sm font-medium text-lime-ink">{notice}</p>}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label={t("admin.totalCost")} value={usd(costs.totals.totalUsd)} note={t("admin.period")} accent />
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <Stat label={t("admin.totalCost")} value={usd(costs.totals.totalUsd)} accent />
         <Stat
           label={t("admin.aiCost")}
           value={usd(costs.totals.aiUsd)}
-          note={
-            costs.totals.unpricedAiCalls > 0
-              ? `${t("admin.unknownUsageTokens")}: ${number(costs.totals.unpricedAiCalls)}`
-              : t("admin.period")
-          }
+          note={costs.totals.unpricedAiCalls > 0 ? `${t("admin.unknownUsageTokens")}: ${number(costs.totals.unpricedAiCalls)}` : undefined}
         />
         <Stat
           label={t("admin.smsCost")}
@@ -167,7 +163,7 @@ function CostsBody({ costs, items, timezone }: { costs: CostsReport; items: Cost
               : `${number(costs.sms.sent)} · ${number(costs.sms.failed)}`
           }
         />
-        <Stat label={t("admin.fixedCost")} value={usd(costs.totals.fixedUsd)} note={t("admin.period")} />
+        <Stat label={t("admin.fixedCost")} value={usd(costs.totals.fixedUsd)} />
       </div>
 
       <Panel

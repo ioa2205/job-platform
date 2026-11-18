@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { EmptyState, QueryState } from "@/components/States";
-import { Bars, ConfirmDialog, DataTable, Drawer, Panel, SectionNote } from "../components";
+import { Bars, ConfirmDialog, DataTable, Drawer, Pager, Panel, SectionNote } from "../components";
 import { useI18n } from "@/i18n";
 import { errorMessage } from "@/lib/errorMessage";
 import {
@@ -142,34 +142,32 @@ export function PeopleTab({ timezone = "Asia/Tashkent" }: { timezone?: string })
                   label={t("admin.people")}
                   headers={[
                     t("admin.name"),
-                    t("admin.role"),
                     t("admin.onboarding"),
                     t("admin.authMethods"),
                     t("admin.joined"),
                     t("admin.lastSeen"),
-                    t("admin.lifetimeTokens"),
                     t("admin.lifetimeCost"),
                     t("admin.appsCount"),
                   ]}
                 >
                   {data.items.map((user) => (
                     <tr key={user.id}>
-                      <td>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedUserId(user.id)}
-                          className="cursor-pointer text-left font-medium underline decoration-ink/20 underline-offset-4 hover:decoration-ink"
-                        >
-                          {user.displayName ?? t("admin.unnamed")}
-                        </button>
-                        <p className="mt-1 text-xs break-all text-ink-3">
+                      <td className="min-w-56">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedUserId(user.id)}
+                            className="cursor-pointer text-left font-medium underline decoration-ink/20 underline-offset-4 hover:decoration-ink"
+                          >
+                            {user.displayName ?? t("admin.unnamed")}
+                          </button>
+                          {user.role === "admin" && (
+                            <span className="rounded-full bg-lime-soft px-2 py-0.5 text-[11px] text-lime-ink">{t("admin.adminRole")}</span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs [overflow-wrap:anywhere] text-ink-3">
                           {user.email ?? (user.telegramUsername ? `@${user.telegramUsername}` : user.id)}
                         </p>
-                      </td>
-                      <td>
-                        <span className="rounded-full bg-lime-soft px-2 py-1 text-xs text-lime-ink">
-                          {t(user.role === "admin" ? "admin.adminRole" : "admin.candidate")}
-                        </span>
                       </td>
                       <td className="whitespace-nowrap">
                         {tCode("admin", user.onboardingStep)}
@@ -188,8 +186,10 @@ export function PeopleTab({ timezone = "Asia/Tashkent" }: { timezone?: string })
                       </td>
                       <td className="whitespace-nowrap">{date(user.createdAt)}</td>
                       <td className="whitespace-nowrap">{date(user.lastSeenAt, true)}</td>
-                      <td className="tabular-nums">{number(user.tokens)}</td>
-                      <td className="whitespace-nowrap tabular-nums">{usd(user.costUsd ?? 0)}</td>
+                      <td className="whitespace-nowrap tabular-nums">
+                        {usd(user.costUsd ?? 0)}
+                        <span className="mt-1 block text-xs text-ink-3">{t("admin.tokensCount", { count: user.tokens })}</span>
+                      </td>
                       <td className="whitespace-nowrap tabular-nums">
                         {number(user.applications ?? 0)} / {number(user.matches ?? 0)}
                       </td>
@@ -200,15 +200,7 @@ export function PeopleTab({ timezone = "Asia/Tashkent" }: { timezone?: string })
                 <EmptyState title={t("admin.noPeople")} body={t("admin.noPeopleBody")} />
               )}
             </Panel>
-            <div className="flex items-center justify-between gap-3">
-              <Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-                {t("admin.previous")}
-              </Button>
-              <span className="text-xs text-ink-3">{t("admin.pagination", { page: data.page, total: data.total })}</span>
-              <Button variant="secondary" disabled={page * data.pageSize >= data.total} onClick={() => setPage((p) => p + 1)}>
-                {t("admin.next")}
-              </Button>
-            </div>
+            <Pager page={page} pageSize={data.pageSize} total={data.total} onPage={setPage} />
           </>
         )}
       </QueryState>
