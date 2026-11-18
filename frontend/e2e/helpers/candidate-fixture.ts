@@ -116,6 +116,7 @@ export async function candidateFixture(page: Page, locale: Locale) {
       languagesRequired: [],
       applyMethods: [{ type: "telegram", value: "recruiter_fixture" }],
       employer: null,
+      companyCard: null,
       deadline: null,
       postLanguage: "en",
       description: "Build user interfaces with JavaScript. Salary and remote eligibility are not stated.",

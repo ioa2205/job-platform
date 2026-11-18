@@ -41,6 +41,7 @@ import { Route as OnboardingFactsRouteImport } from './routes/onboarding/facts'
 import { Route as OnboardingLanguageRouteImport } from './routes/onboarding/language'
 import { Route as OnboardingPreferencesRouteImport } from './routes/onboarding/preferences'
 import { Route as OnboardingQuestionsRouteImport } from './routes/onboarding/questions'
+import { Route as VVacancyIdRouteImport } from './routes/v.$vacancyId'
 import { Route as AppApplicationsApplicationIdRouteImport } from './routes/_app/applications_.$applicationId'
 import { Route as AppInterviewsInterviewIdRouteImport } from './routes/_app/interviews_.$interviewId'
 import { Route as AppInterviewsNewRouteImport } from './routes/_app/interviews_.new'
@@ -221,6 +222,11 @@ const OnboardingQuestionsRoute = OnboardingQuestionsRouteImport.update({
   path: '/questions',
   getParentRoute: () => OnboardingRoute,
 } as any)
+const VVacancyIdRoute = VVacancyIdRouteImport.update({
+  id: '/v/$vacancyId',
+  path: '/v/$vacancyId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppApplicationsApplicationIdRoute =
   AppApplicationsApplicationIdRouteImport.update({
     id: '/applications_/$applicationId',
@@ -361,6 +367,7 @@ export interface FileRoutesByFullPath {
   '/onboarding/language': typeof OnboardingLanguageRoute
   '/onboarding/preferences': typeof OnboardingPreferencesRoute
   '/onboarding/questions': typeof OnboardingQuestionsRoute
+  '/v/$vacancyId': typeof VVacancyIdRoute
   '/employer/': typeof EmployerIndexRoute
   '/onboarding/': typeof OnboardingIndexRoute
   '/applications/$applicationId': typeof AppApplicationsApplicationIdRoute
@@ -412,6 +419,7 @@ export interface FileRoutesByTo {
   '/onboarding/language': typeof OnboardingLanguageRoute
   '/onboarding/preferences': typeof OnboardingPreferencesRoute
   '/onboarding/questions': typeof OnboardingQuestionsRoute
+  '/v/$vacancyId': typeof VVacancyIdRoute
   '/employer': typeof EmployerIndexRoute
   '/onboarding': typeof OnboardingIndexRoute
   '/applications/$applicationId': typeof AppApplicationsApplicationIdRoute
@@ -468,6 +476,7 @@ export interface FileRoutesById {
   '/onboarding/language': typeof OnboardingLanguageRoute
   '/onboarding/preferences': typeof OnboardingPreferencesRoute
   '/onboarding/questions': typeof OnboardingQuestionsRoute
+  '/v/$vacancyId': typeof VVacancyIdRoute
   '/employer/': typeof EmployerIndexRoute
   '/onboarding/': typeof OnboardingIndexRoute
   '/_app/applications_/$applicationId': typeof AppApplicationsApplicationIdRoute
@@ -523,6 +532,7 @@ export interface FileRouteTypes {
     | '/onboarding/language'
     | '/onboarding/preferences'
     | '/onboarding/questions'
+    | '/v/$vacancyId'
     | '/employer/'
     | '/onboarding/'
     | '/applications/$applicationId'
@@ -574,6 +584,7 @@ export interface FileRouteTypes {
     | '/onboarding/language'
     | '/onboarding/preferences'
     | '/onboarding/questions'
+    | '/v/$vacancyId'
     | '/employer'
     | '/onboarding'
     | '/applications/$applicationId'
@@ -629,6 +640,7 @@ export interface FileRouteTypes {
     | '/onboarding/language'
     | '/onboarding/preferences'
     | '/onboarding/questions'
+    | '/v/$vacancyId'
     | '/employer/'
     | '/onboarding/'
     | '/_app/applications_/$applicationId'
@@ -666,6 +678,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthMagicRoute: typeof AuthMagicRoute
+  VVacancyIdRoute: typeof VVacancyIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -893,6 +906,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/onboarding/questions'
       preLoaderRoute: typeof OnboardingQuestionsRouteImport
       parentRoute: typeof OnboardingRoute
+    }
+    '/v/$vacancyId': {
+      id: '/v/$vacancyId'
+      path: '/v/$vacancyId'
+      fullPath: '/v/$vacancyId'
+      preLoaderRoute: typeof VVacancyIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_app/applications_/$applicationId': {
       id: '/_app/applications_/$applicationId'
@@ -1177,6 +1197,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthMagicRoute: AuthMagicRoute,
+  VVacancyIdRoute: VVacancyIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -10,6 +10,7 @@ import { Icon } from "@/components/Icon";
 import { EmptyState, QueryState, Skeleton } from "@/components/States";
 import { ApplyFlow } from "@/features/jobs/ApplyFlow";
 import { AssessmentView } from "@/features/jobs/Assessment";
+import { CompanyCard } from "@/features/jobs/CompanyCard";
 import { useApplicationsList } from "@/features/applications/queries";
 import { formatSalary, noteText, requiredLanguage, salaryBasis, warningFlags, workFormat, workSchedule } from "@/features/jobs/format";
 import { NoteList } from "@/features/jobs/NoteList";
@@ -123,6 +124,7 @@ function Detail({ data: { vacancy: v, match }, backSearch }: { data: VacancyView
       <MyRead vacancy={v} match={match} backSearch={backSearch} />
       <div className="min-w-0 space-y-5 lg:col-start-1 lg:row-start-2">
         <Post key={v.id} vacancy={v} now={now} />
+        {v.companyCard && <CompanyCard card={v.companyCard} />}
         <p className="text-sm text-ink-3">
           {t("candidate.collected")}: {formatDate(v.lastSeenAt, locale, { dateStyle: "medium", timeStyle: "short" })}.{" "}
           {t("candidate.availability")}

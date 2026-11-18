@@ -4,6 +4,7 @@ import { vacancyReportsUz } from "./vacancy-reports";
 import { employerUz } from "./employer";
 import { applicantsUz, overviewUz, platformUz } from "./employer-applicants";
 import { candidateInviteUz, inviteErrorsUz, invitesUz } from "./employer-invites";
+import { shareUz, trustUz } from "./employer-trust";
 import { employerJobLineUz, postingsUz } from "./employer-postings";
 import { cvUzLatn } from "./cv";
 import { cvUpdateUz } from "./cv-update";
@@ -23,6 +24,7 @@ import { adminUzLatn } from "./admin";
 import { feedRefreshUz } from "./feed-refresh";
 export const uzLatn: Messages = {
   publicJobs: publicJobsUz,
+  trust: trustUz,
   vacancyReports: vacancyReportsUz,
   employer: {
     ...employerUz,
@@ -30,6 +32,7 @@ export const uzLatn: Messages = {
     overview: { ...employerUz.overview, ...overviewUz },
     applicants: applicantsUz,
     invites: invitesUz,
+    share: shareUz,
     vacancies: postingsUz,
     errors: { ...employerUz.errors, ...postingsUz.errors, ...inviteErrorsUz },
   },

@@ -31,6 +31,7 @@ import {
   type Posting,
   type PublishOutcome,
 } from "./postings";
+import { SharePosting } from "./SharePosting";
 import type { CompanySummary } from "./types";
 
 const AUTOSAVE_MS = 800;
@@ -623,6 +624,9 @@ export function PostingEditor({ posting, company }: { posting: Posting; company:
           )}
         </div>
         {closing && <CloseDialog posting={posting} onClose={() => setClosing(false)} onDone={() => setClosing(false)} />}
+        {shownStatus(posting) === "published" && posting.vacancyId && (
+          <SharePosting vacancyId={posting.vacancyId} title={posting.content.title ?? ""} />
+        )}
         <Preview form={form} company={company} />
         <Checks posting={posting} />
       </aside>
