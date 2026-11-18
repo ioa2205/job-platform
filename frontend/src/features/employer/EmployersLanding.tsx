@@ -13,6 +13,8 @@ import { config } from "@/lib/config";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 
 const START = "/employer/start";
+/** Signing in lands in the workspace; someone without a company is sent on to START from there. */
+const WORKSPACE = "/employer";
 
 /**
  * "/employers": one screen in the landing's night-to-morning language. Headline, three plain promises and
@@ -44,7 +46,7 @@ export function EmployersLanding() {
             {!signedIn && (
               <Link
                 to="/login"
-                search={{ next: START }}
+                search={{ next: WORKSPACE }}
                 className="inline-flex min-h-11 items-center px-2 text-[0.9375rem] font-semibold text-white"
               >
                 {t("landing.nav.logIn")}
@@ -84,7 +86,7 @@ export function EmployersLanding() {
               {!signedIn && (
                 <Link
                   to="/login"
-                  search={{ next: START }}
+                  search={{ next: WORKSPACE }}
                   className="inline-flex min-h-11 items-center text-[1.0625rem] font-semibold text-white underline underline-offset-4"
                 >
                   {t("employer.landing.login")}

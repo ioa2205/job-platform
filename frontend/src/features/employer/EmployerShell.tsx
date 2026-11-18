@@ -98,7 +98,7 @@ export function CompanySwitcher({ companies, selected }: { companies: readonly C
           <>
             <MenuGap />
             <MenuItem asChild>
-              <Link to="/employer/start">
+              <Link to="/employer/start" search={{ add: true }}>
                 <Icon name="plus" className="text-ink-3" />
                 {t("employer.switcher.add")}
               </Link>

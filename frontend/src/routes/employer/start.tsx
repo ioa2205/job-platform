@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/Button";
 import { Field, fieldClass, KindChoice } from "@/features/employer/CompanyForm";
@@ -6,6 +6,7 @@ import { useCreateCompany } from "@/features/employer/queries";
 import { chooseCompany } from "@/features/employer/selection";
 import type { CompanyKind } from "@/features/employer/types";
 import { useWorkspace } from "@/features/employer/workspace";
+import { meQueryOptions } from "@/features/session/queries";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { errorMessage } from "@/lib/errorMessage";
@@ -13,8 +14,19 @@ import { useDocumentTitle } from "@/lib/useDocumentTitle";
 
 const MAX_COMPANIES = 3;
 
-/** Create a company (one job per screen, like onboarding O02–O04). */
-export const Route = createFileRoute("/employer/start")({ component: Start });
+/**
+ * Create a company (one job per screen, like onboarding O02–O04). Someone who already belongs to a company lands in
+ * their workspace instead (sign-in from the employers page, the bot's `/start hire`); adding another company is the
+ * explicit `?add=true` from the company switcher.
+ */
+export const Route = createFileRoute("/employer/start")({
+  validateSearch: (search: Record<string, unknown>): { add?: true } => (search.add === true || search.add === "true" ? { add: true } : {}),
+  beforeLoad: async ({ context, search }) => {
+    const me = await context.queryClient.ensureQueryData(meQueryOptions);
+    if (me?.companies.length && !search.add) throw redirect({ to: "/employer", replace: true });
+  },
+  component: Start,
+});
 
 function Start() {
   const i18n = useI18n();

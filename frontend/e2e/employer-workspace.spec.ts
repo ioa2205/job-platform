@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
 /**
- * The hiring workspace (EMPLOYER_ADMIN_PLAN.md → M1). Needs the backend with EMPLOYER_SIDE=on.
+ * The hiring workspace (EMPLOYER_ADMIN_PLAN.md → M1, overview as of M5). Needs the backend with EMPLOYER_SIDE=on.
  * Accounts are created and deleted through the API, as in the other specs (Telegram and SMS sign-up need devices).
  */
 const password = "Hiring-workspace-2026!";
@@ -58,10 +58,18 @@ test("an employer creates a company, edits it, invites a recruiter, and switches
 
   // Overview: no candidate setup banner in the hiring workspace.
   await expect(page).toHaveURL(/\/employer$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Welcome, Oila Market." })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "No new applicants right now." })).toBeVisible();
   await expect(page.getByRole("link", { name: "Oila Market: Not verified" })).toBeVisible();
   await expect(page.getByText(/Finish setting up|finish setup/i)).toHaveCount(0);
   await noHorizontalOverflow(page);
+
+  // With a company, the set-up page leads to the workspace (sign-in from /employers, the bot's /start hire);
+  // adding another company is an explicit choice.
+  await page.goto("/employer/start");
+  await expect(page).toHaveURL(/\/employer$/);
+  await page.goto("/employer/start?add=true");
+  await expect(page.getByRole("heading", { level: 1, name: "Set up your company" })).toBeVisible();
+  await page.goto("/employer");
 
   // Company: edit the profile.
   await page.getByRole("link", { name: "Finish the company profile" }).click();
@@ -101,7 +109,7 @@ test("an employer creates a company, edits it, invites a recruiter, and switches
     await colleague.goto(new URL(link).pathname + new URL(link).search);
     await colleague.getByRole("button", { name: "Join the company" }).click();
     await expect(colleague).toHaveURL(/\/employer$/);
-    await expect(colleague.getByRole("heading", { level: 1, name: "Welcome, Oila Market." })).toBeVisible();
+    await expect(colleague.getByRole("heading", { level: 1, name: "No new applicants right now." })).toBeVisible();
     await colleague.getByRole("link", { name: /Oila Market: Being checked/ }).click();
     await expect(colleague.getByText("Only an owner can change the profile.")).toBeVisible();
     await expect(colleague.getByText("Being checked by a person on our team.")).toBeVisible();
