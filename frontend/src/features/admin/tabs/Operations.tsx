@@ -21,6 +21,7 @@ import {
   useSources,
   useToggleSource,
 } from "../queries";
+import { staleDays } from "../sources";
 import { useAdminFormats } from "../useAdminFormats";
 
 const LISTING_STATUSES: readonly ListingStatus[] = ["failed", "deferred", "new", "not_vacancy", "extracted"];
@@ -34,7 +35,6 @@ export function OperationsTab({ data, system }: { data: Analytics; system?: Syst
     number,
     date,
     duration,
-    eventLabel,
     exclusionLabel,
     marketLabel,
     listingStatusLabel,
@@ -122,6 +122,8 @@ export function OperationsTab({ data, system }: { data: Analytics; system?: Syst
     }
   };
 
+  const now = new Date(data.generatedAt);
+
   const channelsList =
     channelsQuery.data?.items ??
     data.channels.map((c) => ({
@@ -147,38 +149,7 @@ export function OperationsTab({ data, system }: { data: Analytics; system?: Syst
         </p>
       )}
 
-      {data.candidateFirst && (
-        <Panel title={t("candidateRules.technical")}>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Stat label={t("candidateRules.ai")} value={number(data.candidateFirst.matchingPlanningAiCalls)} note={t("admin.current")} />
-            <Stat
-              label={t("candidateRules.cache")}
-              value={number(data.candidateFirst.cache.candidateHits + data.candidateFirst.cache.vacancyHits)}
-              note={t("admin.current")}
-            />
-          </div>
-          <h3 className="mt-5 font-semibold">{t("candidateRules.metrics")}</h3>
-          <ul className="mt-3 space-y-2">
-            {data.candidateFirst.events.map((e) => (
-              <li key={e.name} className="flex flex-wrap justify-between gap-3 text-sm">
-                <span title={e.name}>{eventLabel(e.name)}</span>
-                <span>{number(e.count)}</span>
-              </li>
-            ))}
-          </ul>
-          <h3 className="mt-5 font-semibold">{t("candidateRules.excluded")}</h3>
-          <ul className="mt-3 space-y-2">
-            {data.candidateFirst.exclusions.map((e) => (
-              <li key={e.name} className="flex flex-wrap justify-between gap-3 text-sm">
-                <span>{exclusionLabel(e.name)}</span>
-                <span>{number(e.count)}</span>
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      )}
-
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {(["activeVacancies", "queuedListings", "failedListings", "gmailReconnect"] as const).map((key) => (
           <Stat
             key={key}
@@ -193,7 +164,7 @@ export function OperationsTab({ data, system }: { data: Analytics; system?: Syst
       <Panel title={t("admin.addChannel")}>
         <form onSubmit={handleAddSource} className="flex flex-wrap items-end gap-3">
           <label className="min-w-48 flex-1 text-sm">
-            <span className="block text-xs text-ink-3">{t("admin.addChannel")}</span>
+            <span className="block text-xs text-ink-3">{t("admin.channel")}</span>
             <input
               required
               value={handle}
@@ -221,7 +192,6 @@ export function OperationsTab({ data, system }: { data: Analytics; system?: Syst
             <input
               value={tagsRaw}
               onChange={(e) => setTagsRaw(e.target.value)}
-              placeholder={t("admin.tagsPlaceholder")}
               className="mt-1.5 h-11 w-full rounded-tile bg-canvas px-4 text-sm"
             />
           </label>
@@ -238,7 +208,7 @@ export function OperationsTab({ data, system }: { data: Analytics; system?: Syst
             title={t("admin.sources")}
             note={t("admin.healthSummary", {
               sources: result.items.filter((s) => s.enabled).length,
-              issues: result.items.filter((s) => s.enabled && s.consecutiveFailures > 0).length,
+              issues: result.items.filter((s) => s.enabled && (s.consecutiveFailures > 0 || staleDays(s, now) !== null)).length,
             })}
           >
             <DataTable
@@ -252,50 +222,60 @@ export function OperationsTab({ data, system }: { data: Analytics; system?: Syst
                 t("admin.auditAction"),
               ]}
             >
-              {result.items.map((source) => (
-                <tr key={source.id}>
-                  <td>
-                    <p className="font-medium">{source.title ?? source.handle}</p>
-                    <p className="mt-1 text-xs break-all text-ink-3">
-                      {source.handle} · {marketLabel(source.market)}
-                    </p>
-                  </td>
-                  <td>
-                    <span
-                      className={cn(
-                        "inline-block rounded-full px-3 py-1 text-xs whitespace-nowrap",
-                        !source.enabled
-                          ? "bg-canvas text-ink-3"
-                          : source.consecutiveFailures
-                            ? "bg-apricot-soft text-apricot-ink"
-                            : "bg-lime-soft text-lime-ink",
-                      )}
-                    >
-                      {t(!source.enabled ? "admin.disabled" : source.consecutiveFailures ? "admin.attention" : "admin.healthy")}
-                    </span>
-                  </td>
-                  <td className="tabular-nums">{number(source.itemsCollected)}</td>
-                  <td className="whitespace-nowrap">{source.lastSuccessAt ? date(source.lastSuccessAt, true) : t("admin.never")}</td>
-                  <td className="tabular-nums">{number(source.consecutiveFailures)}</td>
-                  <td>
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        variant="secondary"
-                        disabled={toggleSourceMut.isPending}
-                        onClick={() => void toggleSource(source.id, !source.enabled)}
+              {result.items.map((source) => {
+                const stale = staleDays(source, now);
+                return (
+                  <tr key={source.id}>
+                    <td>
+                      <p className="font-medium">{source.title ?? source.handle}</p>
+                      <p className="mt-1 text-xs break-all text-ink-3">
+                        {source.handle} · {marketLabel(source.market)}
+                      </p>
+                    </td>
+                    <td>
+                      <span
+                        className={cn(
+                          "inline-block rounded-full px-3 py-1 text-xs whitespace-nowrap",
+                          !source.enabled
+                            ? "bg-canvas text-ink-3"
+                            : source.consecutiveFailures || stale !== null
+                              ? "bg-apricot-soft text-apricot-ink"
+                              : "bg-lime-soft text-lime-ink",
+                        )}
                       >
-                        {t(source.enabled ? "admin.disable" : "admin.enable")}
-                      </Button>
-                      <Button variant="quiet" disabled={collectSourceMut.isPending} onClick={() => void collectSource(source.id)}>
-                        {t("admin.collectNow")}
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                        {!source.enabled
+                          ? t("admin.disabled")
+                          : source.consecutiveFailures
+                            ? t("admin.attention")
+                            : stale === null
+                              ? t("admin.healthy")
+                              : stale === Number.POSITIVE_INFINITY
+                                ? t("admin.sourceNeverCollected")
+                                : t("admin.sourceStale", { days: stale })}
+                      </span>
+                    </td>
+                    <td className="tabular-nums">{number(source.itemsCollected)}</td>
+                    <td className="whitespace-nowrap">{source.lastSuccessAt ? date(source.lastSuccessAt, true) : t("admin.never")}</td>
+                    <td className="tabular-nums">{number(source.consecutiveFailures)}</td>
+                    <td>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          variant="secondary"
+                          disabled={toggleSourceMut.isPending}
+                          onClick={() => void toggleSource(source.id, !source.enabled)}
+                        >
+                          {t(source.enabled ? "admin.disable" : "admin.enable")}
+                        </Button>
+                        <Button variant="quiet" disabled={collectSourceMut.isPending} onClick={() => void collectSource(source.id)}>
+                          {t("admin.collectNow")}
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </DataTable>
             {!result.items.length && <p className="py-5 text-sm text-ink-3">{t("admin.noData")}</p>}
-            <p className="mt-5 text-xs leading-relaxed text-ink-3">{t("admin.sourceNote")}</p>
           </Panel>
         )}
       </QueryState>
@@ -391,63 +371,90 @@ export function OperationsTab({ data, system }: { data: Analytics; system?: Syst
       </Panel>
 
       {system && (
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-          <Panel
-            title={t("admin.queueTitle")}
-            note={t("admin.queueBody")}
-            action={
-              system.queue.length ? (
-                <Button
-                  variant="secondary"
-                  onClick={() =>
-                    downloadCsv(
-                      system.queue,
-                      [
-                        { key: "queue", label: "queue" },
-                        { key: "created", label: "queued" },
-                        { key: "retry", label: "retry" },
-                        { key: "active", label: "active" },
-                        { key: "failed24h", label: "failed24h" },
-                        { key: "oldestWaitingSec", label: "oldestWaitingSec" },
-                      ],
-                      `admin-job-queue.csv`,
-                    )
-                  }
-                >
-                  <Icon name="download" size={16} />
-                  {t("admin.exportCsv")}
-                </Button>
-              ) : undefined
-            }
-          >
-            {system.queue.length ? (
-              <DataTable
-                label={t("admin.queueTitle")}
-                headers={[
-                  t("admin.queueName"),
-                  t("admin.queuedWaiting"),
-                  t("admin.retrying"),
-                  t("admin.activeJobs"),
-                  t("admin.failed24h"),
-                  t("admin.oldestWaiting"),
-                ]}
+        <Panel
+          title={t("admin.queueTitle")}
+          note={t("admin.queueBody")}
+          action={
+            system.queue.length ? (
+              <Button
+                variant="secondary"
+                onClick={() =>
+                  downloadCsv(
+                    system.queue,
+                    [
+                      { key: "queue", label: "queue" },
+                      { key: "created", label: "queued" },
+                      { key: "retry", label: "retry" },
+                      { key: "active", label: "active" },
+                      { key: "failed24h", label: "failed24h" },
+                      { key: "oldestWaitingSec", label: "oldestWaitingSec" },
+                    ],
+                    `admin-job-queue.csv`,
+                  )
+                }
               >
-                {system.queue.map((q) => (
-                  <tr key={q.queue}>
-                    <td title={q.queue}>{queueLabel(q.queue)}</td>
-                    <td className="tabular-nums">{number(q.created)}</td>
-                    <td className="tabular-nums">{number(q.retry)}</td>
-                    <td className="tabular-nums">{number(q.active)}</td>
-                    <td className={q.failed24h ? "font-semibold text-danger tabular-nums" : "tabular-nums"}>{number(q.failed24h)}</td>
-                    <td className="whitespace-nowrap tabular-nums">{duration(q.oldestWaitingSec)}</td>
-                  </tr>
-                ))}
-              </DataTable>
-            ) : (
-              <p className="py-4 text-sm text-ink-3">{t("admin.noData")}</p>
+                <Icon name="download" size={16} />
+                {t("admin.exportCsv")}
+              </Button>
+            ) : undefined
+          }
+        >
+          {system.queue.length ? (
+            <DataTable
+              label={t("admin.queueTitle")}
+              headers={[
+                t("admin.queueName"),
+                t("admin.queuedWaiting"),
+                t("admin.retrying"),
+                t("admin.activeJobs"),
+                t("admin.failed24h"),
+                t("admin.oldestWaiting"),
+              ]}
+            >
+              {system.queue.map((q) => (
+                <tr key={q.queue}>
+                  <td title={q.queue}>{queueLabel(q.queue)}</td>
+                  <td className="tabular-nums">{number(q.created)}</td>
+                  <td className="tabular-nums">{number(q.retry)}</td>
+                  <td className="tabular-nums">{number(q.active)}</td>
+                  <td className={q.failed24h ? "font-semibold text-danger tabular-nums" : "tabular-nums"}>{number(q.failed24h)}</td>
+                  <td className="whitespace-nowrap tabular-nums">{duration(q.oldestWaitingSec)}</td>
+                </tr>
+              ))}
+            </DataTable>
+          ) : (
+            <p className="py-4 text-sm text-ink-3">{t("admin.noData")}</p>
+          )}
+        </Panel>
+      )}
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        {data.candidateFirst && (
+          <Panel title={t("candidateRules.technical")}>
+            <div className="grid grid-cols-2 gap-3">
+              <Stat label={t("candidateRules.ai")} value={number(data.candidateFirst.matchingPlanningAiCalls)} note={t("admin.current")} />
+              <Stat
+                label={t("candidateRules.cache")}
+                value={number(data.candidateFirst.cache.candidateHits + data.candidateFirst.cache.vacancyHits)}
+                note={t("admin.current")}
+              />
+            </div>
+            {data.candidateFirst.exclusions.length > 0 && (
+              <>
+                <h3 className="mt-5 font-semibold">{t("candidateRules.excluded")}</h3>
+                <ul className="mt-3 space-y-2">
+                  {data.candidateFirst.exclusions.map((e) => (
+                    <li key={e.name} className="flex flex-wrap justify-between gap-3 text-sm">
+                      <span>{exclusionLabel(e.name)}</span>
+                      <span>{number(e.count)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
           </Panel>
-
+        )}
+        {system && (
           <Panel title={t("admin.catalogueTitle")} note={t("admin.catalogueBody")}>
             {system.catalogue.length ? (
               <ul className="space-y-2.5 text-sm">
@@ -462,8 +469,8 @@ export function OperationsTab({ data, system }: { data: Analytics; system?: Syst
               <p className="py-4 text-sm text-ink-3">{t("admin.catalogueEmpty")}</p>
             )}
           </Panel>
-        </div>
-      )}
+        )}
+      </div>
 
       <ConfirmDialog
         open={Boolean(resetTarget)}

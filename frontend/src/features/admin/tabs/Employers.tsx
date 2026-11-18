@@ -4,7 +4,7 @@ import { EmptyState, QueryState } from "@/components/States";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { errorMessage } from "@/lib/errorMessage";
-import { ConfirmDialog, DataTable, Drawer, Panel, SectionNote, Stat } from "../components";
+import { ConfirmDialog, DataTable, Drawer, Pager, Panel, SectionNote, Stat } from "../components";
 import {
   REFUSAL_REASONS,
   SUSPENSION_REASONS,
@@ -153,13 +153,15 @@ function ActionDialog({ action, onClose }: { action: Action | null; onClose: () 
 function Queue({ timezone, onAction, onOpen }: { timezone: string; onAction: (a: Action) => void; onOpen: (id: string) => void }) {
   const { t, date } = useAdminFormats(timezone);
   const query = useAdminCompanies({ verification: "pending", suspended: "false", page: 1 });
+  // Apricot only while something waits; an empty queue is a quiet line, not an alert.
+  const waiting = Boolean(query.data?.items.length);
   return (
-    <section aria-labelledby="emp-queue" className="rounded-card bg-apricot-soft p-5 sm:p-6">
-      <h2 id="emp-queue" className="text-base font-semibold text-apricot-ink">
+    <section aria-labelledby="emp-queue" className={cn("rounded-card p-5 sm:p-6", waiting ? "bg-apricot-soft" : "bg-surface")}>
+      <h2 id="emp-queue" className={cn("text-base font-semibold", waiting && "text-apricot-ink")}>
         {t("admin.empQueue")}
       </h2>
-      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-apricot-ink">{t("admin.empQueueBody")}</p>
-      <div className="mt-5">
+      {waiting && <p className="mt-2 max-w-3xl text-sm leading-relaxed text-apricot-ink">{t("admin.empQueueBody")}</p>}
+      <div className={waiting ? "mt-5" : "mt-2"}>
         <QueryState query={query}>
           {(data) =>
             data.items.length ? (
@@ -211,7 +213,7 @@ function Queue({ timezone, onAction, onOpen }: { timezone: string; onAction: (a:
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-apricot-ink">{t("admin.empQueueEmpty")}</p>
+              <p className="text-sm text-ink-3">{t("admin.empQueueEmpty")}</p>
             )
           }
         </QueryState>
@@ -515,7 +517,7 @@ function Summary({ days, timezone }: { days: number; timezone: string }) {
       {(s) => (
         <section aria-label={t("admin.empSummaryTitle", { days })} className="space-y-3">
           <h2 className="text-sm font-medium text-ink-2">{t("admin.empSummaryTitle", { days })}</h2>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
             <Stat
               label={t("admin.empStatCompanies")}
               value={number(s.companies.unverified + s.companies.pending + s.companies.verified + s.companies.rejected)}
@@ -665,15 +667,7 @@ export function EmployersTab({ timezone = "Asia/Tashkent", days = 30 }: { timezo
                 <EmptyState title={t("admin.empNoCompanies")} body={t("admin.empNoCompaniesBody")} />
               )}
             </Panel>
-            <div className="flex items-center justify-between gap-3">
-              <Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-                {t("admin.previous")}
-              </Button>
-              <span className="text-xs text-ink-3">{t("admin.empPagination", { page: data.page, total: data.total })}</span>
-              <Button variant="secondary" disabled={page * data.pageSize >= data.total} onClick={() => setPage((p) => p + 1)}>
-                {t("admin.next")}
-              </Button>
-            </div>
+            <Pager page={page} pageSize={data.pageSize} total={data.total} onPage={setPage} />
           </>
         )}
       </QueryState>

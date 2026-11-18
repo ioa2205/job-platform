@@ -40,7 +40,7 @@ function MarketplaceBody({ data, timezone }: { data: MarketplaceReport; timezone
 
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Stat
           label={t("admin.matches")}
           value={number(data.matches.total)}
@@ -49,7 +49,7 @@ function MarketplaceBody({ data, timezone }: { data: MarketplaceReport; timezone
         />
         <Stat
           label={t("admin.salaryDisclosed")}
-          value={data.vacancies.salaryDisclosedPct === null ? t("admin.unavailable") : pct(data.vacancies.salaryDisclosedPct)}
+          value={data.vacancies.salaryDisclosedPct === null ? t("admin.unavailable") : pct(data.vacancies.salaryDisclosedPct, false)}
           note={t("admin.current")}
         />
         <Stat
@@ -140,7 +140,7 @@ function MarketplaceBody({ data, timezone }: { data: MarketplaceReport; timezone
         </Panel>
       </div>
 
-      <Panel title={t("admin.pipelineTitle")} note={t("admin.period")}>
+      <Panel title={t("admin.pipelineTitle")}>
         <div className="grid gap-6 xl:grid-cols-2">
           <div>
             <h3 className="mb-3 text-sm font-semibold text-ink-2">{t("admin.pipelineStatuses")}</h3>
@@ -153,7 +153,7 @@ function MarketplaceBody({ data, timezone }: { data: MarketplaceReport; timezone
         </div>
       </Panel>
 
-      <Panel title={t("admin.matchesTitle")} note={t("admin.period")}>
+      <Panel title={t("admin.matchesTitle")}>
         <div className="grid gap-6 xl:grid-cols-3">
           <div>
             <h3 className="mb-3 text-sm font-semibold text-ink-2">{t("admin.matchLevels")}</h3>
@@ -170,15 +170,14 @@ function MarketplaceBody({ data, timezone }: { data: MarketplaceReport; timezone
         </div>
       </Panel>
 
-      <Panel title={t("admin.applicationsTitle")} note={t("admin.period")}>
+      <Panel title={t("admin.applicationsTitle")}>
         <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Stat label={t("admin.applications")} value={number(data.applications.total)} note={t("admin.period")} />
-          <Stat label={t("admin.appFailed")} value={number(data.applications.failed)} note={t("admin.period")} />
-          <Stat label={t("admin.appUnconfirmed")} value={number(data.applications.unconfirmed)} note={t("admin.period")} />
+          <Stat label={t("admin.applications")} value={number(data.applications.total)} />
+          <Stat label={t("admin.appFailed")} value={number(data.applications.failed)} />
+          <Stat label={t("admin.appUnconfirmed")} value={number(data.applications.unconfirmed)} />
           <Stat
             label={t("admin.medianHoursToSubmit")}
             value={data.applications.medianHoursToSubmit === null ? t("admin.unavailable") : hours(data.applications.medianHoursToSubmit)}
-            note={t("admin.period")}
           />
         </div>
 
@@ -212,7 +211,7 @@ function MarketplaceBody({ data, timezone }: { data: MarketplaceReport; timezone
         </div>
       </Panel>
 
-      <Panel title={t("admin.interviewsTitle")} note={t("admin.period")}>
+      <Panel title={t("admin.interviewsTitle")}>
         <div className="grid gap-6 xl:grid-cols-3">
           <div>
             <h3 className="mb-3 text-sm font-semibold text-ink-2">{t("admin.interviewStatuses")}</h3>

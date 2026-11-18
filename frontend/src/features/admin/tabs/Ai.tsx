@@ -3,11 +3,13 @@ import { Icon } from "@/components/Icon";
 import { Bars, DataTable, Panel, SectionNote, StackedBars, Stat, Trend } from "../components";
 import { CostControls } from "../CostControls";
 import { downloadCsv } from "../export";
-import { type Analytics, useAiReport } from "../queries";
+import { type Analytics, useAiReport, useCosts } from "../queries";
 import { useAdminFormats } from "../useAdminFormats";
 
 export function AiTab({ data, days }: { data: Analytics; days: number }) {
   const aiQuery = useAiReport(days);
+  // The same query (and cache entry) as the Costs tab: budget hits and their history.
+  const costsQuery = useCosts(days);
   const { t, number, date, usd, ms, pct, taskLabel, aiErrorKindLabel, aiReasonLabel, versionLabel } = useAdminFormats(data.timezone);
 
   const report = aiQuery.data;
@@ -46,34 +48,39 @@ export function AiTab({ data, days }: { data: Analytics; days: number }) {
 
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label={t("admin.input")} value={number(inputTokens)} note={t("admin.period")} accent />
-        <Stat label={t("admin.output")} value={number(outputTokens)} note={t("admin.period")} />
-        <Stat label={t("admin.calls")} value={number(totalCalls)} note={`${t("admin.failures")}: ${number(totalFailures)}`} />
-        <Stat label={t("admin.cost")} value={usd(totalUsd)} note={t("admin.period")} />
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <Stat label={t("admin.calls")} value={number(totalCalls)} note={`${t("admin.failures")}: ${number(totalFailures)}`} accent />
+        <Stat label={t("admin.cost")} value={usd(totalUsd)} />
+        <Stat label={t("admin.input")} value={number(inputTokens)} />
+        <Stat label={t("admin.output")} value={number(outputTokens)} />
       </div>
-
-      {report && (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Stat label={t("admin.cachedInputTokens")} value={number(report.summary.cachedInputTokens)} note={t("admin.tokenSplitTitle")} />
-          <Stat
-            label={t("admin.visibleOutputTokens")}
-            value={number(report.summary.visibleOutputTokens)}
-            note={t("admin.tokenSplitTitle")}
-          />
-          <Stat label={t("admin.thinkingTokens")} value={number(report.summary.thinkingTokens)} note={t("admin.tokenSplitTitle")} />
-          <Stat
-            label={t("admin.latencyTitle")}
-            value={ms(report.summary.p95LatencyMs)}
-            note={`${t("admin.avgLatency")}: ${ms(report.summary.avgLatencyMs)} · ${t("admin.p50Latency")}: ${ms(report.summary.p50LatencyMs)}`}
-          />
-        </div>
-      )}
 
       {unpriced.length > 0 && <SectionNote tone="warn">{t("admin.unpriced", { models: unpriced.join(", ") })}</SectionNote>}
 
-      <Panel title={t("admin.tokensChart")} note={t("admin.aiBody")}>
+      <Panel title={t("admin.tokensChart")}>
         <Trend data={data} mode="tokens" />
+        {report && (
+          <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-ink/10 pt-5 text-sm sm:grid-cols-4">
+            {(
+              [
+                [t("admin.cachedInputTokens"), number(report.summary.cachedInputTokens)],
+                [t("admin.visibleOutputTokens"), number(report.summary.visibleOutputTokens)],
+                [t("admin.thinkingTokens"), number(report.summary.thinkingTokens)],
+                [
+                  t("admin.latencyTitle"),
+                  report.summary.p95LatencyMs === null
+                    ? t("admin.unavailable")
+                    : `p50 ${ms(report.summary.p50LatencyMs)} · p95 ${ms(report.summary.p95LatencyMs)}`,
+                ],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label} className="min-w-0">
+                <dt className="text-xs text-ink-3">{label}</dt>
+                <dd className="mt-1 font-semibold tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </Panel>
 
       {report && (
@@ -121,7 +128,7 @@ export function AiTab({ data, days }: { data: Analytics; days: number }) {
         </Panel>
       )}
 
-      {data.costControls && <CostControls data={data.costControls} />}
+      {data.costControls && <CostControls data={data.costControls} costs={costsQuery.data} />}
 
       <Panel
         title={t("admin.aiBreakdown")}

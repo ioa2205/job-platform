@@ -105,7 +105,7 @@ export function LineChart({
           ))}
         </svg>
       ) : (
-        <div className="flex min-h-44 items-center justify-center rounded-panel bg-canvas p-6 text-center text-sm text-ink-3">
+        <div className="flex min-h-24 items-center justify-center rounded-panel bg-canvas p-6 text-center text-sm text-ink-3">
           {t("admin.noDataBody")}
         </div>
       )}
@@ -226,7 +226,7 @@ export function StackedBars({
           ))}
         </svg>
       ) : (
-        <div className="flex min-h-44 items-center justify-center rounded-panel bg-canvas p-6 text-center text-sm text-ink-3">
+        <div className="flex min-h-24 items-center justify-center rounded-panel bg-canvas p-6 text-center text-sm text-ink-3">
           {t("admin.noDataBody")}
         </div>
       )}
@@ -322,7 +322,7 @@ export function Heatmap({
           </svg>
         </div>
       ) : (
-        <div className="flex min-h-40 items-center justify-center rounded-panel bg-canvas p-6 text-center text-sm text-ink-3">
+        <div className="flex min-h-24 items-center justify-center rounded-panel bg-canvas p-6 text-center text-sm text-ink-3">
           {t("admin.noDataBody")}
         </div>
       )}

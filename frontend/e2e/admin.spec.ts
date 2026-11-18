@@ -712,6 +712,8 @@ test("admin overview, costs, traffic and AI usage fit desktop and mobile", async
   await page.getByLabel("Reporting period").selectOption("7");
   await expect(page).toHaveURL(/days=7/);
   await expect.poll(() => page.locator("svg[role=img] rect").count()).toBe(14);
+  await page.locator("summary").filter({ hasText: "View daily data" }).click();
+  await expect(page.getByRole("table", { name: "View daily data" })).toBeVisible();
 
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export daily CSV" }).click();
@@ -733,14 +735,20 @@ test("admin overview, costs, traffic and AI usage fit desktop and mobile", async
   await page.getByRole("button", { name: "Traffic", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Where people go" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Hourly traffic heatmap" })).toBeVisible();
-  await page.locator("summary").filter({ hasText: "View daily data" }).click();
-  await expect(page.getByRole("table", { name: "View daily data" })).toBeVisible();
+  // The visits chart is on Overview only.
+  await expect(page.locator("summary").filter({ hasText: "View daily data" })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   await page.getByRole("button", { name: "AI usage", exact: true }).click();
   await expect(page.getByRole("table", { name: "Usage by task and model" })).toContainText("unknown-model");
   await expect(page.getByRole("table", { name: "Spending controls", exact: true })).toContainText("Shared catalogue");
   await expect(page.getByText(/Routine extraction:/)).toContainText("gemini-3.1-flash-lite");
+  // Budget history lives with the spending controls now, not on Costs.
+  await page.locator("summary").filter({ hasText: "AI budget utilization history" }).click();
+  await expect(page.getByRole("table", { name: "AI budget utilization history" })).toBeVisible();
+  const budgetCsv = page.waitForEvent("download");
+  await page.locator("details").filter({ hasText: "AI budget utilization history" }).getByRole("button", { name: "Export CSV" }).click();
+  expect((await budgetCsv).suggestedFilename()).toMatch(/^admin-ai-budgets-\d+d\.csv$/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("admin-cost-controls.png"), fullPage: true });
   expect(errors).toEqual([]);
@@ -785,6 +793,8 @@ test("admin growth, marketplace, directory drawer, operations and system audit f
   await page.getByRole("button", { name: "System", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Runtime, database & audit trail" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Admin audit log" })).toContainText("Job source added");
+  // Storage moved here from Costs.
+  await expect(page.getByRole("table", { name: "Database & file storage footprint" })).toContainText("vacancies");
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   expect(errors).toEqual([]);
@@ -854,6 +864,19 @@ async function setupEmployers(page: Page) {
     const data = report(30);
     return route.fulfill({ json: { ...data, current: { ...data.current, companiesPending: pending() } } });
   });
+  // The at-a-glance numbers (M7); left to the real API it answers 401 and signs the page out.
+  await page.route("**/api/v1/admin/employers/summary?*", (route) =>
+    route.fulfill({
+      json: {
+        days: Number(new URL(route.request().url()).searchParams.get("days")) || 30,
+        companies: { unverified: 0, pending: pending(), verified: 0, rejected: 0, suspended: 0 },
+        liveDirectPostings: 0,
+        platformApplications: 0,
+        answeredWithin7d: null,
+        medianDaysToFirstAction: null,
+      },
+    }),
+  );
   await page.route("**/api/v1/admin/companies?*", (route) => {
     const params = new URL(route.request().url()).searchParams;
     const items = companies.filter(
@@ -932,7 +955,7 @@ test("admin Employers: verify and refuse from the queue, then suspend from the d
 
   await page.goto("/admin");
   await expect(page.getByRole("region", { name: "Needs attention" })).toContainText("Companies waiting for verification: 2");
-  await page.getByRole("button", { name: "Open Employers" }).click();
+  await page.getByRole("button", { name: /Companies waiting for verification: 2/ }).click();
   await expect(page).toHaveURL(/tab=employers/);
 
   const queue = page.getByRole("region", { name: "Waiting for verification" });

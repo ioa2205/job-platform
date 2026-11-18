@@ -2,18 +2,22 @@ import { useState } from "react";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { QueryState } from "@/components/States";
-import { DataTable, Panel, Stat } from "../components";
+import { DataTable, Pager, Panel, Stat } from "../components";
 import { downloadCsv } from "../export";
-import { type SystemReport, useAudit, useSystem } from "../queries";
+import { type CostsReport, type SystemReport, useAudit, useSystem } from "../queries";
+
+type Storage = CostsReport["storage"];
+const HTTP_ROWS = 10;
 import { useAdminFormats } from "../useAdminFormats";
 
-export function SystemTab({ timezone }: { timezone: string }) {
+export function SystemTab({ timezone, storage }: { timezone: string; storage?: Storage }) {
   const systemQuery = useSystem();
-  return <QueryState query={systemQuery}>{(sys) => <SystemBody sys={sys} timezone={timezone} />}</QueryState>;
+  return <QueryState query={systemQuery}>{(sys) => <SystemBody sys={sys} timezone={timezone} storage={storage} />}</QueryState>;
 }
 
-function SystemBody({ sys, timezone }: { sys: SystemReport; timezone: string }) {
+function SystemBody({ sys, timezone, storage }: { sys: SystemReport; timezone: string; storage?: Storage }) {
   const [auditPage, setAuditPage] = useState(1);
+  const [allRoutes, setAllRoutes] = useState(false);
   const auditQuery = useAudit(auditPage);
   const {
     t,
@@ -49,7 +53,7 @@ function SystemBody({ sys, timezone }: { sys: SystemReport; timezone: string }) 
 
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Stat label={t("admin.uptime")} value={duration(sys.runtime.uptimeSec)} note={sys.runtime.node} accent />
         <Stat
           label={t("admin.memoryRss")}
@@ -163,7 +167,7 @@ function SystemBody({ sys, timezone }: { sys: SystemReport; timezone: string }) 
               t("admin.p95Latency"),
             ]}
           >
-            {sys.http.map((row) => (
+            {(allRoutes ? sys.http : sys.http.slice(0, HTTP_ROWS)).map((row) => (
               <tr key={row.route}>
                 <td className="font-mono text-xs">{row.route}</td>
                 <td className="tabular-nums">{number(row.count)}</td>
@@ -177,13 +181,64 @@ function SystemBody({ sys, timezone }: { sys: SystemReport; timezone: string }) 
         ) : (
           <p className="py-4 text-sm text-ink-3">{t("admin.noData")}</p>
         )}
+        {sys.http.length > HTTP_ROWS && (
+          <Button variant="quiet" className="mt-3" onClick={() => setAllRoutes((v) => !v)}>
+            {allRoutes ? t("admin.showFewerRoutes", { count: HTTP_ROWS }) : t("admin.showAllRoutes", { count: sys.http.length })}
+          </Button>
+        )}
       </Panel>
+
+      {storage && (
+        <Panel
+          title={t("admin.storageTitle")}
+          note={t("admin.storageBody")}
+          action={
+            <Button
+              variant="secondary"
+              onClick={() =>
+                downloadCsv(
+                  storage.tables,
+                  [
+                    { key: "name", label: "table" },
+                    { key: "bytes", label: "bytes" },
+                    { key: "rows", label: "estimatedRows" },
+                  ],
+                  `admin-storage-tables.csv`,
+                )
+              }
+            >
+              <Icon name="download" size={16} />
+              {t("admin.exportCsv")}
+            </Button>
+          }
+        >
+          <dl className="mb-5 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+            <div>
+              <dt className="text-xs text-ink-3">{t("admin.documentsVolume")}</dt>
+              <dd className="mt-1 font-semibold tabular-nums">{bytes(storage.documentsBytes)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-ink-3">{t("admin.documentsCount")}</dt>
+              <dd className="mt-1 font-semibold tabular-nums">{number(storage.documents)}</dd>
+            </div>
+          </dl>
+          <DataTable label={t("admin.storageTitle")} headers={[t("admin.tableName"), t("admin.tableSize"), t("admin.tableRows")]}>
+            {storage.tables.slice(0, 12).map((tbl) => (
+              <tr key={tbl.name}>
+                <td className="font-mono text-xs">{tbl.name}</td>
+                <td className="whitespace-nowrap tabular-nums">{bytes(tbl.bytes)}</td>
+                <td className="tabular-nums">{number(tbl.rows)}</td>
+              </tr>
+            ))}
+          </DataTable>
+        </Panel>
+      )}
 
       <QueryState query={auditQuery}>
         {(audit) => (
           <Panel
             title={t("admin.auditTitle")}
-            note={`${t("admin.auditBody")} · ${t("admin.pagination", { page: audit.page, total: audit.total })}`}
+            note={`${t("admin.auditBody")} · ${t("admin.auditPagination", { page: audit.page, total: audit.total })}`}
           >
             {audit.items.length ? (
               <DataTable
@@ -213,14 +268,8 @@ function SystemBody({ sys, timezone }: { sys: SystemReport; timezone: string }) 
             ) : (
               <p className="py-4 text-sm text-ink-3">{t("admin.auditEmpty")}</p>
             )}
-            <div className="mt-5 flex items-center justify-between gap-3">
-              <Button variant="secondary" disabled={auditPage <= 1} onClick={() => setAuditPage((p) => p - 1)}>
-                {t("admin.previous")}
-              </Button>
-              <span className="text-xs text-ink-3">{t("admin.pagination", { page: audit.page, total: audit.total })}</span>
-              <Button variant="secondary" disabled={auditPage * audit.pageSize >= audit.total} onClick={() => setAuditPage((p) => p + 1)}>
-                {t("admin.next")}
-              </Button>
+            <div className="mt-5">
+              <Pager page={auditPage} pageSize={audit.pageSize} total={audit.total} onPage={setAuditPage} />
             </div>
           </Panel>
         )}

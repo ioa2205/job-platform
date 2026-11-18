@@ -75,9 +75,9 @@ export function AdminDashboard({
         {tab === "employers" && <EmployersTab timezone={timezone} days={days} />}
         {tab === "moderation" && <ModerationTab timezone={timezone} />}
         {tab === "costs" && <CostsTab days={days} timezone={timezone} />}
-        {tab === "growth" && <GrowthTab days={days} timezone={timezone} />}
+        {tab === "growth" && <GrowthTab days={days} timezone={timezone} onboarding={analyticsQuery.data?.onboarding} />}
         {tab === "marketplace" && <MarketplaceTab days={days} timezone={timezone} />}
-        {tab === "system" && <SystemTab timezone={timezone} />}
+        {tab === "system" && <SystemTab timezone={timezone} storage={costsQuery.data?.storage} />}
 
         {(tab === "overview" || tab === "traffic" || tab === "ai" || tab === "operations") && (
           <QueryState query={analyticsQuery}>
@@ -106,22 +106,21 @@ export function AdminDashboard({
 
 function AnalyticsMetaBar({ data, tab }: { data: Analytics; tab: AdminTab }) {
   const { t, date } = useAdminFormats(data.timezone);
-  const showDailyExport = tab === "overview" || tab === "traffic" || tab === "ai";
+  // Only the tabs drawn from this report show its time and export; the others load their own data.
+  if (tab !== "overview" && tab !== "traffic" && tab !== "ai") return null;
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-ink-3">
       <p>
         {t("admin.updated", { time: date(data.generatedAt, true) })} · {t("admin.timezone", { zone: data.timezone })}
       </p>
-      {showDailyExport && (
-        <button
-          type="button"
-          onClick={() => exportDaily(data)}
-          className="cursor-pointer rounded-full px-2 py-2 font-medium text-ink-2 underline decoration-ink/20 underline-offset-4"
-        >
-          {t("admin.export")}
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={() => exportDaily(data)}
+        className="cursor-pointer rounded-full px-2 py-2 font-medium text-ink-2 underline decoration-ink/20 underline-offset-4"
+      >
+        {t("admin.export")}
+      </button>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type * as ApiModule from "@/api/client";
@@ -279,7 +279,7 @@ const marketplaceFixture: MarketplaceReport = {
     topCities: [{ name: "Tashkent", count: 35 }],
     workFormats: [{ name: "remote", count: 15 }],
     schedules: [{ name: "full_time", count: 32 }],
-    salaryDisclosedPct: 0.5,
+    salaryDisclosedPct: 65.2, // a percentage, as the API sends it (not a fraction)
     currencies: [{ name: "USD", count: 12 }],
     languages: [{ name: "ru", count: 22 }],
     extractedBy: [{ name: "gemini:gemini-2.5-flash", count: 40 }],
@@ -523,7 +523,7 @@ function renderWithProviders(ui: React.ReactElement, locale: Locale = "en") {
 }
 
 describe("admin tabs render smoke tests", () => {
-  it("renders OverviewTab with needs-attention callout and CTA buttons", () => {
+  it("renders OverviewTab with needs-attention items that each open their tab", () => {
     const onNavigate = vi.fn();
     renderWithProviders(
       <OverviewTab
@@ -534,8 +534,13 @@ describe("admin tabs render smoke tests", () => {
         onNavigateTab={onNavigate}
       />,
     );
-    expect(screen.getByText("Needs attention")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Open Operations" })).toBeInTheDocument();
+    const attention = screen.getByRole("region", { name: "Needs attention" });
+    const items = within(attention).getAllByRole("button");
+    expect(items.length).toBeGreaterThan(0);
+    // No fixed shortcuts that show whether or not something needs them.
+    expect(screen.queryByRole("button", { name: "Open Operations" })).not.toBeInTheDocument();
+    items[0]!.click();
+    expect(onNavigate).toHaveBeenCalledTimes(1);
   });
 
   it("renders CostsTab with SMS unpriced label and cost item table", async () => {
@@ -548,7 +553,9 @@ describe("admin tabs render smoke tests", () => {
   it("renders AiTab with token breakdown", async () => {
     stubAdminFetch();
     renderWithProviders(<AiTab data={analyticsFixture} days={30} />);
-    await waitFor(() => expect(screen.getAllByText("Token breakdown & latency").length).toBeGreaterThan(0), { timeout: 3000 });
+    // The token split and latency sit under the daily token chart, not in a second row of cards.
+    expect(await screen.findByText("Thinking tokens", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByText("Latency percentiles", {}, { timeout: 3000 })).toBeInTheDocument();
   });
 
   it("renders GrowthTab with cohort funnel", async () => {
@@ -567,6 +574,7 @@ describe("admin tabs render smoke tests", () => {
     stubAdminFetch();
     renderWithProviders(<MarketplaceTab days={30} timezone="Asia/Tashkent" />);
     expect(await screen.findByRole("heading", { name: "Listing ingestion pipeline" }, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.getByText("65.2%")).toBeInTheDocument();
   });
 
   it("renders PeopleTab and opens masked UserDetailDrawer", async () => {
@@ -691,8 +699,9 @@ describe("admin tabs render smoke tests", () => {
     };
 
     const { unmount } = renderWithProviders(<OperationsTab data={opsAnalytics} system={opsSystem} />, "ru");
-    expect(await screen.findByText("Открыт план действий", {}, { timeout: 3000 })).toBeInTheDocument();
-    expect(screen.getByText("Содержит исключённое слово")).toBeInTheDocument();
+    expect(await screen.findByText("Содержит исключённое слово", {}, { timeout: 3000 })).toBeInTheDocument();
+    // Feature events are listed once, on Traffic (covered in uz-Latn below).
+    expect(screen.queryByText("Открыт план действий")).not.toBeInTheDocument();
     expect(screen.getByText("Сбор источников")).toBeInTheDocument();
     expect(screen.getByText("Готово")).toBeInTheDocument();
     expect(screen.queryByText(/\{word\}/)).not.toBeInTheDocument();

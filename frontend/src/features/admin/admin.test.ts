@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildCsv, escapeCsvCell } from "./export";
 import { computeDelta, formatBytes, formatDuration, formatMs, formatPercent, formatUsd } from "./format";
-import { parseAdminSearch } from "./search";
+import { ADMIN_NAV_GROUPS, ADMIN_TABS, parseAdminSearch } from "./search";
+import { staleDays } from "./sources";
 
 describe("admin formatting helpers", () => {
   it("formats USD with small precision below $1 and fixed decimals above", () => {
@@ -77,5 +78,40 @@ describe("admin URL search parser", () => {
     expect(parseAdminSearch({ tab: "unknown", days: "999" })).toEqual({ tab: "overview", days: 30 });
     expect(parseAdminSearch({ tab: "costs", days: "7" })).toEqual({ tab: "costs", days: 7 });
     expect(parseAdminSearch({ tab: "system", days: 1 })).toEqual({ tab: "system", days: 1 });
+  });
+});
+
+describe("admin navigation", () => {
+  it("lists every tab exactly once across its groups", () => {
+    const listed = ADMIN_NAV_GROUPS.flatMap((group) => [...group.tabs]);
+    expect([...listed].sort()).toEqual([...ADMIN_TABS].sort());
+  });
+});
+
+describe("stale job sources", () => {
+  const now = new Date("2026-11-18T12:00:00Z");
+  const source = (patch: Partial<Parameters<typeof staleDays>[0]>) =>
+    ({
+      id: "s",
+      kind: "telegram_channel",
+      handle: "ishbor",
+      enabled: true,
+      consecutiveFailures: 0,
+      lastSuccessAt: "2026-11-18T06:00:00Z",
+      ...patch,
+    }) as Parameters<typeof staleDays>[0];
+
+  it("is quiet for a recent collection and stale after two days", () => {
+    expect(staleDays(source({}), now)).toBeNull();
+    expect(staleDays(source({ lastSuccessAt: "2026-11-16T13:00:00Z" }), now)).toBeNull();
+    expect(staleDays(source({ lastSuccessAt: "2026-11-15T11:00:00Z" }), now)).toBe(3);
+    expect(staleDays(source({ lastSuccessAt: null }), now)).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it("leaves out disabled, failing and manual sources", () => {
+    const old = { lastSuccessAt: "2026-09-30T00:00:00Z" };
+    expect(staleDays(source({ ...old, enabled: false }), now)).toBeNull();
+    expect(staleDays(source({ ...old, consecutiveFailures: 2 }), now)).toBeNull();
+    expect(staleDays(source({ ...old, kind: "manual" }), now)).toBeNull();
   });
 });

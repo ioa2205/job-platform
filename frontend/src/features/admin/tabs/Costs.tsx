@@ -65,7 +65,7 @@ export function CostsTab({ days, timezone }: { days: number; timezone: string })
 
 function CostsBody({ costs, items, timezone }: { costs: CostsReport; items: CostItem[]; timezone: string }) {
   const i18n = useI18n();
-  const { t, number, date, usd, uzs, bytes, pct, categoryLabel, periodLabel, scopeLabel } = useAdminFormats(timezone);
+  const { t, number, date, usd, uzs, pct, categoryLabel, periodLabel } = useAdminFormats(timezone);
   const createMut = useCreateCostItem();
   const updateMut = useUpdateCostItem();
   const deleteMut = useDeleteCostItem();
@@ -147,16 +147,12 @@ function CostsBody({ costs, items, timezone }: { costs: CostsReport; items: Cost
     <>
       {notice && <p className="rounded-panel bg-lime-soft px-5 py-3.5 text-sm font-medium text-lime-ink">{notice}</p>}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label={t("admin.totalCost")} value={usd(costs.totals.totalUsd)} note={t("admin.period")} accent />
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <Stat label={t("admin.totalCost")} value={usd(costs.totals.totalUsd)} accent />
         <Stat
           label={t("admin.aiCost")}
           value={usd(costs.totals.aiUsd)}
-          note={
-            costs.totals.unpricedAiCalls > 0
-              ? `${t("admin.unknownUsageTokens")}: ${number(costs.totals.unpricedAiCalls)}`
-              : t("admin.period")
-          }
+          note={costs.totals.unpricedAiCalls > 0 ? `${t("admin.unknownUsageTokens")}: ${number(costs.totals.unpricedAiCalls)}` : undefined}
         />
         <Stat
           label={t("admin.smsCost")}
@@ -167,7 +163,7 @@ function CostsBody({ costs, items, timezone }: { costs: CostsReport; items: Cost
               : `${number(costs.sms.sent)} · ${number(costs.sms.failed)}`
           }
         />
-        <Stat label={t("admin.fixedCost")} value={usd(costs.totals.fixedUsd)} note={t("admin.period")} />
+        <Stat label={t("admin.fixedCost")} value={usd(costs.totals.fixedUsd)} />
       </div>
 
       <Panel
@@ -284,87 +280,7 @@ function CostsBody({ costs, items, timezone }: { costs: CostsReport; items: Cost
         </div>
       </Panel>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-        <Panel title={t("admin.budgetHitsTitle")}>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-ink-2">{t("admin.usersAtLimitDays")}</span>
-              <span className="font-semibold tabular-nums">{number(costs.budgetHits.usersAtLimitDays)}</span>
-            </div>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-ink-2">{t("admin.budgetExceededErrors")}</span>
-              <span className="font-semibold tabular-nums">{number(costs.budgetHits.budgetExceededErrors)}</span>
-            </div>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-ink-2">{t("admin.deferredByBudget")}</span>
-              <span className="font-semibold tabular-nums">{number(costs.budgetHits.deferredByBudget)}</span>
-            </div>
-            <hr className="border-ink/10" />
-            <h3 className="text-sm font-semibold">{t("admin.smsTitle")}</h3>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-ink-2">{t("admin.smsSent")}</span>
-              <span className="font-semibold tabular-nums">{number(costs.sms.sent)}</span>
-            </div>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-ink-2">{t("admin.smsFailed")}</span>
-              <span className="font-semibold tabular-nums">{number(costs.sms.failed)}</span>
-            </div>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-ink-2">{t("admin.smsUnitPrice")}</span>
-              <span className="font-semibold tabular-nums">
-                {costs.sms.configuredPriceUzs === null ? t("admin.smsUnpriced") : uzs(costs.sms.configuredPriceUzs)}
-              </span>
-            </div>
-          </div>
-        </Panel>
-
-        <Panel
-          title={t("admin.budgetHistoryTitle")}
-          note={t("admin.budgetHistoryBody")}
-          action={
-            <Button
-              variant="secondary"
-              onClick={() =>
-                downloadCsv(
-                  costs.budgetHistory,
-                  [
-                    { key: "day", label: "day" },
-                    { key: "scope", label: "scope" },
-                    { key: "limitUsd", label: "limitUsd" },
-                    { key: "chargedUsd", label: "chargedUsd" },
-                    { key: "reservedUsd", label: "reservedUsd" },
-                  ],
-                  `admin-ai-budgets-${costs.window.days}d.csv`,
-                )
-              }
-            >
-              <Icon name="download" size={16} />
-              {t("admin.exportCsv")}
-            </Button>
-          }
-        >
-          {costs.budgetHistory.length ? (
-            <DataTable
-              label={t("admin.budgetHistoryTitle")}
-              headers={[t("admin.date"), t("admin.task"), t("admin.budgetLimit"), t("admin.budgetCharged"), t("admin.budgetReserved")]}
-            >
-              {costs.budgetHistory.slice(0, 30).map((b) => (
-                <tr key={`${b.day}-${b.scope}`}>
-                  <td className="whitespace-nowrap">{b.day}</td>
-                  <td>{scopeLabel(b.scope)}</td>
-                  <td className="tabular-nums">{usd(b.limitUsd)}</td>
-                  <td className="tabular-nums">{usd(b.chargedUsd)}</td>
-                  <td className="tabular-nums">{usd(b.reservedUsd)}</td>
-                </tr>
-              ))}
-            </DataTable>
-          ) : (
-            <p className="py-4 text-sm text-ink-3">{t("admin.noData")}</p>
-          )}
-        </Panel>
-      </div>
-
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Panel title={t("admin.topCandidatesTitle")} note={t("admin.topCandidatesBody")}>
           {costs.topCandidates.length ? (
             <DataTable
@@ -391,43 +307,23 @@ function CostsBody({ costs, items, timezone }: { costs: CostsReport; items: Cost
           )}
         </Panel>
 
-        <Panel
-          title={t("admin.storageTitle")}
-          note={t("admin.storageBody")}
-          action={
-            <Button
-              variant="secondary"
-              onClick={() =>
-                downloadCsv(
-                  costs.storage.tables,
-                  [
-                    { key: "name", label: "table" },
-                    { key: "bytes", label: "bytes" },
-                    { key: "rows", label: "estimatedRows" },
-                  ],
-                  `admin-storage-tables.csv`,
-                )
-              }
-            >
-              <Icon name="download" size={16} />
-              {t("admin.exportCsv")}
-            </Button>
-          }
-        >
-          <div className="mb-5 grid gap-3 sm:grid-cols-3">
-            <Stat label={t("admin.databaseSize")} value={bytes(costs.storage.databaseBytes)} note={t("admin.current")} />
-            <Stat label={t("admin.documentsVolume")} value={bytes(costs.storage.documentsBytes)} note={t("admin.current")} />
-            <Stat label={t("admin.documentsCount")} value={number(costs.storage.documents)} note={t("admin.current")} />
-          </div>
-          <DataTable label={t("admin.storageTitle")} headers={[t("admin.tableName"), t("admin.tableSize"), t("admin.tableRows")]}>
-            {costs.storage.tables.slice(0, 12).map((tbl) => (
-              <tr key={tbl.name}>
-                <td className="font-mono text-xs">{tbl.name}</td>
-                <td className="whitespace-nowrap tabular-nums">{bytes(tbl.bytes)}</td>
-                <td className="tabular-nums">{number(tbl.rows)}</td>
-              </tr>
-            ))}
-          </DataTable>
+        <Panel title={t("admin.smsTitle")}>
+          <dl className="space-y-4 text-sm">
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-ink-2">{t("admin.smsSent")}</dt>
+              <dd className="font-semibold tabular-nums">{number(costs.sms.sent)}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-ink-2">{t("admin.smsFailed")}</dt>
+              <dd className="font-semibold tabular-nums">{number(costs.sms.failed)}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-ink-2">{t("admin.smsUnitPrice")}</dt>
+              <dd className="font-semibold tabular-nums">
+                {costs.sms.configuredPriceUzs === null ? t("admin.smsUnpriced") : uzs(costs.sms.configuredPriceUzs)}
+              </dd>
+            </div>
+          </dl>
         </Panel>
       </div>
 
