@@ -48,6 +48,12 @@ export const users = pgTable(
     // Verified mobile number (+998XXXXXXXXX), for signing in with an SMS code.
     phone: text("phone").unique(),
     phoneVerifiedAt: timestamp("phone_verified_at", { withTimezone: true }),
+    // Admin second step (LAUNCH_PLAN.md L3): the authenticator secret sealed with the server key, when setup was
+    // confirmed, the last 30-second step used (no code works twice) and keyed hashes of the unused backup codes.
+    totpSecret: text("totp_secret"),
+    totpEnabledAt: timestamp("totp_enabled_at", { withTimezone: true }),
+    totpLastStep: integer("totp_last_step"),
+    totpBackupCodes: jsonb("totp_backup_codes").$type<string[]>(),
     displayName: text("display_name"),
     avatar: jsonb("avatar").$type<{ storageKey: string; version: string }>(),
     locale: text("locale").$type<Locale>().notNull().default("uz"),
@@ -99,6 +105,8 @@ export const sessions = pgTable(
     createdAt: createdAt(),
     lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    // When this session passed the admin second step (authenticator code); null = not yet.
+    secondStepAt: timestamp("second_step_at", { withTimezone: true }),
   },
   (t) => [index("sessions_user_idx").on(t.userId)],
 );

@@ -114,6 +114,8 @@ const schema = z.object({
   // Employer side (EMPLOYER_ADMIN_PLAN.md 4.7). off = every /api/v1/employer route answers 404 and clients hide it.
   // off | admins (owner preview: admin accounts only, nothing public) | on. LAUNCH_PLAN.md L1.
   EMPLOYER_SIDE: z.enum(["off", "admins", "on"]).default("off"),
+  // Admin endpoints need an authenticator-app code once per session (LAUNCH_PLAN.md L3). Off only for tests.
+  ADMIN_SECOND_STEP: bool.default(true),
   // Postings from companies that are not verified wait for an admin before candidates see them.
   EMPLOYER_REVIEW_UNVERIFIED: bool.default(true),
   // Live (published or waiting for review) postings a company may have before and after verification.

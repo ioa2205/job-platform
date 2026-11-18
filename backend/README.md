@@ -14,18 +14,19 @@ pnpm dev                        # http://localhost:4000, API reference at /docs
 
 `pnpm dev` runs the API, the workers and (if `TELEGRAM_BOT_TOKEN` is set) the bot in one process, applies migrations and seeds the verified Telegram channels.
 
-| Script                                | Purpose                                                                     |
-| ------------------------------------- | --------------------------------------------------------------------------- |
-| `pnpm dev`                            | Run everything with reload                                                  |
-| `pnpm check`                          | Typecheck, lint and tests — run before every commit                         |
-| `pnpm test`                           | Tests (needs the Postgres container; uses the `jobassistant_test` database) |
-| `pnpm format`                         | Format with Prettier                                                        |
-| `pnpm build` / `pnpm start`           | Production build and start                                                  |
-| `pnpm db:generate --name=x`           | Create a migration after editing `src/db/schema.ts`                         |
-| `pnpm db:migrate` / `pnpm db:seed`    | Apply migrations / seed sources                                             |
-| `pnpm collect:once`                   | Collect all sources now and process them inline                             |
-| `pnpm admin:grant <email> [--revoke]` | Give or remove the admin role                                               |
-| `pnpm secrets:generate`               | Print a new `DATA_ENCRYPTION_KEY`                                           |
+| Script                                 | Purpose                                                                     |
+| -------------------------------------- | --------------------------------------------------------------------------- |
+| `pnpm dev`                             | Run everything with reload                                                  |
+| `pnpm check`                           | Typecheck, lint and tests — run before every commit                         |
+| `pnpm test`                            | Tests (needs the Postgres container; uses the `jobassistant_test` database) |
+| `pnpm format`                          | Format with Prettier                                                        |
+| `pnpm build` / `pnpm start`            | Production build and start                                                  |
+| `pnpm db:generate --name=x`            | Create a migration after editing `src/db/schema.ts`                         |
+| `pnpm db:migrate` / `pnpm db:seed`     | Apply migrations / seed sources                                             |
+| `pnpm collect:once`                    | Collect all sources now and process them inline                             |
+| `pnpm admin:grant <email> [--revoke]`  | Give or remove the admin role                                               |
+| `pnpm admin:second-step-reset <email>` | Remove an admin's authenticator app and end their sessions (lost phone)     |
+| `pnpm secrets:generate`                | Print a new `DATA_ENCRYPTION_KEY`                                           |
 
 ## How it fits together
 

@@ -29,6 +29,7 @@ import { candidateInviteRoutes } from "../modules/applications/invite-routes.js"
 import { applicationRoutes } from "../modules/applications/routes.js";
 import { assistantRoutes } from "../modules/assistant/routes.js";
 import { signInMethodRoutes } from "../modules/auth/methods.js";
+import { secondStepRoutes } from "../modules/auth/second-step-routes.js";
 import { authRoutes } from "../modules/auth/routes.js";
 import { AuthError } from "../modules/auth/service.js";
 import { connectionRoutes } from "../modules/connections/routes.js";
@@ -209,6 +210,7 @@ export async function buildServer(
   // /api/v2 next to v1 (see backend/README.md → Extending the platform).
   await app.register(authRoutes, { prefix: `${API_V1}/auth` });
   await app.register(signInMethodRoutes, { prefix: `${API_V1}/auth` });
+  await app.register(secondStepRoutes, { prefix: `${API_V1}/auth` });
   await app.register(profileRoutes, { prefix: API_V1 });
   await app.register(answersRoutes, { prefix: API_V1 });
   await app.register(feedRoutes, { prefix: API_V1 });
