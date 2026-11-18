@@ -1,6 +1,6 @@
 # Employer and admin sides — build plan
 
-Written 17 November 2026. Status: **M1–M6 built** (M1–M4 on 17 November, M5 and M6 on 18 November 2026; the employer side behind `EMPLOYER_SIDE=off` until the owner turns it on); M7–M8 not started. Progress is tracked in the checklist at the end of this file.
+Written 17 November 2026. Status: **M1–M7 built** (M1–M4 on 17 November, M5–M7 on 18 November 2026; the employer side behind `EMPLOYER_SIDE=off` until the owner turns it on, the jobs channel behind an empty `TELEGRAM_JOBS_CHANNEL`); M8 not started. Progress is tracked in the checklist at the end of this file.
 
 This plan adds a hiring workspace for employers (HR, recruiters, small-business owners) and the admin tools needed to run it safely. It was written after reading `CLAUDE.md`, `PROGRESS.md`, `PLAN.md`, `track_design.md`, the D09 designs and the current code. It describes the repository as it was on that date; check the code before relying on a file or function named here.
 
@@ -482,9 +482,9 @@ Tests: public endpoint boundary (collected vacancies 404, paused or suspended 40
 
 Done when
 
-- [ ] A signed-out visitor can read a direct vacancy from a shared link and reach the application after signing in.
-- [ ] The verified mark and reply time appear only under the rules above.
-- [ ] With `TELEGRAM_JOBS_CHANNEL` empty nothing is posted; with a fake channel one message is sent per verified live posting.
+- [x] A signed-out visitor can read a direct vacancy from a shared link and reach the application after signing in.
+- [x] The verified mark and reply time appear only under the rules above.
+- [x] With `TELEGRAM_JOBS_CHANNEL` empty nothing is posted; with a fake channel one message is sent per verified live posting.
 
 ---
 
@@ -601,5 +601,5 @@ Each has a default that the plan already uses. Implementation does not wait for 
 - [x] M4 — Admin · safety tools: takedown, reports, account suspension
 - [x] M5 — Applications on the platform
 - [x] M6 — Interview invitations and reminders
-- [ ] M7 — Trust and reach
+- [x] M7 — Trust and reach
 - [ ] M8 — Claim vacancies we already collected
