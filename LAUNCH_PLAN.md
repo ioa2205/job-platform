@@ -1,6 +1,6 @@
 # Launch plan — two doors, safer sign-in, employer side live
 
-Written 18 November 2026 and approved by the owner the same day. Status: **L1 done** (PR #23); **L2 and the email part of L3 built** (branch `launch/l2-mail`), waiting for the Gmail App Password to send real mail; the L3 admin second step, L4 and L5 next.
+Written 18 November 2026 and approved by the owner the same day. Status: **L1 done** (PR #23); **L2 and L3 built** (PR #24 for email codes; branch `launch/l3-admin-second-step` for the admin second step), real mail waits for the Gmail App Password; L4 and L5 next.
 
 The employer side (EMPLOYER_ADMIN_PLAN.md, M1–M8) is built and merged, but a company cannot reach it in practice: the
 site has one door (for job seekers), sign-up speaks only to candidates, and production has `EMPLOYER_SIDE=off`. This
@@ -83,8 +83,12 @@ then merged (per the owner's standing rule). Order matters: L1 unblocks testing,
   are not asked to confirm at sign-in; instead their first email reset confirms the address and removes ways in that
   someone else could have added (SECURITY.md). A security review during the work also made code tries atomic for
   SMS and email codes, and a reset now ends unused sign-in links and pending Telegram sign-ins.
-- Admin second step (F6): set up an authenticator app (QR + 10 backup codes); admin endpoints refuse a session without
+- [x] Admin second step (F6): set up an authenticator app (QR + 10 backup codes); admin endpoints refuse a session without
   the second step; `pnpm admin:grant` warns until it is set up. Recovery: another admin or a CLI command.
+  Built 18 Nov 2026: `/api/v1/auth/second-step` (status, setup, enable, verify), the setup and code screens before
+  `/admin` (4 languages), `ADMIN_SECOND_STEP` (on by default). Changed from the plan: recovery is the server command
+  `pnpm admin:second-step-reset <email>` only; another admin cannot remove it, so one stolen admin session cannot
+  switch off the second step of the others.
 - Optional, later: a Telegram notice "New sign-in from <device>".
 - Done when: tests cover every path above, including wrong and expired codes, and the security notes in SECURITY.md
   describe them.

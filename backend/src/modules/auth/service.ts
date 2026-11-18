@@ -181,7 +181,9 @@ export const MAX_SESSION_AGE_MS = 90 * 86_400_000;
  * Resolves a session token to its user; extends the session when it is more than a day old (sliding expiry),
  * never beyond MAX_SESSION_AGE_MS from sign-in.
  */
-export async function userForSession(token: string): Promise<{ user: User; sessionId: string } | null> {
+export async function userForSession(
+  token: string,
+): Promise<{ user: User; sessionId: string; signedInAt: Date; secondStep: boolean } | null> {
   if (!token || token.length > 100) return null;
   const now = Date.now();
   const row = await db
@@ -207,7 +209,12 @@ export async function userForSession(token: string): Promise<{ user: User; sessi
       .set({ lastUsedAt: new Date(now), expiresAt: new Date(Math.min(now + config.SESSION_TTL_DAYS * 86_400_000, hardEnd)) })
       .where(eq(sessions.id, found.session.id));
   }
-  return { user: found.user, sessionId: found.session.id };
+  return {
+    user: found.user,
+    sessionId: found.session.id,
+    signedInAt: found.session.createdAt,
+    secondStep: found.session.secondStepAt !== null,
+  };
 }
 
 export async function revokeSession(sessionId: string) {

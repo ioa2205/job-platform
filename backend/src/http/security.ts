@@ -21,7 +21,8 @@ export const SESSION_COOKIE = config.COOKIE_SECURE ? "__Host-ja_session" : "ja_s
 
 declare module "fastify" {
   interface FastifyRequest {
-    auth: { user: User; sessionId: string } | null;
+    // secondStep: this session passed the admin second step (authenticator code).
+    auth: { user: User; sessionId: string; signedInAt: Date; secondStep: boolean } | null;
   }
 }
 
@@ -98,6 +99,12 @@ export async function requireUser(request: FastifyRequest) {
 export async function requireAdmin(request: FastifyRequest) {
   if (!request.auth) throw unauthorized();
   if (request.auth.user.role !== "admin") throw forbidden();
+  // LAUNCH_PLAN.md L3: an authenticator code once per session (modules/auth/second-step.ts).
+  if (config.ADMIN_SECOND_STEP && !(request.auth.user.totpEnabledAt && request.auth.secondStep)) {
+    throw request.auth.user.totpEnabledAt
+      ? new ApiError(403, "second_step_required", "Enter the code from your authenticator app")
+      : new ApiError(403, "second_step_setup_required", "Set up an authenticator app first");
+  }
 }
 
 /** The signed-in user; only call after requireUser. */

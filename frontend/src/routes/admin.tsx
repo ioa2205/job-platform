@@ -1,6 +1,7 @@
 import { createFileRoute, Navigate, redirect } from "@tanstack/react-router";
 import { AdminDashboard } from "@/features/admin/AdminDashboard";
 import { parseAdminSearch } from "@/features/admin/search";
+import { SecondStepGate } from "@/features/admin/SecondStepGate";
 import { meQueryOptions, useMe } from "@/features/session/queries";
 
 export const Route = createFileRoute("/admin")({
@@ -21,15 +22,17 @@ function AdminRoute() {
   if (!me) return <Navigate to="/login" search={{ next: "/admin" }} />;
   if (me.role !== "admin") return <Navigate to="/today" />;
   return (
-    <AdminDashboard
-      user={me}
-      search={search}
-      onSearchChange={(patch) =>
-        void navigate({
-          search: (prev) => ({ ...prev, ...patch }),
-          replace: false,
-        })
-      }
-    />
+    <SecondStepGate>
+      <AdminDashboard
+        user={me}
+        search={search}
+        onSearchChange={(patch) =>
+          void navigate({
+            search: (prev) => ({ ...prev, ...patch }),
+            replace: false,
+          })
+        }
+      />
+    </SecondStepGate>
   );
 }

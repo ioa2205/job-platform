@@ -140,6 +140,8 @@ Real Google mailbox authorization is still dependent on the Google Cloud setting
 
 The admin dashboard is at `/admin`. Access is controlled by the backend `users.role`, and the owner is `ioa22052005@gmail.com`. Role changes use the audited command `railway ssh --service backend -- node dist/scripts/admin-grant.js <email>` (append `--revoke` to remove access).
 
+Admin second step (LAUNCH_PLAN.md L3, `ADMIN_SECOND_STEP`, on by default; leave it unset): after this release every admin, the owner included, is asked on the next visit to `/admin` to set up an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password and the like), and then for a 6-digit code once per sign-in. Keep the 10 backup codes shown at setup away from the computer. If the phone and the backup codes are both lost, run `railway ssh --service backend -- node dist/scripts/admin-second-step-reset.js <email>`: it removes the app and signs the account out everywhere, and the next visit sets it up again.
+
 Migration `0013_even_gambit` adds minimal traffic records, a collection-start marker and an AI usage index. The existing daily maintenance job removes raw page views older than 90 days. No new environment variables or third-party analytics credentials are needed. The reporting timezone is the existing `TIMEZONE`, defaulting to Asia/Tashkent.
 
 See [ADMIN_PLAN.md](ADMIN_PLAN.md) for scope, metric definitions and verification. Historical visitor data is unavailable before the migration; historical registrations and AI usage use the existing database records. AI cost remains an estimate based on the code's pricing table.

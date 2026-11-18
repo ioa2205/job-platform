@@ -12,6 +12,8 @@ export default defineConfig({
       CORS_ORIGINS: "http://localhost:5173",
       RATE_LIMIT_PER_MINUTE: "10000",
       AUTH_RATE_LIMIT_PER_MINUTE: "10000",
+      // test/admin-second-step.test.ts turns it on; the other admin tests sign in without an authenticator app.
+      ADMIN_SECOND_STEP: "false",
       HH_CLIENT_ID: "test-client",
       HH_CLIENT_SECRET: "test-secret",
       HH_APP_TOKEN: "",

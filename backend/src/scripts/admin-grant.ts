@@ -24,5 +24,6 @@ if (!user) {
 } else {
   await recordEvent({ userId: user.id, actor: "system", type: revoke ? "admin.role_revoked" : "admin.role_granted" });
   console.log(`${email} is now ${revoke ? "a candidate" : "an admin"}`);
+  if (!revoke) console.log("On the first visit to the admin console they set up an authenticator app (second step).");
 }
 await sqlClient.end();
