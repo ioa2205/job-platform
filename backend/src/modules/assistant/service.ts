@@ -118,10 +118,7 @@ export async function channelState(
       lock = "channel_degraded";
     }
   }
-  const chosen = Math.max(
-    s.levels[channel] ?? Math.min(DEFAULT_LEVEL, limits.maxLevel),
-    limits.minLevel ?? 0,
-  ) as AssistantLevel;
+  const chosen = Math.max(s.levels[channel] ?? Math.min(DEFAULT_LEVEL, limits.maxLevel), limits.minLevel ?? 0) as AssistantLevel;
   let effective = Math.min(chosen, max) as AssistantLevel;
   if (effective === 3 && !(unlocked ?? (await autopilotProgress(userId)).unlocked)) effective = 2;
   return { channel, chosen, max, effective, lock };

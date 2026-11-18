@@ -502,7 +502,11 @@ describe("notification kinds", () => {
   it("delivers workspace and admin kinds while the candidate side is paused", async () => {
     expect([...WORKSPACE_KINDS].sort()).toEqual([
       "admin_review_needed",
+      // M5
+      "employer_applicants_waiting",
       "employer_company_reviewed",
+      // M5
+      "employer_new_applicant",
       // M3
       "employer_posting_expiring",
       "employer_posting_reviewed",

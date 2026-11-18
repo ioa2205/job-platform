@@ -71,7 +71,8 @@ export async function listNotifications(
   userId: string,
   opts: { limit: number; before?: Date; audience?: Audience },
 ): Promise<{ items: NotificationRow[]; unread: number }> {
-  const audience = audienceFilter(opts.audience ?? "candidate");
+  // No audience: every kind, as before M5 (clients that predate the two inboxes keep working).
+  const audience = opts.audience ? audienceFilter(opts.audience) : undefined;
   const where = opts.before
     ? and(eq(notifications.userId, userId), audience, lt(notifications.createdAt, opts.before))
     : and(eq(notifications.userId, userId), audience);

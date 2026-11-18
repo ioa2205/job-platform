@@ -5,7 +5,8 @@ import type { TailoredCv } from "@/api/types";
 
 type Base = "/api/v1/employer/companies/{companyId}/submissions/{submissionId}";
 export type Submission = paths[Base]["get"]["responses"][200]["content"]["application/json"]["submission"];
-export type SubmissionList = paths["/api/v1/employer/companies/{companyId}/submissions"]["get"]["responses"][200]["content"]["application/json"];
+export type SubmissionList =
+  paths["/api/v1/employer/companies/{companyId}/submissions"]["get"]["responses"][200]["content"]["application/json"];
 export type SubmissionRow = SubmissionList["items"][number];
 export type Overview = paths["/api/v1/employer/companies/{companyId}/overview"]["get"]["responses"][200]["content"]["application/json"];
 export type Stage = Submission["stage"];
@@ -58,7 +59,9 @@ export const submissionsQueryOptions = (
               params: { path: { companyId, postingId }, query: { stage, sort, page } },
             }),
           )
-        : unwrap(api.GET("/api/v1/employer/companies/{companyId}/submissions", { params: { path: { companyId }, query: { stage, page } } })),
+        : unwrap(
+            api.GET("/api/v1/employer/companies/{companyId}/submissions", { params: { path: { companyId }, query: { stage, page } } }),
+          ),
     placeholderData: keepPreviousData,
   });
 
@@ -142,7 +145,8 @@ export function contactLinks(contacts: Submission["contacts"]): { kind: "call" |
       if (/^\+?\d{9,15}$/.test(digits)) links.push({ kind: "call", value, href: `tel:${digits}` });
     } else if (contact.type === "telegram") {
       const handle = value.replace(/^https?:\/\/t\.me\//i, "").replace(/^@/, "");
-      if (/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(handle)) links.push({ kind: "telegram", value: `@${handle}`, href: `https://t.me/${handle}` });
+      if (/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(handle))
+        links.push({ kind: "telegram", value: `@${handle}`, href: `https://t.me/${handle}` });
     } else if (contact.type === "email" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
       links.push({ kind: "email", value, href: `mailto:${value}` });
     }

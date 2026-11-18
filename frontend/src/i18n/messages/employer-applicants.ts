@@ -171,7 +171,14 @@ export const applicantsRu: Applicants = {
   empty: "Откликов пока нет.",
   emptyBody: "Поделитесь ссылкой на вакансию. Отклики придут сюда с резюме и сообщением.",
   emptyFilter: "На этом этапе никого нет.",
-  filters: { new: "Новые", shortlisted: "Отобранные", interview: "Собеседование", offer: "Предложение", rejected: "Не подходят", all: "Все" },
+  filters: {
+    new: "Новые",
+    shortlisted: "Отобранные",
+    interview: "Собеседование",
+    offer: "Предложение",
+    rejected: "Не подходят",
+    all: "Все",
+  },
   filterLabel: "Показать кандидатов",
   stage: {
     new: "Новый",

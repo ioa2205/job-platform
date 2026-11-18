@@ -28,11 +28,15 @@ const CONTENT = {
 
 async function register(request: APIRequestContext, name: string) {
   const email = `e2e-platform-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
-  const response = await request.post("/api/v1/auth/register", { headers: csrf, data: { email, password, displayName: name, locale: "en" } });
+  const response = await request.post("/api/v1/auth/register", {
+    headers: csrf,
+    data: { email, password, displayName: name, locale: "en" },
+  });
   expect(response.status()).toBe(201);
 }
 
-const deleteAccount = (request: APIRequestContext) => request.delete("/api/v1/auth/me", { headers: csrf, data: { confirm: "DELETE", password } });
+const deleteAccount = (request: APIRequestContext) =>
+  request.delete("/api/v1/auth/me", { headers: csrf, data: { confirm: "DELETE", password } });
 
 /** An accountant who has finished setup and lets the assistant send after a one-minute undo window. */
 async function candidate(browser: Browser, isMobile: boolean, name: string) {
@@ -119,7 +123,10 @@ test("candidates apply on the platform, the employer answers, and each candidate
   const b = await candidate(browser, isMobile, "Bekzod Aliyev");
   try {
     // The employer publishes; the harness reviews nothing, so it is live at once and matched to both candidates.
-    const draft = await page.request.post(`/api/v1/employer/companies/${companyId}/postings`, { headers: csrf, data: { content: CONTENT } });
+    const draft = await page.request.post(`/api/v1/employer/companies/${companyId}/postings`, {
+      headers: csrf,
+      data: { content: CONTENT },
+    });
     const postingId: string = (await draft.json()).posting.id;
     const published = await page.request.post(`/api/v1/employer/companies/${companyId}/postings/${postingId}/publish`, { headers: csrf });
     expect((await published.json()).outcome).toBe("published");
@@ -134,7 +141,11 @@ test("candidates apply on the platform, the employer answers, and each candidate
     await a.page.goto(`/applications/${first.id}`);
     await expect(a.page.getByText(`${companyName} receives this CV and message in their inbox`)).toBeVisible();
     await noHorizontalOverflow(a.page);
-    await a.page.getByRole("button", { name: `Send to ${companyName}` }).filter({ visible: true }).first().click();
+    await a.page
+      .getByRole("button", { name: `Send to ${companyName}` })
+      .filter({ visible: true })
+      .first()
+      .click();
     await expect.poll(async () => (await applicationFor(a.page, vacancyId))?.status).toBe("approved");
 
     // Candidate B applies through the API, the way a mobile client would.
@@ -147,7 +158,9 @@ test("candidates apply on the platform, the employer answers, and each candidate
 
     // After the undo window both are delivered to the employer's inbox.
     for (const c of [a, b])
-      await expect.poll(async () => (await applicationFor(c.page, vacancyId))?.status, { timeout: 120_000, intervals: [3000] }).toBe("submitted");
+      await expect
+        .poll(async () => (await applicationFor(c.page, vacancyId))?.status, { timeout: 120_000, intervals: [3000] })
+        .toBe("submitted");
     await a.page.goto(`/applications/${first.id}`);
     await expect(a.page.getByText(/Sent · delivered on/)).toBeVisible();
 

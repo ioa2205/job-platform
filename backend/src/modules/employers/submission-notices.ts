@@ -19,7 +19,11 @@ export async function memberIds(companyId: string): Promise<string[]> {
 }
 
 /** Applicants at `new` or `viewed` (optionally only those older than `olderThanDays`), and the oldest one's age in days. */
-export async function waitingApplicants(companyId: string, now = new Date(), olderThanDays = 0): Promise<{ waiting: number; oldestDays: number }> {
+export async function waitingApplicants(
+  companyId: string,
+  now = new Date(),
+  olderThanDays = 0,
+): Promise<{ waiting: number; oldestDays: number }> {
   const [row] = await db
     .select({ n: sql<number>`count(*)::int`, oldest: sql<Date | null>`min(${submissions.deliveredAt})` })
     .from(submissions)
@@ -50,6 +54,7 @@ export async function notifyNewApplicant(
     return "announced";
   }
   const { waiting, oldestDays } = await waitingApplicants(ref.companyId, now);
-  for (const userId of members) await notify(userId, { kind: "employer_applicants_waiting", companyId: ref.companyId, waiting, oldestDays });
+  for (const userId of members)
+    await notify(userId, { kind: "employer_applicants_waiting", companyId: ref.companyId, waiting, oldestDays });
   return "summary";
 }

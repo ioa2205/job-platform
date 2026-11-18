@@ -1198,16 +1198,7 @@ export const vacancyReports = pgTable(
   ],
 );
 
-export type SubmissionStage =
-  | "new"
-  | "viewed"
-  | "shortlisted"
-  | "contacted"
-  | "interview"
-  | "offer"
-  | "hired"
-  | "rejected"
-  | "withdrawn";
+export type SubmissionStage = "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
 export type SubmissionRejectionReason = "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated";
 
 /** What the CV mentions of the vacancy's skills and languages. Never a score (EMPLOYER_ADMIN_PLAN.md 3.3). */

@@ -31,7 +31,14 @@ export type Submission = typeof submissions.$inferSelect;
 const REMINDER_EVENT = "employer.applicants_reminded";
 
 /** Stages an employer can move an applicant to, from any open stage. */
-export const STAGE_TARGETS = ["shortlisted", "contacted", "interview", "offer", "hired", "rejected"] as const satisfies readonly SubmissionStage[];
+export const STAGE_TARGETS = [
+  "shortlisted",
+  "contacted",
+  "interview",
+  "offer",
+  "hired",
+  "rejected",
+] as const satisfies readonly SubmissionStage[];
 export const FINAL_STAGES: readonly SubmissionStage[] = ["rejected", "hired", "withdrawn"];
 export const REJECTION_REASONS = [
   "position_filled",
@@ -176,7 +183,12 @@ export async function changeStage(
     type: "submission.stage_changed",
     entityType: "submission",
     entityId: submission.id,
-    data: { companyId: submission.companyId, from: submission.stage, to: stage, ...(stage === "rejected" ? { reason: rejectionReason } : {}) },
+    data: {
+      companyId: submission.companyId,
+      from: submission.stage,
+      to: stage,
+      ...(stage === "rejected" ? { reason: rejectionReason } : {}),
+    },
   });
   await syncCandidateStatus(updated, stage, stage === "rejected" ? rejectionReason! : null);
   return updated;
@@ -237,16 +249,12 @@ export async function remindWaiting(now = new Date()): Promise<number> {
       const [recent] = await tx
         .select({ id: events.id })
         .from(events)
-        .where(
-          and(
-            eq(events.type, REMINDER_EVENT),
-            eq(events.entityId, companyId),
-            gte(events.createdAt, startOfLocalDay(now)),
-          ),
-        )
+        .where(and(eq(events.type, REMINDER_EVENT), eq(events.entityId, companyId), gte(events.createdAt, startOfLocalDay(now))))
         .limit(1);
       if (recent) return false;
-      await tx.insert(events).values({ userId: null, actor: "system", type: REMINDER_EVENT, entityType: "company", entityId: companyId, data: { waiting } });
+      await tx
+        .insert(events)
+        .values({ userId: null, actor: "system", type: REMINDER_EVENT, entityType: "company", entityId: companyId, data: { waiting } });
       return true;
     });
     if (!claimed) continue;

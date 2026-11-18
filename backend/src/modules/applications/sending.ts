@@ -228,11 +228,7 @@ export async function sendApplication(applicationId: string, now = new Date()): 
     if (app.channel === "platform") {
       // The platform delivers in one transaction with a unique row per application, so the database itself says
       // whether the previous attempt delivered. Delivered: record it. Not delivered: deliver now (it cannot double).
-      const [delivered] = await db
-        .select({ id: submissions.id })
-        .from(submissions)
-        .where(eq(submissions.applicationId, app.id))
-        .limit(1);
+      const [delivered] = await db.select({ id: submissions.id }).from(submissions).where(eq(submissions.applicationId, app.id)).limit(1);
       if (delivered) return recordSubmitted(app, platformEvidence(delivered.id), ref, now);
       const user = (await db.query.users.findFirst({ where: eq(users.id, app.userId) }))!;
       if (user.status !== "active") {

@@ -113,15 +113,7 @@ function Notes({ companyId, submission, readOnly }: { companyId: string; submiss
  * One applicant, like Review and send (D09-P03): the CV exactly as sent on the left; on the right the message, what the
  * CV mentions, how to reach them, where they stand, private notes and history.
  */
-export function ApplicantView({
-  companyId,
-  submission,
-  suspended,
-}: {
-  companyId: string;
-  submission: Submission;
-  suspended: boolean;
-}) {
+export function ApplicantView({ companyId, submission, suspended }: { companyId: string; submission: Submission; suspended: boolean }) {
   const i18n = useI18n();
   const { t, locale } = i18n;
   const change = useChangeStage(companyId);
@@ -147,13 +139,13 @@ export function ApplicantView({
         {t("employer.applicants.back")}
       </Link>
       <header className="mt-4">
-        <p className="text-ink-3 wrap-break-word">
+        <p className="wrap-break-word text-ink-3">
           {submission.title} · {t("employer.applicants.applied", { day: formatDay(submission.deliveredAt, locale) })}
         </p>
         <h1 className="mt-2 font-display text-display-sm font-medium wrap-anywhere sm:text-display-md">
           {submission.fullName ?? t("employer.applicants.withdrawnName")}
         </h1>
-        {submission.headline && <p className="mt-2 text-lg text-ink-2 wrap-break-word">{submission.headline}</p>}
+        {submission.headline && <p className="mt-2 text-lg wrap-break-word text-ink-2">{submission.headline}</p>}
         <p className="mt-4 inline-flex items-center gap-2 font-semibold">
           <span aria-hidden="true" className={cn("size-2 rounded-full", dotTone[stageTone(submission.stage)])} />
           {t(`employer.applicants.stage.${submission.stage}`)}
@@ -168,7 +160,7 @@ export function ApplicantView({
           {t(submission.stage === "withdrawn" ? "employer.applicants.detail.withdrawn" : "employer.applicants.detail.purged")}
         </p>
       ) : (
-        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-10">
+        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start lg:gap-10">
           <section aria-label={t("employer.applicants.detail.cv")} className="min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-xl font-semibold">{t("employer.applicants.detail.cv")}</h2>
@@ -186,7 +178,7 @@ export function ApplicantView({
               <section className="rounded-card bg-surface p-6">
                 <h2 className="text-xl font-semibold">{t("employer.applicants.detail.message")}</h2>
                 {submission.message.subject && <p className="mt-3 font-semibold wrap-break-word">{submission.message.subject}</p>}
-                <p className="mt-3 leading-relaxed whitespace-pre-line wrap-break-word">{submission.message.body}</p>
+                <p className="mt-3 leading-relaxed wrap-break-word whitespace-pre-line">{submission.message.body}</p>
               </section>
             )}
             <Coverage submission={submission} />
@@ -202,7 +194,11 @@ export function ApplicantView({
                         {...(c.kind === "telegram" ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                         className={cn(buttonClass({ variant: "secondary" }), "max-w-full bg-canvas")}
                       >
-                        <Icon name={c.kind === "call" ? "phone" : c.kind === "telegram" ? "telegram" : "mail"} size={18} aria-hidden="true" />
+                        <Icon
+                          name={c.kind === "call" ? "phone" : c.kind === "telegram" ? "telegram" : "mail"}
+                          size={18}
+                          aria-hidden="true"
+                        />
                         <span className="truncate">
                           {c.kind === "call"
                             ? t("employer.applicants.detail.call", { value: c.value })

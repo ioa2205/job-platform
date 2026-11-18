@@ -86,7 +86,9 @@ export function notificationText(item: NotificationItem, i18n: Translator): stri
       const stage = string(data, "stage");
       const reason = i18n.tCode("applications.platform.employerReason", string(data, "reason") || "not_stated") ?? "";
       if (stage === "rejected") return i18n.t("applications.platform.inbox.rejected", { title: job, reason });
-      return i18n.tCode("applications.platform.inbox", stage, { title: job }) ?? i18n.t("applications.platform.inbox.fallback", { title: job });
+      return (
+        i18n.tCode("applications.platform.inbox", stage, { title: job }) ?? i18n.t("applications.platform.inbox.fallback", { title: job })
+      );
     }
     case "admin_review_needed":
       return i18n.tCode("employer.inbox.review", string(data, "queue")) ?? i18n.t("notifications.kind.unknown");

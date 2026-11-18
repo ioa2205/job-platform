@@ -179,12 +179,10 @@ async function sendApplicationKit(ctx: Context, user: User, app: ApplicationRow)
   // A channel with nothing for the candidate to open (the platform) and automatic sending allowed: offer Send, which
   // approves it with the usual undo window, instead of "I sent it".
   if (!how.link && (await channelState(user.id, app.channel)).effective >= 2) {
-    await ctx.reply(
-      [`<b>${escapeHtml(t(locale, "application_ready"))}</b>`, escapeHtml(t(locale, `send_how_${app.channel}`))].join(
-        "\n",
-      ),
-      { parse_mode: "HTML", link_preview_options: { is_disabled: true } },
-    );
+    await ctx.reply([`<b>${escapeHtml(t(locale, "application_ready"))}</b>`, escapeHtml(t(locale, `send_how_${app.channel}`))].join("\n"), {
+      parse_mode: "HTML",
+      link_preview_options: { is_disabled: true },
+    });
     await ctx.reply(m.message.body, {
       link_preview_options: { is_disabled: true },
       reply_markup: new InlineKeyboard()
@@ -479,7 +477,10 @@ ${url}`);
       await ctx.answerCallbackQuery();
       await ctx.editMessageReplyMarkup({ reply_markup: undefined }).catch(() => undefined);
       await ctx.reply(
-        t(user.locale, "scheduled_note", { job: jobLabel(vacancy?.title ?? "", vacancy?.company ?? null), time: localTime(app.sendAt!.toISOString()) }),
+        t(user.locale, "scheduled_note", {
+          job: jobLabel(vacancy?.title ?? "", vacancy?.company ?? null),
+          time: localTime(app.sendAt!.toISOString()),
+        }),
         { reply_markup: new InlineKeyboard().text(`↩ ${t(user.locale, "undo")}`, `u:${app.id}`) },
       );
     } catch (err) {

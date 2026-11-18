@@ -157,11 +157,7 @@ async function list(where: SQL | undefined, companyId: string, query: z.infer<ty
       .from(submissions)
       .innerJoin(vacancies, eq(vacancies.id, submissions.vacancyId))
       .where(and(base, stageWhere))
-      .orderBy(
-        ...(query.sort === "coverage" ? [desc(rowColumns.mentioned)] : []),
-        desc(submissions.deliveredAt),
-        desc(submissions.id),
-      )
+      .orderBy(...(query.sort === "coverage" ? [desc(rowColumns.mentioned)] : []), desc(submissions.deliveredAt), desc(submissions.id))
       .limit(PAGE_SIZE)
       .offset((query.page - 1) * PAGE_SIZE),
     db.select({ n: count() }).from(submissions).where(and(base, stageWhere)),
@@ -436,7 +432,12 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
             waiting: z.number().int(),
             stack: z.array(SubmissionRowOut),
             nextInterview: z.object({ submissionId: z.uuid(), startsAt: z.string(), fullName: z.string().nullable() }).nullable(),
-            funnel7d: z.object({ shown: z.number().int(), applied: z.number().int(), shortlisted: z.number().int(), interviews: z.number().int() }),
+            funnel7d: z.object({
+              shown: z.number().int(),
+              applied: z.number().int(),
+              shortlisted: z.number().int(),
+              interviews: z.number().int(),
+            }),
             postings: z.object({ live: z.number().int(), pending: z.number().int(), expiringSoon: z.number().int() }),
           }),
         },

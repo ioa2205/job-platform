@@ -35,11 +35,11 @@ function Stack({ companyId, rows, readOnly }: { companyId: string; rows: Submiss
       <div className="relative">
         {rows.length > 1 && <div aria-hidden="true" className="absolute inset-x-4 -bottom-2 h-full rounded-card bg-surface/60" />}
         <article className="relative rounded-card bg-surface p-6 shadow-menu sm:p-7">
-          <p className="text-sm text-ink-3 wrap-break-word">
+          <p className="text-sm wrap-break-word text-ink-3">
             {top.title} · {t("employer.applicants.applied", { day: formatDay(top.deliveredAt, locale) })}
           </p>
           <h3 className="mt-2 text-2xl font-semibold wrap-anywhere">{top.fullName ?? t("employer.applicants.withdrawnName")}</h3>
-          {top.headline && <p className="mt-1 text-ink-2 wrap-break-word">{top.headline}</p>}
+          {top.headline && <p className="mt-1 wrap-break-word text-ink-2">{top.headline}</p>}
           <p className="mt-4 flex items-center gap-2 text-[0.9375rem] text-ink-2">
             <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-lime" />
             {top.skillsListed
@@ -77,11 +77,7 @@ function Stack({ companyId, rows, readOnly }: { companyId: string; rows: Submiss
                 </Button>
               </>
             )}
-            <Link
-              to="/employer/applicants/$submissionId"
-              params={{ submissionId: top.id }}
-              className={buttonClass({ variant: "quiet" })}
-            >
+            <Link to="/employer/applicants/$submissionId" params={{ submissionId: top.id }} className={buttonClass({ variant: "quiet" })}>
               {t("employer.overview.open")}
               <Icon name="arrowRight" aria-hidden="true" />
             </Link>
@@ -172,9 +168,7 @@ function Day({ company, data }: { company: CompanySummary; data: OverviewData })
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:gap-14">
         <div className="min-w-0">
           <h1 className="font-display text-display-md font-medium wrap-anywhere lg:text-display-lg">
-            {data.newApplicants
-              ? t("employer.overview.headline", { count: data.newApplicants })
-              : t("employer.overview.headlineNone")}{" "}
+            {data.newApplicants ? t("employer.overview.headline", { count: data.newApplicants }) : t("employer.overview.headlineNone")}{" "}
             {data.waiting > 0 && <span className="text-apricot-deep">{t("employer.overview.waitingLine", { count: data.waiting })}</span>}
           </h1>
           <p className="mt-6 flex max-w-xl gap-3 text-lg leading-relaxed text-ink-2">

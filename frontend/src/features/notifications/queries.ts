@@ -18,9 +18,7 @@ export function useNotifications(audience: Audience = "candidate") {
     queryKey: notificationKeys.list(audience),
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
-      unwrap(
-        api.GET("/api/v1/notifications", { params: { query: { limit: 20, audience, ...(pageParam ? { before: pageParam } : {}) } } }),
-      ),
+      unwrap(api.GET("/api/v1/notifications", { params: { query: { limit: 20, audience, ...(pageParam ? { before: pageParam } : {}) } } })),
     getNextPageParam: (last) => (last.items.length === 20 ? last.items.at(-1)?.createdAt : undefined),
   });
 }

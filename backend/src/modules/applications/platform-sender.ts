@@ -61,11 +61,7 @@ export const platformSender: ChannelSender = {
         .onConflictDoNothing({ target: submissions.applicationId })
         .returning({ id: submissions.id });
       if (created) return { id: created.id, fresh: true, row };
-      const [existing] = await tx
-        .select({ id: submissions.id })
-        .from(submissions)
-        .where(eq(submissions.applicationId, app.id))
-        .limit(1);
+      const [existing] = await tx.select({ id: submissions.id }).from(submissions).where(eq(submissions.applicationId, app.id)).limit(1);
       return { id: existing!.id, fresh: false, row };
     });
 

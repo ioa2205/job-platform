@@ -25,8 +25,9 @@ export const notificationRoutes: FastifyPluginAsyncZod = async (app) => {
         querystring: z.object({
           limit: z.coerce.number().int().min(1).max(100).default(30),
           before: z.iso.datetime().optional(),
-          // employer: the hiring workspace's kinds (employer_*, except employer_update); candidate: everything else.
-          audience: z.enum(["candidate", "employer"]).default("candidate"),
+          // employer: the hiring workspace's kinds (employer_*, except employer_update); candidate: everything else;
+          // absent: every kind (unchanged for clients that predate the two inboxes).
+          audience: z.enum(["candidate", "employer"]).optional(),
         }),
         response: { 200: z.object({ items: z.array(NotificationOut), unread: z.number() }) },
       },
@@ -66,7 +67,9 @@ export const notificationRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (request) => {
       const body = request.body;
-      return { marked: await markRead(currentUser(request).id, "all" in body ? "all" : body.ids, "all" in body ? body.audience : undefined) };
+      return {
+        marked: await markRead(currentUser(request).id, "all" in body ? "all" : body.ids, "all" in body ? body.audience : undefined),
+      };
     },
   );
 };

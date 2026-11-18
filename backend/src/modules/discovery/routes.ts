@@ -174,10 +174,10 @@ export const capabilityRoutes: FastifyPluginAsyncZod = async (app) => {
           channel === "platform"
             ? ("direct" as const)
             : channel === "email"
-            ? config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET
-              ? ("connection_required" as const)
-              : ("unavailable" as const)
-            : ("handoff" as const),
+              ? config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET
+                ? ("connection_required" as const)
+                : ("unavailable" as const)
+              : ("handoff" as const),
       })),
       dataUse: {
         aiConfigured:

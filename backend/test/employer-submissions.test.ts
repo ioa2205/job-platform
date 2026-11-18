@@ -343,7 +343,20 @@ describe("the employer's inbox", () => {
     for (const r of responses) {
       expect(r.status).toBe(200);
       const text = JSON.stringify(r.body);
-      for (const secret of [c.user.id, c.email, applicationId, c.matchId, "candidateUserId", "factIds", "factId", '"check"', '"facts"', '"answers"', "avatar", "score"]) {
+      for (const secret of [
+        c.user.id,
+        c.email,
+        applicationId,
+        c.matchId,
+        "candidateUserId",
+        "factIds",
+        "factId",
+        '"check"',
+        '"facts"',
+        '"answers"',
+        "avatar",
+        "score",
+      ]) {
         expect(text, secret).not.toContain(secret);
       }
     }
@@ -453,15 +466,16 @@ describe("stages", () => {
     });
     expect(r.body.submission).toMatchObject({ stage: "rejected", rejectionReason: "position_filled" });
     expect((await appOf(applicationId)).status).toBe("rejected");
-    const [n] = await db.select().from(notifications).where(and(eq(notifications.userId, c.user.id), eq(notifications.kind, "employer_update")));
+    const [n] = await db
+      .select()
+      .from(notifications)
+      .where(and(eq(notifications.userId, c.user.id), eq(notifications.kind, "employer_update")));
     expect(n!.data).toMatchObject({ stage: "rejected", reason: "position_filled", applicationId });
     expect((await c.client.req("GET", `/api/v1/applications/${applicationId}`)).body.application.employer).toMatchObject({
       stage: "rejected",
       reason: "position_filled",
     });
-    expect(
-      (await emp.client.req("POST", `${emp.base}/submissions/${submissionId}/stage`, { stage: "shortlisted" })).status,
-    ).toBe(409);
+    expect((await emp.client.req("POST", `${emp.base}/submissions/${submissionId}/stage`, { stage: "shortlisted" })).status).toBe(409);
   });
 
   it("leaves a status the candidate set themselves when the table's change is not allowed", async () => {
@@ -483,7 +497,12 @@ describe("stages", () => {
   it("refuses writes for a suspended company and requires CSRF", async () => {
     const emp = await employer();
     const { submissionId } = await delivered(emp);
-    const noCsrf = await emp.client.req("POST", `${emp.base}/submissions/${submissionId}/stage`, { stage: "shortlisted" }, { "x-requested-with": "" });
+    const noCsrf = await emp.client.req(
+      "POST",
+      `${emp.base}/submissions/${submissionId}/stage`,
+      { stage: "shortlisted" },
+      { "x-requested-with": "" },
+    );
     expect(noCsrf.status).toBe(403);
     await db.update(companies).set({ suspendedAt: new Date(), suspendedReason: "fraud" }).where(eq(companies.id, emp.companyId));
     const r = await emp.client.req("POST", `${emp.base}/submissions/${submissionId}/stage`, { stage: "shortlisted" });
@@ -498,7 +517,10 @@ describe("overview", () => {
     const emp = await employer();
     const first = await delivered(emp, "A Person");
     const second = await delivered(emp, "B Person");
-    await db.update(submissions).set({ deliveredAt: new Date(Date.now() - 4 * DAY) }).where(eq(submissions.id, first.submissionId));
+    await db
+      .update(submissions)
+      .set({ deliveredAt: new Date(Date.now() - 4 * DAY) })
+      .where(eq(submissions.id, first.submissionId));
     await emp.client.req("POST", `${emp.base}/submissions/${second.submissionId}/stage`, { stage: "interview" });
     const r = await emp.client.req("GET", `${emp.base}/overview`);
     expect(r.status).toBe(200);
@@ -524,10 +546,20 @@ describe("notifications", () => {
     const app0 = await appOf(applicationId);
     const extra = [];
     for (let i = 0; i < NEW_APPLICANT_DAILY_CAP + 2; i++) {
-      const [u] = await db.insert(users).values({ email: `${randomUUID()}@example.com` }).returning();
+      const [u] = await db
+        .insert(users)
+        .values({ email: `${randomUUID()}@example.com` })
+        .returning();
       const [a] = await db
         .insert(applications)
-        .values({ userId: u!.id, vacancyId: app0.vacancyId, channel: "platform", target: emp.postingId, language: "en", status: "submitted" })
+        .values({
+          userId: u!.id,
+          vacancyId: app0.vacancyId,
+          channel: "platform",
+          target: emp.postingId,
+          language: "en",
+          status: "submitted",
+        })
         .returning();
       extra.push(a!.id);
     }
@@ -535,7 +567,13 @@ describe("notifications", () => {
     for (const [i, id] of extra.entries()) {
       const [s] = await db
         .insert(submissions)
-        .values({ applicationId: id, vacancyId: app0.vacancyId, companyId: emp.companyId, postingId: emp.postingId, candidateUserId: c.user.id })
+        .values({
+          applicationId: id,
+          vacancyId: app0.vacancyId,
+          companyId: emp.companyId,
+          postingId: emp.postingId,
+          candidateUserId: c.user.id,
+        })
         .returning();
       outcomes.push(await notifyNewApplicant({ companyId: emp.companyId, postingId: emp.postingId, submissionId: s!.id, title: `T${i}` }));
     }
@@ -553,7 +591,9 @@ describe("notifications", () => {
     const { c } = await delivered(emp);
     const employerInbox = await emp.client.req("GET", "/api/v1/notifications?audience=employer");
     expect(employerInbox.body.items.map((n: { kind: string }) => n.kind)).toContain("employer_new_applicant");
-    const candidateInbox = await emp.client.req("GET", "/api/v1/notifications");
+    const candidateInbox = await emp.client.req("GET", "/api/v1/notifications?audience=candidate");
+    const everything = await emp.client.req("GET", "/api/v1/notifications");
+    expect(everything.body.items.map((n: { kind: string }) => n.kind)).toContain("employer_new_applicant");
     expect(candidateInbox.body.items.map((n: { kind: string }) => n.kind)).not.toContain("employer_new_applicant");
     expect(candidateInbox.body.unread).toBe(0);
     const mine = await c.client.req("GET", "/api/v1/notifications");
@@ -592,7 +632,10 @@ describe("daily care", () => {
   it("reminds about waiting applicants once a day and purges old snapshots", async () => {
     const emp = await employer();
     const { submissionId } = await delivered(emp);
-    await db.update(submissions).set({ deliveredAt: new Date(Date.now() - 5 * DAY) }).where(eq(submissions.id, submissionId));
+    await db
+      .update(submissions)
+      .set({ deliveredAt: new Date(Date.now() - 5 * DAY) })
+      .where(eq(submissions.id, submissionId));
     await db.delete(notifications).where(eq(notifications.userId, emp.user.id));
     expect((await runApplicantMaintenance()).reminded).toBe(1);
     expect((await runApplicantMaintenance()).reminded).toBe(0);

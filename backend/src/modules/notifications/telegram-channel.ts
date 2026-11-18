@@ -126,10 +126,14 @@ export function renderText(locale: Locale, n: Notification): Send | null {
       };
     case "employer_update":
       return {
-        text: t(locale, ["contacted", "interview", "offer", "rejected"].includes(n.stage) ? `employer_update_${n.stage}_note` : "employer_update_note", {
-          job: jobLabel(n.title, n.company),
-          reason: t(locale, `employer_reason.${n.reason ?? "not_stated"}`),
-        }),
+        text: t(
+          locale,
+          ["contacted", "interview", "offer", "rejected"].includes(n.stage) ? `employer_update_${n.stage}_note` : "employer_update_note",
+          {
+            job: jobLabel(n.title, n.company),
+            reason: t(locale, `employer_reason.${n.reason ?? "not_stated"}`),
+          },
+        ),
         keyboard: appLink(locale, `/applications/${n.applicationId}`),
       };
     default:

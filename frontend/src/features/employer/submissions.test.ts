@@ -59,9 +59,7 @@ describe("what the candidate sees from the employer", () => {
     expect(employerStatusLine({ stage: "new", reason: null, updatedAt: at }, en)).toBeNull();
     expect(employerStatusLine({ stage: "viewed", reason: null, updatedAt: at }, en)).toBe("Viewed by the employer");
     expect(employerStatusLine({ stage: "contacted", reason: null, updatedAt: at }, en)).toBe("Says they contacted you");
-    expect(employerStatusLine({ stage: "rejected", reason: "position_filled", updatedAt: at }, en)).toBe(
-      "Not selected — position filled",
-    );
+    expect(employerStatusLine({ stage: "rejected", reason: "position_filled", updatedAt: at }, en)).toBe("Not selected — position filled");
     for (const locale of ["ru", "uz-Latn", "uz-Cyrl"] as const) {
       const line = employerStatusLine({ stage: "rejected", reason: "other_candidate", updatedAt: at }, createTranslator(locale));
       expect(line).toBeTruthy();

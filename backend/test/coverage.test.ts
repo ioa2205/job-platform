@@ -33,14 +33,19 @@ describe("coverageOf", () => {
   it("tells C++, C# and .NET apart", () => {
     const result = coverageOf(
       { skills: ["C++", "C#", ".NET", "Go"], languagesRequired: [] },
-      cv({ experience: [{ factId: "f", title: "Developer", company: null, period: null, bullets: [t("Built services in C# on ASP.NET")] }] }),
+      cv({
+        experience: [{ factId: "f", title: "Developer", company: null, period: null, bullets: [t("Built services in C# on ASP.NET")] }],
+      }),
     );
     expect(result.skills.mentioned).toEqual(["C#", ".NET"]);
     expect(result.skills.notMentioned).toEqual(["C++", "Go"]);
   });
 
   it("finds skills the dictionary does not know only as whole words", () => {
-    const result = coverageOf({ skills: ["Figma", "SAP"], languagesRequired: [] }, cv({ headline: "Designer (Figma)", summary: t("Sapphire jeweller") }));
+    const result = coverageOf(
+      { skills: ["Figma", "SAP"], languagesRequired: [] },
+      cv({ headline: "Designer (Figma)", summary: t("Sapphire jeweller") }),
+    );
     expect(result.skills).toEqual({ mentioned: ["Figma"], notMentioned: ["SAP"] });
   });
 

@@ -5,14 +5,7 @@ import { EmptyState, QueryState, Skeleton } from "@/components/States";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { formatDay } from "@/lib/dates";
-import {
-  STAGE_FILTERS,
-  stageTone,
-  submissionsQueryOptions,
-  type ListState,
-  type SubmissionList,
-  type SubmissionRow,
-} from "./submissions";
+import { STAGE_FILTERS, stageTone, submissionsQueryOptions, type ListState, type SubmissionList, type SubmissionRow } from "./submissions";
 
 const dotTone = { apricot: "bg-apricot", forest: "bg-ink", muted: "bg-ink-4" } as const;
 
@@ -31,7 +24,7 @@ export function ApplicantRow({ row, showTitle }: { row: SubmissionRow; showTitle
           <p className={cn("text-lg font-semibold wrap-break-word", withdrawn && "text-ink-3")}>
             {row.fullName ?? t("employer.applicants.withdrawnName")}
           </p>
-          <p className="mt-1 text-[0.9375rem] text-ink-2 wrap-break-word">
+          <p className="mt-1 text-[0.9375rem] wrap-break-word text-ink-2">
             {[showTitle ? row.title : null, row.headline].filter(Boolean).join(" · ")}
           </p>
           {!withdrawn && (

@@ -23,7 +23,12 @@ import { matchVacancy } from "../modules/matching/service.js";
 
 const NAME = "jobassistant_employer_e2e";
 const url = new URL(config.DATABASE_URL);
-if (config.NODE_ENV !== "test" || config.AI_PROVIDER !== "none" || !["localhost", "127.0.0.1"].includes(url.hostname) || url.pathname !== `/${NAME}`)
+if (
+  config.NODE_ENV !== "test" ||
+  config.AI_PROVIDER !== "none" ||
+  !["localhost", "127.0.0.1"].includes(url.hostname) ||
+  url.pathname !== `/${NAME}`
+)
   throw new Error(`Requires NODE_ENV=test, AI_PROVIDER=none and the local ${NAME} database`);
 if (config.GOOGLE_CLIENT_ID || config.TELEGRAM_BOT_TOKEN || config.HH_APP_TOKEN || config.PROCESS_ROLES !== "api")
   throw new Error("Browser harness requires API-only roles and no live connector credentials");
