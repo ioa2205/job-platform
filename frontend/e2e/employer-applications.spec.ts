@@ -5,7 +5,9 @@ import { expect, test, type APIRequestContext, type Browser, type Page } from "@
  * (backend/src/scripts/employer-test-server.ts: EMPLOYER_SIDE=on, no AI, its own emptied database, the matching,
  * preparation and sending consumers). Two candidates apply to an employer's vacancy, one through the web app and one
  * through the API; after the one-minute undo window the employer shortlists one and turns the other down, and each
- * candidate's tracker says what happened. Desktop and phone.
+ * candidate's tracker says what happened. M6 adds the interview invitation: the employer invites, the candidate accepts
+ * on Today, and the interview is in their Interviews; the employer sees the answer and the next interview. Desktop and
+ * phone.
  */
 test.skip(process.env.EMPLOYER_REAL_API !== "1", "Requires the employer API harness and playwright.employer.config.ts");
 
@@ -95,8 +97,8 @@ async function applicationFor(page: Page, vacancyId: string) {
 }
 
 /** One look at each new page per project (desktop and phone), kept with the test results. */
-const look = (page: Page, name: string, isMobile: boolean) =>
-  page.screenshot({ path: `test-results/employer-m5/${isMobile ? "phone" : "desktop"}-${name}.png`, fullPage: true });
+const look = (page: Page, name: string, isMobile: boolean, folder = "employer-m5") =>
+  page.screenshot({ path: `test-results/${folder}/${isMobile ? "phone" : "desktop"}-${name}.png`, fullPage: true });
 
 async function noHorizontalOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
@@ -212,6 +214,96 @@ test("candidates apply on the platform, the employer answers, and each candidate
       await deleteAccount(c.page.request);
       await c.context.close();
     }
+    await deleteAccount(page.request);
+  }
+});
+
+/** A company with one live vacancy (the harness reviews nothing, so it is published at once). */
+async function liveVacancy(page: Page) {
+  const companyName = `Oila Market ${Date.now().toString(36)}`;
+  await register(page.request, "Malika Owner");
+  const created = await page.request.post("/api/v1/employer/companies", { headers: csrf, data: { name: companyName, kind: "company" } });
+  expect(created.status()).toBe(201);
+  const companyId: string = (await created.json()).company.id;
+  const draft = await page.request.post(`/api/v1/employer/companies/${companyId}/postings`, { headers: csrf, data: { content: CONTENT } });
+  const postingId: string = (await draft.json()).posting.id;
+  const published = await page.request.post(`/api/v1/employer/companies/${companyId}/postings/${postingId}/publish`, { headers: csrf });
+  expect((await published.json()).outcome).toBe("published");
+  return { companyName, companyId, vacancyId: (await published.json()).posting.vacancyId as string };
+}
+
+const dateInput = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+test("the employer invites to an interview, the candidate accepts on Today, and it is in their Interviews", async ({
+  page,
+  browser,
+  isMobile,
+}) => {
+  test.setTimeout(240_000);
+  const settings = await (await page.request.get("/api/v1/auth/config")).json();
+  test.skip(!settings.employerEnabled, "Start backend/src/scripts/employer-test-server.ts first");
+  await page.addInitScript(() => window.localStorage.getItem("ui.locale") || window.localStorage.setItem("ui.locale", "en"));
+  if (isMobile) await page.setViewportSize({ width: 360, height: 780 });
+
+  const { companyName, companyId, vacancyId } = await liveVacancy(page);
+  const a = await candidate(browser, isMobile, "Dilnoza Karimova");
+  try {
+    const match = await matchFor(a.page, vacancyId);
+    const started = await a.page.request.post(`/api/v1/matches/${match}/applications`, { headers: csrf, data: {} });
+    const applicationId: string = (await started.json()).application.id;
+    await expect.poll(async () => (await applicationFor(a.page, vacancyId))?.status, { timeout: 60_000 }).toBe("prepared");
+    expect((await a.page.request.post(`/api/v1/applications/${applicationId}/approve`, { headers: csrf })).status()).toBe(202);
+    await expect
+      .poll(async () => (await applicationFor(a.page, vacancyId))?.status, { timeout: 120_000, intervals: [3000] })
+      .toBe("submitted");
+    const inbox = await (await page.request.get(`/api/v1/employer/companies/${companyId}/submissions`)).json();
+    const submissionId: string = inbox.items[0].id;
+
+    // The employer invites from the applicant page with the interview form's fields.
+    await page.goto(`/employer/applicants/${submissionId}`);
+    await page.getByRole("button", { name: "Invite to interview" }).click();
+    const day = new Date(Date.now() + 3 * 86_400_000);
+    await page.getByLabel("Date").fill(dateInput(day));
+    await page.getByLabel("Time").fill("14:00");
+    await page.getByLabel("Meeting link").fill("https://meet.example.com/abc-defg-hij");
+    await page.getByLabel("A note for them (optional)").fill("Ask for Malika at the reception.");
+    await page.getByRole("button", { name: "Send the invitation" }).click();
+    await expect(page.getByText("Waiting for their answer")).toBeVisible();
+    await noHorizontalOverflow(page);
+    await look(page, "applicant-invited", isMobile, "employer-m6");
+
+    // The candidate answers on Today in one tap and finds the interview with its calendar file.
+    await a.page.goto("/today");
+    const card = a.page.getByRole("heading", { name: `${companyName} invites you to an interview` });
+    await expect(card).toBeVisible();
+    await expect(a.page.getByText("Ask for Malika at the reception.")).toBeVisible();
+    await noHorizontalOverflow(a.page);
+    await look(a.page, "today-invite", isMobile, "employer-m6");
+    await a.page.getByRole("button", { name: "Accept" }).click();
+    await expect(a.page.getByText(/Interview accepted. It is in your Interviews/)).toBeVisible();
+    await a.page.getByRole("link", { name: "Open the interview" }).click();
+    await expect(a.page.getByRole("link", { name: "Add to calendar" })).toBeVisible();
+    await expect(a.page.getByText(`Interview with ${companyName}`).first()).toBeVisible();
+    await noHorizontalOverflow(a.page);
+    await look(a.page, "interview", isMobile, "employer-m6");
+    await a.page.goto(`/applications/${applicationId}`);
+    await expect(a.page.getByRole("link", { name: "Open the interview" })).toBeVisible();
+    await noHorizontalOverflow(a.page);
+    await look(a.page, "candidate-application", isMobile, "employer-m6");
+
+    // The employer sees the answer on the applicant, in the inbox and on the overview's horizon band.
+    await page.goto(`/employer/applicants/${submissionId}`);
+    await expect(page.getByText("Accepted. It is in their calendar.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Cancel the interview" })).toBeVisible();
+    await page.goto("/employer/notifications");
+    await expect(page.getByText(/accepted the interview/).first()).toBeVisible();
+    await page.goto("/employer");
+    await expect(page.getByText("with Dilnoza Karimova")).toBeVisible();
+    await noHorizontalOverflow(page);
+    await look(page, "overview", isMobile, "employer-m6");
+  } finally {
+    await deleteAccount(a.page.request);
+    await a.context.close();
     await deleteAccount(page.request);
   }
 });

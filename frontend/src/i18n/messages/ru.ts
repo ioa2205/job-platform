@@ -3,6 +3,7 @@ import { publicJobsRu } from "./public-jobs";
 import { vacancyReportsRu } from "./vacancy-reports";
 import { employerRu } from "./employer";
 import { applicantsRu, overviewRu, platformRu } from "./employer-applicants";
+import { candidateInviteRu, inviteErrorsRu, invitesRu } from "./employer-invites";
 import { employerJobLineRu, postingsRu } from "./employer-postings";
 import { cvRu } from "./cv";
 import { cvUpdateRu } from "./cv-update";
@@ -28,8 +29,9 @@ export const ru: Messages = {
     nav: { ...employerRu.nav, vacancies: postingsRu.title, applicants: applicantsRu.title },
     overview: { ...employerRu.overview, ...overviewRu },
     applicants: applicantsRu,
+    invites: invitesRu,
     vacancies: postingsRu,
-    errors: { ...employerRu.errors, ...postingsRu.errors },
+    errors: { ...employerRu.errors, ...postingsRu.errors, ...inviteErrorsRu },
   },
   feedRefresh: feedRefreshRu,
   cvExports: cvExportsRu,
@@ -47,6 +49,7 @@ export const ru: Messages = {
     evidence: { ...appRu.evidence, platform: platformRu.evidence },
     how: { ...appRu.how, platform: platformRu.how },
     platform: platformRu,
+    invite: candidateInviteRu,
   },
   profile: profileRu,
   channels: {

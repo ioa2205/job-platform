@@ -41,6 +41,12 @@ export function ApplicantRow({ row, showTitle }: { row: SubmissionRow; showTitle
             <span aria-hidden="true" className={cn("size-2 rounded-full", dotTone[stageTone(row.stage)])} />
             {t(`employer.applicants.stage.${row.stage}`)}
           </span>
+          {row.hasInvite && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-apricot-soft px-2.5 py-1 text-sm text-apricot-ink">
+              <Icon name="interviews" size={14} aria-hidden="true" />
+              {t("employer.invites.listTag")}
+            </span>
+          )}
           <span className="text-sm text-ink-3">{t("employer.applicants.applied", { day: formatDay(row.deliveredAt, locale) })}</span>
         </div>
         <Icon name="chevronRight" size={18} className="hidden shrink-0 text-ink-3 sm:block" aria-hidden="true" />

@@ -136,6 +136,27 @@ export function renderText(locale: Locale, n: Notification): Send | null {
         ),
         keyboard: appLink(locale, `/applications/${n.applicationId}`),
       };
+    // M6. The employer's text never carries the candidate's name.
+    case "interview_invite":
+    case "interview_invite_cancelled":
+      return {
+        text: t(locale, n.kind === "interview_invite" ? "interview_invite_note" : "interview_invite_cancelled_note", {
+          job: jobLabel(n.title, n.company),
+          date: localDate(n.startsAt),
+          time: localTime(n.startsAt),
+        }),
+        keyboard: appLink(locale, `/applications/${n.applicationId}`),
+      };
+    case "employer_invite_answered":
+      return {
+        text: t(locale, `employer_invite_${n.answer}_note`, {
+          title: n.title,
+          date: localDate(n.startsAt),
+          time: localTime(n.startsAt),
+          reason: t(locale, `invite_reason.${n.reason ?? "time"}`),
+        }),
+        keyboard: appLink(locale, `/employer/applicants/${n.submissionId}`),
+      };
     default:
       return null;
   }

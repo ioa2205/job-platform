@@ -8,6 +8,7 @@ import { useFeed } from "@/features/jobs/queries";
 import { useToday } from "@/features/onboarding/queries";
 import { Horizon } from "@/features/today/Horizon";
 import { headlineState, stackItems } from "@/features/today/today";
+import { TodayInvites } from "@/features/today/TodayInvites";
 import { TodayStack } from "@/features/today/TodayStack";
 import { DailyPlan } from "@/features/today/DailyPlan";
 import { useI18n } from "@/i18n";
@@ -95,6 +96,7 @@ function Today({ today }: { today: TodayView }) {
               )}
             </div>
           )}
+          <TodayInvites />
           <h1 className="font-display text-display-md font-medium lg:text-display-xl">{title}</h1>
           <p className="mt-7 max-w-xl text-lg leading-relaxed text-ink-2">
             {t(`today.lead.${state}`, { vacancies: today.overnight.newVacancies, count: today.prepared.length })}

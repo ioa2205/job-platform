@@ -18,6 +18,8 @@ import { cvFileName } from "../applications/sending.js";
 import { recordEvent } from "../events/service.js";
 import { feedRules } from "../feed/shortlist.js";
 import { companyAccess } from "./access.js";
+import { InviteOut, inviteOut } from "./invite-routes.js";
+import { invitesFor, nextInterview, withLiveInvite } from "./invites.js";
 import { postingNotFound } from "./publish.js";
 import { EXPIRY_NOTICE_DAYS } from "./maintenance.js";
 import { WAITING_AFTER_DAYS } from "./submission-notices.js";
@@ -99,6 +101,8 @@ export const SubmissionOut = SubmissionRowOut.extend({
   firstViewedAt: z.string().nullable(),
   stageChangedAt: z.string(),
   internalNotes: z.string().nullable(),
+  // M6: every interview invitation to this applicant, newest first.
+  invites: z.array(InviteOut),
   history: z.array(z.object({ at: z.string(), from: Stage.nullable(), to: Stage, by: z.string().nullable() })),
 });
 
@@ -130,7 +134,7 @@ const rowColumns = {
 
 type Row = { submission: Submission; title: string; mentioned: number; listed: number };
 
-function rowOut(r: Row) {
+function rowOut(r: Row, invited: Set<string>) {
   const s = r.submission;
   return {
     id: s.id,
@@ -142,8 +146,8 @@ function rowOut(r: Row) {
     headline: s.snapshot?.headline ?? null,
     skillsMentioned: r.mentioned,
     skillsListed: r.listed,
-    // Interview invitations arrive in M6.
-    hasInvite: false,
+    // An interview invitation waiting for an answer or accepted.
+    hasInvite: invited.has(s.id),
   };
 }
 
@@ -163,14 +167,15 @@ async function list(where: SQL | undefined, companyId: string, query: z.infer<ty
     db.select({ n: count() }).from(submissions).where(and(base, stageWhere)),
     db.select({ stage: submissions.stage, n: count() }).from(submissions).where(base).groupBy(submissions.stage),
   ]);
+  const invited = await withLiveInvite(rows.map((r) => r.submission.id));
   const byStage = Object.fromEntries(counts.map((c) => [c.stage, c.n])) as Partial<Record<SubmissionStage, number>>;
   const grouped: Record<string, number> = { all: counts.reduce((sum, c) => sum + c.n, 0) };
   for (const [filter, stages] of Object.entries(STAGE_FILTERS)) grouped[filter] = stages.reduce((sum, st) => sum + (byStage[st] ?? 0), 0);
-  return { items: rows.map(rowOut), total: total?.n ?? 0, page: query.page, pageSize: PAGE_SIZE, counts: grouped };
+  return { items: rows.map((r) => rowOut(r, invited)), total: total?.n ?? 0, page: query.page, pageSize: PAGE_SIZE, counts: grouped };
 }
 
 async function detail(submission: Submission) {
-  const [[row], history] = await Promise.all([
+  const [[row], history, invites] = await Promise.all([
     db
       .select(rowColumns)
       .from(submissions)
@@ -184,11 +189,13 @@ async function detail(submission: Submission) {
       .where(and(eq(events.entityType, "submission"), eq(events.entityId, submission.id), eq(events.type, "submission.stage_changed")))
       .orderBy(asc(events.createdAt), asc(events.id))
       .limit(100),
+    invitesFor(submission.id),
   ]);
+  const invited = new Set(invites.some((i) => i.status === "proposed" || i.status === "accepted") ? [submission.id] : []);
   const s = row!.submission;
   const snap = s.snapshot;
   return {
-    ...rowOut(row!),
+    ...rowOut(row!, invited),
     language: snap?.language ?? null,
     cv: snap?.cv ?? null,
     message: snap?.message ?? null,
@@ -198,6 +205,7 @@ async function detail(submission: Submission) {
     firstViewedAt: iso(s.firstViewedAt),
     stageChangedAt: s.stageChangedAt.toISOString(),
     internalNotes: s.internalNotes,
+    invites: invites.map(inviteOut),
     history: [
       { at: s.deliveredAt.toISOString(), from: null, to: "new" as const, by: null },
       ...history.map((h) => ({
@@ -423,7 +431,7 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
         tags: ["employer"],
         description:
           "The hiring workspace's first screen: new applicants and those waiting more than three days, up to five new " +
-          "applicants oldest first, the next interview (M6), the last 7 days (candidates shown a live vacancy of the " +
+          "applicants oldest first, the next accepted interview, the last 7 days (candidates shown a live vacancy of the " +
           "company in their feed, applied, shortlisted, interviews) and the postings' state.",
         params: CompanyParams,
         response: {
@@ -449,7 +457,7 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
       const since = new Date(now.getTime() - 7 * DAY);
       const mine = eq(submissions.companyId, company.id);
       const rules = feedRules();
-      const [[counts], stack, [shown], [funnel], [posted]] = await Promise.all([
+      const [[counts], stack, [shown], [funnel], [posted], upcoming] = await Promise.all([
         db
           .select({
             fresh: sql<number>`count(*) filter (where ${submissions.stage} = 'new')::int`,
@@ -485,12 +493,14 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
           })
           .from(postings)
           .where(eq(postings.companyId, company.id)),
+        nextInterview(company.id, now),
       ]);
+      const invited = await withLiveInvite(stack.map((r) => r.submission.id));
       return {
         newApplicants: counts?.fresh ?? 0,
         waiting: counts?.waiting ?? 0,
-        stack: stack.map(rowOut),
-        nextInterview: null,
+        stack: stack.map((r) => rowOut(r, invited)),
+        nextInterview: upcoming,
         funnel7d: {
           shown: shown?.n ?? 0,
           applied: funnel?.applied ?? 0,

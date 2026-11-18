@@ -1,6 +1,6 @@
 /**
- * Daily care of postings (EMPLOYER_ADMIN_PLAN.md M3 step 7) and applicants (M5 step 11), run by the
- * `employer-maintenance` job.
+ * Daily care of postings (EMPLOYER_ADMIN_PLAN.md M3 step 7), applicants (M5 step 11) and interview invitations (M6),
+ * run by the `employer-maintenance` job.
  * Idempotent and based only on stored times, so a run after the service slept catches up and a second run changes
  * nothing.
  */
@@ -8,6 +8,7 @@ import { and, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db } from "../../db/client.js";
 import { companyMembers, postings, vacancies } from "../../db/schema.js";
 import { notify } from "../notifications/service.js";
+import { expireInvites } from "./invites.js";
 import { purgeSnapshots, remindWaiting } from "./submissions.js";
 
 export const EXPIRY_NOTICE_DAYS = 3;
@@ -67,6 +68,6 @@ export async function runEmployerMaintenance(now = new Date()): Promise<{ closed
 }
 
 /** M5: companies with applicants waiting more than three days hear about them, and old snapshots are removed. */
-export async function runApplicantMaintenance(now = new Date()): Promise<{ reminded: number; purged: number }> {
-  return { reminded: await remindWaiting(now), purged: await purgeSnapshots(now) };
+export async function runApplicantMaintenance(now = new Date()): Promise<{ reminded: number; purged: number; invitesExpired: number }> {
+  return { reminded: await remindWaiting(now), purged: await purgeSnapshots(now), invitesExpired: await expireInvites(now) };
 }

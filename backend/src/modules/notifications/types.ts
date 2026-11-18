@@ -55,7 +55,27 @@ export type Notification =
   // M5: applicants still waiting for an answer (stage new or viewed), from the daily job or after the daily cap.
   | { kind: "employer_applicants_waiting"; companyId: string; waiting: number; oldestDays: number }
   // M5: to the candidate when the employer moved their application (reason is a rejection code).
-  | ({ kind: "employer_update"; applicationId: string; stage: SubmissionStage; reason: string | null } & VacancyRef);
+  | ({ kind: "employer_update"; applicationId: string; stage: SubmissionStage; reason: string | null } & VacancyRef)
+  // M6: to the candidate when an employer invites them to an interview, or cancels an invitation (accepted or not).
+  | ({
+      kind: "interview_invite";
+      applicationId: string;
+      inviteId: string;
+      startsAt: string;
+      format: "online" | "in_person" | "phone";
+    } & VacancyRef)
+  | ({ kind: "interview_invite_cancelled"; applicationId: string; inviteId: string; startsAt: string; accepted: boolean } & VacancyRef)
+  // M6: to every member when the candidate accepted or declined. No candidate name (it may reach Telegram).
+  | {
+      kind: "employer_invite_answered";
+      companyId: string;
+      submissionId: string;
+      inviteId: string;
+      answer: "accepted" | "declined";
+      reason: "time" | "not_interested" | null;
+      startsAt: string;
+      title: string;
+    };
 
 export type ReviewQueue = "company" | "posting" | "report";
 
@@ -72,6 +92,7 @@ export const WORKSPACE_KINDS = new Set<NotificationKind>([
   "employer_posting_expiring",
   "employer_new_applicant",
   "employer_applicants_waiting",
+  "employer_invite_answered",
 ]);
 
 /** Kinds shown in the hiring workspace's inbox (`audience=employer`); every other kind belongs to job search. */
@@ -90,4 +111,6 @@ export const ESSENTIAL_KINDS = new Set<NotificationKind>([
   "mailbox_disconnected",
   "interview_reminder",
   "employer_update",
+  "interview_invite",
+  "interview_invite_cancelled",
 ]);

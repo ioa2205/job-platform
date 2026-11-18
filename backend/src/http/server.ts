@@ -25,6 +25,7 @@ import { DatabaseWakingError } from "../db/readiness.js";
 import { logger } from "../logger.js";
 import { adminRoutes } from "../modules/admin/routes.js";
 import { trafficRoutes } from "../modules/admin/traffic.js";
+import { candidateInviteRoutes } from "../modules/applications/invite-routes.js";
 import { applicationRoutes } from "../modules/applications/routes.js";
 import { assistantRoutes } from "../modules/assistant/routes.js";
 import { signInMethodRoutes } from "../modules/auth/methods.js";
@@ -217,6 +218,7 @@ export async function buildServer(
   await app.register(capabilityRoutes, { prefix: API_V1 });
   await app.register(planningRoutes, { prefix: API_V1 });
   await app.register(applicationRoutes, { prefix: API_V1 });
+  await app.register(candidateInviteRoutes, { prefix: API_V1 });
   await app.register(assistantRoutes, { prefix: API_V1 });
   await app.register(notificationRoutes, { prefix: API_V1 });
   await app.register(connectionRoutes, { prefix: API_V1 });

@@ -8,6 +8,7 @@ import { announce } from "@/lib/announce";
 import { formatDay, formatTime } from "@/lib/dates";
 import { errorMessage } from "@/lib/errorMessage";
 import { FollowUpCard } from "./FollowUpCard";
+import { InviteCard } from "./InviteCard";
 import { MessageCard } from "./MessageCard";
 import { OfferCard } from "./OfferCard";
 import { useMarkSent, useRetryApplication, useSetApplicationStatus } from "./queries";
@@ -75,6 +76,7 @@ export function DetailView({
           </p>
         )}
       </header>
+      {application.invite && <InviteCard key={application.invite.id} invite={application.invite} />}
       {application.status === "submission_unconfirmed" && (
         <section className="rounded-card bg-apricot-soft p-6 sm:p-8">
           <h2 className="text-xl font-semibold">{t("applications.uncertainTitle")}</h2>

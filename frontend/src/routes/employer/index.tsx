@@ -11,7 +11,7 @@ import { useWorkspace } from "@/features/employer/workspace";
 import type { CompanySummary } from "@/features/employer/types";
 import { useI18n } from "@/i18n";
 import { announce } from "@/lib/announce";
-import { formatDay } from "@/lib/dates";
+import { formatDay, formatTime } from "@/lib/dates";
 import { errorMessage } from "@/lib/errorMessage";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 
@@ -120,7 +120,8 @@ function Stack({ companyId, rows, readOnly }: { companyId: string; rows: Submiss
 }
 
 function HorizonBand({ data }: { data: OverviewData }) {
-  const { t, formatNumber } = useI18n();
+  const { t, formatNumber, locale } = useI18n();
+  const next = data.nextInterview;
   const steps = [
     ["shown", data.funnel7d.shown],
     ["applied", data.funnel7d.applied],
@@ -131,8 +132,22 @@ function HorizonBand({ data }: { data: OverviewData }) {
     <section className="on-night mt-12 grid gap-10 rounded-horizon bg-night px-6 py-9 text-on-night sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-14 lg:px-14 lg:py-12">
       <div className="self-center">
         <h2 className="text-[0.9375rem] text-on-night-2">{t("employer.overview.nextInterview")}</h2>
-        {/* Interview invitations arrive in M6; until then nothing is planned here. */}
-        <p className="mt-3 text-lg font-semibold text-on-night-2">{t("employer.overview.noInterview")}</p>
+        {next ? (
+          <Link
+            to="/employer/applicants/$submissionId"
+            params={{ submissionId: next.submissionId }}
+            className="mt-3 block rounded-panel focus-visible:shadow-[0_0_0_3px_var(--d09-lime)]"
+          >
+            <span className="block font-display text-[2rem] leading-tight text-apricot">
+              {t("employer.invites.next", { day: formatDay(next.startsAt, locale), time: formatTime(next.startsAt, locale) })}
+            </span>
+            <span className="mt-1 block wrap-break-word text-on-night-2">
+              {next.fullName ? t("employer.invites.nextWith", { name: next.fullName }) : t("employer.invites.nextSomeone")}
+            </span>
+          </Link>
+        ) : (
+          <p className="mt-3 text-lg font-semibold text-on-night-2">{t("employer.overview.noInterview")}</p>
+        )}
         <p className="mt-4 text-sm text-on-night-2">
           {t("employer.overview.postingsLine", {
             live: formatNumber(data.postings.live),

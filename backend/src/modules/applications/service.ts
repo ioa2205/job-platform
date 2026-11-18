@@ -18,7 +18,7 @@ import {
   type ApplicationStatus,
   type ApplyMethod,
 } from "../../db/schema.js";
-import { normalize } from "../../lib/text.js";
+import { normalize, hasControlChars } from "../../lib/text.js";
 import { recordEvent } from "../events/service.js";
 import { getSettings } from "../assistant/service.js";
 import { buildMaterials, confirmedFacts, materialsAreCurrent } from "./materials.js";
@@ -79,6 +79,8 @@ const SENT_STATUSES: ApplicationStatus[] = ["submitted", "viewed", "responded", 
 const CHANNEL_PRIORITY: ApplicationChannel[] = ["platform", "telegram", "email", "form", "hh", "url", "phone"];
 
 export function isSafeHttpUrl(value: string): boolean {
+  // URL parsing silently drops tabs and line breaks; a link containing them is refused instead.
+  if (hasControlChars(value)) return false;
   try {
     const u = new URL(value);
     return u.protocol === "https:" || u.protocol === "http:";
