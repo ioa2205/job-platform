@@ -103,4 +103,3 @@ export const inviteRoutes: FastifyPluginAsyncZod = async (app) => {
     },
   );
 };
-

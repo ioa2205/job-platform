@@ -13,8 +13,7 @@ import { submissionKeys, type Submission } from "./submissions";
 export type EmployerInvite = Submission["invites"][number];
 export type InviteFormat = EmployerInvite["format"];
 export type DeclineReason = "time" | "not_interested";
-export type CandidateInvites =
-  paths["/api/v1/applications/invites"]["get"]["responses"][200]["content"]["application/json"]["items"];
+export type CandidateInvites = paths["/api/v1/applications/invites"]["get"]["responses"][200]["content"]["application/json"]["items"];
 export type CandidateInvite = Omit<CandidateInvites[number], "vacancyId" | "title">;
 export type InviteInput =
   paths["/api/v1/employer/companies/{companyId}/submissions/{submissionId}/invites"]["post"]["requestBody"]["content"]["application/json"];
@@ -109,11 +108,8 @@ export function useAcceptInvite(applicationId: string) {
   const answered = useAnswered(applicationId);
   return useMutation({
     mutationFn: async (inviteId: string) =>
-      (
-        await unwrap(
-          api.POST("/api/v1/applications/{id}/invites/{inviteId}/accept", { params: { path: { id: applicationId, inviteId } } }),
-        )
-      ).invite,
+      (await unwrap(api.POST("/api/v1/applications/{id}/invites/{inviteId}/accept", { params: { path: { id: applicationId, inviteId } } })))
+        .invite,
     onSuccess: answered,
   });
 }

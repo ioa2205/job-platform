@@ -117,11 +117,7 @@ export function InviteCard({
                 {t(`applications.invite.reasons.${reason}`)}
               </Button>
             ))}
-            <button
-              type="button"
-              onClick={() => setChoosing(false)}
-              className="min-h-11 px-2 font-semibold text-ink-2 hover:text-ink"
-            >
+            <button type="button" onClick={() => setChoosing(false)} className="min-h-11 px-2 font-semibold text-ink-2 hover:text-ink">
               {t("applications.invite.back")}
             </button>
           </div>

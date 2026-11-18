@@ -22,7 +22,8 @@ const uz: Dict = {
   "employer_reason.other_candidate": "boshqa nomzod tanlandi",
   "employer_reason.requirements_not_met": "talablarga to‘liq mos kelmadi",
   "employer_reason.not_stated": "sabab ko‘rsatilmagan",
-  interview_invite_note: "{job}: sizni suhbatga taklif qilishdi — {date}, soat {time}. Ilovada qabul qiling yoki «Bora olmayman» deb javob bering.",
+  interview_invite_note:
+    "{job}: sizni suhbatga taklif qilishdi — {date}, soat {time}. Ilovada qabul qiling yoki «Bora olmayman» deb javob bering.",
   interview_invite_cancelled_note: "{job}: ish beruvchi {date}, soat {time} dagi suhbatni bekor qildi.",
   employer_invite_accepted_note: "«{title}» bo‘yicha nomzod {date}, soat {time} dagi suhbatga rozi bo‘ldi.",
   employer_invite_declined_note: "«{title}» bo‘yicha nomzod {date}, soat {time} da kela olmaydi: {reason}.",
@@ -220,7 +221,8 @@ const ru: Dict = {
   "employer_reason.other_candidate": "выбран другой кандидат",
   "employer_reason.requirements_not_met": "не все требования совпали",
   "employer_reason.not_stated": "причина не указана",
-  interview_invite_note: "{job}: вас приглашают на собеседование — {date} в {time}. Примите приглашение в приложении или ответьте «Не смогу».",
+  interview_invite_note:
+    "{job}: вас приглашают на собеседование — {date} в {time}. Примите приглашение в приложении или ответьте «Не смогу».",
   interview_invite_cancelled_note: "{job}: работодатель отменил собеседование {date} в {time}.",
   employer_invite_accepted_note: "Кандидат по вакансии «{title}» принял приглашение на собеседование {date} в {time}.",
   employer_invite_declined_note: "Кандидат по вакансии «{title}» не сможет прийти {date} в {time}: {reason}.",
@@ -417,7 +419,7 @@ const en: Dict = {
   "employer_reason.other_candidate": "another candidate was chosen",
   "employer_reason.requirements_not_met": "not every requirement matched",
   "employer_reason.not_stated": "no reason given",
-  interview_invite_note: "{job}: you are invited to an interview on {date} at {time}. Accept it in the app or answer \"I can't\".",
+  interview_invite_note: '{job}: you are invited to an interview on {date} at {time}. Accept it in the app or answer "I can\'t".',
   interview_invite_cancelled_note: "{job}: the employer cancelled the interview on {date} at {time}.",
   employer_invite_accepted_note: 'An applicant for "{title}" accepted the interview on {date} at {time}.',
   employer_invite_declined_note: 'An applicant for "{title}" can\'t come on {date} at {time}: {reason}.',

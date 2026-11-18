@@ -211,18 +211,19 @@ describe("employer: inviting", () => {
     expect((await intruder.client.req("POST", foreign, inviteBody(later(3 * 24 * 60)))).status).toBe(404);
     expect((await intruder.client.req("POST", `${foreign}/${inv.id}/cancel`)).status).toBe(404);
     // Through the other company's own applicant: the invitation is not theirs.
-    expect((await intruder.client.req("POST", `${intruder.base}/submissions/${stranger.submissionId}/invites/${inv.id}/cancel`)).status).toBe(
-      404,
-    );
+    expect(
+      (await intruder.client.req("POST", `${intruder.base}/submissions/${stranger.submissionId}/invites/${inv.id}/cancel`)).status,
+    ).toBe(404);
     for (const path of [
       `/api/v1/applications/${cand.applicationId}/invites/${inv.id}/accept`,
       `/api/v1/applications/${stranger.applicationId}/invites/${inv.id}/accept`,
     ]) {
       expect((await stranger.client.req("POST", path)).status).toBe(404);
     }
-    expect((await stranger.client.req("POST", `/api/v1/applications/${cand.applicationId}/invites/${inv.id}/decline`, { reason: "time" })).status).toBe(
-      404,
-    );
+    expect(
+      (await stranger.client.req("POST", `/api/v1/applications/${cand.applicationId}/invites/${inv.id}/decline`, { reason: "time" }))
+        .status,
+    ).toBe(404);
     expect((await stranger.client.req("GET", "/api/v1/applications/invites")).body.items).toEqual([]);
     expect((await db.query.interviewInvites.findFirst({ where: eq(interviewInvites.id, inv.id) }))!.status).toBe("proposed");
   });
@@ -300,7 +301,19 @@ describe("candidate: answering", () => {
     // Neither side sees the other's ids: no interview id for the employer, no member id for the candidate.
     expect(JSON.stringify(detail.body)).not.toContain(id);
     expect(Object.keys(detail.body.submission.invites[0]).sort()).toEqual(
-      ["createdAt", "declineReason", "durationMinutes", "format", "id", "location", "meetingUrl", "note", "respondedAt", "startsAt", "status"].sort(),
+      [
+        "createdAt",
+        "declineReason",
+        "durationMinutes",
+        "format",
+        "id",
+        "location",
+        "meetingUrl",
+        "note",
+        "respondedAt",
+        "startsAt",
+        "status",
+      ].sort(),
     );
     const mine = await cand.client.req("GET", `/api/v1/applications/${cand.applicationId}`);
     expect(JSON.stringify(mine.body.application.invite)).not.toContain(emp.user.id);

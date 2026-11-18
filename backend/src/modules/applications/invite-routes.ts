@@ -102,7 +102,7 @@ export const candidateInviteRoutes: FastifyPluginAsyncZod = async (app) => {
       config: { rateLimit: { max: 60, timeWindow: "1 hour" } },
       schema: {
         tags: ["applications"],
-        description: "\"I can't\": the time does not suit, or no longer interested. The employer is told; nothing else changes.",
+        description: '"I can\'t": the time does not suit, or no longer interested. The employer is told; nothing else changes.',
         params: Params,
         body: z.object({ reason: z.enum(["time", "not_interested"]) }),
         response: { 200: Answer },

@@ -68,8 +68,6 @@ export async function runEmployerMaintenance(now = new Date()): Promise<{ closed
 }
 
 /** M5: companies with applicants waiting more than three days hear about them, and old snapshots are removed. */
-export async function runApplicantMaintenance(
-  now = new Date(),
-): Promise<{ reminded: number; purged: number; invitesExpired: number }> {
+export async function runApplicantMaintenance(now = new Date()): Promise<{ reminded: number; purged: number; invitesExpired: number }> {
   return { reminded: await remindWaiting(now), purged: await purgeSnapshots(now), invitesExpired: await expireInvites(now) };
 }

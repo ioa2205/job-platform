@@ -136,12 +136,7 @@ function InviteForm({
         <label htmlFor={ids.duration} className={label}>
           {t("interviews.form.duration")}
         </label>
-        <select
-          id={ids.duration}
-          value={duration}
-          onChange={(e) => setDuration(Number(e.target.value))}
-          className={cn(fieldClass, "mt-2")}
-        >
+        <select id={ids.duration} value={duration} onChange={(e) => setDuration(Number(e.target.value))} className={cn(fieldClass, "mt-2")}>
           {INVITE_DURATIONS.map((n) => (
             <option key={n} value={n}>
               {t("interviews.minutes", { count: n })}
@@ -290,7 +285,9 @@ export function InvitePanel({ companyId, submission, readOnly }: { companyId: st
       )}
       {earlier.length > 0 && (
         <details className="mt-5">
-          <summary className="min-h-11 cursor-pointer py-2 text-[0.9375rem] font-semibold text-ink-2">{t("employer.invites.earlier")}</summary>
+          <summary className="min-h-11 cursor-pointer py-2 text-[0.9375rem] font-semibold text-ink-2">
+            {t("employer.invites.earlier")}
+          </summary>
           <ul className="mt-2 space-y-3">
             {earlier.slice(0, 5).map((invite) => (
               <li key={invite.id}>

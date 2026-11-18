@@ -112,7 +112,8 @@ export async function createInvite(submission: Submission, input: InviteInput, m
     .returning()
     .then((rows) => rows[0]!)
     .catch((err: unknown) => {
-      if (isUniqueViolation(err)) throw new ApiError(409, "invite_exists", "This applicant already has an invitation waiting for an answer");
+      if (isUniqueViolation(err))
+        throw new ApiError(409, "invite_exists", "This applicant already has an invitation waiting for an answer");
       throw err;
     });
   await recordEvent({
@@ -196,7 +197,10 @@ export async function nextInterview(companyId: string, now = new Date()) {
       and(
         eq(submissions.companyId, companyId),
         eq(interviewInvites.status, "accepted"),
-        gt(sql`${interviewInvites.startsAt} + make_interval(mins => ${interviewInvites.durationMinutes})`, sql`${now.toISOString()}::timestamptz`),
+        gt(
+          sql`${interviewInvites.startsAt} + make_interval(mins => ${interviewInvites.durationMinutes})`,
+          sql`${now.toISOString()}::timestamptz`,
+        ),
       ),
     )
     .orderBy(asc(interviewInvites.startsAt))
@@ -241,10 +245,21 @@ export async function latestInvite(userId: string, applicationId: string): Promi
   return first ?? null;
 }
 
-type Locked = { invite: Invite; submission: Submission; company: typeof companies.$inferSelect; title: string; vacancyCompany: string | null };
+type Locked = {
+  invite: Invite;
+  submission: Submission;
+  company: typeof companies.$inferSelect;
+  title: string;
+  vacancyCompany: string | null;
+};
 
 /** Locks the invitation row, found only through the candidate's own application. */
-async function lockForCandidate(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], userId: string, applicationId: string, inviteId: string) {
+async function lockForCandidate(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  userId: string,
+  applicationId: string,
+  inviteId: string,
+) {
   const [row] = await tx
     .select({
       invite: interviewInvites,
@@ -357,7 +372,13 @@ export async function acceptInvite(userId: string, applicationId: string, invite
 }
 
 /** Declines with a reason; the applicant's stage does not change. */
-export async function declineInvite(userId: string, applicationId: string, inviteId: string, reason: InviteDeclineReason, now = new Date()) {
+export async function declineInvite(
+  userId: string,
+  applicationId: string,
+  inviteId: string,
+  reason: InviteDeclineReason,
+  now = new Date(),
+) {
   const result = await db.transaction(async (tx) => {
     const row = await lockForCandidate(tx, userId, applicationId, inviteId);
     if (row.invite.status === "declined") return { kind: "already" as const, invite: row.invite };
