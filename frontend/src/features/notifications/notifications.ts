@@ -1,5 +1,6 @@
 import type { NotificationItem } from "@/api/types";
 import type { Translator } from "@/i18n";
+import { config } from "@/lib/config";
 import { formatDate, formatDay, formatTime } from "@/lib/dates";
 
 const string = (data: Record<string, unknown>, key: string) => (typeof data[key] === "string" ? (data[key] as string) : "");
@@ -36,7 +37,8 @@ export function notificationText(item: NotificationItem, i18n: Translator): stri
     }
     case "channel_degraded":
       return i18n.t("notifications.kind.degraded", {
-        channel: i18n.tCode("settings.channelName", string(data, "channel")) ?? i18n.t("notifications.channelUnknown"),
+        channel:
+          i18n.tCode("settings.channelName", string(data, "channel"), { app: config.appName }) ?? i18n.t("notifications.channelUnknown"),
       });
     case "mailbox_disconnected":
       return i18n.t("notifications.kind.mailbox");
@@ -76,6 +78,16 @@ export function notificationText(item: NotificationItem, i18n: Translator): stri
         date: at ? formatDate(at, i18n.locale, { day: "numeric", month: "long" }) : i18n.t("notifications.timeUnknown"),
       });
     }
+    case "employer_new_applicant":
+      return i18n.t("employer.applicants.inbox.newApplicant", { title: job });
+    case "employer_applicants_waiting":
+      return i18n.t("employer.applicants.inbox.waiting", { count: number(data, "waiting") });
+    case "employer_update": {
+      const stage = string(data, "stage");
+      const reason = i18n.tCode("applications.platform.employerReason", string(data, "reason") || "not_stated") ?? "";
+      if (stage === "rejected") return i18n.t("applications.platform.inbox.rejected", { title: job, reason });
+      return i18n.tCode("applications.platform.inbox", stage, { title: job }) ?? i18n.t("applications.platform.inbox.fallback", { title: job });
+    }
     case "admin_review_needed":
       return i18n.tCode("employer.inbox.review", string(data, "queue")) ?? i18n.t("notifications.kind.unknown");
     default:
@@ -95,6 +107,9 @@ export function notificationTarget(item: NotificationItem): string {
   if (item.kind === "employer_company_reviewed") return "/employer/company";
   if ((item.kind === "employer_posting_reviewed" || item.kind === "employer_posting_expiring") && string(item.data, "postingId"))
     return `/employer/vacancies/${id("postingId")}/edit`;
+  if (item.kind === "employer_new_applicant" && string(item.data, "submissionId")) return `/employer/applicants/${id("submissionId")}`;
+  if (item.kind === "employer_applicants_waiting") return "/employer/applicants";
+  if (item.kind === "employer_update" && string(item.data, "applicationId")) return `/applications/${id("applicationId")}`;
   if (item.kind === "admin_review_needed") return "/admin";
   return "/jobs";
 }

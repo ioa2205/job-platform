@@ -3897,7 +3897,7 @@ export interface paths {
                             channels: {
                                 channel: string;
                                 /** @enum {string} */
-                                capability: "connection_required" | "handoff" | "unavailable";
+                                capability: "direct" | "connection_required" | "handoff" | "unavailable";
                             }[];
                             dataUse: {
                                 aiConfigured: boolean;
@@ -4224,7 +4224,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        channel?: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                        channel?: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
                         confirmRepeat?: boolean;
                         confirmRisk?: boolean;
                         /** @enum {string} */
@@ -4248,7 +4248,7 @@ export interface paths {
                                 /** Format: uuid */
                                 matchId: string | null;
                                 /** @enum {string} */
-                                channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
                                 target: string;
                                 /** @enum {string} */
                                 status: "preparing" | "prepared" | "approved" | "sending" | "failed" | "submitted" | "submission_unconfirmed" | "test_recorded" | "viewed" | "responded" | "interview" | "offer" | "rejected" | "no_response" | "withdrawn";
@@ -4450,7 +4450,7 @@ export interface paths {
                                 createdAt: string;
                                 instructions: {
                                     /** @enum {string} */
-                                    channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                    channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
                                     target: string;
                                     link: string | null;
                                 };
@@ -4473,6 +4473,13 @@ export interface paths {
                                     skillsShown: number;
                                     skillsLeftOut: string[];
                                     removedClaims: number;
+                                } | null;
+                                employer?: {
+                                    /** @enum {string} */
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    /** @enum {string|null} */
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                    updatedAt: string;
                                 } | null;
                             };
                             created: boolean;
@@ -4494,7 +4501,7 @@ export interface paths {
                                 /** Format: uuid */
                                 matchId: string | null;
                                 /** @enum {string} */
-                                channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
                                 target: string;
                                 /** @enum {string} */
                                 status: "preparing" | "prepared" | "approved" | "sending" | "failed" | "submitted" | "submission_unconfirmed" | "test_recorded" | "viewed" | "responded" | "interview" | "offer" | "rejected" | "no_response" | "withdrawn";
@@ -4696,7 +4703,7 @@ export interface paths {
                                 createdAt: string;
                                 instructions: {
                                     /** @enum {string} */
-                                    channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                    channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
                                     target: string;
                                     link: string | null;
                                 };
@@ -4719,6 +4726,13 @@ export interface paths {
                                     skillsShown: number;
                                     skillsLeftOut: string[];
                                     removedClaims: number;
+                                } | null;
+                                employer?: {
+                                    /** @enum {string} */
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    /** @enum {string|null} */
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                    updatedAt: string;
                                 } | null;
                             };
                             created: boolean;
@@ -4766,7 +4780,7 @@ export interface paths {
                                 /** @enum {string} */
                                 status: "preparing" | "prepared" | "approved" | "sending" | "failed" | "submitted" | "submission_unconfirmed" | "test_recorded" | "viewed" | "responded" | "interview" | "offer" | "rejected" | "no_response" | "withdrawn";
                                 /** @enum {string} */
-                                channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
                                 statusChangedAt: string;
                                 submittedAt: string | null;
                                 vacancy: {
@@ -4778,6 +4792,13 @@ export interface paths {
                                     /** @enum {string} */
                                     status: "active" | "expired" | "removed";
                                 };
+                                employer: {
+                                    /** @enum {string} */
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    /** @enum {string|null} */
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                    updatedAt: string;
+                                } | null;
                             }[];
                             counts: {
                                 [key: string]: number;
@@ -4828,7 +4849,7 @@ export interface paths {
                                 /** Format: uuid */
                                 matchId: string | null;
                                 /** @enum {string} */
-                                channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
                                 target: string;
                                 /** @enum {string} */
                                 status: "preparing" | "prepared" | "approved" | "sending" | "failed" | "submitted" | "submission_unconfirmed" | "test_recorded" | "viewed" | "responded" | "interview" | "offer" | "rejected" | "no_response" | "withdrawn";
@@ -5030,7 +5051,7 @@ export interface paths {
                                 createdAt: string;
                                 instructions: {
                                     /** @enum {string} */
-                                    channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                    channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
                                     target: string;
                                     link: string | null;
                                 };
@@ -5053,6 +5074,13 @@ export interface paths {
                                     skillsShown: number;
                                     skillsLeftOut: string[];
                                     removedClaims: number;
+                                } | null;
+                                employer?: {
+                                    /** @enum {string} */
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    /** @enum {string|null} */
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                    updatedAt: string;
                                 } | null;
                             };
                         };
@@ -5176,7 +5204,7 @@ export interface paths {
                                 /** Format: uuid */
                                 matchId: string | null;
                                 /** @enum {string} */
-                                channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
                                 target: string;
                                 /** @enum {string} */
                                 status: "preparing" | "prepared" | "approved" | "sending" | "failed" | "submitted" | "submission_unconfirmed" | "test_recorded" | "viewed" | "responded" | "interview" | "offer" | "rejected" | "no_response" | "withdrawn";
@@ -5378,7 +5406,7 @@ export interface paths {
                                 createdAt: string;
                                 instructions: {
                                     /** @enum {string} */
-                                    channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                    channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
                                     target: string;
                                     link: string | null;
                                 };
@@ -5401,6 +5429,13 @@ export interface paths {
                                     skillsShown: number;
                                     skillsLeftOut: string[];
                                     removedClaims: number;
+                                } | null;
+                                employer?: {
+                                    /** @enum {string} */
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    /** @enum {string|null} */
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                    updatedAt: string;
                                 } | null;
                             };
                         };
@@ -5446,7 +5481,7 @@ export interface paths {
                                 /** Format: uuid */
                                 matchId: string | null;
                                 /** @enum {string} */
-                                channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
                                 target: string;
                                 /** @enum {string} */
                                 status: "preparing" | "prepared" | "approved" | "sending" | "failed" | "submitted" | "submission_unconfirmed" | "test_recorded" | "viewed" | "responded" | "interview" | "offer" | "rejected" | "no_response" | "withdrawn";
@@ -5648,7 +5683,7 @@ export interface paths {
                                 createdAt: string;
                                 instructions: {
                                     /** @enum {string} */
-                                    channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                    channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
                                     target: string;
                                     link: string | null;
                                 };
@@ -5671,6 +5706,13 @@ export interface paths {
                                     skillsShown: number;
                                     skillsLeftOut: string[];
                                     removedClaims: number;
+                                } | null;
+                                employer?: {
+                                    /** @enum {string} */
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    /** @enum {string|null} */
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                    updatedAt: string;
                                 } | null;
                             };
                         };
@@ -5720,7 +5762,7 @@ export interface paths {
                                 /** Format: uuid */
                                 matchId: string | null;
                                 /** @enum {string} */
-                                channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
                                 target: string;
                                 /** @enum {string} */
                                 status: "preparing" | "prepared" | "approved" | "sending" | "failed" | "submitted" | "submission_unconfirmed" | "test_recorded" | "viewed" | "responded" | "interview" | "offer" | "rejected" | "no_response" | "withdrawn";
@@ -5922,7 +5964,7 @@ export interface paths {
                                 createdAt: string;
                                 instructions: {
                                     /** @enum {string} */
-                                    channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                    channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
                                     target: string;
                                     link: string | null;
                                 };
@@ -5945,6 +5987,13 @@ export interface paths {
                                     skillsShown: number;
                                     skillsLeftOut: string[];
                                     removedClaims: number;
+                                } | null;
+                                employer?: {
+                                    /** @enum {string} */
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    /** @enum {string|null} */
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                    updatedAt: string;
                                 } | null;
                             };
                         };
@@ -5994,7 +6043,7 @@ export interface paths {
                                 /** Format: uuid */
                                 matchId: string | null;
                                 /** @enum {string} */
-                                channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
                                 target: string;
                                 /** @enum {string} */
                                 status: "preparing" | "prepared" | "approved" | "sending" | "failed" | "submitted" | "submission_unconfirmed" | "test_recorded" | "viewed" | "responded" | "interview" | "offer" | "rejected" | "no_response" | "withdrawn";
@@ -6196,7 +6245,7 @@ export interface paths {
                                 createdAt: string;
                                 instructions: {
                                     /** @enum {string} */
-                                    channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                    channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
                                     target: string;
                                     link: string | null;
                                 };
@@ -6219,6 +6268,13 @@ export interface paths {
                                     skillsShown: number;
                                     skillsLeftOut: string[];
                                     removedClaims: number;
+                                } | null;
+                                employer?: {
+                                    /** @enum {string} */
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    /** @enum {string|null} */
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                    updatedAt: string;
                                 } | null;
                             };
                         };
@@ -6274,7 +6330,7 @@ export interface paths {
                                 /** Format: uuid */
                                 matchId: string | null;
                                 /** @enum {string} */
-                                channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
                                 target: string;
                                 /** @enum {string} */
                                 status: "preparing" | "prepared" | "approved" | "sending" | "failed" | "submitted" | "submission_unconfirmed" | "test_recorded" | "viewed" | "responded" | "interview" | "offer" | "rejected" | "no_response" | "withdrawn";
@@ -6476,7 +6532,7 @@ export interface paths {
                                 createdAt: string;
                                 instructions: {
                                     /** @enum {string} */
-                                    channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                    channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
                                     target: string;
                                     link: string | null;
                                 };
@@ -6500,6 +6556,13 @@ export interface paths {
                                     skillsLeftOut: string[];
                                     removedClaims: number;
                                 } | null;
+                                employer?: {
+                                    /** @enum {string} */
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    /** @enum {string|null} */
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                    updatedAt: string;
+                                } | null;
                             };
                         };
                     };
@@ -6521,7 +6584,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description The candidate confirms they sent the application themselves. Recorded as candidate-confirmed evidence. */
+        /** @description The candidate confirms they sent the application themselves. Recorded as candidate-confirmed evidence. Refused for platform applications (invalid_transition): only the platform itself records those as sent. */
         post: {
             parameters: {
                 query?: never;
@@ -6548,7 +6611,7 @@ export interface paths {
                                 /** Format: uuid */
                                 matchId: string | null;
                                 /** @enum {string} */
-                                channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
                                 target: string;
                                 /** @enum {string} */
                                 status: "preparing" | "prepared" | "approved" | "sending" | "failed" | "submitted" | "submission_unconfirmed" | "test_recorded" | "viewed" | "responded" | "interview" | "offer" | "rejected" | "no_response" | "withdrawn";
@@ -6750,7 +6813,7 @@ export interface paths {
                                 createdAt: string;
                                 instructions: {
                                     /** @enum {string} */
-                                    channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                    channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
                                     target: string;
                                     link: string | null;
                                 };
@@ -6773,6 +6836,13 @@ export interface paths {
                                     skillsShown: number;
                                     skillsLeftOut: string[];
                                     removedClaims: number;
+                                } | null;
+                                employer?: {
+                                    /** @enum {string} */
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    /** @enum {string|null} */
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                    updatedAt: string;
                                 } | null;
                             };
                         };
@@ -6830,7 +6900,7 @@ export interface paths {
                                 /** Format: uuid */
                                 matchId: string | null;
                                 /** @enum {string} */
-                                channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
                                 target: string;
                                 /** @enum {string} */
                                 status: "preparing" | "prepared" | "approved" | "sending" | "failed" | "submitted" | "submission_unconfirmed" | "test_recorded" | "viewed" | "responded" | "interview" | "offer" | "rejected" | "no_response" | "withdrawn";
@@ -7032,7 +7102,7 @@ export interface paths {
                                 createdAt: string;
                                 instructions: {
                                     /** @enum {string} */
-                                    channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                    channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
                                     target: string;
                                     link: string | null;
                                 };
@@ -7055,6 +7125,13 @@ export interface paths {
                                     skillsShown: number;
                                     skillsLeftOut: string[];
                                     removedClaims: number;
+                                } | null;
+                                employer?: {
+                                    /** @enum {string} */
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    /** @enum {string|null} */
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                    updatedAt: string;
                                 } | null;
                             };
                         };
@@ -7142,7 +7219,7 @@ export interface paths {
                                 /** Format: uuid */
                                 matchId: string | null;
                                 /** @enum {string} */
-                                channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
                                 target: string;
                                 /** @enum {string} */
                                 status: "preparing" | "prepared" | "approved" | "sending" | "failed" | "submitted" | "submission_unconfirmed" | "test_recorded" | "viewed" | "responded" | "interview" | "offer" | "rejected" | "no_response" | "withdrawn";
@@ -7344,7 +7421,7 @@ export interface paths {
                                 createdAt: string;
                                 instructions: {
                                     /** @enum {string} */
-                                    channel: "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                    channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
                                     target: string;
                                     link: string | null;
                                 };
@@ -7367,6 +7444,13 @@ export interface paths {
                                     skillsShown: number;
                                     skillsLeftOut: string[];
                                     removedClaims: number;
+                                } | null;
+                                employer?: {
+                                    /** @enum {string} */
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    /** @enum {string|null} */
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                    updatedAt: string;
                                 } | null;
                             };
                         };
@@ -7408,7 +7492,7 @@ export interface paths {
                             testMode: boolean;
                             channels: {
                                 /** @enum {string} */
-                                channel: "email" | "hh" | "telegram" | "form" | "url" | "phone";
+                                channel: "platform" | "email" | "hh" | "telegram" | "form" | "url" | "phone";
                                 chosen: 0 | 1 | 2 | 3;
                                 max: 0 | 1 | 2 | 3;
                                 effective: 0 | 1 | 2 | 3;
@@ -7473,7 +7557,7 @@ export interface paths {
                             testMode: boolean;
                             channels: {
                                 /** @enum {string} */
-                                channel: "email" | "hh" | "telegram" | "form" | "url" | "phone";
+                                channel: "platform" | "email" | "hh" | "telegram" | "form" | "url" | "phone";
                                 chosen: 0 | 1 | 2 | 3;
                                 max: 0 | 1 | 2 | 3;
                                 effective: 0 | 1 | 2 | 3;
@@ -7543,7 +7627,7 @@ export interface paths {
                             testMode: boolean;
                             channels: {
                                 /** @enum {string} */
-                                channel: "email" | "hh" | "telegram" | "form" | "url" | "phone";
+                                channel: "platform" | "email" | "hh" | "telegram" | "form" | "url" | "phone";
                                 chosen: 0 | 1 | 2 | 3;
                                 max: 0 | 1 | 2 | 3;
                                 effective: 0 | 1 | 2 | 3;
@@ -7589,6 +7673,7 @@ export interface paths {
                 query?: {
                     limit?: number;
                     before?: string;
+                    audience?: "candidate" | "employer";
                 };
                 header?: never;
                 path?: never;
@@ -7651,6 +7736,8 @@ export interface paths {
                     } | {
                         /** @enum {boolean} */
                         all: true;
+                        /** @enum {string} */
+                        audience?: "candidate" | "employer";
                     };
                 };
             };
@@ -10592,6 +10679,752 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/employer/companies/{companyId}/postings/{postingId}/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Applicants to one posting, newest first or by how many of the listed skills their CV mentions. stage filters by group: new (new and viewed), shortlisted (shortlisted and contacted), interview, offer (offer and hired), rejected (rejected and withdrawn), all. counts has every group. */
+        get: {
+            parameters: {
+                query?: {
+                    stage?: "new" | "shortlisted" | "interview" | "offer" | "rejected" | "all";
+                    sort?: "newest" | "coverage";
+                    page?: number;
+                };
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                postingId: string | null;
+                                title: string;
+                                /** @enum {string} */
+                                stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                deliveredAt: string;
+                                fullName: string | null;
+                                headline: string | null;
+                                skillsMentioned: number;
+                                skillsListed: number;
+                                hasInvite: boolean;
+                            }[];
+                            total: number;
+                            page: number;
+                            pageSize: number;
+                            counts: {
+                                [key: string]: number;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Applicants to every posting of the company, newest first. Same filters as a posting's list. */
+        get: {
+            parameters: {
+                query?: {
+                    stage?: "new" | "shortlisted" | "interview" | "offer" | "rejected" | "all";
+                    page?: number;
+                };
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                postingId: string | null;
+                                title: string;
+                                /** @enum {string} */
+                                stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                deliveredAt: string;
+                                fullName: string | null;
+                                headline: string | null;
+                                skillsMentioned: number;
+                                skillsListed: number;
+                                hasInvite: boolean;
+                            }[];
+                            total: number;
+                            page: number;
+                            pageSize: number;
+                            counts: {
+                                [key: string]: number;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/submissions/{submissionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One applicant: exactly what they sent, what the CV mentions of the vacancy's skills, the stage and its history, and the company's private notes. The first time any member opens it, new becomes viewed. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    submissionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            submission: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                postingId: string | null;
+                                title: string;
+                                /** @enum {string} */
+                                stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                deliveredAt: string;
+                                fullName: string | null;
+                                headline: string | null;
+                                skillsMentioned: number;
+                                skillsListed: number;
+                                hasInvite: boolean;
+                                /** @enum {string|null} */
+                                language: "uz" | "uz_cyrl" | "ru" | "en" | null;
+                                cv: {
+                                    fullName: string | null;
+                                    headline: string | null;
+                                    contacts: {
+                                        type: string;
+                                        value: string;
+                                        label?: string;
+                                    }[];
+                                    location?: string | null;
+                                    summary: {
+                                        text: string;
+                                    } | null;
+                                    experience: {
+                                        title: string;
+                                        company: string | null;
+                                        period: string | null;
+                                        location?: string | null;
+                                        url?: string | null;
+                                        bullets: {
+                                            text: string;
+                                        }[];
+                                    }[];
+                                    education: {
+                                        text: string;
+                                        title?: string;
+                                        institution?: string | null;
+                                        period?: string | null;
+                                        details?: string[];
+                                    }[];
+                                    projects?: {
+                                        title: string;
+                                        company: string | null;
+                                        period: string | null;
+                                        location?: string | null;
+                                        url?: string | null;
+                                        bullets: {
+                                            text: string;
+                                        }[];
+                                    }[];
+                                    volunteering?: {
+                                        title: string;
+                                        company: string | null;
+                                        period: string | null;
+                                        location?: string | null;
+                                        url?: string | null;
+                                        bullets: {
+                                            text: string;
+                                        }[];
+                                    }[];
+                                    achievements?: {
+                                        text: string;
+                                    }[];
+                                    skills: {
+                                        text: string;
+                                        category?: string;
+                                    }[];
+                                    languages: {
+                                        text: string;
+                                    }[];
+                                    certificates: {
+                                        text: string;
+                                    }[];
+                                } | null;
+                                message: {
+                                    subject: string | null;
+                                    body: string;
+                                } | null;
+                                coverage: {
+                                    skills: {
+                                        mentioned: string[];
+                                        notMentioned: string[];
+                                    };
+                                    languages: {
+                                        mentioned: string[];
+                                        notMentioned: string[];
+                                    };
+                                } | null;
+                                contacts: {
+                                    type: string;
+                                    value: string;
+                                    label?: string;
+                                }[];
+                                /** @enum {string|null} */
+                                rejectionReason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                firstViewedAt: string | null;
+                                stageChangedAt: string;
+                                internalNotes: string | null;
+                                history: {
+                                    at: string;
+                                    /** @enum {string|null} */
+                                    from: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | null;
+                                    /** @enum {string} */
+                                    to: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    by: string | null;
+                                }[];
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/submissions/{submissionId}/stage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Moves an applicant. rejected needs rejectionReason; rejected, hired and withdrawn are final. Contacted, interview, offer and rejected are shown to the candidate and they are told. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    submissionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        stage: "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected";
+                        /** @enum {string} */
+                        rejectionReason?: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            submission: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                postingId: string | null;
+                                title: string;
+                                /** @enum {string} */
+                                stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                deliveredAt: string;
+                                fullName: string | null;
+                                headline: string | null;
+                                skillsMentioned: number;
+                                skillsListed: number;
+                                hasInvite: boolean;
+                                /** @enum {string|null} */
+                                language: "uz" | "uz_cyrl" | "ru" | "en" | null;
+                                cv: {
+                                    fullName: string | null;
+                                    headline: string | null;
+                                    contacts: {
+                                        type: string;
+                                        value: string;
+                                        label?: string;
+                                    }[];
+                                    location?: string | null;
+                                    summary: {
+                                        text: string;
+                                    } | null;
+                                    experience: {
+                                        title: string;
+                                        company: string | null;
+                                        period: string | null;
+                                        location?: string | null;
+                                        url?: string | null;
+                                        bullets: {
+                                            text: string;
+                                        }[];
+                                    }[];
+                                    education: {
+                                        text: string;
+                                        title?: string;
+                                        institution?: string | null;
+                                        period?: string | null;
+                                        details?: string[];
+                                    }[];
+                                    projects?: {
+                                        title: string;
+                                        company: string | null;
+                                        period: string | null;
+                                        location?: string | null;
+                                        url?: string | null;
+                                        bullets: {
+                                            text: string;
+                                        }[];
+                                    }[];
+                                    volunteering?: {
+                                        title: string;
+                                        company: string | null;
+                                        period: string | null;
+                                        location?: string | null;
+                                        url?: string | null;
+                                        bullets: {
+                                            text: string;
+                                        }[];
+                                    }[];
+                                    achievements?: {
+                                        text: string;
+                                    }[];
+                                    skills: {
+                                        text: string;
+                                        category?: string;
+                                    }[];
+                                    languages: {
+                                        text: string;
+                                    }[];
+                                    certificates: {
+                                        text: string;
+                                    }[];
+                                } | null;
+                                message: {
+                                    subject: string | null;
+                                    body: string;
+                                } | null;
+                                coverage: {
+                                    skills: {
+                                        mentioned: string[];
+                                        notMentioned: string[];
+                                    };
+                                    languages: {
+                                        mentioned: string[];
+                                        notMentioned: string[];
+                                    };
+                                } | null;
+                                contacts: {
+                                    type: string;
+                                    value: string;
+                                    label?: string;
+                                }[];
+                                /** @enum {string|null} */
+                                rejectionReason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                firstViewedAt: string | null;
+                                stageChangedAt: string;
+                                internalNotes: string | null;
+                                history: {
+                                    at: string;
+                                    /** @enum {string|null} */
+                                    from: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | null;
+                                    /** @enum {string} */
+                                    to: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    by: string | null;
+                                }[];
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/submissions/{submissionId}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description The company's private notes about an applicant. Never shown to the candidate. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    submissionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        internalNotes: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            submission: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                postingId: string | null;
+                                title: string;
+                                /** @enum {string} */
+                                stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                deliveredAt: string;
+                                fullName: string | null;
+                                headline: string | null;
+                                skillsMentioned: number;
+                                skillsListed: number;
+                                hasInvite: boolean;
+                                /** @enum {string|null} */
+                                language: "uz" | "uz_cyrl" | "ru" | "en" | null;
+                                cv: {
+                                    fullName: string | null;
+                                    headline: string | null;
+                                    contacts: {
+                                        type: string;
+                                        value: string;
+                                        label?: string;
+                                    }[];
+                                    location?: string | null;
+                                    summary: {
+                                        text: string;
+                                    } | null;
+                                    experience: {
+                                        title: string;
+                                        company: string | null;
+                                        period: string | null;
+                                        location?: string | null;
+                                        url?: string | null;
+                                        bullets: {
+                                            text: string;
+                                        }[];
+                                    }[];
+                                    education: {
+                                        text: string;
+                                        title?: string;
+                                        institution?: string | null;
+                                        period?: string | null;
+                                        details?: string[];
+                                    }[];
+                                    projects?: {
+                                        title: string;
+                                        company: string | null;
+                                        period: string | null;
+                                        location?: string | null;
+                                        url?: string | null;
+                                        bullets: {
+                                            text: string;
+                                        }[];
+                                    }[];
+                                    volunteering?: {
+                                        title: string;
+                                        company: string | null;
+                                        period: string | null;
+                                        location?: string | null;
+                                        url?: string | null;
+                                        bullets: {
+                                            text: string;
+                                        }[];
+                                    }[];
+                                    achievements?: {
+                                        text: string;
+                                    }[];
+                                    skills: {
+                                        text: string;
+                                        category?: string;
+                                    }[];
+                                    languages: {
+                                        text: string;
+                                    }[];
+                                    certificates: {
+                                        text: string;
+                                    }[];
+                                } | null;
+                                message: {
+                                    subject: string | null;
+                                    body: string;
+                                } | null;
+                                coverage: {
+                                    skills: {
+                                        mentioned: string[];
+                                        notMentioned: string[];
+                                    };
+                                    languages: {
+                                        mentioned: string[];
+                                        notMentioned: string[];
+                                    };
+                                } | null;
+                                contacts: {
+                                    type: string;
+                                    value: string;
+                                    label?: string;
+                                }[];
+                                /** @enum {string|null} */
+                                rejectionReason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                firstViewedAt: string | null;
+                                stageChangedAt: string;
+                                internalNotes: string | null;
+                                history: {
+                                    at: string;
+                                    /** @enum {string|null} */
+                                    from: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | null;
+                                    /** @enum {string} */
+                                    to: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    by: string | null;
+                                }[];
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/submissions/{submissionId}/cv.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The applicant's CV as sent, as a PDF. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    submissionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/postings/{postingId}/submissions.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A posting's applicants as CSV: name, phone, email, Telegram, stage, applied date. Formula-safe. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The hiring workspace's first screen: new applicants and those waiting more than three days, up to five new applicants oldest first, the next interview (M6), the last 7 days (candidates shown a live vacancy of the company in their feed, applied, shortlisted, interviews) and the postings' state. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            newApplicants: number;
+                            waiting: number;
+                            stack: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                postingId: string | null;
+                                title: string;
+                                /** @enum {string} */
+                                stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                deliveredAt: string;
+                                fullName: string | null;
+                                headline: string | null;
+                                skillsMentioned: number;
+                                skillsListed: number;
+                                hasInvite: boolean;
+                            }[];
+                            nextInterview: {
+                                /** Format: uuid */
+                                submissionId: string;
+                                startsAt: string;
+                                fullName: string | null;
+                            } | null;
+                            funnel7d: {
+                                shown: number;
+                                applied: number;
+                                shortlisted: number;
+                                interviews: number;
+                            };
+                            postings: {
+                                live: number;
+                                pending: number;
+                                expiringSoon: number;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/employer/workspace": {
         parameters: {
             query?: never;
@@ -13196,7 +14029,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    channel: "email" | "hh" | "telegram" | "form" | "url" | "phone";
+                    channel: "platform" | "email" | "hh" | "telegram" | "form" | "url" | "phone";
                 };
                 cookie?: never;
             };

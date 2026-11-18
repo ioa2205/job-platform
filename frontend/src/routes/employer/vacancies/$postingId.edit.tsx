@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { buttonClass } from "@/components/buttonStyles";
 import { Icon } from "@/components/Icon";
 import { QueryState, Skeleton } from "@/components/States";
 import { PostingEditor } from "@/features/employer/PostingEditor";
@@ -28,9 +29,21 @@ function EditPostingPage() {
         {(data) => (
           <>
             {data.status === "draft" && <p className="mt-6 text-sm text-ink-3">{t("employer.vacancies.step", { step: 2 })}</p>}
-            <h1 className="mt-2 mb-8 font-display text-display-sm font-medium wrap-break-word sm:text-display-md">
-              {data.content.title || t("employer.vacancies.untitled")}
-            </h1>
+            <div className="mt-2 mb-8 flex flex-wrap items-end justify-between gap-4">
+              <h1 className="min-w-0 font-display text-display-sm font-medium wrap-break-word sm:text-display-md">
+                {data.content.title || t("employer.vacancies.untitled")}
+              </h1>
+              {data.vacancyId && (
+                <Link
+                  to="/employer/vacancies/$postingId/applicants"
+                  params={{ postingId: data.id }}
+                  className={buttonClass({ variant: "secondary" })}
+                >
+                  <Icon name="applications" size={18} aria-hidden="true" />
+                  {t("employer.applicants.vacancyLink")}
+                </Link>
+              )}
+            </div>
             {/* Keyed by posting so moving between postings starts from that posting's saved content. */}
             <PostingEditor key={data.id} posting={data} company={selected} />
           </>

@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon";
 import { Menu, MenuContent, MenuGap, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "@/components/Menu";
 import { Wordmark } from "@/components/Wordmark";
 import { AccountMenu } from "@/features/layout/AccountMenu";
+import { Bell } from "@/features/notifications/Bell";
 import { LanguageMenu } from "@/features/layout/LanguageMenu";
 import { LiveRegion, OfflineBanner } from "@/features/layout/Status";
 import { pageGutter } from "@/features/layout/TopBar";
@@ -160,6 +161,7 @@ function EmployerTopBar({
               {t("employer.pill.verify")}
             </Link>
           )}
+          {selected && <Bell audience="employer" />}
           <div className="hidden shrink-0 lg:block">
             <LanguageMenu />
           </div>

@@ -2,6 +2,7 @@ import { cvExportsRu } from "./cv-exports";
 import { publicJobsRu } from "./public-jobs";
 import { vacancyReportsRu } from "./vacancy-reports";
 import { employerRu } from "./employer";
+import { applicantsRu, overviewRu, platformRu } from "./employer-applicants";
 import { employerJobLineRu, postingsRu } from "./employer-postings";
 import { cvRu } from "./cv";
 import { cvUpdateRu } from "./cv-update";
@@ -24,7 +25,9 @@ export const ru: Messages = {
   vacancyReports: vacancyReportsRu,
   employer: {
     ...employerRu,
-    nav: { ...employerRu.nav, vacancies: postingsRu.title },
+    nav: { ...employerRu.nav, vacancies: postingsRu.title, applicants: applicantsRu.title },
+    overview: { ...employerRu.overview, ...overviewRu },
+    applicants: applicantsRu,
     vacancies: postingsRu,
     errors: { ...employerRu.errors, ...postingsRu.errors },
   },
@@ -38,9 +41,18 @@ export const ru: Messages = {
   cv: cvRu,
   personal: personalRu,
   telegram: telegramRu,
-  applications: { ...appRu, weekly: weeklyRu },
+  applications: {
+    ...appRu,
+    weekly: weeklyRu,
+    evidence: { ...appRu.evidence, platform: platformRu.evidence },
+    how: { ...appRu.how, platform: platformRu.how },
+    platform: platformRu,
+  },
   profile: profileRu,
-  channels: channelsRu,
+  channels: {
+    name: { ...channelsRu.name, platform: platformRu.channelName },
+    via: { ...channelsRu.via, platform: platformRu.channelVia },
+  },
   today: {
     day: {
       today: "Сегодня",
@@ -897,7 +909,12 @@ export const ru: Messages = {
       action: "Продолжить настройку",
     },
   },
-  settings: settingsRu,
+  settings: {
+    ...settingsRu,
+    channelName: { ...settingsRu.channelName, platform: platformRu.settingsName },
+    lock: { ...settingsRu.lock, direct: platformRu.lockDirect },
+    channelLine: { ...settingsRu.channelLine, platform: platformRu.channelLine },
+  },
   notifications: notificationsRu,
   legal: {
     privacy: "Политика конфиденциальности",

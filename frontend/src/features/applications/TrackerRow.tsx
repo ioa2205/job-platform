@@ -5,11 +5,14 @@ import { CompanyTile } from "@/components/CompanyTile";
 import { Icon } from "@/components/Icon";
 import { useI18n } from "@/i18n";
 import { formatAgo, formatDay, formatTime } from "@/lib/dates";
-import { trackerRow } from "./status";
+import { employerStatusLine, trackerRow } from "./status";
+import { config } from "@/lib/config";
 
 export function TrackerRow({ item, now, undoMinutes }: { item: ApplicationListItem; now: number; undoMinutes?: number }) {
-  const { t, locale } = useI18n();
+  const i18n = useI18n();
+  const { t, locale } = i18n;
   const row = trackerRow(item, now);
+  const employerLine = employerStatusLine(item.employer, i18n);
   const detail =
     row.detail === "prepared"
       ? t("applications.tracker.prepared", { ago: formatAgo(item.statusChangedAt, now, locale) })
@@ -41,7 +44,7 @@ export function TrackerRow({ item, now, undoMinutes }: { item: ApplicationListIt
           </h3>
           <p className="mt-1 text-sm text-ink-3">
             {item.vacancy.company && `${item.vacancy.company} · `}
-            {t(`channels.via.${item.channel}`)}
+            {t(`channels.via.${item.channel}`, { app: config.appName })}
           </p>
         </div>
       </div>
@@ -53,6 +56,7 @@ export function TrackerRow({ item, now, undoMinutes }: { item: ApplicationListIt
         <div>
           <p className={`font-semibold ${item.status === "failed" ? "text-danger" : ""}`}>{t(`applications.status.${item.status}`)}</p>
           {detail && <p className="mt-1 text-sm text-ink-3">{detail}</p>}
+          {employerLine && <p className="mt-1 text-sm font-semibold text-lime-ink">{employerLine}</p>}
         </div>
       </div>
       <p className="text-sm text-ink-3 lg:pl-0">{next}</p>

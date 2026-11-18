@@ -11,6 +11,7 @@ import { useI18n } from "@/i18n";
 import { announce } from "@/lib/announce";
 import { errorMessage } from "@/lib/errorMessage";
 import { cvHref } from "./links";
+import { config } from "@/lib/config";
 
 export function SendYourself({
   application,
@@ -93,7 +94,11 @@ export function SendYourself({
         </Button>
       )}
       <p className="text-[0.9375rem] leading-relaxed">
-        {t(`applications.how.${application.channel}`, { target: application.instructions.target, subject: message?.subject ?? "" })}
+        {t(`applications.how.${application.channel}`, {
+          target: application.instructions.target,
+          subject: message?.subject ?? "",
+          app: config.appName,
+        })}
       </p>
       <p ref={bodyRef} className={copyFailed ? "rounded-panel bg-apricot-soft p-3 text-sm" : "sr-only"}>
         {message?.subject && `${message.subject}\n\n`}

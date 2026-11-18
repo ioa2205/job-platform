@@ -2,6 +2,7 @@ import { cvExportsEn } from "./cv-exports";
 import { publicJobsEn } from "./public-jobs";
 import { vacancyReportsEn } from "./vacancy-reports";
 import { employerEn } from "./employer";
+import { applicantsEn, overviewEn, platformEn } from "./employer-applicants";
 import { employerJobLineEn, postingsEn } from "./employer-postings";
 import { cvEn } from "./cv";
 import { feedRefreshEn } from "./feed-refresh";
@@ -27,7 +28,9 @@ export const en = {
   vacancyReports: vacancyReportsEn,
   employer: {
     ...employerEn,
-    nav: { ...employerEn.nav, vacancies: postingsEn.title },
+    nav: { ...employerEn.nav, vacancies: postingsEn.title, applicants: applicantsEn.title },
+    overview: { ...employerEn.overview, ...overviewEn },
+    applicants: applicantsEn,
     vacancies: postingsEn,
     errors: { ...employerEn.errors, ...postingsEn.errors },
   },
@@ -41,9 +44,18 @@ export const en = {
   cv: cvEn,
   personal: personalEn,
   telegram: telegramEn,
-  applications: { ...appEn, weekly: weeklyEn },
+  applications: {
+    ...appEn,
+    weekly: weeklyEn,
+    evidence: { ...appEn.evidence, platform: platformEn.evidence },
+    how: { ...appEn.how, platform: platformEn.how },
+    platform: platformEn,
+  },
   profile: profileEn,
-  channels: channelsEn,
+  channels: {
+    name: { ...channelsEn.name, platform: platformEn.channelName },
+    via: { ...channelsEn.via, platform: platformEn.channelVia },
+  },
   today: {
     day: {
       today: "Today",
@@ -858,7 +870,12 @@ export const en = {
       action: "Continue setup",
     },
   },
-  settings: settingsEn,
+  settings: {
+    ...settingsEn,
+    channelName: { ...settingsEn.channelName, platform: platformEn.settingsName },
+    lock: { ...settingsEn.lock, direct: platformEn.lockDirect },
+    channelLine: { ...settingsEn.channelLine, platform: platformEn.channelLine },
+  },
   notifications: notificationsEn,
   legal: {
     privacy: "Privacy policy",
