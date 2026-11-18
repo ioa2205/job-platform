@@ -40,6 +40,7 @@ export const trustEn = {
 export const shareEn = {
   title: "Share this vacancy",
   body: "Put this link in your channel posts so applications arrive here.",
+  preview: "While hiring is in preview, only admin accounts can open this link. Share it once hiring is open to everyone.",
   linkLabel: "Public link",
   copy: "Copy link",
   copied: "Link copied",
@@ -87,6 +88,8 @@ export const trustRu: Trust = {
 export const shareRu: Share = {
   title: "Поделитесь вакансией",
   body: "Добавляйте эту ссылку в посты своих каналов, чтобы отклики приходили сюда.",
+  preview:
+    "Пока найм в режиме предпросмотра, эту ссылку открывают только аккаунты администраторов. Делитесь ею, когда найм откроется для всех.",
   linkLabel: "Публичная ссылка",
   copy: "Скопировать ссылку",
   copied: "Ссылка скопирована",
@@ -130,6 +133,7 @@ export const trustUz: Trust = {
 export const shareUz: Share = {
   title: "Vakansiyani ulashing",
   body: "Kanallaringizdagi postlarga shu havolani qo‘shing, shunda arizalar shu yerga keladi.",
+  preview: "Sinov rejimida bu havolani faqat admin akkauntlari ochadi. Ishga olish hamma uchun ochilgandan keyin ulashing.",
   linkLabel: "Ochiq havola",
   copy: "Havolani nusxalash",
   copied: "Havola nusxalandi",
@@ -172,6 +176,7 @@ export const trustCyrl: Trust = {
 export const shareCyrl: Share = {
   title: "Вакансияни улашинг",
   body: "Каналларингиздаги постларга шу ҳаволани қўшинг, шунда аризалар шу ерга келади.",
+  preview: "Синов режимида бу ҳаволани фақат админ аккаунтлари очади. Ишга олиш ҳамма учун очилгандан кейин улашинг.",
   linkLabel: "Очиқ ҳавола",
   copy: "Ҳаволани нусхалаш",
   copied: "Ҳавола нусхаланди",

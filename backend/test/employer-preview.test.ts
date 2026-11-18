@@ -139,6 +139,12 @@ describe("EMPLOYER_SIDE=admins", () => {
     expect((await admin.client.req("GET", `/api/v1/vacancies/${vacancyId}`)).status).toBe(200);
     expect((await candidate.client.req("GET", `/api/v1/vacancies/${vacancyId}`)).status).toBe(404);
     expect((await new Client(app).req("GET", `/api/v1/public/vacancies/${vacancyId}`)).status).toBe(404);
+    expect((await candidate.client.req("GET", `/api/v1/public/vacancies/${vacancyId}`)).status).toBe(404);
+    // The owner may open the share link to check the page; the answer depends on who asks, so nothing caches it.
+    const own = await admin.client.req("GET", `/api/v1/public/vacancies/${vacancyId}`);
+    expect(own.status).toBe(200);
+    expect(own.headers["cache-control"]).toBe("private, no-store");
+    expect((await admin.client.req("GET", "/api/v1/auth/config")).body.employerPublic).toBe(false);
 
     // Hidden from public lists, but still a merge target for collection, which must not depend on the setting.
     const where = (purpose: "show" | "merge") => and(eq(vacancies.id, vacancyId), publicVacancy(purpose));
@@ -166,7 +172,10 @@ describe("EMPLOYER_SIDE=admins", () => {
     // Opening the side to everyone shows the same vacancy to candidates and the public.
     config.EMPLOYER_SIDE = "on";
     expect((await candidate.client.req("GET", `/api/v1/vacancies/${vacancyId}`)).status).toBe(200);
-    expect((await new Client(app).req("GET", `/api/v1/public/vacancies/${vacancyId}`)).status).toBe(200);
+    const shared = await new Client(app).req("GET", `/api/v1/public/vacancies/${vacancyId}`);
+    expect(shared.status).toBe(200);
+    expect(shared.headers["cache-control"]).toBe("public, max-age=60");
+    expect((await new Client(app).req("GET", "/api/v1/auth/config")).body.employerPublic).toBe(true);
 
     // And `off` stops the platform sender.
     config.EMPLOYER_SIDE = "off";

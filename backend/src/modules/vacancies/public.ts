@@ -9,7 +9,7 @@ import { SCAM_HIDE_THRESHOLD } from "../../lib/scam.js";
 import { normalize } from "../../lib/text.js";
 import { canonicalRole } from "../../lib/roles.js";
 import { CompanyCard, companyCard } from "../employers/company-card.js";
-import { employerSidePublic, routeNotFound } from "../employers/flag.js";
+import { employerSideEnabled, employerSidePublic, routeNotFound } from "../employers/flag.js";
 import { publicVacancy } from "./visibility.js";
 
 const PublicJob = z.object({
@@ -164,7 +164,8 @@ export const publicVacancyRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags: ["public"],
         description:
-          "An employer's live vacancy for a shared link, readable without signing in. 404 for collected vacancies and for " +
+          "An employer's live vacancy for a shared link, readable without signing in (with EMPLOYER_SIDE=admins, by admin " +
+          "accounts only). 404 for collected vacancies and for " +
           "anything not live (draft, paused, waiting for review, refused, removed, suspended company); 410 vacancy_closed " +
           "for one its employer closed or that ran out of time.",
         params: z.object({ id: z.uuid() }),
@@ -172,9 +173,10 @@ export const publicVacancyRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      // Employer vacancies are public only with EMPLOYER_SIDE=on; while it is off (or an admins-only preview) this link
-      // is unknown, like every employer route.
-      if (!employerSidePublic()) throw routeNotFound();
+      // Employer vacancies are public only with EMPLOYER_SIDE=on. In the admins-only preview an admin may open the link
+      // to check the page; for everyone else it is unknown, like every employer route.
+      const open = employerSidePublic();
+      if (!open && !employerSideEnabled(request.auth?.user)) throw routeNotFound();
       const notFound = new ApiError(404, "not_found", "Vacancy not found");
       const [row] = await db
         .select({ vacancy: vacancies, company: companies, postingStatus: postings.status })
@@ -196,15 +198,17 @@ export const publicVacancyRoutes: FastifyPluginAsyncZod = async (app) => {
           and(
             eq(vacancies.id, v.id),
             eq(vacancies.status, "active"),
-            publicVacancy(),
+            // In the preview the viewer is an admin (checked above): the posting-live rule that `on` applies to everyone.
+            publicVacancy(open ? "show" : "merge"),
             // Hidden from candidates by warning signs or reports: hidden from strangers too.
             sql`not exists (select 1 from jsonb_array_elements(${vacancies.flags}) flag where flag->>'severity' = 'danger')`,
             sql`${vacancies.scamScore} < ${SCAM_HIDE_THRESHOLD}`,
           ),
         );
       if (!live) throw notFound;
-      // Identical for every visitor: no cookie-derived data, so shared caches may keep it for a minute.
-      reply.header("Cache-Control", "public, max-age=60");
+      // Identical for every visitor once public, so shared caches may keep it for a minute; in the preview the answer
+      // depends on who asks, so nothing may keep it.
+      reply.header("Cache-Control", open ? "public, max-age=60" : "private, no-store");
       return {
         vacancy: {
           id: v.id,

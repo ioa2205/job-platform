@@ -241,6 +241,7 @@ export async function candidateFixture(page: Page, locale: Locale) {
         googleEnabled: false,
         phoneEnabled: false,
         employerEnabled: false,
+        employerPublic: false,
       });
     if (path === "/profile") return send(profile);
     if (path === "/assistant") return send(assistant);

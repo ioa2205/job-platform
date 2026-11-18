@@ -96,6 +96,7 @@ Do these in order. Each step can be undone by setting the variable back; stored 
 - [ ] Set it on the backend service and wait for the deploy. Signed out and as a normal account, `/employers` and `/employers/signup` still lead to the job seeker pages, and `/api/v1/public/reach` answers 404.
 - [ ] As an admin: `/employers` → "Post a vacancy" → create a test company → ask for verification → skip or wait → post a vacancy → it waits in Admin · Employers (unverified) → verify the company in Admin · Employers → the vacancy goes live for admin accounts only.
 - [ ] From a second admin account (or the same one in job search): apply to the vacancy, then answer and invite from the hiring workspace.
+- [ ] The posting's share link (`/v/…`) opens for admin accounts only during the preview, and the card says so; it works for everyone once the side is `on`. The public home page does not change in this step: signed-in accounts are taken to their workspace instead, and signed-out visitors see the employer parts only with `on`. To see the employers page as an admin, open `/employers` directly.
 - [ ] Remove the test company's posting when done (Admin · Employers → suspend, or close the posting).
 
 **3. One friendly company**

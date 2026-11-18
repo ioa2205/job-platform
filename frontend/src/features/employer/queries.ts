@@ -16,6 +16,11 @@ export function useEmployerEnabled(): boolean {
   return useQuery(authConfigQueryOptions).data?.employerEnabled === true;
 }
 
+/** Whether company vacancies have working public links (EMPLOYER_SIDE=on), not only the admins' preview. */
+export function useEmployerPublic(): boolean {
+  return useQuery(authConfigQueryOptions).data?.employerPublic === true;
+}
+
 export const companyQueryOptions = (id: string) =>
   queryOptions({
     queryKey: employerKeys.company(id),
