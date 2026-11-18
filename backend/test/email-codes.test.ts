@@ -161,6 +161,53 @@ describe("email codes", () => {
     expect(reset).toHaveLength(1);
   });
 
+  it("removes ways in that were added before anyone proved the address", async () => {
+    const reset = async (email: string, password: string) => {
+      const c = new Client(app);
+      await c.req("POST", `${A}/email/start`, { email, purpose: "reset" });
+      const r = await c.req("POST", `${A}/email/reset`, { email, code: await lastCode(), password });
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      return r.body.unlinked as string[];
+    };
+    const linkAll = (email: string, n: number) =>
+      db
+        .update(users)
+        .set({ telegramId: 7_000_000 + n, telegramUsername: `t${n}`, phone: `+99890000000${n}`, googleSub: `sub-${n}` })
+        .where(eq(users.email, email));
+
+    // Someone registered the owner's address without confirming it and linked their own Telegram, phone and Google.
+    const squatted = fresh();
+    await existing(squatted);
+    await linkAll(squatted, 1);
+    expect(await reset(squatted, "Owner-takes-it-back-31!")).toEqual(["telegram", "phone", "google"]);
+    const cleared = await db.query.users.findFirst({ where: eq(users.email, squatted) });
+    expect(cleared).toMatchObject({ telegramId: null, telegramUsername: null, phone: null, googleSub: null });
+    expect(cleared!.emailVerifiedAt).not.toBeNull();
+
+    // Once the address is proven, a later reset leaves the owner's own methods alone.
+    await linkAll(squatted, 2);
+    await db.delete(emailCodes).where(eq(emailCodes.email, squatted)); // past the one-a-minute limit
+    expect(await reset(squatted, "Owner-second-reset-48!")).toEqual([]);
+    expect(await db.query.users.findFirst({ where: eq(users.email, squatted) })).toMatchObject({
+      telegramId: 7_000_002,
+      googleSub: "sub-2",
+    });
+  });
+
+  it("counts guesses sent in parallel", async () => {
+    const email = fresh();
+    await startEmailCode(email, "signup", "en");
+    const code = await lastCode();
+    const guesses = Array.from({ length: 12 }, (_, i) => String((Number(code) + 1 + i) % 1_000_000).padStart(6, "0"));
+    const results = await Promise.allSettled(guesses.map((g) => signUpWithEmail({ email, code: g, password: PASSWORD, locale: "en" })));
+    const codes = results.map((r) => (r.status === "rejected" ? (r.reason as EmailCodeError).code : "ok"));
+    expect(codes.filter((c) => c === "invalid_code")).toHaveLength(5);
+    expect(codes.filter((c) => c === "too_many_attempts")).toHaveLength(7);
+    const [row] = await db.select().from(emailCodes).where(eq(emailCodes.email, email));
+    expect(row!.attempts).toBe(5);
+    await expect(signUpWithEmail({ email, code, password: PASSWORD, locale: "en" })).rejects.toMatchObject({ code: "too_many_attempts" });
+  });
+
   it("keeps codes short-lived, few, and hard to guess", async () => {
     const email = fresh();
     const signUp = (code: string, at: Date) => signUpWithEmail({ email, code, password: PASSWORD, locale: "en" }, at);

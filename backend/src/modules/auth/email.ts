@@ -77,18 +77,16 @@ async function checkLimits(email: string, now: Date): Promise<void> {
 async function recordEmailUsage(ok: boolean, purpose: string, provider: string, userId: string | null, now: Date): Promise<void> {
   try {
     // No unit price: Gmail SMTP is free; a paid service would add one here, like SMS_PRICE_UZS.
-    await db
-      .insert(usageMeters)
-      .values({
-        service: "email",
-        units: 1,
-        unitPriceMicros: null,
-        currency: "USD",
-        ok,
-        userId,
-        meta: { purpose, provider },
-        createdAt: now,
-      });
+    await db.insert(usageMeters).values({
+      service: "email",
+      units: 1,
+      unitPriceMicros: null,
+      currency: "USD",
+      ok,
+      userId,
+      meta: { purpose, provider },
+      createdAt: now,
+    });
   } catch (err) {
     logger.error({ err: err instanceof Error ? err.message : err }, "Failed to record email usage meter");
   }
@@ -213,18 +211,22 @@ async function consumeEmailCode(email: string, purpose: EmailCodePurpose, code: 
     throw new EmailCodeError("too_many_attempts", "Too many wrong codes for this address today. Try again tomorrow.");
   }
   if (row.attempts >= MAX_ATTEMPTS) throw new EmailCodeError("too_many_attempts", "Too many wrong codes. Ask for a new one.");
+  // Count the try before comparing, in one statement, so guesses sent in parallel cannot all slip under the limit.
+  const [tried] = await db
+    .update(emailCodes)
+    .set({ attempts: sql`${emailCodes.attempts} + 1` })
+    .where(and(eq(emailCodes.id, row.id), isNull(emailCodes.consumedAt), lt(emailCodes.attempts, MAX_ATTEMPTS)))
+    .returning({ id: emailCodes.id });
+  if (!tried) throw new EmailCodeError("too_many_attempts", "Too many wrong codes. Ask for a new one.");
   const expected = Buffer.from(row.codeHash);
   const given = Buffer.from(hashCode(email, purpose, code.replace(/\D/g, "")));
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) {
-    await db
-      .update(emailCodes)
-      .set({ attempts: sql`${emailCodes.attempts} + 1` })
-      .where(eq(emailCodes.id, row.id));
     throw new EmailCodeError("invalid_code", "The code is wrong or has expired. Ask for a new one.");
   }
+  // The right code is not a failed try.
   const [used] = await db
     .update(emailCodes)
-    .set({ consumedAt: now })
+    .set({ consumedAt: now, attempts: sql`${emailCodes.attempts} - 1` })
     .where(and(eq(emailCodes.id, row.id), isNull(emailCodes.consumedAt)))
     .returning({ id: emailCodes.id });
   if (!used) throw new EmailCodeError("invalid_code", "The code was already used. Ask for a new one.");
@@ -256,21 +258,55 @@ export async function signUpWithEmail(
   return user;
 }
 
-/** Sets a new password with a reset code; every other session of the account ends. */
-export async function resetPasswordWithEmail(input: { email: string; code: string; password: string }, now = new Date()): Promise<User> {
+export type UnlinkedMethod = "telegram" | "phone" | "google";
+
+/**
+ * Sets a new password with a reset code; every other session of the account ends.
+ *
+ * When this is the first time anyone proved they read the address (an account made with an unconfirmed email), the
+ * other sign-in methods are removed: whoever registered the address before its owner could have linked their own
+ * Telegram, phone or Google and kept a way in after the reset. The owner links theirs again in Settings.
+ */
+export async function resetPasswordWithEmail(
+  input: { email: string; code: string; password: string },
+  now = new Date(),
+): Promise<{ user: User; unlinked: UnlinkedMethod[] }> {
   const email = normalizeEmail(input.email);
   const problem = validatePassword(input.password, email);
   if (problem) throw new AuthError("weak_password", problem);
   await consumeEmailCode(email, "reset", input.code, now);
-  const [user] = await db
-    .update(users)
-    .set({ passwordHash: await hashPassword(input.password), emailVerifiedAt: now, updatedAt: now })
-    .where(eq(users.email, email))
-    .returning();
-  if (!user) throw new EmailCodeError("invalid_code", "The code is wrong or has expired. Ask for a new one.");
-  await revokeAllSessions(user.id);
-  await recordEvent({ userId: user.id, actor: "candidate", type: "account.password_reset", data: { method: "email_code" } });
-  return user;
+  const passwordHash = await hashPassword(input.password);
+  const result = await db.transaction(async (tx) => {
+    const [before] = await tx.select().from(users).where(eq(users.email, email)).for("update");
+    if (!before) return null;
+    const firstProof = !before.emailVerifiedAt;
+    const linked: Array<[UnlinkedMethod, unknown]> = [
+      ["telegram", before.telegramId],
+      ["phone", before.phone],
+      ["google", before.googleSub],
+    ];
+    const unlinked = firstProof ? linked.filter(([, value]) => value).map(([method]) => method) : [];
+    const [user] = await tx
+      .update(users)
+      .set({
+        passwordHash,
+        emailVerifiedAt: now,
+        updatedAt: now,
+        ...(firstProof ? { telegramId: null, telegramUsername: null, phone: null, phoneVerifiedAt: null, googleSub: null } : {}),
+      })
+      .where(eq(users.id, before.id))
+      .returning();
+    return { user: user!, unlinked };
+  });
+  if (!result) throw new EmailCodeError("invalid_code", "The code is wrong or has expired. Ask for a new one.");
+  await revokeAllSessions(result.user.id);
+  await recordEvent({
+    userId: result.user.id,
+    actor: "candidate",
+    type: "account.password_reset",
+    data: { method: "email_code", unlinked: result.unlinked },
+  });
+  return result;
 }
 
 export async function purgeEmailCodes(now = new Date()): Promise<void> {

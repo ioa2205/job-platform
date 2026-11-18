@@ -127,14 +127,23 @@ export const signInMethodRoutes: FastifyPluginAsyncZod = async (app) => {
       config: strict,
       schema: {
         tags: ["auth"],
-        description: "Sets a new password with the code from `/email/start` (`reset`), ends every other session and signs in.",
+        description:
+          "Sets a new password with the code from `/email/start` (`reset`), ends every other session and signs in. When the " +
+          "address was never confirmed before, other sign-in methods are removed (`unlinked`): someone else may have added them.",
         body: z.object({ email: Email, code: Code, password: z.string().max(128) }),
-        response: { 200: z.object({ user: UserOut, session: SessionOut }) },
+        response: {
+          200: z.object({
+            user: UserOut,
+            session: SessionOut,
+            // Sign-in methods removed because this reset was the first proof of the address; the web app says so.
+            unlinked: z.array(z.enum(["telegram", "phone", "google"])),
+          }),
+        },
       },
     },
     async (request, reply) => {
-      const user = await resetPasswordWithEmail(request.body).catch(emailFailure);
-      return { user: await accountOut(user), session: await issueSession(request, reply, user, "email_code") };
+      const { user, unlinked } = await resetPasswordWithEmail(request.body).catch(emailFailure);
+      return { user: await accountOut(user), session: await issueSession(request, reply, user, "email_code"), unlinked };
     },
   );
 
