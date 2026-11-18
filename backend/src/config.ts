@@ -108,6 +108,13 @@ const schema = z.object({
   EMPLOYER_MAX_ACTIVE_VERIFIED: z.coerce.number().int().min(0).default(20),
   // Days an applicant's CV and message stay in the employer's inbox after the posting closed (M5).
   EMPLOYER_SNAPSHOT_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(180),
+  // M7: a Telegram channel (@name or its numeric -100… id) where the bot posts verified companies' live vacancies.
+  // Empty = off. The bot must be an admin of the channel. It is never collected from (POST /admin/sources refuses it).
+  TELEGRAM_JOBS_CHANNEL: z
+    .string()
+    .trim()
+    .regex(/^(|@[a-zA-Z][a-zA-Z0-9_]{3,31}|-100\d{5,})$/, "TELEGRAM_JOBS_CHANNEL must be @channel or a -100… channel id")
+    .default(""),
 
   // Security.
   // 32-byte key (base64) that encrypts stored documents. Generate: `pnpm secrets:generate`.

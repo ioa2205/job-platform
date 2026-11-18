@@ -3,10 +3,13 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
-import { vacancies } from "../../db/schema.js";
+import { companies, postings, vacancies } from "../../db/schema.js";
+import { ApiError } from "../../http/errors.js";
 import { SCAM_HIDE_THRESHOLD } from "../../lib/scam.js";
 import { normalize } from "../../lib/text.js";
 import { canonicalRole } from "../../lib/roles.js";
+import { CompanyCard, companyCard } from "../employers/company-card.js";
+import { employerSideEnabled, routeNotFound } from "../employers/flag.js";
 import { publicVacancy } from "./visibility.js";
 
 const PublicJob = z.object({
@@ -21,6 +24,30 @@ const PublicJob = z.object({
   salaryPeriod: z.string().nullable(),
   salaryGross: z.boolean().nullable(),
   firstSeenAt: z.string(),
+});
+
+/**
+ * An employer's vacancy as anyone with its link may read it (EMPLOYER_ADMIN_PLAN.md M7 step 2): what candidates need to
+ * decide whether to sign in and apply, and the company card. Never contacts, apply methods, sources or match data.
+ */
+const PublicVacancy = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  salaryMin: z.number().nullable(),
+  salaryMax: z.number().nullable(),
+  salaryCurrency: z.string().nullable(),
+  salaryPeriod: z.string().nullable(),
+  salaryGross: z.boolean().nullable(),
+  salaryNegotiable: z.boolean(),
+  city: z.string().nullable(),
+  locationText: z.string().nullable(),
+  workFormat: z.enum(["office", "remote", "hybrid"]).nullable(),
+  schedule: z.string().nullable(),
+  description: z.string(),
+  requirements: z.array(z.string()),
+  responsibilities: z.array(z.string()),
+  benefits: z.array(z.string()),
+  company: CompanyCard,
 });
 
 /** A bounded public shop window, separate from candidate feeds, matching and collection. */
@@ -125,6 +152,79 @@ export const publicJobRoutes: FastifyPluginAsyncZod = async (app) => {
       // This response is identical for guests and signed-in visitors; no cookie-derived data is included.
       reply.header("Cache-Control", "public, max-age=30");
       return { items: items.map(({ detailScore: _detailScore, ...row }) => ({ ...row, firstSeenAt: row.firstSeenAt.toISOString() })) };
+    },
+  );
+};
+
+export const publicVacancyRoutes: FastifyPluginAsyncZod = async (app) => {
+  app.get(
+    "/public/vacancies/:id",
+    {
+      config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
+      schema: {
+        tags: ["public"],
+        description:
+          "An employer's live vacancy for a shared link, readable without signing in. 404 for collected vacancies and for " +
+          "anything not live (draft, paused, waiting for review, refused, removed, suspended company); 410 vacancy_closed " +
+          "for one its employer closed or that ran out of time.",
+        params: z.object({ id: z.uuid() }),
+        response: { 200: z.object({ vacancy: PublicVacancy }) },
+      },
+    },
+    async (request, reply) => {
+      // Employer vacancies exist only with the employer side; while it is off this link is unknown, like every employer route.
+      if (!employerSideEnabled()) throw routeNotFound();
+      const notFound = new ApiError(404, "not_found", "Vacancy not found");
+      const [row] = await db
+        .select({ vacancy: vacancies, company: companies, postingStatus: postings.status })
+        .from(vacancies)
+        .innerJoin(companies, eq(companies.id, vacancies.companyId))
+        .innerJoin(postings, and(eq(postings.vacancyId, vacancies.id), eq(postings.companyId, companies.id)))
+        .where(eq(vacancies.id, request.params.id))
+        .limit(1);
+      if (!row || row.company.suspendedAt || row.vacancy.status === "removed") throw notFound;
+      const v = row.vacancy;
+      const ranOut = v.status === "expired" || (!!v.expiresAt && v.expiresAt <= new Date());
+      if (row.postingStatus === "closed" || (row.postingStatus === "published" && ranOut)) {
+        throw new ApiError(410, "vacancy_closed", "This vacancy is closed");
+      }
+      const [live] = await db
+        .select({ id: vacancies.id })
+        .from(vacancies)
+        .where(
+          and(
+            eq(vacancies.id, v.id),
+            eq(vacancies.status, "active"),
+            publicVacancy(),
+            // Hidden from candidates by warning signs or reports: hidden from strangers too.
+            sql`not exists (select 1 from jsonb_array_elements(${vacancies.flags}) flag where flag->>'severity' = 'danger')`,
+            sql`${vacancies.scamScore} < ${SCAM_HIDE_THRESHOLD}`,
+          ),
+        );
+      if (!live) throw notFound;
+      // Identical for every visitor: no cookie-derived data, so shared caches may keep it for a minute.
+      reply.header("Cache-Control", "public, max-age=60");
+      return {
+        vacancy: {
+          id: v.id,
+          title: v.title,
+          salaryMin: v.salaryMin,
+          salaryMax: v.salaryMax,
+          salaryCurrency: v.salaryCurrency,
+          salaryPeriod: v.salaryPeriod,
+          salaryGross: v.salaryGross,
+          salaryNegotiable: v.salaryNegotiable,
+          city: v.city,
+          locationText: v.locationText,
+          workFormat: v.workFormat,
+          schedule: v.schedule,
+          description: v.description,
+          requirements: v.requirements,
+          responsibilities: v.responsibilities,
+          benefits: v.benefits,
+          company: await companyCard(row.company),
+        },
+      };
     },
   );
 };

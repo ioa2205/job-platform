@@ -3,6 +3,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
+import { CompanyCard, companyCard } from "../employers/company-card.js";
 import { companies, events, listings, matches, postings, sources, vacancies, vacancyListings } from "../../db/schema.js";
 import { ApiError, notFound } from "../../http/errors.js";
 import { currentUser, requireUser } from "../../http/security.js";
@@ -86,6 +87,9 @@ const VacancyDetail = VacancySummary.extend({
   sources: z.array(
     z.object({ url: z.string().nullable(), sourceTitle: z.string().nullable(), kind: z.string(), postedAt: z.string().nullable() }),
   ),
+  // Who is behind a vacancy the employer posted on the platform (EMPLOYER_ADMIN_PLAN.md M7); null for collected ones.
+  // Named companyCard because `company` is already the vacancy's company text.
+  companyCard: CompanyCard.nullable(),
 });
 
 type VacancyRow = typeof vacancies.$inferSelect;
@@ -317,19 +321,21 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
         );
       const [posted] = v.companyId
         ? await db
-            .select({ name: companies.name, verification: companies.verification, publishedAt: postings.publishedAt })
+            .select({ company: companies, publishedAt: postings.publishedAt })
             .from(companies)
             .leftJoin(postings, and(eq(postings.vacancyId, v.id), eq(postings.companyId, companies.id)))
             .where(eq(companies.id, v.companyId))
             .limit(1)
         : [];
-      const employerSource = posted ? [{ url: null, sourceTitle: posted.name, kind: "employer", postedAt: iso(posted.publishedAt) }] : [];
+      const employerSource = posted
+        ? [{ url: null, sourceTitle: posted.company.name, kind: "employer", postedAt: iso(posted.publishedAt) }]
+        : [];
       // The employer's own posting is the original. Collected copies linked to it are not shown: a stranger's copy
       // could otherwise put its own post (and contacts) behind "Open the original" on the employer's vacancy.
       const collected = v.companyId ? [] : src;
       return {
         vacancy: {
-          ...summary(v, posted ? employerOf(posted.name, posted.verification) : null),
+          ...summary(v, posted ? employerOf(posted.company.name, posted.company.verification) : null),
           salaryText: v.salaryText,
           salaryGross: v.salaryGross,
           locationText: v.locationText,
@@ -353,6 +359,7 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
               postedAt: iso(s.postedAt),
             })),
           ],
+          companyCard: posted ? await companyCard(posted.company) : null,
         },
         match: matchOut(m!),
       };

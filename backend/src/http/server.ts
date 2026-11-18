@@ -34,7 +34,7 @@ import { AuthError } from "../modules/auth/service.js";
 import { connectionRoutes } from "../modules/connections/routes.js";
 import { employerRoutes } from "../modules/employers/routes.js";
 import { feedRoutes } from "../modules/feed/routes.js";
-import { publicJobRoutes } from "../modules/vacancies/public.js";
+import { publicJobRoutes, publicVacancyRoutes } from "../modules/vacancies/public.js";
 import { reportRoutes } from "../modules/vacancies/reports.js";
 import { discoveryRoutes, capabilityRoutes } from "../modules/discovery/routes.js";
 import { planningRoutes } from "../modules/planning/routes.js";
@@ -134,7 +134,7 @@ export async function buildServer(
       if (route.startsWith("/api/v1/") || route === TELEGRAM_WEBHOOK_PATH) options.onRequestComplete?.();
       if (reply.statusCode >= 400) return;
       // Health probes, metrics, unknown routes and anonymous landing reads never start paid work.
-      const signedIn = request.auth && route.startsWith("/api/v1/") && route !== "/api/v1/public/jobs";
+      const signedIn = request.auth && route.startsWith("/api/v1/") && !PUBLIC_READS.has(route);
       const telegram = route === TELEGRAM_WEBHOOK_PATH && config.TELEGRAM_WEBHOOK_URL && config.TELEGRAM_BOT_TOKEN;
       if (signedIn || telegram) options.onActivity?.();
     });
@@ -214,6 +214,7 @@ export async function buildServer(
   await app.register(feedRoutes, { prefix: API_V1 });
   await app.register(reportRoutes, { prefix: API_V1 });
   await app.register(publicJobRoutes, { prefix: API_V1 });
+  await app.register(publicVacancyRoutes, { prefix: API_V1 });
   await app.register(discoveryRoutes, { prefix: API_V1 });
   await app.register(capabilityRoutes, { prefix: API_V1 });
   await app.register(planningRoutes, { prefix: API_V1 });
@@ -233,5 +234,8 @@ export async function buildServer(
 }
 
 export const API_V1 = "/api/v1";
+
+/** Anonymous shop-window reads: a signed-in visitor opening them must not wake collection or matching either. */
+const PUBLIC_READS = new Set(["/api/v1/public/jobs", "/api/v1/public/vacancies/:id"]);
 
 export type App = Awaited<ReturnType<typeof buildServer>>;

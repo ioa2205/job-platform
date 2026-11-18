@@ -2919,6 +2919,19 @@ export interface paths {
                                     kind: string;
                                     postedAt: string | null;
                                 }[];
+                                companyCard: {
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "company" | "agency" | "individual";
+                                    about: string | null;
+                                    size: string | null;
+                                    city: string | null;
+                                    website: string | null;
+                                    telegram: string | null;
+                                    verified: boolean;
+                                    since: string;
+                                    replyDays: number | null;
+                                } | null;
                             };
                             match: {
                                 /** Format: uuid */
@@ -3338,6 +3351,78 @@ export interface paths {
                                 salaryGross: boolean | null;
                                 firstSeenAt: string;
                             }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/vacancies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description An employer's live vacancy for a shared link, readable without signing in. 404 for collected vacancies and for anything not live (draft, paused, waiting for review, refused, removed, suspended company); 410 vacancy_closed for one its employer closed or that ran out of time. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            vacancy: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                salaryMin: number | null;
+                                salaryMax: number | null;
+                                salaryCurrency: string | null;
+                                salaryPeriod: string | null;
+                                salaryGross: boolean | null;
+                                salaryNegotiable: boolean;
+                                city: string | null;
+                                locationText: string | null;
+                                /** @enum {string|null} */
+                                workFormat: "office" | "remote" | "hybrid" | null;
+                                schedule: string | null;
+                                description: string;
+                                requirements: string[];
+                                responsibilities: string[];
+                                benefits: string[];
+                                company: {
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "company" | "agency" | "individual";
+                                    about: string | null;
+                                    size: string | null;
+                                    city: string | null;
+                                    website: string | null;
+                                    telegram: string | null;
+                                    verified: boolean;
+                                    since: string;
+                                    replyDays: number | null;
+                                };
+                            };
                         };
                     };
                 };
@@ -13359,6 +13444,57 @@ export interface paths {
                                 entityType: string | null;
                                 at: string;
                             }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/employers/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Employer side at a glance (EMPLOYER_ADMIN_PLAN.md M7): companies by verification, live direct postings, and for applications delivered on the platform in the last `days`: how many, the share answered within 7 days, and the median days to the employer's first step. Counts only; no company or candidate is named. */
+        get: {
+            parameters: {
+                query?: {
+                    days?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            days: number;
+                            companies: {
+                                unverified: number;
+                                pending: number;
+                                verified: number;
+                                rejected: number;
+                                suspended: number;
+                            };
+                            liveDirectPostings: number;
+                            platformApplications: number;
+                            answeredWithin7d: number | null;
+                            medianDaysToFirstAction: number | null;
                         };
                     };
                 };
