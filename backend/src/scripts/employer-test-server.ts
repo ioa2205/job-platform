@@ -1,0 +1,71 @@
+/**
+ * Local browser harness for applications on the platform (EMPLOYER_ADMIN_PLAN.md M5): the real API on a dedicated,
+ * emptied database with EMPLOYER_SIDE=on and the queue consumers the journey needs (matching a published vacancy,
+ * preparing an application without AI, and sending it after the undo window). Postings go live without review so the
+ * browser test needs no admin. Nothing leaves the machine: external HTTP is disabled and live connectors are refused.
+ *
+ * Run (PowerShell: set each variable with $env:NAME='value' first):
+ *   NODE_ENV=test AI_PROVIDER=none PROCESS_ROLES=api PORT=4013 \
+ *   DATABASE_URL=postgres://jobassistant:jobassistant@localhost:5433/jobassistant_employer_e2e \
+ *   CORS_ORIGINS=http://localhost:5176 WEB_APP_URL=http://localhost:5176 pnpm exec tsx src/scripts/employer-test-server.ts
+ * then, in frontend: pnpm exec playwright test --config playwright.employer.config.ts --workers=1
+ */
+import postgres from "postgres";
+import { sql } from "drizzle-orm";
+import { config } from "../config.js";
+import { db, sqlClient } from "../db/client.js";
+import { runMigrations } from "../db/migrate.js";
+import { buildServer } from "../http/server.js";
+import { getQueue, stopQueue } from "../jobs/queue.js";
+import { sendApplication } from "../modules/applications/sending.js";
+import { prepareApplication } from "../modules/applications/service.js";
+import { matchVacancy } from "../modules/matching/service.js";
+
+const NAME = "jobassistant_employer_e2e";
+const url = new URL(config.DATABASE_URL);
+if (config.NODE_ENV !== "test" || config.AI_PROVIDER !== "none" || !["localhost", "127.0.0.1"].includes(url.hostname) || url.pathname !== `/${NAME}`)
+  throw new Error(`Requires NODE_ENV=test, AI_PROVIDER=none and the local ${NAME} database`);
+if (config.GOOGLE_CLIENT_ID || config.TELEGRAM_BOT_TOKEN || config.HH_APP_TOKEN || config.PROCESS_ROLES !== "api")
+  throw new Error("Browser harness requires API-only roles and no live connector credentials");
+
+const adminUrl = new URL(url);
+adminUrl.pathname = "/jobassistant";
+const admin = postgres(adminUrl.toString(), { max: 1, onnotice: () => {} });
+try {
+  if (!(await admin`select 1 from pg_database where datname = ${NAME}`).length) await admin.unsafe(`create database "${NAME}"`);
+} finally {
+  await admin.end();
+}
+await runMigrations();
+// A dedicated generated-data database, never the dev or production one.
+await db.execute(sql`truncate users, sources, vacancies, companies, auth_failures, channel_health restart identity cascade`);
+
+config.EMPLOYER_SIDE = "on";
+config.EMPLOYER_REVIEW_UNVERIFIED = false;
+globalThis.fetch = async () => {
+  throw new Error("External HTTP is disabled in the employer browser harness");
+};
+
+const app = await buildServer();
+const queue = await getQueue();
+const one = { localConcurrency: 1, batchSize: 1 };
+await queue.work<{ vacancyId: string }>("match-vacancy", one, async (jobs) => {
+  for (const job of jobs) await matchVacancy(job.data.vacancyId);
+});
+await queue.work<{ applicationId: string }>("prepare-application", one, async (jobs) => {
+  for (const job of jobs) await prepareApplication(job.data.applicationId);
+});
+await queue.work<{ applicationId: string }>("send-application", { ...one, pollingIntervalSeconds: 2 }, async (jobs) => {
+  for (const job of jobs) await sendApplication(job.data.applicationId);
+});
+await app.listen({ port: config.PORT, host: "127.0.0.1" });
+console.log(`Employer test API ready at http://127.0.0.1:${config.PORT}; local generated database, AI and external HTTP disabled`);
+
+const stop = async () => {
+  await app.close();
+  await stopQueue();
+  await sqlClient.end();
+  process.exit(0);
+};
+process.on("SIGINT", () => void stop());
+process.on("SIGTERM", () => void stop());

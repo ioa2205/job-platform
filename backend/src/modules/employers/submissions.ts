@@ -191,8 +191,8 @@ export async function withdrawSubmission(applicationId: string, now = new Date()
 }
 
 /**
- * Snapshots are removed `EMPLOYER_SNAPSHOT_RETENTION_DAYS` after their posting closed (or after the vacancy left the
- * feed for good, for a removed posting). Idempotent.
+ * Snapshots are removed `EMPLOYER_SNAPSHOT_RETENTION_DAYS` after their posting closed or was refused, after it stayed
+ * paused for that long, or that long after delivery when the posting no longer exists. Idempotent.
  */
 export async function purgeSnapshots(now = new Date()): Promise<number> {
   const cutoff = new Date(now.getTime() - config.EMPLOYER_SNAPSHOT_RETENTION_DAYS * 86_400_000);
@@ -203,7 +203,9 @@ export async function purgeSnapshots(now = new Date()): Promise<number> {
       and(
         isNotNull(submissions.snapshot),
         isNull(submissions.purgedAt),
-        sql`exists (select 1 from postings p where p.id = ${submissions.postingId} and p.status in ('closed', 'rejected') and p.updated_at <= ${cutoff.toISOString()}::timestamptz)`,
+        // A posting closed, refused or left paused for the whole period, or one that no longer exists (counted from delivery).
+        sql`(exists (select 1 from postings p where p.id = ${submissions.postingId} and p.status in ('closed', 'rejected', 'paused') and p.updated_at <= ${cutoff.toISOString()}::timestamptz)
+          or (${submissions.postingId} is null and ${submissions.deliveredAt} <= ${cutoff.toISOString()}::timestamptz))`,
       ),
     )
     .returning({ id: submissions.id });
