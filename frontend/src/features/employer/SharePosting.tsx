@@ -6,15 +6,18 @@ import { useI18n } from "@/i18n";
 import { announce } from "@/lib/announce";
 import { cn } from "@/lib/cn";
 import { config } from "@/lib/config";
+import { useEmployerPublic } from "./queries";
 import { publicVacancyUrl, telegramShareUrl } from "./share";
 
 /**
  * "Copy link" and "Share in Telegram" for a live posting (EMPLOYER_ADMIN_PLAN.md M7), so employers put the link in
- * the channel posts they already write and applications arrive in their inbox.
+ * the channel posts they already write and applications arrive in their inbox. In the admins' preview the link opens
+ * for admin accounts only, so the card says so and offers no Telegram share.
  */
 export function SharePosting({ vacancyId, title }: { vacancyId: string; title: string }) {
   const { t } = useI18n();
   const id = useId();
+  const open = useEmployerPublic();
   const url = publicVacancyUrl(vacancyId);
   const share = telegramShareUrl(url, t("employer.share.text", { title, app: config.appName }));
 
@@ -32,7 +35,7 @@ export function SharePosting({ vacancyId, title }: { vacancyId: string; title: s
       <h2 id={`${id}-title`} className="font-semibold">
         {t("employer.share.title")}
       </h2>
-      <p className="mt-1 text-[0.9375rem] leading-relaxed text-lime-ink">{t("employer.share.body")}</p>
+      <p className="mt-1 text-[0.9375rem] leading-relaxed text-lime-ink">{t(open ? "employer.share.body" : "employer.share.preview")}</p>
       <label htmlFor={`${id}-link`} className="sr-only">
         {t("employer.share.linkLabel")}
       </label>
@@ -48,10 +51,12 @@ export function SharePosting({ vacancyId, title }: { vacancyId: string; title: s
           <Icon name="document" size={18} />
           {t("employer.share.copy")}
         </Button>
-        <a href={share} target="_blank" rel="noopener noreferrer" className={cn(buttonClass({ variant: "secondary" }))}>
-          <Icon name="telegram" size={18} />
-          {t("employer.share.telegram")}
-        </a>
+        {open && (
+          <a href={share} target="_blank" rel="noopener noreferrer" className={cn(buttonClass({ variant: "secondary" }))}>
+            <Icon name="telegram" size={18} />
+            {t("employer.share.telegram")}
+          </a>
+        )}
       </div>
     </section>
   );

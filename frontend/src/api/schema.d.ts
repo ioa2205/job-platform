@@ -32,6 +32,7 @@ export interface paths {
                             phoneEnabled: boolean;
                             emailEnabled: boolean;
                             employerEnabled: boolean;
+                            employerPublic: boolean;
                         };
                     };
                 };
@@ -3771,7 +3772,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description An employer's live vacancy for a shared link, readable without signing in. 404 for collected vacancies and for anything not live (draft, paused, waiting for review, refused, removed, suspended company); 410 vacancy_closed for one its employer closed or that ran out of time. */
+        /** @description An employer's live vacancy for a shared link, readable without signing in (with EMPLOYER_SIDE=admins, by admin accounts only). 404 for collected vacancies and for anything not live (draft, paused, waiting for review, refused, removed, suspended company); 410 vacancy_closed for one its employer closed or that ran out of time. */
         get: {
             parameters: {
                 query?: never;

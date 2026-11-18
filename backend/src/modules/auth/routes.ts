@@ -37,7 +37,7 @@ import { Locale, SessionOut, SignInMethod, UserOut } from "./schemas.js";
 import { issueSession } from "./session-http.js";
 import { verifyLoginWidget, verifyMiniAppInitData } from "./telegram.js";
 import { photoRoutes } from "./photo.js";
-import { employerSideEnabled } from "../employers/flag.js";
+import { employerSideEnabled, employerSidePublic } from "../employers/flag.js";
 import {
   accountOut,
   companiesBlockingDeletion,
@@ -85,6 +85,8 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
             // Email codes can be sent: sign-up with email and "forgot password" by email are offered.
             emailEnabled: z.boolean(),
             employerEnabled: z.boolean(),
+            // Company vacancies have working public links and channel posts (EMPLOYER_SIDE=on), not only a preview.
+            employerPublic: z.boolean(),
           }),
         },
       },
@@ -100,6 +102,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
         phoneEnabled: smsProvider() !== null,
         emailEnabled: mailProvider() !== null,
         employerEnabled: employerSideEnabled(request.auth?.user),
+        employerPublic: employerSidePublic(),
       };
     },
   );

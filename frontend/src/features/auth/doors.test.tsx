@@ -14,7 +14,14 @@ import { forgetEmployerNext, isEmployerPath, peekNext, rememberEmployerNext, rem
 
 beforeEach(() => window.sessionStorage.clear());
 
-const allMethods = { telegramEnabled: true, googleEnabled: true, phoneEnabled: false, emailEnabled: true, employerEnabled: true };
+const allMethods = {
+  telegramEnabled: true,
+  googleEnabled: true,
+  phoneEnabled: false,
+  emailEnabled: true,
+  employerEnabled: true,
+  employerPublic: true,
+};
 
 async function mount(node: ReactNode) {
   const root = createRootRoute();
