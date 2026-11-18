@@ -7,6 +7,7 @@ import { sendApplication } from "../modules/applications/sending.js";
 import { markPreparationFailed, prepareApplication } from "../modules/applications/service.js";
 import { failCurrentCv, prepareCurrentCv } from "../modules/applications/current-cv.js";
 import { afterAutopilotPrepared, considerAutopilot } from "../modules/assistant/autopilot.js";
+import { purgeEmailCodes } from "../modules/auth/email.js";
 import { purgePhoneCodes } from "../modules/auth/phone.js";
 import { runApplicantMaintenance, runEmployerMaintenance } from "../modules/employers/maintenance.js";
 import { purgeOldTraffic } from "../modules/admin/traffic.js";
@@ -66,6 +67,7 @@ const handlers: { [N in JobName]: Handler<N> } = {
     await expireVacancies();
     await purgeExpired();
     await purgePhoneCodes();
+    await purgeEmailCodes();
     await purgeOldTraffic();
     await purgeLoginRequests();
     await purgeOldNotifications();

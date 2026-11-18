@@ -43,6 +43,9 @@ async function main() {
     });
     await app.listen({ port: config.PORT, host: config.HOST });
     stops.push(() => app.close());
+    // Codes asked for just before a deploy still go out (their emails are sent after the answer).
+    const { emailsSettled } = await import("./modules/auth/email.js");
+    stops.push(emailsSettled);
   }
   if (idleWorkers) {
     stops.push(() => idleWorkers.close());

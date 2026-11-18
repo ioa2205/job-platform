@@ -92,6 +92,18 @@ const schema = z.object({
   // Price per sent SMS in UZS for admin cost reports; 0 = price not configured.
   SMS_PRICE_UZS: z.coerce.number().nonnegative().default(0),
 
+  // Email to people (sign-up and password-reset codes; LAUNCH_PLAN.md L2): smtp | log (development only) | none.
+  // Gmail works with SMTP_HOST=smtp.gmail.com, SMTP_PORT=465, the address as SMTP_USER and MAIL_FROM, and an app password.
+  MAIL_PROVIDER: z.enum(["none", "smtp", "log"]).default("none"),
+  SMTP_HOST: z.string().default(""),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(465),
+  // true = TLS from the start (port 465); false = STARTTLS (port 587), which is then required.
+  SMTP_SECURE: bool.default(true),
+  SMTP_USER: z.string().default(""),
+  SMTP_PASSWORD: z.string().default(""),
+  // The sender address people see; the name in front of it is APP_NAME.
+  MAIL_FROM: z.string().default(""),
+
   // Collection and matching.
   COLLECT_INTERVAL_MINUTES: z.coerce.number().int().min(1).default(5),
   // shadow computes new assessments but preserves the legacy feed; legacy is the rollback switch.
@@ -162,6 +174,9 @@ function load(): Config {
     if (cfg.GOOGLE_CLIENT_ID && !cfg.GOOGLE_LOGIN_REDIRECT_URL.startsWith("https://"))
       problems.push("GOOGLE_LOGIN_REDIRECT_URL must use https");
     if (cfg.SMS_PROVIDER === "log") problems.push("SMS_PROVIDER=log would write sign-in codes to the log");
+    if (cfg.MAIL_PROVIDER === "log") problems.push("MAIL_PROVIDER=log would write sign-in codes to the log");
+    if (cfg.MAIL_PROVIDER === "smtp" && (!cfg.SMTP_HOST || !cfg.SMTP_USER || !cfg.SMTP_PASSWORD || !cfg.MAIL_FROM))
+      problems.push("MAIL_PROVIDER=smtp needs SMTP_HOST, SMTP_USER, SMTP_PASSWORD and MAIL_FROM");
     if (cfg.TELEGRAM_WEBHOOK_URL && !cfg.TELEGRAM_WEBHOOK_URL.startsWith("https://")) problems.push("TELEGRAM_WEBHOOK_URL must use https");
     if (cfg.TELEGRAM_WEBHOOK_URL && cfg.TELEGRAM_WEBHOOK_SECRET.length < 32)
       problems.push("TELEGRAM_WEBHOOK_SECRET must be at least 32 characters");
