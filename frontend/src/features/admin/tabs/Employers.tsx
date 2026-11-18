@@ -4,7 +4,7 @@ import { EmptyState, QueryState } from "@/components/States";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { errorMessage } from "@/lib/errorMessage";
-import { ConfirmDialog, DataTable, Drawer, Panel, SectionNote } from "../components";
+import { ConfirmDialog, DataTable, Drawer, Panel, SectionNote, Stat } from "../components";
 import {
   REFUSAL_REASONS,
   SUSPENSION_REASONS,
@@ -16,6 +16,7 @@ import {
   useAdminCompanies,
   useAdminCompany,
   useDecideCompany,
+  useEmployerSummary,
   useSuspendCompany,
 } from "../queries";
 import { useAdminFormats } from "../useAdminFormats";
@@ -423,7 +424,38 @@ function CompanyDrawer({
   );
 }
 
-export function EmployersTab({ timezone = "Asia/Tashkent" }: { timezone?: string }) {
+/** The employer side in numbers for the chosen period (M7): no company or candidate is named. */
+function Summary({ days, timezone }: { days: number; timezone: string }) {
+  const { t, number, pct } = useAdminFormats(timezone);
+  const query = useEmployerSummary(days);
+  return (
+    <QueryState query={query}>
+      {(s) => (
+        <section aria-label={t("admin.empSummaryTitle", { days })} className="space-y-3">
+          <h2 className="text-sm font-medium text-ink-2">{t("admin.empSummaryTitle", { days })}</h2>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+            <Stat
+              label={t("admin.empStatCompanies")}
+              value={number(s.companies.unverified + s.companies.pending + s.companies.verified + s.companies.rejected)}
+              note={t("admin.empStatCompaniesNote", { verified: number(s.companies.verified), pending: number(s.companies.pending) })}
+              accent
+            />
+            <Stat label={t("admin.empStatLive")} value={number(s.liveDirectPostings)} note={t("admin.empStatLiveNote")} />
+            <Stat label={t("admin.empStatApplications")} value={number(s.platformApplications)} note={t("admin.empStatApplicationsNote")} />
+            <Stat label={t("admin.empStatAnswered")} value={pct(s.answeredWithin7d)} note={t("admin.empStatAnsweredNote")} />
+            <Stat
+              label={t("admin.empStatMedian")}
+              value={s.medianDaysToFirstAction === null ? "—" : number(s.medianDaysToFirstAction)}
+              note={t("admin.empStatMedianNote")}
+            />
+          </div>
+        </section>
+      )}
+    </QueryState>
+  );
+}
+
+export function EmployersTab({ timezone = "Asia/Tashkent", days = 30 }: { timezone?: string; days?: number }) {
   const { t, number, date } = useAdminFormats(timezone);
   const [draft, setDraft] = useState("");
   const [q, setQ] = useState("");
@@ -445,6 +477,7 @@ export function EmployersTab({ timezone = "Asia/Tashkent" }: { timezone?: string
   return (
     <div className="space-y-6">
       <Queue timezone={timezone} onAction={setAction} onOpen={setOpenId} />
+      <Summary days={days} timezone={timezone} />
 
       <form
         className="flex flex-wrap gap-3"

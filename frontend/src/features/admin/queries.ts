@@ -232,6 +232,16 @@ export const SUSPENSION_REASONS = [
   "other",
 ] as const satisfies readonly SuspensionReason[];
 
+/** Employer side at a glance (EMPLOYER_ADMIN_PLAN.md M7): counts only. */
+export function useEmployerSummary(days: number) {
+  return useQuery({
+    queryKey: ["admin", "employers-summary", days],
+    queryFn: ({ signal }) =>
+      unwrap(api.GET("/api/v1/admin/employers/summary", { params: { query: { days: days as 1 | 7 | 30 | 90 } }, signal })),
+    staleTime: 30_000,
+  });
+}
+
 export function useAdminCompanies(query: AdminCompaniesQuery) {
   return useQuery({
     queryKey: ["admin", "companies", query],
