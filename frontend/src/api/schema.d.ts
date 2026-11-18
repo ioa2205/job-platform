@@ -10331,6 +10331,8 @@ export interface paths {
                                 companyId: string;
                                 /** @enum {string} */
                                 status: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                /** @enum {string} */
+                                origin: "direct" | "claimed";
                                 content: {
                                     title?: string;
                                     description?: string;
@@ -10443,6 +10445,8 @@ export interface paths {
                                 companyId: string;
                                 /** @enum {string} */
                                 status: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                /** @enum {string} */
+                                origin: "direct" | "claimed";
                                 content: {
                                     title?: string;
                                     description?: string;
@@ -10531,6 +10535,8 @@ export interface paths {
                                 companyId: string;
                                 /** @enum {string} */
                                 status: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                /** @enum {string} */
+                                origin: "direct" | "claimed";
                                 content: {
                                     title?: string;
                                     description?: string;
@@ -10668,6 +10674,8 @@ export interface paths {
                                 companyId: string;
                                 /** @enum {string} */
                                 status: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                /** @enum {string} */
+                                origin: "direct" | "claimed";
                                 content: {
                                     title?: string;
                                     description?: string;
@@ -10755,6 +10763,8 @@ export interface paths {
                                 companyId: string;
                                 /** @enum {string} */
                                 status: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                /** @enum {string} */
+                                origin: "direct" | "claimed";
                                 content: {
                                     title?: string;
                                     description?: string;
@@ -10848,6 +10858,8 @@ export interface paths {
                                 companyId: string;
                                 /** @enum {string} */
                                 status: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                /** @enum {string} */
+                                origin: "direct" | "claimed";
                                 content: {
                                     title?: string;
                                     description?: string;
@@ -10941,6 +10953,8 @@ export interface paths {
                                 companyId: string;
                                 /** @enum {string} */
                                 status: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                /** @enum {string} */
+                                origin: "direct" | "claimed";
                                 content: {
                                     title?: string;
                                     description?: string;
@@ -11039,6 +11053,8 @@ export interface paths {
                                 companyId: string;
                                 /** @enum {string} */
                                 status: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                /** @enum {string} */
+                                origin: "direct" | "claimed";
                                 content: {
                                     title?: string;
                                     description?: string;
@@ -11130,6 +11146,164 @@ export interface paths {
                                 companyId: string;
                                 /** @enum {string} */
                                 status: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                /** @enum {string} */
+                                origin: "direct" | "claimed";
+                                content: {
+                                    title?: string;
+                                    description?: string;
+                                    responsibilities?: string[];
+                                    requirements?: string[];
+                                    benefits?: string[];
+                                    skills?: string[];
+                                    languagesRequired?: string[];
+                                    salaryMin?: number | null;
+                                    salaryMax?: number | null;
+                                    /** @enum {string|null} */
+                                    salaryCurrency?: "UZS" | "USD" | "EUR" | "RUB" | null;
+                                    /** @enum {string|null} */
+                                    salaryPeriod?: "month" | "hour" | "day" | "week" | "year" | "project" | null;
+                                    salaryGross?: boolean | null;
+                                    salaryNegotiable?: boolean;
+                                    city?: string | null;
+                                    locationText?: string | null;
+                                    /** @enum {string|null} */
+                                    workFormat?: "office" | "remote" | "hybrid" | null;
+                                    /** @enum {string|null} */
+                                    schedule?: "full_time" | "part_time" | "shift" | "flexible" | null;
+                                    experienceYearsMin?: number | null;
+                                    deadline?: string | null;
+                                    extraContacts?: {
+                                        /** @enum {string} */
+                                        type: "phone" | "telegram";
+                                        value: string;
+                                    }[];
+                                };
+                                /** Format: uuid */
+                                vacancyId: string | null;
+                                reviewReason: string | null;
+                                /** @enum {string|null} */
+                                closedReason: "filled" | "cancelled" | "expired" | "other" | null;
+                                publishedAt: string | null;
+                                expiresAt: string | null;
+                                lastConfirmedAt: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                                checks: string[];
+                                missing: string[];
+                                canExtend: boolean;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/claimable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Up to 50 collected vacancies, newest first, that name a member's Telegram username (members who signed in with Telegram) or verified phone among their contacts. Only for a verified company that is not suspended (company_not_verified, company_suspended). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                vacancyId: string;
+                                title: string;
+                                company: string | null;
+                                city: string | null;
+                                /** @enum {string|null} */
+                                workFormat: "office" | "remote" | "hybrid" | null;
+                                salaryMin: number | null;
+                                salaryMax: number | null;
+                                salaryCurrency: string | null;
+                                salaryPeriod: string | null;
+                                salaryNegotiable: boolean;
+                                firstSeenAt: string;
+                                sources: ("telegram_channel" | "hh")[];
+                                /** @enum {string} */
+                                proof: "telegram" | "phone";
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Takes over a collected vacancy: a live posting (origin claimed) on the same vacancy, so candidates' matches and applications stay. The proof is checked again now; a vacancy the company cannot prove, or that is no longer claimable, is 404. 403 for a company that is not verified or is suspended; 409 posting_limit at the live-vacancy limit. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        vacancyId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            posting: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                companyId: string;
+                                /** @enum {string} */
+                                status: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                /** @enum {string} */
+                                origin: "direct" | "claimed";
                                 content: {
                                     title?: string;
                                     description?: string;
@@ -13651,6 +13825,20 @@ export interface paths {
                             submissions: {
                                 [key: string]: number;
                             };
+                            claims: {
+                                /** Format: uuid */
+                                postingId: string;
+                                /** Format: uuid */
+                                vacancyId: string;
+                                title: string;
+                                /** @enum {string} */
+                                proof: "telegram" | "phone";
+                                claimedAt: string;
+                                claimedByName: string | null;
+                                /** @enum {string} */
+                                postingStatus: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                unclaimedAt: string | null;
+                            }[];
                             history: {
                                 /** Format: uuid */
                                 id: string;
@@ -14227,6 +14415,65 @@ export interface paths {
                     "application/json": {
                         /** @enum {string} */
                         status: "removed" | "active";
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            vacancy: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                company: string | null;
+                                /** @enum {string} */
+                                status: "active" | "expired" | "removed";
+                                sourceKinds: string[];
+                                /** Format: uuid */
+                                companyId: string | null;
+                                /** @enum {string|null} */
+                                postingStatus: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected" | null;
+                                hidden: boolean;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/vacancies/{id}/unclaim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Reverses a company's claim of a collected vacancy (EMPLOYER_ADMIN_PLAN.md M8): the vacancy becomes the collected record it was, the company's posting closes (reviewReason unclaimed) and its members are told. Applications already delivered stay with the company. 409 not_claimed when no company claimed it. The reason is internal. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
                         reason: string;
                     };
                 };
