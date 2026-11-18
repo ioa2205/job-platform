@@ -36,3 +36,23 @@ export function useRecover() {
 export function useMagicSignIn() {
   return useMutation({ mutationFn: (code: string) => unwrap(api.POST("/api/v1/auth/magic", { body: { code } })) });
 }
+
+export function useEmailCodeStart() {
+  return useMutation({
+    mutationFn: (body: { email: string; purpose: "signup" | "reset"; locale: ApiLocale }) =>
+      unwrap(api.POST("/api/v1/auth/email/start", { body })),
+  });
+}
+
+export function useEmailSignUp() {
+  return useMutation({
+    mutationFn: (body: { email: string; code: string; password: string; displayName?: string; locale: ApiLocale }) =>
+      unwrap(api.POST("/api/v1/auth/email/signup", { body })),
+  });
+}
+
+export function useEmailReset() {
+  return useMutation({
+    mutationFn: (body: { email: string; code: string; password: string }) => unwrap(api.POST("/api/v1/auth/email/reset", { body })),
+  });
+}

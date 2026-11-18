@@ -51,7 +51,8 @@ const uz: Dict = {
   mail_reset_subject: "{app}: yangi parol uchun kod {code}",
   mail_reset_body: "{app} hisobingizga yangi parol o‘rnatish uchun shu kodni kiriting. Kod {minutes} daqiqa amal qiladi.",
   mail_exists_subject: "{app}: sizda allaqachon hisob bor",
-  mail_exists_body: "Kimdir shu manzil bilan {app} hisobini yaratmoqchi bo‘ldi. Sizda hisob allaqachon bor: tizimga kiring yoki “Parolni unutdingizmi?” orqali yangi parol o‘rnating.",
+  mail_exists_body:
+    "Kimdir shu manzil bilan {app} hisobini yaratmoqchi bo‘ldi. Sizda hisob allaqachon bor: tizimga kiring yoki “Parolni unutdingizmi?” orqali yangi parol o‘rnating.",
   mail_footer: "Agar buni siz so‘ramagan bo‘lsangiz, xatni e’tiborsiz qoldiring. Kodni hech kimga bermang.",
   "needs.daily_limit": "bugungi avtomatik arizalar chegarasiga yetildi",
   "needs.channel_unavailable": "bu kanal orqali avtomatik yuborish hozir o‘chiq",
@@ -267,7 +268,8 @@ const ru: Dict = {
   mail_reset_subject: "{app}: код для нового пароля {code}",
   mail_reset_body: "Введите этот код, чтобы задать новый пароль для аккаунта {app}. Код действует {minutes} минут.",
   mail_exists_subject: "{app}: у вас уже есть аккаунт",
-  mail_exists_body: "Кто-то пытался создать аккаунт {app} с этим адресом. У вас уже есть аккаунт: войдите или задайте новый пароль через «Забыли пароль?».",
+  mail_exists_body:
+    "Кто-то пытался создать аккаунт {app} с этим адресом. У вас уже есть аккаунт: войдите или задайте новый пароль через «Забыли пароль?».",
   mail_footer: "Если вы этого не запрашивали, просто проигнорируйте письмо. Никому не сообщайте код.",
   "needs.daily_limit": "достигнут дневной лимит автоматических откликов",
   "needs.channel_unavailable": "автоматическая отправка через этот канал сейчас выключена",
@@ -481,7 +483,8 @@ const en: Dict = {
   mail_reset_subject: "{app}: your code for a new password {code}",
   mail_reset_body: "Enter this code to set a new password for your {app} account. It works for {minutes} minutes.",
   mail_exists_subject: "{app}: you already have an account",
-  mail_exists_body: "Someone tried to create a {app} account with this address. You already have one: sign in, or use “Forgot password?” to set a new password.",
+  mail_exists_body:
+    "Someone tried to create a {app} account with this address. You already have one: sign in, or use “Forgot password?” to set a new password.",
   mail_footer: "If you did not ask for this, ignore this email. Never share the code with anyone.",
   "needs.daily_limit": "today’s limit for automatic applications is reached",
   "needs.channel_unavailable": "automatic sending on this channel is off right now",

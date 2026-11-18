@@ -186,6 +186,7 @@ export const settingsEn = {
     telegram_confirm: "Confirmed in Telegram",
     phone: "Phone number",
     google: "Google",
+    email_code: "Code sent by email",
   },
 } as const;
 
@@ -411,6 +412,7 @@ export const settingsUz = {
     telegram_confirm: "Telegramda tasdiqlangan",
     phone: "Telefon raqami",
     google: "Google",
+    email_code: "Emailga yuborilgan kod",
   },
 } as const;
 
@@ -641,6 +643,7 @@ export const settingsRu = {
     telegram_confirm: "Подтверждено в Telegram",
     phone: "Номер телефона",
     google: "Google",
+    email_code: "Код из письма",
   },
 } as const;
 

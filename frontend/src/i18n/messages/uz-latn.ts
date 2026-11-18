@@ -14,6 +14,7 @@ import { candidateUz } from "./candidate";
 import { rulesUz } from "./candidate-rules";
 import { personalUz } from "./personal";
 import { telegramUz } from "./telegram";
+import { emailAuthUz } from "./email-auth";
 import type { Messages } from "../catalog";
 import { appUz, channelsUz } from "./applications";
 import { interviewsUz, profileUz, weeklyUz } from "./step6a";
@@ -48,6 +49,7 @@ export const uzLatn: Messages = {
   cv: cvUzLatn,
   personal: personalUz,
   telegram: telegramUz,
+  emailAuth: emailAuthUz,
   applications: {
     ...appUz,
     weekly: weeklyUz,

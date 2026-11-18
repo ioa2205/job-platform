@@ -1,20 +1,25 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/Button";
 import { AuthError, AuthHeading, BackLink, fieldClass } from "@/features/auth/parts";
 import { useEmailLogin, useRecover } from "@/features/auth/queries";
 import { useFinishSignIn } from "@/features/auth/session";
+import { authConfigQueryOptions } from "@/features/session/queries";
 import { useI18n } from "@/i18n";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 
 export const Route = createFileRoute("/_auth/login_/email")({
+  // ?recover=telegram opens the "link in Telegram" recovery directly (from /login/reset).
+  validateSearch: (search: Record<string, unknown>): { recover?: "telegram" } =>
+    search.recover === "telegram" ? { recover: "telegram" } : {},
   staticData: { authPanel: "login", authFoot: "help" },
   component: EmailLogIn,
 });
 
 /**
- * Email and password, for accounts created that way (the sign-up screens don't offer it). A forgotten
- * password is handled by a one-time link sent to the Telegram account linked to the email.
+ * Email and password. A forgotten password gets a code by email (/login/reset) when the server can send email;
+ * otherwise, or on request, a one-time link sent to the Telegram account linked to the email.
  */
 function EmailLogIn() {
   const i18n = useI18n();
@@ -24,7 +29,8 @@ function EmailLogIn() {
   const finish = useFinishSignIn();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [forgot, setForgot] = useState(false);
+  const auth = useQuery(authConfigQueryOptions).data;
+  const [forgot, setForgot] = useState(Route.useSearch().recover === "telegram");
   const emailId = useId();
   const passwordId = useId();
   const errorId = useId();
@@ -87,15 +93,20 @@ function EmailLogIn() {
           </Button>
         )}
       </form>
-      {!forgot && (
-        <button
-          type="button"
-          onClick={() => setForgot(true)}
-          className="mt-6 inline-flex min-h-11 cursor-pointer items-center font-semibold text-ink hover:text-link-hover"
-        >
-          {t("auth.email.forgot")}
-        </button>
-      )}
+      {!forgot &&
+        (auth?.emailEnabled ? (
+          <Link to="/login/reset" className="mt-6 inline-flex min-h-11 items-center font-semibold text-ink hover:text-link-hover">
+            {t("auth.email.forgot")}
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setForgot(true)}
+            className="mt-6 inline-flex min-h-11 cursor-pointer items-center font-semibold text-ink hover:text-link-hover"
+          >
+            {t("auth.email.forgot")}
+          </button>
+        ))}
     </>
   );
 }

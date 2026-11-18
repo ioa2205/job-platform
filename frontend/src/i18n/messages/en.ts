@@ -15,6 +15,7 @@ import { candidateEn } from "./candidate";
 import { rulesEn } from "./candidate-rules";
 import { personalEn } from "./personal";
 import { telegramEn } from "./telegram";
+import { emailAuthEn } from "./email-auth";
 import { appEn, channelsEn } from "./applications";
 import { interviewsEn, profileEn, weeklyEn } from "./step6a";
 import { notificationsEn, settingsEn } from "./step6b";
@@ -51,6 +52,7 @@ export const en = {
   cv: cvEn,
   personal: personalEn,
   telegram: telegramEn,
+  emailAuth: emailAuthEn,
   applications: {
     ...appEn,
     weekly: weeklyEn,

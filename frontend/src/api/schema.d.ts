@@ -30,6 +30,7 @@ export interface paths {
                             telegramEnabled: boolean;
                             googleEnabled: boolean;
                             phoneEnabled: boolean;
+                            emailEnabled: boolean;
                             employerEnabled: boolean;
                         };
                     };
@@ -696,7 +697,7 @@ export interface paths {
                             items: {
                                 id: string;
                                 /** @enum {string} */
-                                method: "password" | "registration" | "telegram_mini_app" | "telegram_widget" | "telegram_link" | "telegram_confirm" | "phone" | "google";
+                                method: "password" | "registration" | "telegram_mini_app" | "telegram_widget" | "telegram_link" | "telegram_confirm" | "phone" | "google" | "email_code";
                                 device: string | null;
                                 createdAt: string;
                                 lastUsedAt: string;
@@ -1005,6 +1006,237 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/email/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Sends a 6-digit code by email: `signup` to create an account, `reset` to set a new password. Always 202 with the same body: a known address asked to sign up gets a “you already have an account” email instead, and an unknown address asked to reset gets nothing. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: email */
+                        email: string;
+                        /** @enum {string} */
+                        purpose: "signup" | "reset";
+                        /** @enum {string} */
+                        locale?: "uz" | "ru" | "en";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            resendAfterSeconds: number;
+                            expiresInSeconds: number;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/email/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Creates the account with the code from `/email/start` (`signup`); the address is stored as confirmed. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: email */
+                        email: string;
+                        code: string;
+                        password: string;
+                        displayName?: string;
+                        /**
+                         * @default uz
+                         * @enum {string}
+                         */
+                        locale?: "uz" | "ru" | "en";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            user: {
+                                /** Format: uuid */
+                                id: string;
+                                email: string | null;
+                                phone: string | null;
+                                displayName: string | null;
+                                avatarUrl: string | null;
+                                /** @enum {string} */
+                                locale: "uz" | "ru" | "en";
+                                /** @enum {string} */
+                                role: "candidate" | "admin";
+                                paused: boolean;
+                                /** @enum {string} */
+                                onboardingStep: "cv" | "facts" | "preferences" | "done";
+                                discoveryReady: boolean;
+                                telegram: {
+                                    linked: boolean;
+                                    username: string | null;
+                                };
+                                google: {
+                                    linked: boolean;
+                                };
+                                hasPassword: boolean;
+                                /** @enum {string} */
+                                homeWorkspace: "candidate" | "employer";
+                                companies: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    role: "owner" | "recruiter";
+                                    /** @enum {string} */
+                                    verification: "unverified" | "pending" | "verified" | "rejected";
+                                    suspended: boolean;
+                                }[];
+                                createdAt: string;
+                            };
+                            session?: {
+                                token: string;
+                                expiresAt: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/email/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Sets a new password with the code from `/email/start` (`reset`), ends every other session and signs in. When the address was never confirmed before, other sign-in methods are removed (`unlinked`): someone else may have added them. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: email */
+                        email: string;
+                        code: string;
+                        password: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            user: {
+                                /** Format: uuid */
+                                id: string;
+                                email: string | null;
+                                phone: string | null;
+                                displayName: string | null;
+                                avatarUrl: string | null;
+                                /** @enum {string} */
+                                locale: "uz" | "ru" | "en";
+                                /** @enum {string} */
+                                role: "candidate" | "admin";
+                                paused: boolean;
+                                /** @enum {string} */
+                                onboardingStep: "cv" | "facts" | "preferences" | "done";
+                                discoveryReady: boolean;
+                                telegram: {
+                                    linked: boolean;
+                                    username: string | null;
+                                };
+                                google: {
+                                    linked: boolean;
+                                };
+                                hasPassword: boolean;
+                                /** @enum {string} */
+                                homeWorkspace: "candidate" | "employer";
+                                companies: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    role: "owner" | "recruiter";
+                                    /** @enum {string} */
+                                    verification: "unverified" | "pending" | "verified" | "rejected";
+                                    suspended: boolean;
+                                }[];
+                                createdAt: string;
+                            };
+                            session?: {
+                                token: string;
+                                expiresAt: string;
+                            };
+                            unlinked: ("telegram" | "phone" | "google")[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;

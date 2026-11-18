@@ -14,6 +14,7 @@ import { candidateRu } from "./candidate";
 import { rulesRu } from "./candidate-rules";
 import { personalRu } from "./personal";
 import { telegramRu } from "./telegram";
+import { emailAuthRu } from "./email-auth";
 import type { Messages } from "../catalog";
 import { appRu, channelsRu } from "./applications";
 import { interviewsRu, profileRu, weeklyRu } from "./step6a";
@@ -48,6 +49,7 @@ export const ru: Messages = {
   cv: cvRu,
   personal: personalRu,
   telegram: telegramRu,
+  emailAuth: emailAuthRu,
   applications: {
     ...appRu,
     weekly: weeklyRu,
