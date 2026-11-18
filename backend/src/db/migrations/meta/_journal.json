@@ -183,6 +183,13 @@
       "when": 1794983411708,
       "tag": "0025_employer_invites",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1794993111419,
+      "tag": "0026_employer_claims",
+      "breakpoints": true
     }
   ]
 }

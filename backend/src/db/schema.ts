@@ -1104,6 +1104,49 @@ export const companyInvites = pgTable(
 export type PostingStatus = "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
 export type PostingClosedReason = "filled" | "cancelled" | "expired" | "other";
 
+/**
+ * A collected vacancy as it was when a company claimed it (EMPLOYER_ADMIN_PLAN.md M8): what proved it was theirs,
+ * and the columns the claim and later edits change, so an admin's unclaim puts the collected record back exactly.
+ * Public vacancy data only; dates as ISO strings.
+ */
+export type ClaimedFrom = {
+  vacancyId: string;
+  proof: "telegram" | "phone";
+  unclaimedAt?: string;
+  vacancy: {
+    title: string;
+    company: string | null;
+    salaryMin: number | null;
+    salaryMax: number | null;
+    salaryCurrency: Currency | null;
+    salaryPeriod: SalaryPeriod | null;
+    salaryGross: boolean | null;
+    salaryNegotiable: boolean;
+    salaryText: string | null;
+    city: string | null;
+    locationText: string | null;
+    workFormat: WorkFormat | null;
+    schedule: Schedule | null;
+    experienceYearsMin: number | null;
+    requirements: string[];
+    responsibilities: string[];
+    benefits: string[];
+    skills: string[];
+    languagesRequired: string[];
+    applyMethods: ApplyMethod[];
+    deadline: string | null;
+    postLanguage: "uz_latn" | "uz_cyrl" | "ru" | "en" | "mixed" | null;
+    description: string;
+    flags: VacancyFlag[];
+    scamScore: number;
+    fingerprint: string;
+    searchText: string;
+    discoveryText: string;
+    extractedBy: string | null;
+    expiresAt: string | null;
+  };
+};
+
 /** What the employer wrote. Validated by `PostingContentSchema` (modules/employers/posting-content.ts). */
 export type PostingContent = {
   title?: string;
@@ -1155,6 +1198,8 @@ export const postings = pgTable(
     expiryNotifiedAt: timestamp("expiry_notified_at", { withTimezone: true }),
     // Telegram message id when the vacancy was posted to the jobs channel (M7).
     channelMessageId: bigint("channel_message_id", { mode: "number" }),
+    // Set when `origin` is "claimed" (M8): the proof and the collected record before the claim.
+    claimedFrom: jsonb("claimed_from").$type<ClaimedFrom>(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

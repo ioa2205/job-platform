@@ -1,0 +1,1 @@
+ALTER TABLE "postings" ADD COLUMN "claimed_from" jsonb;

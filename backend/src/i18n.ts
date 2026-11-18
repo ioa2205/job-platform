@@ -126,6 +126,8 @@ const uz: Dict = {
   posting_rejected_note: "«{title}» vakansiyasini e’lon qila olmadik: {reason}.",
   posting_removed_note: "Moderator «{title}» vakansiyasini lentadan olib tashladi. Nomzodlar uni endi ko‘rmaydi.",
   posting_restored_note: "Moderator «{title}» vakansiyasini lentaga qaytardi. Nomzodlar uni yana ko‘radi.",
+  posting_unclaimed_note:
+    "Moderator «{title}» vakansiyasini kompaniyangizdan ajratdi: u yana kanallardan yig‘ilgan vakansiya sifatida ko‘rsatiladi. Kelgan arizalar sizda qoladi.",
   account_suspended: "Hisobingiz to‘xtatilgan. Bu xato deb hisoblasangiz, qo‘llab-quvvatlash xizmatiga yozing.",
   "posting_reason.asks_for_money": "nomzodlardan pul so‘ralgan",
   "posting_reason.not_a_job": "bu ish o‘rni emas",
@@ -333,6 +335,8 @@ const ru: Dict = {
   posting_rejected_note: "Не удалось опубликовать вакансию «{title}»: {reason}.",
   posting_removed_note: "Модератор снял вакансию «{title}» с ленты. Кандидаты её больше не видят.",
   posting_restored_note: "Модератор вернул вакансию «{title}» в ленту. Кандидаты снова её видят.",
+  posting_unclaimed_note:
+    "Модератор отменил привязку вакансии «{title}» к вашей компании: она снова показывается как собранная из каналов. Полученные отклики остаются у вас.",
   account_suspended: "Ваш аккаунт приостановлен. Если вы считаете это ошибкой, напишите в поддержку.",
   "posting_reason.asks_for_money": "у кандидатов просят деньги",
   "posting_reason.not_a_job": "это не вакансия",
@@ -537,6 +541,8 @@ const en: Dict = {
   posting_rejected_note: 'We could not publish "{title}": {reason}.',
   posting_removed_note: 'A moderator took "{title}" out of the feed. Candidates no longer see it.',
   posting_restored_note: 'A moderator put "{title}" back in the feed. Candidates can see it again.',
+  posting_unclaimed_note:
+    'A moderator undid your claim of "{title}". It is shown as a collected vacancy again; applications you already received stay with you.',
   account_suspended: "Your account is suspended. If you think this is a mistake, contact support.",
   "posting_reason.asks_for_money": "it asks candidates for money",
   "posting_reason.not_a_job": "it is not a job",

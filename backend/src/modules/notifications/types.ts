@@ -38,13 +38,14 @@ export type Notification =
   | { kind: "admin_review_needed"; queue: ReviewQueue }
   // M3: to every member of the company after an admin approved or refused a posting (reason is a code).
   // M4: also when an admin took its vacancy out of the feed ("removed") or put it back ("restored").
+  // M8: and when an admin reversed the company's claim of a collected vacancy ("unclaimed").
   | {
       kind: "employer_posting_reviewed";
       companyId: string;
       companyName: string;
       postingId: string;
       title: string;
-      decision: "approved" | "rejected" | "removed" | "restored";
+      decision: "approved" | "rejected" | "removed" | "restored" | "unclaimed";
       reason: string | null;
     }
   // M3: once per posting, to every member, when it leaves the feed within 3 days unless extended.

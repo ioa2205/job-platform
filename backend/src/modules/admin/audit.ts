@@ -22,6 +22,9 @@ const SAFE_DETAIL_KEYS = new Set([
   "suspended",
   // M4: how reports were resolved.
   "resolution",
+  // M8: what proved a claimed vacancy was the company's (telegram | phone). Not "proof": that is the employer's free
+  // text in a verification request.
+  "claimProof",
 ]);
 
 type DetailValue = string | number | boolean | string[];

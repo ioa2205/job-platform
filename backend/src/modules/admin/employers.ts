@@ -10,6 +10,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { db } from "../../db/client.js";
 import { companies, companyMembers, events, postings, submissions, users, type CompanyVerification } from "../../db/schema.js";
+import { companyClaims } from "../employers/claims.js";
 import { withdrawFromJobsChannel } from "../employers/jobs-channel.js";
 import { pauseCompanyPostings } from "../employers/publish.js";
 import { ApiError, notFound } from "../../http/errors.js";
@@ -84,6 +85,19 @@ const AdminCompanyDetail = z.object({
   // Filled once postings (M3) and applications on the platform (M5) exist. Counts only, never content.
   postings: z.record(z.string(), nonNeg),
   submissions: z.record(z.string(), nonNeg),
+  // M8: collected vacancies the company took over, newest first (at most 50), with what proved them.
+  claims: z.array(
+    z.object({
+      postingId: z.uuid(),
+      vacancyId: z.uuid(),
+      title: z.string(),
+      proof: z.enum(["telegram", "phone"]),
+      claimedAt: z.string(),
+      claimedByName: z.string().nullable(),
+      postingStatus: z.enum(["draft", "pending_review", "published", "paused", "closed", "rejected"]),
+      unclaimedAt: z.string().nullable(),
+    }),
+  ),
   history: z.array(
     z.object({
       id: z.uuid(),
@@ -324,7 +338,7 @@ export const employerAdminRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (request) => {
       const { record: c, row } = await companyRow(request.params.id);
-      const [members, history, verifier, postingCounts, submissionCounts] = await Promise.all([
+      const [members, history, verifier, postingCounts, submissionCounts, claims] = await Promise.all([
         db
           .select({
             userId: companyMembers.userId,
@@ -363,6 +377,7 @@ export const employerAdminRoutes: FastifyPluginAsyncZod = async (app) => {
           .from(submissions)
           .where(eq(submissions.companyId, c.id))
           .groupBy(submissions.stage),
+        companyClaims(c.id),
       ]);
       await recordEvent({
         userId: currentUser(request).id,
@@ -399,6 +414,7 @@ export const employerAdminRoutes: FastifyPluginAsyncZod = async (app) => {
         })),
         postings: Object.fromEntries(postingCounts.map((p) => [p.status, p.n])),
         submissions: Object.fromEntries(submissionCounts.map((s) => [s.stage, s.n])),
+        claims,
         history: history.map((e) => ({
           id: e.id,
           at: e.at.toISOString(),
