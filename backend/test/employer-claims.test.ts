@@ -190,7 +190,10 @@ describe("claimable vacancies", () => {
 
   it("does not count a username typed without signing in with Telegram, an unverified phone or a suspended member", async () => {
     const emp = await employer({ telegram: null });
-    await db.update(users).set({ telegramUsername: "oila_hr", phone: "+998901234567", phoneVerifiedAt: null }).where(eq(users.id, emp.user.id));
+    await db
+      .update(users)
+      .set({ telegramUsername: "oila_hr", phone: "+998901234567", phoneVerifiedAt: null })
+      .where(eq(users.id, emp.user.id));
     await collected([OWN_TELEGRAM, { type: "phone", value: "+998901234567" }]);
     expect((await claimable(emp)).body.items).toEqual([]);
 
@@ -230,7 +233,12 @@ describe("claiming", () => {
     expect(r.status, JSON.stringify(r.body)).toBe(201);
     const posting = r.body.posting;
     expect(posting).toMatchObject({ origin: "claimed", status: "published", vacancyId, missing: [] });
-    expect(posting.content).toMatchObject({ title: "Buxgalter", salaryMin: 7_000_000, city: "Toshkent", extraContacts: [{ type: "telegram", value: "@oila_hr" }] });
+    expect(posting.content).toMatchObject({
+      title: "Buxgalter",
+      salaryMin: 7_000_000,
+      city: "Toshkent",
+      extraContacts: [{ type: "telegram", value: "@oila_hr" }],
+    });
 
     const after = await vacancyOf(vacancyId);
     expect(after.id).toBe(before.id);
@@ -288,7 +296,10 @@ describe("claiming", () => {
     expect((await claim(unverified, vacancyId)).status).toBe(403);
     expect((await claimable(unverified)).status).toBe(403);
 
-    await db.update(companies).set({ verification: "verified", suspendedAt: new Date(), suspendedReason: "fraud" }).where(eq(companies.id, unverified.companyId));
+    await db
+      .update(companies)
+      .set({ verification: "verified", suspendedAt: new Date(), suspendedReason: "fraud" })
+      .where(eq(companies.id, unverified.companyId));
     expect((await claim(unverified, vacancyId)).body.error.code).toBe("company_suspended");
     expect((await claimable(unverified)).status).toBe(403);
 
@@ -376,7 +387,12 @@ describe("claiming", () => {
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     const after = await vacancyOf(vacancyId);
     expect(after.title).toBe("Bosh buxgalter");
-    expect(after.applyMethods).toEqual([{ type: "platform", value: posting.id }, { type: "phone", value: "+998901234567" }, OWN_EMAIL, url]);
+    expect(after.applyMethods).toEqual([
+      { type: "platform", value: posting.id },
+      { type: "phone", value: "+998901234567" },
+      OWN_EMAIL,
+      url,
+    ]);
   });
 
   it("derives only what the vacancy said; an incomplete one is published and shows what is missing", async () => {
@@ -432,10 +448,27 @@ describe("unclaim", () => {
     const a = await admin();
     const r = await a.client.req("POST", `/api/v1/admin/vacancies/${vacancyId}/unclaim`, { reason: "The HR left the company" });
     expect(r.status, JSON.stringify(r.body)).toBe(200);
-    expect(r.body.vacancy).toMatchObject({ id: vacancyId, companyId: null, status: "active", company: "Oila Market MChJ", title: "Buxgalter" });
+    expect(r.body.vacancy).toMatchObject({
+      id: vacancyId,
+      companyId: null,
+      status: "active",
+      company: "Oila Market MChJ",
+      title: "Buxgalter",
+    });
 
     const after = await vacancyOf(vacancyId);
-    for (const key of ["title", "company", "applyMethods", "description", "fingerprint", "searchText", "flags", "scamScore", "expiresAt", "extractedBy"] as const) {
+    for (const key of [
+      "title",
+      "company",
+      "applyMethods",
+      "description",
+      "fingerprint",
+      "searchText",
+      "flags",
+      "scamScore",
+      "expiresAt",
+      "extractedBy",
+    ] as const) {
       expect(after[key], key).toEqual(before[key]);
     }
     expect(after.companyId).toBeNull();
@@ -443,7 +476,10 @@ describe("unclaim", () => {
     expect(closed).toMatchObject({ status: "closed", closedReason: "other", reviewReason: "unclaimed", vacancyId: null });
     expect(closed!.claimedFrom!.unclaimedAt).toBeTruthy();
 
-    const notes = await db.select().from(notifications).where(and(eq(notifications.userId, emp.user.id), eq(notifications.kind, "employer_posting_reviewed")));
+    const notes = await db
+      .select()
+      .from(notifications)
+      .where(and(eq(notifications.userId, emp.user.id), eq(notifications.kind, "employer_posting_reviewed")));
     expect(notes.map((n) => n.data.decision)).toEqual(["unclaimed"]);
     const [audit] = await db.select().from(events).where(eq(events.type, "admin.vacancy_unclaimed"));
     expect(audit!.data).toMatchObject({ postingId: posting.id, companyId: emp.companyId });
@@ -451,10 +487,19 @@ describe("unclaim", () => {
     // The company's detail lists the claim, now reversed; it can be claimed again.
     const detail = await a.client.req("GET", `/api/v1/admin/companies/${emp.companyId}`);
     expect(detail.body.claims).toEqual([
-      expect.objectContaining({ postingId: posting.id, vacancyId, title: "Bosh buxgalter", proof: "telegram", postingStatus: "closed", claimedByName: "Owner Person" }),
+      expect.objectContaining({
+        postingId: posting.id,
+        vacancyId,
+        title: "Bosh buxgalter",
+        proof: "telegram",
+        postingStatus: "closed",
+        claimedByName: "Owner Person",
+      }),
     ]);
     expect(detail.body.claims[0].unclaimedAt).toBeTruthy();
-    expect(detail.body.history.find((h: { type: string }) => h.type === "company.vacancy_claimed").details).toEqual({ claimProof: "telegram" });
+    expect(detail.body.history.find((h: { type: string }) => h.type === "company.vacancy_claimed").details).toEqual({
+      claimProof: "telegram",
+    });
     expect((await claimable(emp)).body.items.map((i: { vacancyId: string }) => i.vacancyId)).toEqual([vacancyId]);
   });
 
@@ -470,7 +515,9 @@ describe("unclaim", () => {
     expect(await sendApplication(id, later(11))).toBe("sent");
 
     const a = await admin();
-    expect((await a.client.req("POST", `/api/v1/admin/vacancies/${vacancyId}/status`, { status: "removed", reason: "Check" })).status).toBe(200);
+    expect((await a.client.req("POST", `/api/v1/admin/vacancies/${vacancyId}/status`, { status: "removed", reason: "Check" })).status).toBe(
+      200,
+    );
     expect((await a.client.req("POST", `/api/v1/admin/vacancies/${vacancyId}/unclaim`, { reason: "Wrong company" })).status).toBe(200);
     expect((await vacancyOf(vacancyId)).status).toBe("removed");
     expect(await db.select().from(submissions).where(eq(submissions.companyId, emp.companyId))).toHaveLength(1);

@@ -9,7 +9,15 @@
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
-import { companies, postings, vacancies, type ApplyMethod, type PostingClosedReason, type PostingContent, type PostingStatus } from "../../db/schema.js";
+import {
+  companies,
+  postings,
+  vacancies,
+  type ApplyMethod,
+  type PostingClosedReason,
+  type PostingContent,
+  type PostingStatus,
+} from "../../db/schema.js";
 import { ApiError } from "../../http/errors.js";
 import { enqueue } from "../../jobs/queue.js";
 import { logger } from "../../logger.js";
@@ -59,7 +67,13 @@ export async function checkLimit(tx: Tx, company: Company, postingId: string | n
   const [row] = await tx
     .select({ n: sql<number>`count(*)::int` })
     .from(postings)
-    .where(and(eq(postings.companyId, company.id), inArray(postings.status, ACTIVE_STATUSES), postingId ? ne(postings.id, postingId) : undefined));
+    .where(
+      and(
+        eq(postings.companyId, company.id),
+        inArray(postings.status, ACTIVE_STATUSES),
+        postingId ? ne(postings.id, postingId) : undefined,
+      ),
+    );
   const limit = limitFor(company);
   if ((row?.n ?? 0) >= limit) {
     throw new ApiError(409, "posting_limit", `This company can have at most ${limit} live vacancies`, { limit });

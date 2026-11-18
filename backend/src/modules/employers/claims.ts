@@ -14,15 +14,7 @@
  */
 import { and, desc, eq, isNull, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db/client.js";
-import {
-  companyMembers,
-  postings,
-  users,
-  vacancies,
-  type ApplyMethod,
-  type ClaimedFrom,
-  type PostingContent,
-} from "../../db/schema.js";
+import { companyMembers, postings, users, vacancies, type ApplyMethod, type ClaimedFrom, type PostingContent } from "../../db/schema.js";
 import { ApiError } from "../../http/errors.js";
 import { SCAM_HIDE_THRESHOLD } from "../../lib/scam.js";
 import { extractContacts, normalizePhone } from "../../lib/text.js";
@@ -61,7 +53,12 @@ export type Identities = { telegram: Set<string>; phones: Set<string> };
  */
 export async function memberIdentities(companyId: string, tx: Tx | typeof db = db): Promise<Identities> {
   const rows = await tx
-    .select({ telegramId: users.telegramId, telegramUsername: users.telegramUsername, phone: users.phone, phoneVerifiedAt: users.phoneVerifiedAt })
+    .select({
+      telegramId: users.telegramId,
+      telegramUsername: users.telegramUsername,
+      phone: users.phone,
+      phoneVerifiedAt: users.phoneVerifiedAt,
+    })
     .from(companyMembers)
     .innerJoin(users, eq(users.id, companyMembers.userId))
     .where(and(eq(companyMembers.companyId, companyId), eq(users.status, "active")));
@@ -418,4 +415,3 @@ export async function companyClaims(companyId: string, limit = 50): Promise<Clai
       unclaimedAt: p.claimedFrom!.unclaimedAt ?? null,
     }));
 }
-
