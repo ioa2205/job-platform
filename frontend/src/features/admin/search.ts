@@ -14,6 +14,13 @@ export const ADMIN_TABS = [
 
 export type AdminTab = (typeof ADMIN_TABS)[number];
 
+/** The navigation in three groups: the daily queue first, then reports, then the machinery. Every tab appears once. */
+export const ADMIN_NAV_GROUPS = [
+  { key: "navWork", tabs: ["overview", "moderation", "employers", "people"] },
+  { key: "navReports", tabs: ["growth", "traffic", "marketplace", "costs", "ai"] },
+  { key: "navPlatform", tabs: ["operations", "system"] },
+] as const satisfies ReadonlyArray<{ key: string; tabs: readonly AdminTab[] }>;
+
 export const ADMIN_DAYS = [1, 7, 30, 90] as const;
 export type AdminDays = (typeof ADMIN_DAYS)[number];
 

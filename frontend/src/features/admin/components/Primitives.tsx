@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react";
+import { Button } from "@/components/Button";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/dates";
@@ -50,7 +51,7 @@ export function Delta({ delta, note, invert = false }: { delta: DeltaResult | nu
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums",
+        "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap tabular-nums",
         delta.direction === "flat"
           ? "bg-canvas text-ink-3"
           : good
@@ -77,15 +78,15 @@ export function Stat({
 }: {
   label: string;
   value: string;
-  note: string;
+  note?: string;
   accent?: boolean;
   delta?: DeltaResult | null;
   invertDelta?: boolean;
 }) {
   return (
-    <div className={cn("flex min-w-0 flex-col rounded-card p-5 sm:p-6", accent ? "bg-lime" : "bg-surface")}>
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-medium text-ink-2">{label}</p>
+    <div className={cn("flex min-w-0 flex-col rounded-card p-4 sm:p-6", accent ? "bg-lime" : "bg-surface")}>
+      <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1.5">
+        <p className="min-w-0 text-sm font-medium text-ink-2">{label}</p>
         {delta && <Delta delta={delta} invert={invertDelta} />}
       </div>
       <p
@@ -97,12 +98,12 @@ export function Stat({
               ? "text-xl"
               : value.length > 7
                 ? "text-2xl"
-                : "text-[clamp(1.6rem,3vw,2.5rem)]",
+                : "text-[clamp(1.5rem,3vw,2.5rem)]",
         )}
       >
         {value}
       </p>
-      <p className="mt-auto text-xs text-ink-3">{note}</p>
+      {note && <p className="mt-auto text-xs text-ink-3">{note}</p>}
     </div>
   );
 }
@@ -257,7 +258,7 @@ export function Trend({ data, mode = "traffic" }: { data: Analytics; mode?: "tra
           ))}
         </svg>
       ) : (
-        <div className="flex min-h-44 items-center justify-center rounded-panel bg-canvas p-6 text-center text-sm text-ink-3">
+        <div className="flex min-h-24 items-center justify-center rounded-panel bg-canvas p-6 text-center text-sm text-ink-3">
           {t("admin.noDataBody")}
         </div>
       )}
@@ -275,6 +276,32 @@ export function Trend({ data, mode = "traffic" }: { data: Analytics; mode?: "tra
           </DataTable>
         </div>
       </details>
+    </div>
+  );
+}
+
+/** Previous and Next under a paged list; nothing when everything fits on one page (the count is in the panel's note). */
+export function Pager({
+  page,
+  pageSize,
+  total,
+  onPage,
+}: {
+  page: number;
+  pageSize: number;
+  total: number;
+  onPage: (page: number) => void;
+}) {
+  const { t } = useI18n();
+  if (page <= 1 && total <= pageSize) return null;
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <Button variant="secondary" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+        {t("admin.previous")}
+      </Button>
+      <Button variant="secondary" disabled={page * pageSize >= total} onClick={() => onPage(page + 1)}>
+        {t("admin.next")}
+      </Button>
     </div>
   );
 }

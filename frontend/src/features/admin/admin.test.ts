@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildCsv, escapeCsvCell } from "./export";
 import { computeDelta, formatBytes, formatDuration, formatMs, formatPercent, formatUsd } from "./format";
-import { parseAdminSearch } from "./search";
+import { ADMIN_NAV_GROUPS, ADMIN_TABS, parseAdminSearch } from "./search";
 
 describe("admin formatting helpers", () => {
   it("formats USD with small precision below $1 and fixed decimals above", () => {
@@ -77,5 +77,12 @@ describe("admin URL search parser", () => {
     expect(parseAdminSearch({ tab: "unknown", days: "999" })).toEqual({ tab: "overview", days: 30 });
     expect(parseAdminSearch({ tab: "costs", days: "7" })).toEqual({ tab: "costs", days: 7 });
     expect(parseAdminSearch({ tab: "system", days: 1 })).toEqual({ tab: "system", days: 1 });
+  });
+});
+
+describe("admin navigation", () => {
+  it("lists every tab exactly once across its groups", () => {
+    const listed = ADMIN_NAV_GROUPS.flatMap((group) => [...group.tabs]);
+    expect([...listed].sort()).toEqual([...ADMIN_TABS].sort());
   });
 });
