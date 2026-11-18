@@ -2,6 +2,7 @@ import { adminCodesEn, adminCodesRu, adminCodesUzLatn } from "./admin-codes";
 import { adminEmployersEn, adminEmployersRu, adminEmployersUzLatn } from "./admin-employers";
 import { adminModerationEn, adminModerationRu, adminModerationUzLatn } from "./admin-moderation";
 import { adminSafetyEn, adminSafetyRu, adminSafetyUzLatn } from "./admin-safety";
+import { adminSecondStepEn, adminSecondStepRu, adminSecondStepUzCyrl, adminSecondStepUzLatn } from "./admin-second-step";
 import { insightsEn, insightsRu, insightsUzLatn } from "./admin-insights";
 import { transliterate } from "./applications";
 import { costsEn, costsRu, costsUz } from "./costs";
@@ -13,6 +14,7 @@ export const adminEn = {
   ...adminEmployersEn,
   ...adminModerationEn,
   ...adminSafetyEn,
+  ...adminSecondStepEn,
   incomplete: "Still setting up",
   vacancy_extract: "Read vacancies",
   cv_extract: "Read CVs",
@@ -156,6 +158,7 @@ export const adminRu = {
   ...adminEmployersRu,
   ...adminModerationRu,
   ...adminSafetyRu,
+  ...adminSecondStepRu,
   incomplete: "Ещё настраивают",
   vacancy_extract: "Разбор вакансий",
   cv_extract: "Разбор резюме",
@@ -299,6 +302,7 @@ export const adminUzLatn = {
   ...adminEmployersUzLatn,
   ...adminModerationUzLatn,
   ...adminSafetyUzLatn,
+  ...adminSecondStepUzLatn,
   incomplete: "Hali sozlanmoqda",
   vacancy_extract: "Vakansiyalarni o‘qish",
   cv_extract: "Rezyumelarni o‘qish",
@@ -435,4 +439,4 @@ export const adminUzLatn = {
   denied: "Admin huquqi kerak",
   deniedBody: "Bu hisob platforma tahlilini ko‘rish huquqiga ega emas.",
 };
-export const adminUzCyrl = transliterate(adminUzLatn);
+export const adminUzCyrl = { ...transliterate(adminUzLatn), ...adminSecondStepUzCyrl };
