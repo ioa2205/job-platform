@@ -72,7 +72,7 @@ export function AdminDashboard({
         {analyticsQuery.data && <AnalyticsMetaBar data={analyticsQuery.data} tab={tab} />}
 
         {tab === "people" && <PeopleTab timezone={timezone} />}
-        {tab === "employers" && <EmployersTab timezone={timezone} />}
+        {tab === "employers" && <EmployersTab timezone={timezone} days={days} />}
         {tab === "moderation" && <ModerationTab timezone={timezone} />}
         {tab === "costs" && <CostsTab days={days} timezone={timezone} />}
         {tab === "growth" && <GrowthTab days={days} timezone={timezone} />}

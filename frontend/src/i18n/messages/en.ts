@@ -4,6 +4,7 @@ import { vacancyReportsEn } from "./vacancy-reports";
 import { employerEn } from "./employer";
 import { applicantsEn, overviewEn, platformEn } from "./employer-applicants";
 import { candidateInviteEn, inviteErrorsEn, invitesEn } from "./employer-invites";
+import { shareEn, trustEn } from "./employer-trust";
 import { employerJobLineEn, postingsEn } from "./employer-postings";
 import { cvEn } from "./cv";
 import { feedRefreshEn } from "./feed-refresh";
@@ -26,6 +27,7 @@ import { adminEn } from "./admin";
 
 export const en = {
   publicJobs: publicJobsEn,
+  trust: trustEn,
   vacancyReports: vacancyReportsEn,
   employer: {
     ...employerEn,
@@ -33,6 +35,7 @@ export const en = {
     overview: { ...employerEn.overview, ...overviewEn },
     applicants: applicantsEn,
     invites: invitesEn,
+    share: shareEn,
     vacancies: postingsEn,
     errors: { ...employerEn.errors, ...postingsEn.errors, ...inviteErrorsEn },
   },

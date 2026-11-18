@@ -10,6 +10,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { db } from "../../db/client.js";
 import { companies, companyMembers, events, postings, submissions, users, type CompanyVerification } from "../../db/schema.js";
+import { withdrawFromJobsChannel } from "../employers/jobs-channel.js";
 import { pauseCompanyPostings } from "../employers/publish.js";
 import { ApiError, notFound } from "../../http/errors.js";
 import { currentUser } from "../../http/security.js";
@@ -17,7 +18,7 @@ import { recordEvent } from "../events/service.js";
 import { notify } from "../notifications/service.js";
 import { sanitizeAuditDetails } from "./audit.js";
 import { maskPhone } from "./user-detail.js";
-import { nonNeg } from "./window.js";
+import { DaysSchema, nonNeg } from "./window.js";
 
 export const PAGE_SIZE = 25;
 
@@ -188,7 +189,85 @@ const invalidTransition = (message: string) => new ApiError(409, "invalid_transi
 const BoolParam = z.enum(["true", "false"]).transform((v) => v === "true");
 const IdParams = z.object({ id: z.uuid() });
 
+/** Applications answered within this many days count as answered in time on the summary. */
+export const ANSWER_DAYS = 7;
+
+const EmployerSummary = z.object({
+  days: z.number().int().positive(),
+  companies: z.object({ unverified: nonNeg, pending: nonNeg, verified: nonNeg, rejected: nonNeg, suspended: nonNeg }),
+  liveDirectPostings: nonNeg,
+  platformApplications: nonNeg,
+  // Of the applications delivered in the period at least 7 days ago, the share an employer acted on within 7 days.
+  answeredWithin7d: z.number().min(0).max(1).nullable(),
+  // Median whole days from delivery to the employer's first step, over the period's answered applications.
+  medianDaysToFirstAction: nonNeg.nullable(),
+});
+
+export async function employerSummary(days: number, now = new Date()): Promise<z.infer<typeof EmployerSummary>> {
+  const from = new Date(now.getTime() - days * 86_400_000);
+  const answeredBy = new Date(now.getTime() - ANSWER_DAYS * 86_400_000);
+  const [byVerification, [live], [subs]] = await Promise.all([
+    db
+      .select({
+        verification: companies.verification,
+        n: sql<number>`count(*)::int`,
+        suspended: sql<number>`count(*) filter (where ${companies.suspendedAt} is not null)::int`,
+      })
+      .from(companies)
+      .groupBy(companies.verification),
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(postings)
+      .innerJoin(companies, eq(companies.id, postings.companyId))
+      .where(and(eq(postings.status, "published"), isNull(companies.suspendedAt))),
+    db
+      .select({
+        applied: sql<number>`count(*)::int`,
+        due: sql<number>`count(*) filter (where ${submissions.deliveredAt} <= ${answeredBy.toISOString()}::timestamptz)::int`,
+        inTime: sql<number>`count(*) filter (where ${submissions.deliveredAt} <= ${answeredBy.toISOString()}::timestamptz
+          and ${submissions.firstActionAt} <= ${submissions.deliveredAt} + ${ANSWER_DAYS} * interval '1 day')::int`,
+        median: sql<number | null>`percentile_disc(0.5) within group (order by floor(extract(epoch from
+          (${submissions.firstActionAt} - ${submissions.deliveredAt})) / 86400)) filter (where ${submissions.firstActionAt} is not null)`,
+      })
+      .from(submissions)
+      .where(
+        sql`${submissions.deliveredAt} > ${from.toISOString()}::timestamptz and ${submissions.deliveredAt} <= ${now.toISOString()}::timestamptz`,
+      ),
+  ]);
+  const count = (v: CompanyVerification) => byVerification.find((r) => r.verification === v)?.n ?? 0;
+  return {
+    days,
+    companies: {
+      unverified: count("unverified"),
+      pending: count("pending"),
+      verified: count("verified"),
+      rejected: count("rejected"),
+      suspended: byVerification.reduce((sum, r) => sum + r.suspended, 0),
+    },
+    liveDirectPostings: live?.n ?? 0,
+    platformApplications: subs?.applied ?? 0,
+    answeredWithin7d: subs && subs.due > 0 ? subs.inTime / subs.due : null,
+    medianDaysToFirstAction: subs?.median === null || subs?.median === undefined ? null : Math.max(0, Number(subs.median)),
+  };
+}
+
 export const employerAdminRoutes: FastifyPluginAsyncZod = async (app) => {
+  app.get(
+    "/employers/summary",
+    {
+      schema: {
+        tags: ["admin"],
+        description:
+          "Employer side at a glance (EMPLOYER_ADMIN_PLAN.md M7): companies by verification, live direct postings, and for " +
+          "applications delivered on the platform in the last `days`: how many, the share answered within 7 days, and the " +
+          "median days to the employer's first step. Counts only; no company or candidate is named.",
+        querystring: z.object({ days: DaysSchema }),
+        response: { 200: EmployerSummary },
+      },
+    },
+    async (request) => employerSummary(request.query.days),
+  );
+
   app.get(
     "/companies",
     {
@@ -382,6 +461,8 @@ export const employerAdminRoutes: FastifyPluginAsyncZod = async (app) => {
         data: { decision, verification: decision, ...(reason ? { reason } : {}), ...(note ? { note } : {}) },
       });
       await notifyOwners(updated, decision, decision === "rejected" ? reason! : null);
+      // The channel says "verified employer"; it must not keep saying so.
+      if (decision === "unverified") await withdrawFromJobsChannel({ companyId: updated.id });
       return { company: (await companyRow(updated.id)).row };
     },
   );
@@ -422,6 +503,7 @@ export const employerAdminRoutes: FastifyPluginAsyncZod = async (app) => {
         await companyRow(request.params.id);
         throw invalidTransition(suspended ? "The company is already suspended" : "The company is not suspended");
       }
+      if (suspended) await withdrawFromJobsChannel({ companyId: updated.id });
       await recordEvent({
         userId: currentUser(request).id,
         actor: "admin",

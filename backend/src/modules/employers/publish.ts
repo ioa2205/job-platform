@@ -17,6 +17,7 @@ import { notifyAdminsOfReview } from "../admin/review-alerts.js";
 import { recordEvent } from "../events/service.js";
 import { vacancyValues } from "../vacancies/pipeline.js";
 import type { Company } from "./access.js";
+import { markJobsChannelClosed, postToJobsChannel } from "./jobs-channel.js";
 import { deadlineDate, publishProblems, riskOf, toVacancy } from "./posting-content.js";
 
 export type Posting = typeof postings.$inferSelect;
@@ -194,9 +195,20 @@ export async function publishPosting(
     entityId: result.posting.id,
     data: { companyId, ...(result.posting.reviewReason ? { reason: result.posting.reviewReason } : {}) },
   });
-  if (result.outcome === "published") await matchSoon(result.posting.vacancyId!);
-  else await notifyAdminsOfReview("posting");
+  if (result.outcome === "published") {
+    await matchSoon(result.posting.vacancyId!);
+    await announceSoon(result.posting.id);
+  } else await notifyAdminsOfReview("posting");
   return result;
+}
+
+/** The jobs channel (M7) is optional and best effort: nothing there may undo the publication. */
+async function announceSoon(postingId: string) {
+  try {
+    await postToJobsChannel(postingId);
+  } catch (err) {
+    logger.warn({ err: err instanceof Error ? err.message : err, postingId }, "Could not announce a published vacancy");
+  }
 }
 
 /** Candidates are matched in the background; a queue hiccup must not undo the publication. */
@@ -250,8 +262,8 @@ export function pausePosting(companyId: string, postingId: string, actor: Actor)
 }
 
 /** Closing is final. Allowed while live, paused or waiting for review. */
-export function closePosting(companyId: string, postingId: string, actor: Actor, reason: PostingClosedReason) {
-  return change(
+export async function closePosting(companyId: string, postingId: string, actor: Actor, reason: PostingClosedReason) {
+  const closed = await change(
     companyId,
     postingId,
     actor,
@@ -264,6 +276,8 @@ export function closePosting(companyId: string, postingId: string, actor: Actor,
     },
     { reason },
   );
+  await markJobsChannelClosed([closed.id]);
+  return closed;
 }
 
 /**

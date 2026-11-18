@@ -4,6 +4,7 @@ import { vacancyReportsRu } from "./vacancy-reports";
 import { employerRu } from "./employer";
 import { applicantsRu, overviewRu, platformRu } from "./employer-applicants";
 import { candidateInviteRu, inviteErrorsRu, invitesRu } from "./employer-invites";
+import { shareRu, trustRu } from "./employer-trust";
 import { employerJobLineRu, postingsRu } from "./employer-postings";
 import { cvRu } from "./cv";
 import { cvUpdateRu } from "./cv-update";
@@ -23,6 +24,7 @@ import { adminRu } from "./admin";
 import { feedRefreshRu } from "./feed-refresh";
 export const ru: Messages = {
   publicJobs: publicJobsRu,
+  trust: trustRu,
   vacancyReports: vacancyReportsRu,
   employer: {
     ...employerRu,
@@ -30,6 +32,7 @@ export const ru: Messages = {
     overview: { ...employerRu.overview, ...overviewRu },
     applicants: applicantsRu,
     invites: invitesRu,
+    share: shareRu,
     vacancies: postingsRu,
     errors: { ...employerRu.errors, ...postingsRu.errors, ...inviteErrorsRu },
   },

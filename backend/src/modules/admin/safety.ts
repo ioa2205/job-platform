@@ -27,6 +27,7 @@ import { enqueue } from "../../jobs/queue.js";
 import { SCAM_HIDE_THRESHOLD } from "../../lib/scam.js";
 import { logger } from "../../logger.js";
 import { TAKEN_DOWN } from "../employers/publish.js";
+import { withdrawFromJobsChannel } from "../employers/jobs-channel.js";
 import { recordEvent } from "../events/service.js";
 import { notify } from "../notifications/service.js";
 import { REPORT_REASONS, unhideAfterReports } from "../vacancies/reports.js";
@@ -279,7 +280,10 @@ export const safetyRoutes: FastifyPluginAsyncZod = async (app) => {
         entityId: vacancyId,
         data: { resolution, results: outcome.resolved },
       });
-      if (outcome.down?.posting && outcome.down.postingRejected) await notifyCompany(outcome.down.posting, "rejected", "misleading");
+      if (outcome.down?.posting && outcome.down.postingRejected) {
+        await notifyCompany(outcome.down.posting, "rejected", "misleading");
+      }
+      if (outcome.down?.posting) await withdrawFromJobsChannel({ postingIds: [outcome.down.posting.id] });
       return { resolved: outcome.resolved, vacancy: (await vacancyRef(vacancyId))! };
     },
   );
@@ -365,6 +369,7 @@ export const safetyRoutes: FastifyPluginAsyncZod = async (app) => {
         data: { status, note: reason },
       });
       if (result.notice) await notifyCompany(result.notice.posting, result.notice.decision, null);
+      if (result.notice?.decision === "removed") await withdrawFromJobsChannel({ postingIds: [result.notice.posting.id] });
       if (result.restored) await matchSoon(vacancyId);
       return { vacancy: (await vacancyRef(vacancyId))! };
     },

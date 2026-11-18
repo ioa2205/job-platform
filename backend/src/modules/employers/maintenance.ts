@@ -9,13 +9,14 @@ import { db } from "../../db/client.js";
 import { companyMembers, postings, vacancies } from "../../db/schema.js";
 import { notify } from "../notifications/service.js";
 import { expireInvites } from "./invites.js";
+import { markJobsChannelClosed } from "./jobs-channel.js";
 import { purgeSnapshots, remindWaiting } from "./submissions.js";
 
 export const EXPIRY_NOTICE_DAYS = 3;
 
 export async function runEmployerMaintenance(now = new Date()): Promise<{ closed: number; warned: number }> {
   // Live postings whose time ran out (or whose vacancy the daily expiry already ended) close with reason "expired".
-  const closed = await db.transaction(async (tx) => {
+  const closedRows = await db.transaction(async (tx) => {
     const rows = await tx
       .update(postings)
       .set({ status: "closed", closedReason: "expired", updatedAt: now })
@@ -29,7 +30,7 @@ export async function runEmployerMaintenance(now = new Date()): Promise<{ closed
           ),
         ),
       )
-      .returning({ vacancyId: postings.vacancyId });
+      .returning({ id: postings.id, vacancyId: postings.vacancyId });
     const ids = rows.map((r) => r.vacancyId).filter((id): id is string => !!id);
     if (ids.length) {
       await tx
@@ -37,8 +38,10 @@ export async function runEmployerMaintenance(now = new Date()): Promise<{ closed
         .set({ status: "expired" })
         .where(and(inArray(vacancies.id, ids), eq(vacancies.status, "active")));
     }
-    return rows.length;
+    return rows;
   });
+  await markJobsChannelClosed(closedRows.map((r) => r.id));
+  const closed = closedRows.length;
 
   // One warning per posting, claimed before sending so two runs cannot both send it.
   const soon = new Date(now.getTime() + EXPIRY_NOTICE_DAYS * 86_400_000);

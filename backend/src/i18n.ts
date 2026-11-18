@@ -7,6 +7,14 @@ import type { Locale, MatchNote } from "./db/schema.js";
 type Dict = Record<string, string>;
 
 const uz: Dict = {
+  // Employer side M7: the channel of verified vacancies.
+  jobs_channel_apply: "Batafsil va ariza berish",
+  jobs_channel_closed: "Bu vakansiya yopildi.",
+  jobs_channel_withdrawn: "Bu vakansiya endi mavjud emas.",
+  jobs_channel_verified: "Tasdiqlangan ish beruvchi",
+  "jobs_channel_format.office": "Ofisda",
+  "jobs_channel_format.remote": "Masofaviy",
+  "jobs_channel_format.hybrid": "Gibrid",
   // Employer side M5: applications on the platform.
   channel_platform: "Platforma orqali",
   send_how_platform: "Bu vakansiyaga ariza shu yerning o‘zida yuboriladi: ish beruvchi rezyume va quyidagi xabarni o‘z kabinetida oladi.",
@@ -206,6 +214,14 @@ const uz: Dict = {
 };
 
 const ru: Dict = {
+  // Employer side M7: the channel of verified vacancies.
+  jobs_channel_apply: "Подробнее и отклик",
+  jobs_channel_closed: "Эта вакансия закрыта.",
+  jobs_channel_withdrawn: "Эта вакансия больше недоступна.",
+  jobs_channel_verified: "Проверенный работодатель",
+  "jobs_channel_format.office": "В офисе",
+  "jobs_channel_format.remote": "Удалённо",
+  "jobs_channel_format.hybrid": "Гибрид",
   // Employer side M5: applications on the platform.
   channel_platform: "Через платформу",
   send_how_platform: "Отклик на эту вакансию отправляется прямо здесь: работодатель получит резюме и текст ниже в своём кабинете.",
@@ -404,6 +420,14 @@ const ru: Dict = {
 };
 
 const en: Dict = {
+  // Employer side M7: the channel of verified vacancies.
+  jobs_channel_apply: "Details and apply",
+  jobs_channel_closed: "This vacancy is closed.",
+  jobs_channel_withdrawn: "This vacancy is no longer available.",
+  jobs_channel_verified: "Verified employer",
+  "jobs_channel_format.office": "In the office",
+  "jobs_channel_format.remote": "Remote",
+  "jobs_channel_format.hybrid": "Hybrid",
   // Employer side M5: applications on the platform.
   channel_platform: "On the platform",
   send_how_platform: "This application is sent right here: the employer receives the CV and the message below in their inbox.",

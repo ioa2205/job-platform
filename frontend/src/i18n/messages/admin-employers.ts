@@ -1,5 +1,16 @@
 /** Admin · Employers (EMPLOYER_ADMIN_PLAN.md M2). Uzbek Cyrillic is transliterated with the rest of the admin catalog. */
 export const adminEmployersEn = {
+  empSummaryTitle: "The last {days} days",
+  empStatCompanies: "Companies",
+  empStatCompaniesNote: "Verified {verified} · waiting {pending}",
+  empStatLive: "Live employer vacancies",
+  empStatLiveNote: "Posted on the platform, company not suspended",
+  empStatApplications: "Applications on the platform",
+  empStatApplicationsNote: "Delivered in the period",
+  empStatAnswered: "Answered within 7 days",
+  empStatAnsweredNote: "Of applications delivered at least 7 days ago",
+  empStatMedian: "Days to the first answer",
+  empStatMedianNote: "Median of the answered applications",
   employers: "Employers",
   employersTitle: "Employers",
   employersBody: "Companies on the hiring side: check who they are, verify or refuse them, and suspend them when needed.",
@@ -104,6 +115,17 @@ export const adminEmployersEn = {
 } as const;
 
 export const adminEmployersRu: Record<keyof typeof adminEmployersEn, string> = {
+  empSummaryTitle: "За последние {days} дн.",
+  empStatCompanies: "Компании",
+  empStatCompaniesNote: "Проверены {verified} · ждут {pending}",
+  empStatLive: "Активные вакансии работодателей",
+  empStatLiveNote: "Опубликованы на платформе, компания не приостановлена",
+  empStatApplications: "Отклики через платформу",
+  empStatApplicationsNote: "Доставлены за период",
+  empStatAnswered: "Ответ в течение 7 дней",
+  empStatAnsweredNote: "Из откликов, доставленных не менее 7 дней назад",
+  empStatMedian: "Дней до первого ответа",
+  empStatMedianNote: "Медиана по откликам с ответом",
   employers: "Работодатели",
   employersTitle: "Работодатели",
   employersBody: "Компании на стороне найма: проверьте, кто они, подтвердите или откажите, при необходимости приостановите.",
@@ -208,6 +230,17 @@ export const adminEmployersRu: Record<keyof typeof adminEmployersEn, string> = {
 };
 
 export const adminEmployersUzLatn: Record<keyof typeof adminEmployersEn, string> = {
+  empSummaryTitle: "Oxirgi {days} kun",
+  empStatCompanies: "Kompaniyalar",
+  empStatCompaniesNote: "Tasdiqlangan {verified} · kutmoqda {pending}",
+  empStatLive: "Ish beruvchilarning faol vakansiyalari",
+  empStatLiveNote: "Platformada e’lon qilingan, kompaniya to‘xtatilmagan",
+  empStatApplications: "Platforma orqali arizalar",
+  empStatApplicationsNote: "Davr ichida yetkazilgan",
+  empStatAnswered: "7 kun ichida javob berilgan",
+  empStatAnsweredNote: "Kamida 7 kun oldin yetkazilgan arizalardan",
+  empStatMedian: "Birinchi javobgacha kunlar",
+  empStatMedianNote: "Javob berilgan arizalar bo‘yicha mediana",
   employers: "Ish beruvchilar",
   employersTitle: "Ish beruvchilar",
   employersBody: "Ishga oluvchi kompaniyalar: kimligini tekshiring, tasdiqlang yoki rad eting, kerak bo‘lsa faoliyatini to‘xtating.",

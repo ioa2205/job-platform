@@ -14,6 +14,7 @@ import { currentUser, requireAdmin } from "../../http/security.js";
 import { enqueue } from "../../jobs/queue.js";
 import { listChannelHealth, resetChannel } from "../assistant/health.js";
 import { recordEvent } from "../events/service.js";
+import { jobsChannelHandle } from "../employers/jobs-channel.js";
 import { parseChannelHandle } from "../sources/telegram.js";
 import { aiReportRoutes } from "./ai-report.js";
 import { analyticsRoutes } from "./analytics.js";
@@ -158,6 +159,10 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request, reply) => {
       const handle = parseChannelHandle(request.body.handle);
       if (!handle) throw badRequest("Enter a public Telegram channel, e.g. @channel or https://t.me/channel");
+      // Our own channel of verified vacancies (M7) would feed its posts back in as collected copies.
+      if (handle.toLowerCase() === jobsChannelHandle()) {
+        throw badRequest("This is the channel the bot posts verified vacancies to; it cannot be a source", "jobs_channel_source");
+      }
       const [row] = await db
         .insert(sources)
         .values({ kind: "telegram_channel", handle, tags: request.body.tags, market: request.body.market })

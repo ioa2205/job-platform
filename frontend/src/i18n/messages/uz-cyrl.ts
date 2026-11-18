@@ -4,6 +4,7 @@ import { vacancyReportsCyrl } from "./vacancy-reports";
 import { employerCyrl } from "./employer";
 import { applicantsCyrl, overviewCyrl, platformCyrl } from "./employer-applicants";
 import { candidateInviteCyrl, inviteErrorsCyrl, invitesCyrl } from "./employer-invites";
+import { shareCyrl, trustCyrl } from "./employer-trust";
 import { employerJobLineCyrl, postingsCyrl } from "./employer-postings";
 import { cvUzCyrl } from "./cv";
 import { cvUpdateCyrl } from "./cv-update";
@@ -23,6 +24,7 @@ import { adminUzCyrl } from "./admin";
 import { feedRefreshCyrl } from "./feed-refresh";
 export const uzCyrl: Messages = {
   publicJobs: publicJobsCyrl,
+  trust: trustCyrl,
   vacancyReports: vacancyReportsCyrl,
   employer: {
     ...employerCyrl,
@@ -30,6 +32,7 @@ export const uzCyrl: Messages = {
     overview: { ...employerCyrl.overview, ...overviewCyrl },
     applicants: applicantsCyrl,
     invites: invitesCyrl,
+    share: shareCyrl,
     vacancies: postingsCyrl,
     errors: { ...employerCyrl.errors, ...postingsCyrl.errors, ...inviteErrorsCyrl },
   },

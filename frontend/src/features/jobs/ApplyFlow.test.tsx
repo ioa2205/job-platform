@@ -44,6 +44,7 @@ const vacancy: VacancyDetail = {
   languagesRequired: [],
   applyMethods: [],
   employer: null,
+  companyCard: null,
   deadline: null,
   postLanguage: "en",
   description: "Vacancy",
