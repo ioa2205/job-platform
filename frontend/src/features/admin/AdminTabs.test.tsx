@@ -553,7 +553,9 @@ describe("admin tabs render smoke tests", () => {
   it("renders AiTab with token breakdown", async () => {
     stubAdminFetch();
     renderWithProviders(<AiTab data={analyticsFixture} days={30} />);
-    await waitFor(() => expect(screen.getAllByText("Token breakdown & latency").length).toBeGreaterThan(0), { timeout: 3000 });
+    // The token split and latency sit under the daily token chart, not in a second row of cards.
+    expect(await screen.findByText("Thinking tokens", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByText("Latency percentiles", {}, { timeout: 3000 })).toBeInTheDocument();
   });
 
   it("renders GrowthTab with cohort funnel", async () => {

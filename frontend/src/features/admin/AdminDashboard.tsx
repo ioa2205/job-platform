@@ -77,7 +77,7 @@ export function AdminDashboard({
         {tab === "costs" && <CostsTab days={days} timezone={timezone} />}
         {tab === "growth" && <GrowthTab days={days} timezone={timezone} onboarding={analyticsQuery.data?.onboarding} />}
         {tab === "marketplace" && <MarketplaceTab days={days} timezone={timezone} />}
-        {tab === "system" && <SystemTab timezone={timezone} />}
+        {tab === "system" && <SystemTab timezone={timezone} storage={costsQuery.data?.storage} />}
 
         {(tab === "overview" || tab === "traffic" || tab === "ai" || tab === "operations") && (
           <QueryState query={analyticsQuery}>

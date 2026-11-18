@@ -743,6 +743,12 @@ test("admin overview, costs, traffic and AI usage fit desktop and mobile", async
   await expect(page.getByRole("table", { name: "Usage by task and model" })).toContainText("unknown-model");
   await expect(page.getByRole("table", { name: "Spending controls", exact: true })).toContainText("Shared catalogue");
   await expect(page.getByText(/Routine extraction:/)).toContainText("gemini-3.1-flash-lite");
+  // Budget history lives with the spending controls now, not on Costs.
+  await page.locator("summary").filter({ hasText: "AI budget utilization history" }).click();
+  await expect(page.getByRole("table", { name: "AI budget utilization history" })).toBeVisible();
+  const budgetCsv = page.waitForEvent("download");
+  await page.locator("details").filter({ hasText: "AI budget utilization history" }).getByRole("button", { name: "Export CSV" }).click();
+  expect((await budgetCsv).suggestedFilename()).toMatch(/^admin-ai-budgets-\d+d\.csv$/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("admin-cost-controls.png"), fullPage: true });
   expect(errors).toEqual([]);
@@ -787,6 +793,8 @@ test("admin growth, marketplace, directory drawer, operations and system audit f
   await page.getByRole("button", { name: "System", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Runtime, database & audit trail" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Admin audit log" })).toContainText("Job source added");
+  // Storage moved here from Costs.
+  await expect(page.getByRole("table", { name: "Database & file storage footprint" })).toContainText("vacancies");
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   expect(errors).toEqual([]);

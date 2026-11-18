@@ -20,10 +20,13 @@ function GrowthBody({ data, timezone, onboarding }: { data: GrowthReport; timezo
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Stat label={t("admin.totalUsers")} value={number(data.readiness.total)} note={t("admin.readinessTitle")} accent />
-        <Stat label={t("admin.onboarded")} value={number(data.readiness.onboarded)} />
-        <Stat label={t("admin.discoveryReady")} value={number(data.readiness.discoveryReady)} />
+      <div className="grid grid-cols-2 gap-3">
+        <Stat
+          label={t("admin.discoveryReady")}
+          value={number(data.readiness.discoveryReady)}
+          note={t("admin.ofCandidates", { total: data.readiness.total })}
+          accent
+        />
         <Stat
           label={t("admin.stickiness")}
           value={data.stickiness === null ? t("admin.unavailable") : pct(data.stickiness)}
