@@ -79,6 +79,48 @@ With the owner's approval, existing Gemini, Google OAuth, Telegram, and HeadHunt
 
 The frontend has `PORT=8080`, `API_UPSTREAM=http://backend.railway.internal:4000`, `VITE_APP_NAME=ISH`, and `VITE_SUPPORT_TELEGRAM=ish_support`. `NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE=1` limits Nginx workers to the container's CPU allocation. Its production API URL is empty to use the same origin. The support username is a placeholder and should be replaced with the real support account.
 
+## Opening the employer side — production checklist (LAUNCH_PLAN.md L5)
+
+Do these in order. Each step can be undone by setting the variable back; stored companies, postings and applications are never deleted by a flag.
+
+**1. Before the preview (backend service variables)**
+
+- [ ] Email codes on: `MAIL_PROVIDER=smtp` with the Gmail App Password (see Configuration above). Check: `/api/v1/auth/config` shows `"emailEnabled": true`, and a sign-up on the live site receives the code.
+- [ ] `ADMIN_SECOND_STEP` left unset (on). Every admin opens `/admin` once and sets up the authenticator app; keep the backup codes away from the computer.
+- [ ] Leave as they are: `EMPLOYER_REVIEW_UNVERIFIED=true`, `EMPLOYER_MAX_ACTIVE_UNVERIFIED=3`, `EMPLOYER_MAX_ACTIVE_VERIFIED=20`, `EMPLOYER_SNAPSHOT_RETENTION_DAYS=180`.
+- [ ] Frontend `VITE_SUPPORT_TELEGRAM` is the real support account (it is shown on employer pages and errors), not the placeholder. It is a build variable: redeploy the frontend after changing it.
+- [ ] Terms and privacy texts cover employers (company data, applicants' CVs kept for the retention period) — owner and legal review.
+
+**2. Owner preview: `EMPLOYER_SIDE=admins`**
+
+- [ ] Set it on the backend service and wait for the deploy. Signed out and as a normal account, `/employers` and `/employers/signup` still lead to the job seeker pages, and `/api/v1/public/reach` answers 404.
+- [ ] As an admin: `/employers` → "Post a vacancy" → create a test company → ask for verification → skip or wait → post a vacancy → it waits in Admin · Employers (unverified) → verify the company in Admin · Employers → the vacancy goes live for admin accounts only.
+- [ ] From a second admin account (or the same one in job search): apply to the vacancy, then answer and invite from the hiring workspace.
+- [ ] Remove the test company's posting when done (Admin · Employers → suspend, or close the posting).
+
+**3. One friendly company**
+
+- [ ] With `admins` only admin accounts see the hiring side, and admin rights open everyone's data: never make the company an admin. Either let them drive the owner's preview account while sitting together, or switch to `on` at a quiet time for the trial and back to `admins` if something is wrong.
+- [ ] Watch: sign-up through `/employers/signup`, the three setup steps, the first posting, verification. Write down every place they hesitate.
+
+**4. Open to everyone: `EMPLOYER_SIDE=on`**
+
+- [ ] Set it after the fixes from step 3 are deployed. Check signed out: the header switch, the "Hiring?" band, `/employers`, `/employers/signup`; `/api/v1/public/reach` answers 200 (counts stay hidden until 100 profiles / 50 vacancies this week).
+- [ ] Optional: `TELEGRAM_JOBS_CHANNEL` for verified companies' vacancies (see Configuration above).
+
+**Rollback**
+
+- Set `EMPLOYER_SIDE=off` (or `admins`) on the backend service. Every employer API route answers 404 again and the employer pages lead back to the job seeker pages, public vacancy links and the jobs channel stop (both need `on`); nothing stored is deleted, and setting `on` again restores it. Vacancies already published stay in job seekers' feeds until they close; take one down in Admin · Employers to hide it at once.
+- Email trouble: `MAIL_PROVIDER=none` turns email codes off (registration without a code works again) until the cause is fixed.
+
+**First week: what to watch in `/admin`**
+
+- Overview: new accounts per day and the employer share; anything that drops to zero after the switch.
+- Employers: companies waiting for verification (answer within a working day; check the STIR in the official registry before verifying) and postings waiting for review.
+- Safety: vacancy reports and suspended accounts; take down first, ask questions after.
+- AI costs: the post-parsing calls per day (one AI call per pasted post at most).
+- Railway logs of the backend: `mail` errors (Gmail limit about 500 a day), 5xx on `/api/v1/employer/*`.
+
 ## Google changes required
 
 In the Google Cloud project that owns the current `GOOGLE_CLIENT_ID`:

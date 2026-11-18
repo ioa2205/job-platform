@@ -1,6 +1,6 @@
 # Launch plan — two doors, safer sign-in, employer side live
 
-Written 18 November 2026 and approved by the owner the same day. Status: **L1 done** (PR #23); **L2 and L3 built** (PR #24 email codes, PR #25 admin second step), real mail waits for the Gmail App Password; **L4 built** (branch `launch/l4-two-doors`); L5 next.
+Written 18 November 2026 and approved by the owner the same day. Status: **L1 done** (PR #23); **L2 and L3 built** (PR #24 email codes, PR #25 admin second step), real mail waits for the Gmail App Password; **L4 built** (PR #26); L5 checklist written, the switch itself waits for the owner.
 
 The employer side (EMPLOYER_ADMIN_PLAN.md, M1–M8) is built and merged, but a company cannot reach it in practice: the
 site has one door (for job seekers), sign-up speaks only to candidates, and production has `EMPLOYER_SIDE=off`. This
@@ -106,7 +106,7 @@ then merged (per the owner's standing rule). Order matters: L1 unblocks testing,
 - Four languages, D09 style, desktop and 360 px, Playwright for both doors.
 - Done when: a new person can go from the home page to a posted vacancy through the employer door, and a job seeker
   never meets employer text on their way to the shortlist.
-- [x] Built 19 Nov 2026. `/employers/signup` and `/employers/login` (night panel, Google → email → Telegram, `next`
+- [x] Built 19 Nov 2026 (PR #26). `/employers/signup` and `/employers/login` (night panel, Google → email → Telegram, `next`
   defaults to `/employer/start` or `/employer` and an invite link survives moving between the two); the workspace sends
   signed-out visitors to `/employers/login`; the job seeker doors forget a stale hiring destination. Guided setup with
   a 3-step bar: company → `/employer/welcome` (verification request, "Skip for now") → `/employer/vacancies/new`.
@@ -122,6 +122,9 @@ then merged (per the owner's standing rule). Order matters: L1 unblocks testing,
 - Fix what the trial shows, then the owner sets `EMPLOYER_SIDE=on` in Railway.
 - A short production checklist in RAILWAY_DEPLOYMENT.md: variables, rollback (set `off`), what to watch in the admin
   Overview during the first week.
+- [x] Checklist written 19 Nov 2026: RAILWAY_DEPLOYMENT.md → "Opening the employer side — production checklist"
+  (before the preview, owner preview, one friendly company, open to everyone, rollback, first week). The preview, the
+  trial and the switch are the owner's steps in Railway.
 
 ## 4. Needs the owner
 
