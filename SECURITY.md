@@ -15,6 +15,10 @@ This summarizes the current backend controls. Keep it accurate when behavior cha
 - Telegram sign-in data (Mini App and Login Widget) is verified with the bot token's HMAC and must be less than 1 hour old.
 - Linking Telegram from a `t.me/...?start=link_…` link asks for confirmation in the bot and names the profile; an existing Telegram account is only replaced when it holds nothing the candidate could lose. The bot only works in private chats.
 - SMS codes: 6 digits, 5 minutes, 5 attempts per code; per number at most 5 codes an hour, 10 a day and 15 wrong codes a day.
+- Email codes (sign-up and a new password): 6 digits, 10 minutes, 5 attempts per code, one a minute, 5 an hour and 10 a day per address, 15 wrong codes a day per address; hashed with the server key and single use. For SMS and email codes a try is counted in the same statement that checks the limit, before the comparison, so guesses sent in parallel cannot pass it together.
+- Asking for an email code never tells whether an account exists: the answer, the limits and the timing are the same (the email goes out after the answer). A sign-up for a known address sends a “you already have an account” email with no code; a reset for an unknown address sends nothing. Once email can be sent, registering without a code is refused (`email_code_required`), so every new email account has a confirmed address.
+- A password reset by email code ends every session, unused sign-in link, Telegram sign-in waiting to be picked up and phone code of the account. When the reset is the first proof of the address (an account registered before codes existed), it also removes Telegram, phone and Google from the account and says so: whoever registered someone else's address first could have linked their own.
+- Email is sent through `lib/mail.ts` (SMTP; `log` only outside production). Logs never hold a message body; SMTP errors are logged without addresses.
 - Admin rights can only be granted from the server command line.
 - An admin can suspend an account (never an admin's) with a reason code. Suspending deletes every session and unused sign-in link, and every sign-in method (password, Telegram, Google, phone, sign-in links, bearer tokens) refuses it with `account_suspended`: all of them start their session in one function, and the session lookup also ignores suspended accounts. A suspended account is not matched, notified or sent for; sends waiting in the undo window return to review, and the bot answers it with one short message a day.
 - Deleting an account requires re-entering the password; accounts without one must have signed in within the last 10 minutes, which also applies to adding a first password. Wrong re-entered passwords count toward the sign-in lockout.
@@ -61,6 +65,6 @@ This summarizes the current backend controls. Keep it accurate when behavior cha
 
 ## Known limitations
 
-- Email addresses are not verified yet (no email provider). Recovery works through a linked Telegram account. Until verification exists, registration reveals whether an email already has an account (rate-limited); see SECURITY_AUDIT.md L-5.
+- Email codes need `MAIL_PROVIDER=smtp` in production. Until it is set, sign-up with email works without confirming the address, registration reveals whether an email already has an account (rate-limited; SECURITY_AUDIT.md L-5), and recovery works only through a linked Telegram account. Accounts created before codes existed keep an unconfirmed address until their first email reset.
 - Documents are stored on the local disk; an S3-compatible adapter is planned.
 - Personal-data law review (storage location in Uzbekistan, cross-border processing by AI providers) is pending — see PLAN.md M0.

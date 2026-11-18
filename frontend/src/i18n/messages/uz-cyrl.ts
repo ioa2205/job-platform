@@ -14,6 +14,7 @@ import { candidateCyrl } from "./candidate";
 import { rulesCyrl } from "./candidate-rules";
 import { personalCyrl } from "./personal";
 import { telegramCyrl } from "./telegram";
+import { emailAuthCyrl } from "./email-auth";
 import type { Messages } from "../catalog";
 import { appUzCyrl, channelsUzCyrl } from "./applications";
 import { interviewsUzCyrl, profileUzCyrl, weeklyUzCyrl } from "./step6a";
@@ -48,6 +49,7 @@ export const uzCyrl: Messages = {
   cv: cvUzCyrl,
   personal: personalCyrl,
   telegram: telegramCyrl,
+  emailAuth: emailAuthCyrl,
   applications: {
     ...appUzCyrl,
     weekly: weeklyUzCyrl,

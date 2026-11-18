@@ -178,6 +178,7 @@ Built in milestones from [EMPLOYER_ADMIN_PLAN.md](../EMPLOYER_ADMIN_PLAN.md); M1
 - **Another sending channel** (Outlook, HH.uz once HeadHunter approves): implement `ChannelSender` (`modules/applications/senders.ts`), raise the channel's `maxLevel` in `modules/assistant/channels.ts`.
 - **Another country**: add sources with `market` (`uz`, `kz`, `kg`, `tj`) and, for HeadHunter, `settings: { hhHost, hhArea }` (for example `hh.kz` and `40`; list areas with HH's `/areas/countries`). Vacancies inherit the market and never merge across markets. Still needed per country: phone number rules (`lib/text.ts → normalizePhone`), cities (`lib/geo.ts`), currencies and exchange rates (`lib/salary.ts`), and an SMS gateway.
 - **Another SMS gateway**: implement `SmsProvider` in `lib/sms.ts`.
+- **Another email service**: any service that speaks SMTP needs only the `SMTP_*` and `MAIL_FROM` variables; one with only an HTTP API implements `MailProvider` in `lib/mail.ts`. Email codes (sign-up and reset) are in `modules/auth/email.ts`.
 - **Another AI provider**: add an adapter in `src/ai/providers` and a case in `createProvider`.
 
 ## AI providers

@@ -264,13 +264,15 @@ export function QrCode({ value, label, className }: { value: string; label: stri
 
 /**
  * The sign-in methods the server has switched on (GET /auth/config), in D09 order: Telegram first
- * (where the morning shortlist arrives), then Google, then phone.
+ * (where the morning shortlist arrives), then Google, email, then phone. Signing up with email needs email
+ * sending (a code confirms the address); logging in with email and password always works.
  */
 export function MethodButtons({ mode, phone }: { mode: "signup" | "login"; phone: ReactNode }) {
   const { t } = useI18n();
   const auth = useQuery(authConfigQueryOptions).data;
   if (!auth) return null;
-  const none = !auth.telegramEnabled && !auth.googleEnabled && !auth.phoneEnabled;
+  const email = mode === "login" || auth.emailEnabled;
+  const none = !auth.telegramEnabled && !auth.googleEnabled && !auth.phoneEnabled && !email;
   if (none) return <p className="rounded-panel bg-apricot-soft px-5 py-4 text-apricot-ink">{t("auth.telegram.unavailable")}</p>;
 
   return (
@@ -286,6 +288,15 @@ export function MethodButtons({ mode, phone }: { mode: "signup" | "login"; phone
           <GoogleMark />
           {t(mode === "signup" ? "auth.signup.google" : "auth.login.google")}
         </a>
+      )}
+      {email && (
+        <Link
+          to={mode === "signup" ? "/signup/email" : "/login/email"}
+          className={cn(buttonClass({ variant: "secondary", size: "lg" }), "w-full")}
+        >
+          <Icon name="mail" size={18} />
+          {t(mode === "signup" ? "emailAuth.signupButton" : "emailAuth.loginButton")}
+        </Link>
       )}
       {auth.phoneEnabled && phone}
     </div>

@@ -12,6 +12,7 @@ import { users } from "../../db/schema.js";
 import { ApiError } from "../../http/errors.js";
 import { currentUser, requireUser } from "../../http/security.js";
 import { recordEvent } from "../events/service.js";
+import { EmailCodeError, resetPasswordWithEmail, signUpWithEmail, startEmailCode } from "./email.js";
 import { finishGoogleSignIn, GoogleSignInError, startGoogleSignIn, type GoogleIntent } from "./google-signin.js";
 import { PhoneError, signInWithPhone, startPhoneCode, verifyPhoneForUser } from "./phone.js";
 import { Locale, SessionOut, UserOut } from "./schemas.js";
@@ -23,6 +24,7 @@ import { accountOut } from "../employers/service.js";
 const strict = { rateLimit: { max: config.AUTH_RATE_LIMIT_PER_MINUTE, timeWindow: "1 minute" } };
 const OAUTH_COOKIE = config.COOKIE_SECURE ? "__Host-ja_oauth" : "ja_oauth";
 const Phone = z.string().min(9).max(20);
+const Email = z.email().max(254);
 const Code = z.string().regex(/^\d{6}$/, "Enter the 6-digit code");
 
 function phoneFailure(err: unknown): never {
@@ -37,6 +39,23 @@ function phoneFailure(err: unknown): never {
       phone_in_use: 409,
     }[err.code];
     throw new ApiError(status, err.code, err.message, err.retryAfterSeconds ? { retryAfterSeconds: err.retryAfterSeconds } : undefined);
+  }
+  throw err;
+}
+
+function emailFailure(err: unknown): never {
+  if (err instanceof EmailCodeError) {
+    const status = {
+      mail_unavailable: 503,
+      too_soon: 429,
+      too_many_codes: 429,
+      invalid_code: 400,
+      too_many_attempts: 429,
+    }[err.code];
+    throw new ApiError(status, err.code, err.message, err.retryAfterSeconds ? { retryAfterSeconds: err.retryAfterSeconds } : undefined);
+  }
+  if (err instanceof AuthError) {
+    throw new ApiError(err.code === "email_taken" ? 409 : err.code === "account_suspended" ? 403 : 400, err.code, err.message);
   }
   throw err;
 }
@@ -56,6 +75,78 @@ const callbackUrl = (params: Record<string, string>) =>
   `${config.WEB_APP_URL}/auth/callback?${new URLSearchParams({ provider: "google", ...params })}`;
 
 export const signInMethodRoutes: FastifyPluginAsyncZod = async (app) => {
+  // ── Email codes (sign-up with a confirmed address, forgotten password) ────
+
+  app.post(
+    "/email/start",
+    {
+      config: { rateLimit: { max: 10, timeWindow: "10 minutes" } },
+      schema: {
+        tags: ["auth"],
+        description:
+          "Sends a 6-digit code by email: `signup` to create an account, `reset` to set a new password. Always 202 with " +
+          "the same body: a known address asked to sign up gets a “you already have an account” email instead, and an " +
+          "unknown address asked to reset gets nothing.",
+        body: z.object({ email: Email, purpose: z.enum(["signup", "reset"]), locale: Locale.optional() }),
+        response: { 202: z.object({ resendAfterSeconds: z.number(), expiresInSeconds: z.number() }) },
+      },
+    },
+    async (request, reply) => {
+      const { email, purpose, locale } = request.body;
+      return reply.status(202).send(await startEmailCode(email, purpose, locale).catch(emailFailure));
+    },
+  );
+
+  app.post(
+    "/email/signup",
+    {
+      config: strict,
+      schema: {
+        tags: ["auth"],
+        description: "Creates the account with the code from `/email/start` (`signup`); the address is stored as confirmed.",
+        body: z.object({
+          email: Email,
+          code: Code,
+          password: z.string().max(128),
+          displayName: z.string().max(100).optional(),
+          locale: Locale.default("uz"),
+        }),
+        response: { 201: z.object({ user: UserOut, session: SessionOut }) },
+      },
+    },
+    async (request, reply) => {
+      const user = await signUpWithEmail(request.body).catch(emailFailure);
+      const session = await issueSession(request, reply, user, "registration");
+      return reply.status(201).send({ user: await accountOut(user), session });
+    },
+  );
+
+  app.post(
+    "/email/reset",
+    {
+      config: strict,
+      schema: {
+        tags: ["auth"],
+        description:
+          "Sets a new password with the code from `/email/start` (`reset`), ends every other session and signs in. When the " +
+          "address was never confirmed before, other sign-in methods are removed (`unlinked`): someone else may have added them.",
+        body: z.object({ email: Email, code: Code, password: z.string().max(128) }),
+        response: {
+          200: z.object({
+            user: UserOut,
+            session: SessionOut,
+            // Sign-in methods removed because this reset was the first proof of the address; the web app says so.
+            unlinked: z.array(z.enum(["telegram", "phone", "google"])),
+          }),
+        },
+      },
+    },
+    async (request, reply) => {
+      const { user, unlinked } = await resetPasswordWithEmail(request.body).catch(emailFailure);
+      return { user: await accountOut(user), session: await issueSession(request, reply, user, "email_code"), unlinked };
+    },
+  );
+
   // ── Phone number and SMS code ─────────────────────────────────────────────
 
   app.post(

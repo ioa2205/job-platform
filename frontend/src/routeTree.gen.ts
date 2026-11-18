@@ -56,7 +56,9 @@ import { Route as AppSettingsConnectionsRouteImport } from './routes/_app/settin
 import { Route as AuthLoginCodeRouteImport } from './routes/_auth/login_.code'
 import { Route as AuthLoginEmailRouteImport } from './routes/_auth/login_.email'
 import { Route as AuthLoginHelpRouteImport } from './routes/_auth/login_.help'
+import { Route as AuthLoginResetRouteImport } from './routes/_auth/login_.reset'
 import { Route as AuthLoginTelegramRouteImport } from './routes/_auth/login_.telegram'
+import { Route as AuthSignupEmailRouteImport } from './routes/_auth/signup_.email'
 import { Route as EmployerApplicantsIndexRouteImport } from './routes/employer/applicants/index'
 import { Route as EmployerApplicantsSubmissionIdRouteImport } from './routes/employer/applicants/$submissionId'
 import { Route as EmployerVacanciesIndexRouteImport } from './routes/employer/vacancies/index'
@@ -299,9 +301,19 @@ const AuthLoginHelpRoute = AuthLoginHelpRouteImport.update({
   path: '/login/help',
   getParentRoute: () => AuthRoute,
 } as any)
+const AuthLoginResetRoute = AuthLoginResetRouteImport.update({
+  id: '/login_/reset',
+  path: '/login/reset',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthLoginTelegramRoute = AuthLoginTelegramRouteImport.update({
   id: '/login_/telegram',
   path: '/login/telegram',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthSignupEmailRoute = AuthSignupEmailRouteImport.update({
+  id: '/signup_/email',
+  path: '/signup/email',
   getParentRoute: () => AuthRoute,
 } as any)
 const EmployerApplicantsIndexRoute = EmployerApplicantsIndexRouteImport.update({
@@ -384,7 +396,9 @@ export interface FileRoutesByFullPath {
   '/login/code': typeof AuthLoginCodeRoute
   '/login/email': typeof AuthLoginEmailRoute
   '/login/help': typeof AuthLoginHelpRoute
+  '/login/reset': typeof AuthLoginResetRoute
   '/login/telegram': typeof AuthLoginTelegramRoute
+  '/signup/email': typeof AuthSignupEmailRoute
   '/employer/applicants/$submissionId': typeof EmployerApplicantsSubmissionIdRoute
   '/employer/vacancies/new': typeof EmployerVacanciesNewRoute
   '/employer/applicants/': typeof EmployerApplicantsIndexRoute
@@ -436,7 +450,9 @@ export interface FileRoutesByTo {
   '/login/code': typeof AuthLoginCodeRoute
   '/login/email': typeof AuthLoginEmailRoute
   '/login/help': typeof AuthLoginHelpRoute
+  '/login/reset': typeof AuthLoginResetRoute
   '/login/telegram': typeof AuthLoginTelegramRoute
+  '/signup/email': typeof AuthSignupEmailRoute
   '/employer/applicants/$submissionId': typeof EmployerApplicantsSubmissionIdRoute
   '/employer/vacancies/new': typeof EmployerVacanciesNewRoute
   '/employer/applicants': typeof EmployerApplicantsIndexRoute
@@ -493,7 +509,9 @@ export interface FileRoutesById {
   '/_auth/login_/code': typeof AuthLoginCodeRoute
   '/_auth/login_/email': typeof AuthLoginEmailRoute
   '/_auth/login_/help': typeof AuthLoginHelpRoute
+  '/_auth/login_/reset': typeof AuthLoginResetRoute
   '/_auth/login_/telegram': typeof AuthLoginTelegramRoute
+  '/_auth/signup_/email': typeof AuthSignupEmailRoute
   '/employer/applicants/$submissionId': typeof EmployerApplicantsSubmissionIdRoute
   '/employer/vacancies/new': typeof EmployerVacanciesNewRoute
   '/employer/applicants/': typeof EmployerApplicantsIndexRoute
@@ -549,7 +567,9 @@ export interface FileRouteTypes {
     | '/login/code'
     | '/login/email'
     | '/login/help'
+    | '/login/reset'
     | '/login/telegram'
+    | '/signup/email'
     | '/employer/applicants/$submissionId'
     | '/employer/vacancies/new'
     | '/employer/applicants/'
@@ -601,7 +621,9 @@ export interface FileRouteTypes {
     | '/login/code'
     | '/login/email'
     | '/login/help'
+    | '/login/reset'
     | '/login/telegram'
+    | '/signup/email'
     | '/employer/applicants/$submissionId'
     | '/employer/vacancies/new'
     | '/employer/applicants'
@@ -657,7 +679,9 @@ export interface FileRouteTypes {
     | '/_auth/login_/code'
     | '/_auth/login_/email'
     | '/_auth/login_/help'
+    | '/_auth/login_/reset'
     | '/_auth/login_/telegram'
+    | '/_auth/signup_/email'
     | '/employer/applicants/$submissionId'
     | '/employer/vacancies/new'
     | '/employer/applicants/'
@@ -1012,11 +1036,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthLoginHelpRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/login_/reset': {
+      id: '/_auth/login_/reset'
+      path: '/login/reset'
+      fullPath: '/login/reset'
+      preLoaderRoute: typeof AuthLoginResetRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/login_/telegram': {
       id: '/_auth/login_/telegram'
       path: '/login/telegram'
       fullPath: '/login/telegram'
       preLoaderRoute: typeof AuthLoginTelegramRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/signup_/email': {
+      id: '/_auth/signup_/email'
+      path: '/signup/email'
+      fullPath: '/signup/email'
+      preLoaderRoute: typeof AuthSignupEmailRouteImport
       parentRoute: typeof AuthRoute
     }
     '/employer/applicants/': {
@@ -1112,7 +1150,9 @@ interface AuthRouteChildren {
   AuthLoginCodeRoute: typeof AuthLoginCodeRoute
   AuthLoginEmailRoute: typeof AuthLoginEmailRoute
   AuthLoginHelpRoute: typeof AuthLoginHelpRoute
+  AuthLoginResetRoute: typeof AuthLoginResetRoute
   AuthLoginTelegramRoute: typeof AuthLoginTelegramRoute
+  AuthSignupEmailRoute: typeof AuthSignupEmailRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
@@ -1121,7 +1161,9 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthLoginCodeRoute: AuthLoginCodeRoute,
   AuthLoginEmailRoute: AuthLoginEmailRoute,
   AuthLoginHelpRoute: AuthLoginHelpRoute,
+  AuthLoginResetRoute: AuthLoginResetRoute,
   AuthLoginTelegramRoute: AuthLoginTelegramRoute,
+  AuthSignupEmailRoute: AuthSignupEmailRoute,
 }
 
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)

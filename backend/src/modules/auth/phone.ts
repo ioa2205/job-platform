@@ -157,18 +157,22 @@ async function consumeCode(phone: string, code: string, purpose: "login" | "veri
     throw new PhoneError("too_many_attempts", "Too many wrong codes for this number today. Try again tomorrow or sign in another way.");
   }
   if (row.attempts >= MAX_ATTEMPTS) throw new PhoneError("too_many_attempts", "Too many wrong codes. Ask for a new one.");
+  // Count the try before comparing, in one statement, so guesses sent in parallel cannot all slip under the limit.
+  const [tried] = await db
+    .update(phoneCodes)
+    .set({ attempts: sql`${phoneCodes.attempts} + 1` })
+    .where(and(eq(phoneCodes.id, row.id), isNull(phoneCodes.consumedAt), lt(phoneCodes.attempts, MAX_ATTEMPTS)))
+    .returning({ id: phoneCodes.id });
+  if (!tried) throw new PhoneError("too_many_attempts", "Too many wrong codes. Ask for a new one.");
   const expected = Buffer.from(row.codeHash);
   const given = Buffer.from(hashCode(phone, code.replace(/\D/g, "")));
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) {
-    await db
-      .update(phoneCodes)
-      .set({ attempts: sql`${phoneCodes.attempts} + 1` })
-      .where(eq(phoneCodes.id, row.id));
     throw new PhoneError("invalid_code", "The code is wrong or has expired. Ask for a new one.");
   }
+  // The right code is not a failed try.
   const [used] = await db
     .update(phoneCodes)
-    .set({ consumedAt: now })
+    .set({ consumedAt: now, attempts: sql`${phoneCodes.attempts} - 1` })
     .where(and(eq(phoneCodes.id, row.id), isNull(phoneCodes.consumedAt)))
     .returning({ id: phoneCodes.id });
   if (!used) throw new PhoneError("invalid_code", "The code was already used. Ask for a new one.");

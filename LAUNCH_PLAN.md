@@ -1,6 +1,6 @@
 # Launch plan — two doors, safer sign-in, employer side live
 
-Written 18 November 2026 and approved by the owner the same day. Status: **L1 done** (branch `launch/l1-owner-preview`); L2–L5 not started.
+Written 18 November 2026 and approved by the owner the same day. Status: **L1 done** (PR #23); **L2 and the email part of L3 built** (branch `launch/l2-mail`), waiting for the Gmail App Password to send real mail; the L3 admin second step, L4 and L5 next.
 
 The employer side (EMPLOYER_ADMIN_PLAN.md, M1–M8) is built and merged, but a company cannot reach it in practice: the
 site has one door (for job seekers), sign-up speaks only to candidates, and production has `EMPLOYER_SIDE=off`. This
@@ -66,12 +66,23 @@ then merged (per the owner's standing rule). Order matters: L1 unblocks testing,
 - Admin Costs: email sends join the SMS ledger if the provider charges per message.
 - Done when: a code reaches a real inbox in staging, and tests prove expiry, retries, limits and that codes never
   appear in logs or admin responses.
+- [x] Built 18 Nov 2026 (decided by the owner: send from the owner's Gmail for the pilot). `backend/src/lib/mail.ts`
+  is SMTP (Gmail with an App Password today; any transactional service that speaks SMTP later, or a new
+  `MailProvider`) plus `log` for development; production refuses `log` and incomplete SMTP settings. Sends are
+  counted in usage meters (`service: "email"`, no price: Gmail is free). Gmail allows about 500 messages a day, which
+  is enough for the pilot; move to a transactional service with its own domain (SPF, DKIM) before that is close.
+  Tests: `backend/test/email-codes.test.ts`. Still open: a code in a real inbox, once the App Password is set.
 
 ### L3 — Safer sign-in
 
 - Email sign-up with a code (F4): enter email → code → set password → account. The address is stored as verified.
   Existing unverified email accounts are asked to confirm on their next sign-in.
 - Password reset by email code, next to the existing Telegram link.
+- [x] Email parts built 18 Nov 2026: `/signup/email` and `/login/reset` (code, then password; 4 languages), "Log in with
+  email" on `/login`, `POST /auth/email/start|signup|reset`. Changed from the plan: existing unconfirmed accounts
+  are not asked to confirm at sign-in; instead their first email reset confirms the address and removes ways in that
+  someone else could have added (SECURITY.md). A security review during the work also made code tries atomic for
+  SMS and email codes, and a reset now ends unused sign-in links and pending Telegram sign-ins.
 - Admin second step (F6): set up an authenticator app (QR + 10 backup codes); admin endpoints refuse a session without
   the second step; `pnpm admin:grant` warns until it is set up. Recovery: another admin or a CLI command.
 - Optional, later: a Telegram notice "New sign-in from <device>".
@@ -104,7 +115,7 @@ then merged (per the owner's standing rule). Order matters: L1 unblocks testing,
 
 | What | Why | Blocks |
 |---|---|---|
-| An email sending account (recommended: Resend or Postmark; both have a free tier) and a domain you control, with the DNS records they give (SPF, DKIM) | Codes for email sign-up and password reset | L2, L3 email parts |
+| A Gmail App Password for the owner's Gmail (Google account → Security → 2-Step Verification → App passwords), set as `SMTP_PASSWORD` in Railway; later a transactional service with your own domain (SPF, DKIM) | Codes for email sign-up and password reset | L2 in production |
 | The final name and domain (PROGRESS.md → Needs the owner, item 5) | Mail is sent from that domain; changing it later means new DNS work | L2 in production |
 | Legal texts: privacy policy, terms, employer terms | Companies will read candidates' applications | L5 |
 | Support contact (`VITE_SUPPORT_TELEGRAM`) | Shown on employer pages and errors | L4 |

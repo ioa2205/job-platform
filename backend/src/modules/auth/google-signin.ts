@@ -97,7 +97,14 @@ export async function finishGoogleSignIn(args: {
   }
   const [user] = await db
     .insert(users)
-    .values({ googleSub: identity.sub, email: identity.email, displayName: identity.name, locale: localeFrom(identity.locale) })
+    .values({
+      googleSub: identity.sub,
+      email: identity.email,
+      // `claimsFromIdToken` returns the email only when Google verified it.
+      emailVerifiedAt: identity.email ? new Date() : null,
+      displayName: identity.name,
+      locale: localeFrom(identity.locale),
+    })
     .onConflictDoNothing()
     .returning();
   if (!user)
