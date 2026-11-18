@@ -54,6 +54,8 @@ export const users = pgTable(
     totpEnabledAt: timestamp("totp_enabled_at", { withTimezone: true }),
     totpLastStep: integer("totp_last_step"),
     totpBackupCodes: jsonb("totp_backup_codes").$type<string[]>(),
+    // The session that started a setup not yet confirmed; only that session can confirm it.
+    totpSetupSessionId: uuid("totp_setup_session_id"),
     displayName: text("display_name"),
     avatar: jsonb("avatar").$type<{ storageKey: string; version: string }>(),
     locale: text("locale").$type<Locale>().notNull().default("uz"),

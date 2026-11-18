@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from "@tanstack/react-router";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -24,7 +25,8 @@ function api(replies: Record<string, Reply[]>) {
     vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
       const request = input as Request;
       const route = `${request.method} ${new URL(request.url).pathname}`;
-      sent.push({ route, body: request.method === "GET" ? null : await request.json() });
+      const text = request.method === "GET" ? "" : await request.text();
+      sent.push({ route, body: text ? JSON.parse(text) : null });
       const next = replies[route]?.shift();
       if (!next) throw new Error(`unexpected ${route}`);
       return Response.json(next.body, { status: next.status });
@@ -35,12 +37,22 @@ function api(replies: Record<string, Reply[]>) {
 
 function mount() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const root = createRootRoute();
+  const page = createRoute({
+    getParentRoute: () => root,
+    path: "/",
+    component: () => (
+      <SecondStepGate>
+        <p>Admin console</p>
+      </SecondStepGate>
+    ),
+  });
+  const login = createRoute({ getParentRoute: () => root, path: "login", component: () => <p>Log in page</p> });
+  const router = createRouter({ routeTree: root.addChildren([page, login]), history: createMemoryHistory({ initialEntries: ["/"] }) });
   render(
     <I18nContext value={{ ...createTranslator("en"), setLocale: () => {} }}>
       <QueryClientProvider client={client}>
-        <SecondStepGate>
-          <p>Admin console</p>
-        </SecondStepGate>
+        <RouterProvider router={router} />
       </QueryClientProvider>
     </I18nContext>,
   );
@@ -49,7 +61,10 @@ function mount() {
 
 const STATUS = "GET /api/v1/auth/second-step";
 const VERIFY = "POST /api/v1/auth/second-step/verify";
-const status = (enabled: boolean, verified: boolean): Reply => ({ status: 200, body: { required: true, enabled, verified } });
+const status = (enabled: boolean, verified: boolean, recentSignIn = true): Reply => ({
+  status: 200,
+  body: { required: true, enabled, verified, recentSignIn },
+});
 
 describe("admin second step", () => {
   it("opens the console after the code from the app, and clears a wrong one", async () => {
@@ -91,8 +106,17 @@ describe("admin second step", () => {
     expect(await screen.findByText("Admin console")).toBeInTheDocument();
   });
 
+  it("asks for a fresh sign-in before the setup when the session is old", async () => {
+    const sent = api({ [STATUS]: [status(false, false, false)], "POST /api/v1/auth/logout": [{ status: 200, body: {} }] });
+    const u = mount();
+    await u.click(await screen.findByRole("button", { name: "Sign in again" }));
+    expect(screen.queryByRole("button", { name: "Set up the authenticator app" })).not.toBeInTheDocument();
+    expect(await screen.findByText("Log in page")).toBeInTheDocument();
+    expect(sent.map((s) => s.route)).toContain("POST /api/v1/auth/logout");
+  });
+
   it("shows the console straight away when no second step is needed", async () => {
-    api({ [STATUS]: [{ status: 200, body: { required: false, enabled: false, verified: false } }] });
+    api({ [STATUS]: [{ status: 200, body: { required: false, enabled: false, verified: false, recentSignIn: true } }] });
     mount();
     expect(await screen.findByText("Admin console")).toBeInTheDocument();
   });

@@ -1,5 +1,5 @@
 {
-  "id": "b73d1499-5eaa-4cdb-b2d9-6475d4d810fb",
+  "id": "e5068cc6-5a0b-4905-9465-205475e0eb99",
   "prevId": "09d7bf31-9687-476c-9649-3bf2cf6fb2d8",
   "version": "7",
   "dialect": "postgresql",
@@ -4906,6 +4906,12 @@
         "totp_backup_codes": {
           "name": "totp_backup_codes",
           "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "totp_setup_session_id": {
+          "name": "totp_setup_session_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },

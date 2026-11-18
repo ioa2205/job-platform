@@ -29,6 +29,10 @@ export const adminSecondStepEn = {
   ssBackupWrong: "That backup code isn’t right or was already used.",
   ss_error_invalid_code: "That code isn’t right. Use the current code from the app; it changes every 30 seconds.",
   ss_error_too_many_attempts: "Too many wrong codes. Try again in 15 minutes.",
+  ssSignInAgainLead:
+    "To keep someone with an old copy of your session from doing this, the setup needs a fresh sign-in. Sign in again and you will come straight back here.",
+  ssSignInAgain: "Sign in again",
+  ss_error_sign_in_again: "For safety, the setup needs a fresh sign-in. Sign in again and start it once more.",
   ss_error_already_enabled: "The authenticator app is already set up. Reload the page.",
   ss_error_not_started: "Start the setup again.",
 } as const;
@@ -63,6 +67,10 @@ export const adminSecondStepRu: Messages = {
   ssBackupWrong: "Резервный код неверный или уже использован.",
   ss_error_invalid_code: "Код неверный. Введите текущий код из приложения: он меняется каждые 30 секунд.",
   ss_error_too_many_attempts: "Слишком много неверных кодов. Попробуйте через 15 минут.",
+  ssSignInAgainLead:
+    "Чтобы этого не сделал тот, у кого есть старая копия вашей сессии, для настройки нужен свежий вход. Войдите снова — и сразу вернётесь сюда.",
+  ssSignInAgain: "Войти снова",
+  ss_error_sign_in_again: "Для безопасности настройке нужен свежий вход. Войдите снова и начните ещё раз.",
   ss_error_already_enabled: "Приложение уже настроено. Обновите страницу.",
   ss_error_not_started: "Начните настройку заново.",
 };
@@ -94,6 +102,10 @@ export const adminSecondStepUzLatn: Messages = {
   ssBackupWrong: "Zaxira kod noto‘g‘ri yoki allaqachon ishlatilgan.",
   ss_error_invalid_code: "Kod noto‘g‘ri. Ilovadagi joriy kodni kiriting: u har 30 soniyada o‘zgaradi.",
   ss_error_too_many_attempts: "Noto‘g‘ri kod juda ko‘p kiritildi. 15 daqiqadan keyin urinib ko‘ring.",
+  ssSignInAgainLead:
+    "Sessiyangizning eski nusxasi bor odam buni qila olmasligi uchun sozlashga yangi kirish kerak. Qaytadan kiring — shu yerga qaytasiz.",
+  ssSignInAgain: "Qaytadan kirish",
+  ss_error_sign_in_again: "Xavfsizlik uchun sozlashga yangi kirish kerak. Qaytadan kiring va yana boshlang.",
   ss_error_already_enabled: "Ilova allaqachon sozlangan. Sahifani yangilang.",
   ss_error_not_started: "Sozlashni qaytadan boshlang.",
 };
@@ -127,6 +139,10 @@ export const adminSecondStepUzCyrl: Messages = {
   ssBackupWrong: "Захира код нотўғри ёки аллақачон ишлатилган.",
   ss_error_invalid_code: "Код нотўғри. Иловадаги жорий кодни киритинг: у ҳар 30 сонияда ўзгаради.",
   ss_error_too_many_attempts: "Нотўғри код жуда кўп киритилди. 15 дақиқадан кейин уриниб кўринг.",
+  ssSignInAgainLead:
+    "Сессиянгизнинг эски нусхаси бор одам буни қила олмаслиги учун созлашга янги кириш керак. Қайтадан киринг — шу ерга қайтасиз.",
+  ssSignInAgain: "Қайтадан кириш",
+  ss_error_sign_in_again: "Хавфсизлик учун созлашга янги кириш керак. Қайтадан киринг ва яна бошланг.",
   ss_error_already_enabled: "Илова аллақачон созланган. Саҳифани янгиланг.",
   ss_error_not_started: "Созлашни қайтадан бошланг.",
 };

@@ -1790,7 +1790,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Whether this account needs the admin second step, has the authenticator app set up, and this session passed it. */
+        /** @description Whether this account needs the admin second step, has the authenticator app set up, whether this session passed it, and whether it signed in recently enough (15 minutes) to set the app up. */
         get: {
             parameters: {
                 query?: never;
@@ -1810,6 +1810,7 @@ export interface paths {
                             required: boolean;
                             enabled: boolean;
                             verified: boolean;
+                            recentSignIn: boolean;
                         };
                     };
                 };
@@ -1832,7 +1833,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Admins only: a new authenticator secret and its otpauth:// link (for the QR code). Shown once; 409 when already set up. */
+        /** @description Admins only, signed in within 15 minutes (403 `sign_in_again` otherwise): a new authenticator secret and its otpauth:// link (for the QR code). Shown once; 409 when already set up. */
         post: {
             parameters: {
                 query?: never;
@@ -1871,7 +1872,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Admins only: confirms the setup with a code from the app; returns 10 single-use backup codes, shown once. */
+        /** @description Admins only, from the session that started the setup: confirms it with a code from the app; returns 10 single-use backup codes, shown once. */
         post: {
             parameters: {
                 query?: never;

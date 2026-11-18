@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api, unwrap } from "@/api/client";
 import { isApiError } from "@/api/errors";
 import { Button } from "@/components/Button";
 import { Wordmark } from "@/components/Wordmark";
 import { CodeInput, FieldError, QrCode, fieldClass } from "@/features/auth/parts";
+import { useSignOut } from "@/features/session/queries";
 import { useI18n } from "@/i18n";
 import { errorMessage } from "@/lib/errorMessage";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
@@ -30,7 +32,7 @@ export function SecondStepGate({ children }: { children: ReactNode }) {
     <main className="min-h-dvh bg-canvas px-4 py-10 sm:px-8">
       <div className="mx-auto max-w-[34rem]">
         <Wordmark className="text-2xl" />
-        <div className="mt-12">{enabled ? <Verify /> : <Setup />}</div>
+        <div className="mt-12">{enabled ? <Verify /> : <Setup recentSignIn={status.data.recentSignIn} />}</div>
       </div>
     </main>
   );
@@ -50,7 +52,27 @@ function Heading({ title, lead }: { title: string; lead?: string }) {
   );
 }
 
-function Setup() {
+/** Setup needs a sign-in from the last 15 minutes; sign out and come back to the console. */
+function SignInAgain({ lead }: { lead: string }) {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const signOut = useSignOut();
+  return (
+    <>
+      <Heading title={t("admin.ssSetupTitle")} lead={lead} />
+      <Button
+        size="lg"
+        className="mt-8 w-full"
+        busy={signOut.isPending}
+        onClick={() => signOut.mutate(undefined, { onSettled: () => void navigate({ to: "/login", search: { next: "/admin" } }) })}
+      >
+        {t("admin.ssSignInAgain")}
+      </Button>
+    </>
+  );
+}
+
+function Setup({ recentSignIn }: { recentSignIn: boolean }) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const describe = useDescribeError();
@@ -60,6 +82,11 @@ function Setup() {
   const [copied, setCopied] = useState(false);
   const errorId = useId();
   useDocumentTitle(t("admin.ssSetupTitle"));
+
+  const tooOld = [begin.error, enable.error].some((error) => isApiError(error) && error.code === "sign_in_again");
+  if (!enable.data && (!recentSignIn || tooOld)) {
+    return <SignInAgain lead={tooOld ? t("admin.ss_error_sign_in_again") : t("admin.ssSignInAgainLead")} />;
+  }
 
   if (enable.data) {
     const codes = enable.data.backupCodes;

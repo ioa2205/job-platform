@@ -22,7 +22,7 @@ export const SESSION_COOKIE = config.COOKIE_SECURE ? "__Host-ja_session" : "ja_s
 declare module "fastify" {
   interface FastifyRequest {
     // secondStep: this session passed the admin second step (authenticator code).
-    auth: { user: User; sessionId: string; secondStep: boolean } | null;
+    auth: { user: User; sessionId: string; signedInAt: Date; secondStep: boolean } | null;
   }
 }
 

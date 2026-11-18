@@ -7,7 +7,7 @@ import { beginSecondStepSetup, enableSecondStep, SecondStepError, secondStepStat
 
 function failure(err: unknown): never {
   if (err instanceof SecondStepError) {
-    const status = { already_enabled: 409, not_started: 409, invalid_code: 400, too_many_attempts: 429 }[err.code];
+    const status = { already_enabled: 409, not_started: 409, invalid_code: 400, too_many_attempts: 429, sign_in_again: 403 }[err.code];
     throw new ApiError(status, err.code, err.message);
   }
   throw err;
@@ -27,11 +27,15 @@ export const secondStepRoutes: FastifyPluginAsyncZod = async (app) => {
       preHandler: requireUser,
       schema: {
         tags: ["auth"],
-        description: "Whether this account needs the admin second step, has the authenticator app set up, and this session passed it.",
-        response: { 200: z.object({ required: z.boolean(), enabled: z.boolean(), verified: z.boolean() }) },
+        description:
+          "Whether this account needs the admin second step, has the authenticator app set up, whether this session passed it, " +
+          "and whether it signed in recently enough (15 minutes) to set the app up.",
+        response: {
+          200: z.object({ required: z.boolean(), enabled: z.boolean(), verified: z.boolean(), recentSignIn: z.boolean() }),
+        },
       },
     },
-    async (request) => secondStepStatus(currentUser(request), request.auth!.secondStep),
+    async (request) => secondStepStatus(request.auth!),
   );
 
   app.post(
@@ -42,14 +46,15 @@ export const secondStepRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags: ["auth"],
         description:
-          "Admins only: a new authenticator secret and its otpauth:// link (for the QR code). Shown once; 409 when already set up.",
+          "Admins only, signed in within 15 minutes (403 `sign_in_again` otherwise): a new authenticator secret and its " +
+          "otpauth:// link (for the QR code). Shown once; 409 when already set up.",
         response: { 200: z.object({ secret: z.string(), uri: z.string() }) },
       },
     },
     async (request) => {
       const user = currentUser(request);
       if (user.role !== "admin") throw forbidden();
-      return beginSecondStepSetup(user).catch(failure);
+      return beginSecondStepSetup(request.auth!).catch(failure);
     },
   );
 
@@ -60,7 +65,9 @@ export const secondStepRoutes: FastifyPluginAsyncZod = async (app) => {
       config: strict,
       schema: {
         tags: ["auth"],
-        description: "Admins only: confirms the setup with a code from the app; returns 10 single-use backup codes, shown once.",
+        description:
+          "Admins only, from the session that started the setup: confirms it with a code from the app; returns 10 " +
+          "single-use backup codes, shown once.",
         body: z.object({ code: Code }),
         response: { 200: z.object({ backupCodes: z.array(z.string()) }) },
       },
@@ -68,7 +75,7 @@ export const secondStepRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request) => {
       const user = currentUser(request);
       if (user.role !== "admin") throw forbidden();
-      return enableSecondStep(user, request.auth!.sessionId, request.body.code).catch(failure);
+      return enableSecondStep(request.auth!, request.body.code).catch(failure);
     },
   );
 
@@ -89,7 +96,7 @@ export const secondStepRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request) => {
       const user = currentUser(request);
       if (user.role !== "admin") throw forbidden();
-      return verifySecondStep(user, request.auth!.sessionId, request.body.code).catch(failure);
+      return verifySecondStep(request.auth!, request.body.code).catch(failure);
     },
   );
 };

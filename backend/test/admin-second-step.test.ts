@@ -7,7 +7,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { config } from "../src/config.js";
 import { db, sqlClient } from "../src/db/client.js";
-import { events, users } from "../src/db/schema.js";
+import { events, sessions, users } from "../src/db/schema.js";
 import { type App } from "../src/http/server.js";
 import { stopQueue } from "../src/jobs/queue.js";
 import { base32Decode, base32Encode, matchTotp, totpCode, totpStep } from "../src/lib/totp.js";
@@ -87,7 +87,12 @@ describe("admin second step", () => {
     const before = await admin.client.req("GET", ADMIN_PAGE);
     expect(before.status).toBe(403);
     expect(before.body.error.code).toBe("second_step_setup_required");
-    expect((await admin.client.req("GET", `${A}/second-step`)).body).toEqual({ required: true, enabled: false, verified: false });
+    expect((await admin.client.req("GET", `${A}/second-step`)).body).toEqual({
+      required: true,
+      enabled: false,
+      verified: false,
+      recentSignIn: true,
+    });
 
     // A wrong first code does not finish the setup.
     const begin = await admin.client.req("POST", `${A}/second-step/setup`);
@@ -147,9 +152,57 @@ describe("admin second step", () => {
     expect(failed.length).toBeGreaterThanOrEqual(5);
   });
 
+  it("sets up only from a recent sign-in, and only the session that started it can confirm it", async () => {
+    const admin = await account("admin");
+    const user = await db.query.users.findFirst({ where: eq(users.email, admin.email) });
+    // A session signed in 20 minutes ago (an old cookie someone could have copied) cannot set the app up.
+    await db
+      .update(sessions)
+      .set({ createdAt: new Date(Date.now() - 20 * 60_000) })
+      .where(eq(sessions.userId, user!.id));
+    expect((await admin.client.req("GET", `${A}/second-step`)).body.recentSignIn).toBe(false);
+    const old = await admin.client.req("POST", `${A}/second-step/setup`);
+    expect(old.status).toBe(403);
+    expect(old.body.error.code).toBe("sign_in_again");
+
+    // Two fresh sessions: the second one starting over replaces the first one's secret; the first cannot confirm.
+    const first = await signIn(admin.email);
+    const second = await signIn(admin.email);
+    const a = await first.req("POST", `${A}/second-step/setup`);
+    const b = await second.req("POST", `${A}/second-step/setup`);
+    const stolen = await first.req("POST", `${A}/second-step/enable`, { code: codeAt(b.body.secret) });
+    expect(stolen.status).toBe(409);
+    expect(stolen.body.error.code).toBe("not_started");
+    expect((await first.req("POST", `${A}/second-step/enable`, { code: codeAt(a.body.secret) })).status).toBe(409);
+    expect((await second.req("POST", `${A}/second-step/enable`, { code: codeAt(b.body.secret) })).status).toBe(200);
+  });
+
+  it("counts wrong codes sent at the same time one by one", async () => {
+    const admin = await account("admin");
+    const { secret } = await setUp(admin.client);
+    const other = await signIn(admin.email);
+    // Twelve codes that are wrong for every step the server could accept during this test.
+    const valid = new Set([-2, -1, 0, 1, 2, 3].map((offset) => codeAt(secret, offset)));
+    const wrong: string[] = [];
+    for (let n = 100000; wrong.length < 12; n++) if (!valid.has(String(n))) wrong.push(String(n));
+
+    const answers = await Promise.all(wrong.map((code) => other.req("POST", `${A}/second-step/verify`, { code })));
+    const statuses = answers.map((r) => r.status);
+    expect(statuses.filter((s) => s === 400)).toHaveLength(5);
+    expect(statuses.filter((s) => s === 429)).toHaveLength(7);
+    const user = await db.query.users.findFirst({ where: eq(users.email, admin.email) });
+    const failed = await db.select().from(events).where(eq(events.userId, user!.id));
+    expect(failed.filter((e) => e.type === "admin.second_step_failed")).toHaveLength(5);
+  });
+
   it("is only for admins, and the server reset starts over", async () => {
     const candidate = await account("candidate");
-    expect((await candidate.client.req("GET", `${A}/second-step`)).body).toEqual({ required: false, enabled: false, verified: false });
+    expect((await candidate.client.req("GET", `${A}/second-step`)).body).toEqual({
+      required: false,
+      enabled: false,
+      verified: false,
+      recentSignIn: true,
+    });
     expect((await candidate.client.req("POST", `${A}/second-step/setup`)).status).toBe(403);
     expect((await candidate.client.req("GET", ADMIN_PAGE)).status).toBe(403);
 
