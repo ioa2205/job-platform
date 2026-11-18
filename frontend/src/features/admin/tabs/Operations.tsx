@@ -21,6 +21,7 @@ import {
   useSources,
   useToggleSource,
 } from "../queries";
+import { staleDays } from "../sources";
 import { useAdminFormats } from "../useAdminFormats";
 
 const LISTING_STATUSES: readonly ListingStatus[] = ["failed", "deferred", "new", "not_vacancy", "extracted"];
@@ -121,6 +122,8 @@ export function OperationsTab({ data, system }: { data: Analytics; system?: Syst
     }
   };
 
+  const now = new Date(data.generatedAt);
+
   const channelsList =
     channelsQuery.data?.items ??
     data.channels.map((c) => ({
@@ -205,7 +208,7 @@ export function OperationsTab({ data, system }: { data: Analytics; system?: Syst
             title={t("admin.sources")}
             note={t("admin.healthSummary", {
               sources: result.items.filter((s) => s.enabled).length,
-              issues: result.items.filter((s) => s.enabled && s.consecutiveFailures > 0).length,
+              issues: result.items.filter((s) => s.enabled && (s.consecutiveFailures > 0 || staleDays(s, now) !== null)).length,
             })}
           >
             <DataTable
@@ -219,50 +222,60 @@ export function OperationsTab({ data, system }: { data: Analytics; system?: Syst
                 t("admin.auditAction"),
               ]}
             >
-              {result.items.map((source) => (
-                <tr key={source.id}>
-                  <td>
-                    <p className="font-medium">{source.title ?? source.handle}</p>
-                    <p className="mt-1 text-xs break-all text-ink-3">
-                      {source.handle} · {marketLabel(source.market)}
-                    </p>
-                  </td>
-                  <td>
-                    <span
-                      className={cn(
-                        "inline-block rounded-full px-3 py-1 text-xs whitespace-nowrap",
-                        !source.enabled
-                          ? "bg-canvas text-ink-3"
-                          : source.consecutiveFailures
-                            ? "bg-apricot-soft text-apricot-ink"
-                            : "bg-lime-soft text-lime-ink",
-                      )}
-                    >
-                      {t(!source.enabled ? "admin.disabled" : source.consecutiveFailures ? "admin.attention" : "admin.healthy")}
-                    </span>
-                  </td>
-                  <td className="tabular-nums">{number(source.itemsCollected)}</td>
-                  <td className="whitespace-nowrap">{source.lastSuccessAt ? date(source.lastSuccessAt, true) : t("admin.never")}</td>
-                  <td className="tabular-nums">{number(source.consecutiveFailures)}</td>
-                  <td>
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        variant="secondary"
-                        disabled={toggleSourceMut.isPending}
-                        onClick={() => void toggleSource(source.id, !source.enabled)}
+              {result.items.map((source) => {
+                const stale = staleDays(source, now);
+                return (
+                  <tr key={source.id}>
+                    <td>
+                      <p className="font-medium">{source.title ?? source.handle}</p>
+                      <p className="mt-1 text-xs break-all text-ink-3">
+                        {source.handle} · {marketLabel(source.market)}
+                      </p>
+                    </td>
+                    <td>
+                      <span
+                        className={cn(
+                          "inline-block rounded-full px-3 py-1 text-xs whitespace-nowrap",
+                          !source.enabled
+                            ? "bg-canvas text-ink-3"
+                            : source.consecutiveFailures || stale !== null
+                              ? "bg-apricot-soft text-apricot-ink"
+                              : "bg-lime-soft text-lime-ink",
+                        )}
                       >
-                        {t(source.enabled ? "admin.disable" : "admin.enable")}
-                      </Button>
-                      <Button variant="quiet" disabled={collectSourceMut.isPending} onClick={() => void collectSource(source.id)}>
-                        {t("admin.collectNow")}
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                        {!source.enabled
+                          ? t("admin.disabled")
+                          : source.consecutiveFailures
+                            ? t("admin.attention")
+                            : stale === null
+                              ? t("admin.healthy")
+                              : stale === Number.POSITIVE_INFINITY
+                                ? t("admin.sourceNeverCollected")
+                                : t("admin.sourceStale", { days: stale })}
+                      </span>
+                    </td>
+                    <td className="tabular-nums">{number(source.itemsCollected)}</td>
+                    <td className="whitespace-nowrap">{source.lastSuccessAt ? date(source.lastSuccessAt, true) : t("admin.never")}</td>
+                    <td className="tabular-nums">{number(source.consecutiveFailures)}</td>
+                    <td>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          variant="secondary"
+                          disabled={toggleSourceMut.isPending}
+                          onClick={() => void toggleSource(source.id, !source.enabled)}
+                        >
+                          {t(source.enabled ? "admin.disable" : "admin.enable")}
+                        </Button>
+                        <Button variant="quiet" disabled={collectSourceMut.isPending} onClick={() => void collectSource(source.id)}>
+                          {t("admin.collectNow")}
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </DataTable>
             {!result.items.length && <p className="py-5 text-sm text-ink-3">{t("admin.noData")}</p>}
-            <p className="mt-5 text-xs leading-relaxed text-ink-3">{t("admin.sourceNote")}</p>
           </Panel>
         )}
       </QueryState>

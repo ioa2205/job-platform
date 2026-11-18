@@ -1,6 +1,7 @@
 import { Icon } from "@/components/Icon";
 import { Bars, Panel, SectionNote, Stat, Trend } from "../components";
 import { computeDelta } from "../format";
+import { staleDays } from "../sources";
 import type { Analytics, CostsReport, SourcesReport, SystemReport } from "../queries";
 import type { AdminTab } from "../search";
 import { useAdminFormats } from "../useAdminFormats";
@@ -27,6 +28,10 @@ export function OverviewTab({
   const alerts: Array<{ key: string; text: string; target: AdminTab }> = [];
   const failedSources = sources?.items.filter((s) => s.enabled && s.consecutiveFailures > 0).length ?? 0;
   if (failedSources > 0) alerts.push({ key: "sources", text: t("admin.alertSources", { count: failedSources }), target: "operations" });
+  const quietSources = sources?.items.filter((s) => staleDays(s, new Date(data.generatedAt)) !== null).length ?? 0;
+  if (quietSources > 0) {
+    alerts.push({ key: "stale", text: t("admin.alertStaleSources", { count: quietSources }), target: "operations" });
+  }
 
   const degradedChannels = data.channels.filter(
     (c) => c.failures > 0 || (c.degradedUntil && new Date(c.degradedUntil) > new Date(data.generatedAt)),
