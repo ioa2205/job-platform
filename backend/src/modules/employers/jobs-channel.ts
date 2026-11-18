@@ -90,8 +90,7 @@ export function withdrawnText(v: Pick<VacancyRow, "title">): string {
 ${escapeHtml(v.title)}`;
 }
 
-const publicLink = (vacancyId: string) =>
-  config.WEB_APP_URL.startsWith("https://") ? `${config.WEB_APP_URL}/v/${vacancyId}` : null;
+const publicLink = (vacancyId: string) => (config.WEB_APP_URL.startsWith("https://") ? `${config.WEB_APP_URL}/v/${vacancyId}` : null);
 
 /**
  * Posts a live posting of a verified, active company once. Safe to call after every publication: a posting that

@@ -58,8 +58,7 @@ const DAY = 86_400_000;
 
 const CONTENT = {
   title: "Buxgalter",
-  description:
-    "Oila Market do‘konlar tarmog‘iga tajribali buxgalter kerak. Birlamchi hujjatlar, 1C da hisob yuritish va oylik hisobotlar.",
+  description: "Oila Market do‘konlar tarmog‘iga tajribali buxgalter kerak. Birlamchi hujjatlar, 1C da hisob yuritish va oylik hisobotlar.",
   responsibilities: ["1C da hisob yuritish"],
   requirements: ["2 yil tajriba"],
   benefits: ["Bepul tushlik"],
@@ -112,7 +111,10 @@ async function posted(c: Awaited<ReturnType<typeof company>>, content: Record<st
 const pub = (id: string) => new Client(app).req("GET", `/api/v1/public/vacancies/${id}`);
 
 async function collected() {
-  const [source] = await db.insert(sources).values({ kind: "telegram_channel", handle: `jobs_${Date.now()}` }).returning();
+  const [source] = await db
+    .insert(sources)
+    .values({ kind: "telegram_channel", handle: `jobs_${Date.now()}` })
+    .returning();
   const [v] = await db
     .insert(vacancies)
     .values({
@@ -131,7 +133,10 @@ async function collected() {
 
 /** Submissions written directly: the reply-time rule reads only their times. */
 async function submission(companyId: string, vacancyId: string, deliveredDaysAgo: number, answeredAfterDays: number | null) {
-  const [u] = await db.insert(users).values({ email: `${randomUUID()}@example.com` }).returning();
+  const [u] = await db
+    .insert(users)
+    .values({ email: `${randomUUID()}@example.com` })
+    .returning();
   const [a] = await db
     .insert(applications)
     .values({ userId: u!.id, vacancyId, channel: "platform", target: "", language: "uz", status: "submitted" })

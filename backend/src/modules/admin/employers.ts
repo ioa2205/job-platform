@@ -230,7 +230,9 @@ export async function employerSummary(days: number, now = new Date()): Promise<z
           (${submissions.firstActionAt} - ${submissions.deliveredAt})) / 86400)) filter (where ${submissions.firstActionAt} is not null)`,
       })
       .from(submissions)
-      .where(sql`${submissions.deliveredAt} > ${from.toISOString()}::timestamptz and ${submissions.deliveredAt} <= ${now.toISOString()}::timestamptz`),
+      .where(
+        sql`${submissions.deliveredAt} > ${from.toISOString()}::timestamptz and ${submissions.deliveredAt} <= ${now.toISOString()}::timestamptz`,
+      ),
   ]);
   const count = (v: CompanyVerification) => byVerification.find((r) => r.verification === v)?.n ?? 0;
   return {

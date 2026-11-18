@@ -5,7 +5,7 @@
 import { and, eq, gte, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../../db/client.js";
-import { companies, submissions } from "../../db/schema.js";
+import { type companies, submissions } from "../../db/schema.js";
 
 export const CompanyCard = z.object({
   name: z.string(),
