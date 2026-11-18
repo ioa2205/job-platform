@@ -36,6 +36,7 @@ import { connectionRoutes } from "../modules/connections/routes.js";
 import { employerRoutes } from "../modules/employers/routes.js";
 import { feedRoutes } from "../modules/feed/routes.js";
 import { publicJobRoutes, publicVacancyRoutes } from "../modules/vacancies/public.js";
+import { publicReachRoutes } from "../modules/employers/reach.js";
 import { reportRoutes } from "../modules/vacancies/reports.js";
 import { discoveryRoutes, capabilityRoutes } from "../modules/discovery/routes.js";
 import { planningRoutes } from "../modules/planning/routes.js";
@@ -217,6 +218,7 @@ export async function buildServer(
   await app.register(reportRoutes, { prefix: API_V1 });
   await app.register(publicJobRoutes, { prefix: API_V1 });
   await app.register(publicVacancyRoutes, { prefix: API_V1 });
+  await app.register(publicReachRoutes, { prefix: API_V1 });
   await app.register(discoveryRoutes, { prefix: API_V1 });
   await app.register(capabilityRoutes, { prefix: API_V1 });
   await app.register(planningRoutes, { prefix: API_V1 });
@@ -238,6 +240,6 @@ export async function buildServer(
 export const API_V1 = "/api/v1";
 
 /** Anonymous shop-window reads: a signed-in visitor opening them must not wake collection or matching either. */
-const PUBLIC_READS = new Set(["/api/v1/public/jobs", "/api/v1/public/vacancies/:id"]);
+const PUBLIC_READS = new Set(["/api/v1/public/jobs", "/api/v1/public/vacancies/:id", "/api/v1/public/reach"]);
 
 export type App = Awaited<ReturnType<typeof buildServer>>;
