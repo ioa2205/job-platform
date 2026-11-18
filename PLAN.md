@@ -398,7 +398,7 @@ After the first release proves its value for the first group, in rough priority 
 - **Remote international jobs** for Uzbek IT and digital candidates, with English materials and international job boards.
 - **Passive mode** for employed candidates: quiet alerts for better jobs and salary checks.
 - **Learning partners** for the skill gaps the assistant finds.
-- **Partners and employers:** university career centres, public employment services, and outplacement programmes. Verified employers join only after the candidate side works well.
+- **Partners and employers:** university career centres, public employment services, and outplacement programmes. Verified employers join only after the candidate side works well. The employer workspace (companies, verification, postings and applications delivered on the platform) is planned and built in [EMPLOYER_ADMIN_PLAN.md](EMPLOYER_ADMIN_PLAN.md), behind `EMPLOYER_SIDE`.
 - **A native mobile app** if the Telegram Mini App reaches its limits.
 
 ## Progress log
