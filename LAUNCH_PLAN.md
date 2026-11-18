@@ -1,6 +1,6 @@
 # Launch plan — two doors, safer sign-in, employer side live
 
-Written 18 November 2026 and approved by the owner the same day. Status: **L1 done** (PR #23); **L2 and L3 built** (PR #24 for email codes; branch `launch/l3-admin-second-step` for the admin second step), real mail waits for the Gmail App Password; L4 and L5 next.
+Written 18 November 2026 and approved by the owner the same day. Status: **L1 done** (PR #23); **L2 and L3 built** (PR #24 email codes, PR #25 admin second step), real mail waits for the Gmail App Password; **L4 built** (branch `launch/l4-two-doors`); L5 next.
 
 The employer side (EMPLOYER_ADMIN_PLAN.md, M1–M8) is built and merged, but a company cannot reach it in practice: the
 site has one door (for job seekers), sign-up speaks only to candidates, and production has `EMPLOYER_SIDE=off`. This
@@ -106,6 +106,14 @@ then merged (per the owner's standing rule). Order matters: L1 unblocks testing,
 - Four languages, D09 style, desktop and 360 px, Playwright for both doors.
 - Done when: a new person can go from the home page to a posted vacancy through the employer door, and a job seeker
   never meets employer text on their way to the shortlist.
+- [x] Built 19 Nov 2026. `/employers/signup` and `/employers/login` (night panel, Google → email → Telegram, `next`
+  defaults to `/employer/start` or `/employer` and an invite link survives moving between the two); the workspace sends
+  signed-out visitors to `/employers/login`; the job seeker doors forget a stale hiring destination. Guided setup with
+  a 3-step bar: company → `/employer/welcome` (verification request, "Skip for now") → `/employer/vacancies/new`.
+  Header switch, "Hiring?" band, and the full `/employers` page; its counts come from `GET /api/v1/public/reach`
+  (rounded down, hidden below 100 profiles / 50 vacancies, cached 10 minutes, 404 unless the employer side is open
+  to the visitor). Checked in four languages at 360 px and desktop; `e2e/employer-workspace.spec.ts` covers both doors
+  and the setup on desktop and phone. Changed from the plan: the "Free during the pilot" card sits with the questions.
 
 ### L5 — Go live
 
