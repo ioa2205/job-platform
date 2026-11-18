@@ -9,7 +9,7 @@
  * failure is logged and never undoes the posting.
  * Only the vacancy's public fields go out (the same as the public page), never contacts or apply methods.
  */
-import { and, eq, gte, inArray, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { InlineKeyboard } from "grammy";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
@@ -119,7 +119,15 @@ export async function postToJobsChannel(postingId: string): Promise<boolean> {
   const [claimed] = await db
     .update(postings)
     .set({ channelMessageId: SENDING })
-    .where(and(eq(postings.id, postingId), isNull(postings.channelMessageId)))
+    .where(
+      and(
+        eq(postings.id, postingId),
+        isNull(postings.channelMessageId),
+        eq(postings.status, "published"),
+        // Checked again in the claim itself: a suspension or lost verification since the read above wins.
+        sql`exists (select 1 from companies c where c.id = ${postings.companyId} and c.verification = 'verified' and c.suspended_at is null)`,
+      ),
+    )
     .returning({ id: postings.id });
   if (!claimed) return false;
   try {
@@ -136,9 +144,7 @@ export async function postToJobsChannel(postingId: string): Promise<boolean> {
       .where(and(eq(postings.id, postingId), eq(postings.channelMessageId, SENDING)))
       .returning({ id: postings.id });
     if (!kept) {
-      await tg.remove(chat, messageId).catch((err: unknown) => {
-        logger.warn({ err: err instanceof Error ? err.message : err, postingId }, "Could not remove a withdrawn jobs channel message");
-      });
+      await takeDown(tg, chat, messageId, row.vacancy.title, postingId);
       return false;
     }
     return true;
@@ -175,42 +181,49 @@ export async function markJobsChannelClosed(postingIds: string[]): Promise<void>
 }
 
 /**
- * Withdraws the channel messages of these postings (or of every posting of a company): deleted, or marked closed when
- * Telegram refuses the deletion. Used for takedowns, suspensions and lost verification.
+ * Withdraws the channel messages of these postings (or of every posting of a company): deleted, or edited to a neutral
+ * line when Telegram refuses the deletion. Used for takedowns, suspensions and lost verification. The rows are marked
+ * withdrawn first, in one statement, so a send in progress (0) sees it and takes its own message down again, and two
+ * withdrawals never both act on one message.
  */
 export async function withdrawFromJobsChannel(target: { postingIds: string[] } | { companyId: string }): Promise<void> {
   const chat = config.TELEGRAM_JOBS_CHANNEL;
   const tg = chat ? transport() : null;
   if (!chat || !tg) return;
   if ("postingIds" in target && !target.postingIds.length) return;
-  const rows = await db
-    .select({ id: postings.id, messageId: postings.channelMessageId, vacancy: vacancies })
-    .from(postings)
-    .innerJoin(vacancies, eq(vacancies.id, postings.vacancyId))
-    .where(
-      and(
-        "postingIds" in target ? inArray(postings.id, target.postingIds) : eq(postings.companyId, target.companyId),
-        // 0 = being sent right now: marking it withdrawn makes the sender take its message down again.
-        gte(postings.channelMessageId, SENDING),
-      ),
-    );
+  const which =
+    "postingIds" in target
+      ? sql`p.id in (${sql.join(
+          target.postingIds.map((id) => sql`${id}::uuid`),
+          sql`, `,
+        )})`
+      : sql`p.company_id = ${target.companyId}::uuid`;
+  const rows = await db.execute<{ id: string; messageId: string | number; title: string | null }>(sql`
+    with claimed as (
+      select p.id, p.channel_message_id from postings p
+      where ${which} and p.channel_message_id >= ${SENDING}
+      for update
+    )
+    update postings set channel_message_id = ${WITHDRAWN}
+    from claimed where postings.id = claimed.id
+    returning postings.id, claimed.channel_message_id as "messageId",
+      (select v.title from vacancies v where v.id = postings.vacancy_id) as title`);
   for (const row of rows) {
-    const messageId = row.messageId!;
+    const messageId = Number(row.messageId);
+    if (messageId > SENDING) await takeDown(tg, chat, messageId, row.title ?? "", row.id);
+  }
+}
+
+/** Deletes a message, or edits it to the neutral withdrawn line when Telegram refuses. Failures are logged. */
+async function takeDown(tg: JobsChannelTransport, chat: string, messageId: number, title: string, postingId: string) {
+  try {
+    await tg.remove(chat, messageId);
+  } catch {
     try {
-      if (messageId > SENDING) {
-        try {
-          await tg.remove(chat, messageId);
-        } catch {
-          // Telegram refused the deletion: leave nothing that names the company or vouches for it.
-          await tg.edit(chat, messageId, withdrawnText(row.vacancy));
-        }
-      }
-      await db
-        .update(postings)
-        .set({ channelMessageId: WITHDRAWN })
-        .where(and(eq(postings.id, row.id), eq(postings.channelMessageId, messageId)));
+      // Leave nothing that names the company or vouches for it.
+      await tg.edit(chat, messageId, withdrawnText({ title }));
     } catch (err) {
-      logger.warn({ err: err instanceof Error ? err.message : err, postingId: row.id }, "Could not withdraw a jobs channel message");
+      logger.warn({ err: err instanceof Error ? err.message : err, postingId }, "Could not withdraw a jobs channel message");
     }
   }
 }
