@@ -25,6 +25,7 @@ export type JobPayloads = {
   "follow-ups": Record<string, never>;
   "weekly-reports": Record<string, never>;
   "employer-maintenance": Record<string, never>;
+  "check-posting": { postingId: string };
 };
 
 export type JobName = keyof JobPayloads;
@@ -50,6 +51,8 @@ export const QUEUES: Record<JobName, { retryLimit: number; retryDelay: number; e
   "follow-ups": { retryLimit: 1, retryDelay: 300, expireInSeconds: 900 },
   "weekly-reports": { retryLimit: 1, retryDelay: 300, expireInSeconds: 1800 },
   "employer-maintenance": { retryLimit: 1, retryDelay: 300, expireInSeconds: 600 },
+  // The moderation pre-check (HIRING_PLAN.md H2): one AI call at most; a failure leaves the queue without it.
+  "check-posting": { retryLimit: 2, retryDelay: 60, expireInSeconds: 300 },
 };
 
 let boss: PgBoss | null = null;
