@@ -3,6 +3,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
+import { recordView } from "../employers/activity.js";
 import { CompanyCard, companyCard } from "../employers/company-card.js";
 import { companies, events, listings, matches, postings, sources, vacancies, vacancyListings } from "../../db/schema.js";
 import { ApiError, notFound } from "../../http/errors.js";
@@ -299,6 +300,8 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
       const user = currentUser(request);
       const v = await db.query.vacancies.findFirst({ where: and(eq(vacancies.id, request.params.id), visibleVacancy(user.id)) });
       if (!v || v.status === "removed") throw notFound("Vacancy");
+      // HIRING_PLAN.md H1: an employer's vacancy counts this person's first open (not members or admins).
+      await recordView(v, user);
       let m = await db.query.matches.findFirst({ where: and(eq(matches.userId, user.id), eq(matches.vacancyId, v.id)) });
       if (!m || config.CANDIDATE_ASSESSMENT_MODE !== "legacy") {
         // Opened directly (e.g. a shared link): score it now so the candidate sees the fit and can decide.

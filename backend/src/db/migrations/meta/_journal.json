@@ -218,6 +218,13 @@
       "when": 1795086704514,
       "tag": "0030_posting_must_haves",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1795091908793,
+      "tag": "0031_vacancy_activity",
+      "breakpoints": true
     }
   ]
 }

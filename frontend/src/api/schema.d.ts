@@ -10760,6 +10760,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description The company's postings, most recently changed first, each with its counts (HIRING_PLAN.md H1): applicants (withdrawn left out), new, waiting more than three days, by stage, suggestedTo (null below 10, rounded down), openedBy, linkOpens, answeredShare (null below 5 applicants), medianAnswerDays (null below 5 answered), daysLeft. */
         get: {
             parameters: {
                 query?: {
@@ -10864,6 +10865,20 @@ export interface paths {
                                         ai: "done" | "unavailable" | "budget_exceeded" | "failed";
                                         checkedAt: string;
                                     } | null;
+                                };
+                                counts: {
+                                    applicants: number;
+                                    new: number;
+                                    waiting: number;
+                                    byStage: {
+                                        [key: string]: number;
+                                    };
+                                    suggestedTo: number | null;
+                                    openedBy: number;
+                                    linkOpens: number;
+                                    answeredShare: number | null;
+                                    medianAnswerDays: number | null;
+                                    daysLeft: number | null;
                                 };
                             }[];
                         };
@@ -11032,6 +11047,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description One posting with the same counts as the list, and series: the last 30 days (oldest first) of signed-in opens, link opens and applications. */
         get: {
             parameters: {
                 query?: never;
@@ -11137,6 +11153,26 @@ export interface paths {
                                     } | null;
                                 };
                             };
+                            counts: {
+                                applicants: number;
+                                new: number;
+                                waiting: number;
+                                byStage: {
+                                    [key: string]: number;
+                                };
+                                suggestedTo: number | null;
+                                openedBy: number;
+                                linkOpens: number;
+                                answeredShare: number | null;
+                                medianAnswerDays: number | null;
+                                daysLeft: number | null;
+                            };
+                            series: {
+                                day: string;
+                                opens: number;
+                                linkOpens: number;
+                                applied: number;
+                            }[];
                         };
                     };
                 };
@@ -13441,7 +13477,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The hiring workspace's first screen: new applicants and those waiting more than three days, up to five new applicants oldest first, the next accepted interview, the last 7 days (candidates shown a live vacancy of the company in their feed, applied, shortlisted, interviews) and the postings' state. */
+        /** @description The hiring workspace's first screen: new applicants and those waiting more than three days, up to five new applicants oldest first, the next accepted interview, the last 7 days (suggestedTo: people whose feed suggested a live vacancy of the company, null below 10 and rounded down; openedBy: people who opened one; applied, shortlisted, interviews) and the postings' state. */
         get: {
             parameters: {
                 query?: never;
@@ -13484,7 +13520,8 @@ export interface paths {
                                 fullName: string | null;
                             } | null;
                             funnel7d: {
-                                shown: number;
+                                suggestedTo: number | null;
+                                openedBy: number;
                                 applied: number;
                                 shortlisted: number;
                                 interviews: number;
@@ -14989,7 +15026,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Employer side at a glance (EMPLOYER_ADMIN_PLAN.md M7): companies by verification, live direct postings, and for applications delivered on the platform in the last `days`: how many, the share answered within 7 days, and the median days to the employer's first step. Counts only; no company or candidate is named. */
+        /** @description Employer side at a glance (EMPLOYER_ADMIN_PLAN.md M7): companies by verification, live direct postings, and for applications delivered on the platform in the last `days`: how many, the share answered within 7 days, and the median days until the candidate first heard back (D19). Counts only; no company or candidate is named. */
         get: {
             parameters: {
                 query?: {

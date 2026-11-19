@@ -7,7 +7,7 @@
  * vacancies. The candidate's `interviews` row is written here in two named places only: created on acceptance and
  * set to cancelled when the employer cancels an accepted invitation. The employer never reads it.
  */
-import { and, asc, desc, eq, gt, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, lte, sql } from "drizzle-orm";
 import { db } from "../../db/client.js";
 import {
   applications,
@@ -116,6 +116,11 @@ export async function createInvite(submission: Submission, input: InviteInput, m
         throw new ApiError(409, "invite_exists", "This applicant already has an invitation waiting for an answer");
       throw err;
     });
+  // An invitation is the candidate's first answer when nothing came before it (D19).
+  await db
+    .update(submissions)
+    .set({ answeredAt: now })
+    .where(and(eq(submissions.id, submission.id), isNull(submissions.answeredAt)));
   await recordEvent({
     userId: memberId,
     actor: "employer",
@@ -338,6 +343,7 @@ export async function acceptInvite(userId: string, applicationId: string, invite
           updatedAt: now,
           firstViewedAt: row.submission.firstViewedAt ?? now,
           firstActionAt: row.submission.firstActionAt ?? now,
+          answeredAt: row.submission.answeredAt ?? now,
         })
         .where(and(eq(submissions.id, row.submission.id), eq(submissions.stage, row.submission.stage)))
         .returning();

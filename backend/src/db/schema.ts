@@ -7,10 +7,12 @@ import type { Assessment, HardRules } from "../modules/matching/assessment.js";
 import {
   bigint,
   boolean,
+  date,
   index,
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   real,
   text,
   timestamp,
@@ -1384,6 +1386,9 @@ export const submissions = pgTable(
     firstViewedAt: timestamp("first_viewed_at", { withTimezone: true }),
     // The first stage beyond "viewed".
     firstActionAt: timestamp("first_action_at", { withTimezone: true }),
+    // When the candidate first heard back (HIRING_PLAN.md D19): contacted, invited, offered, hired or not selected.
+    // Viewing or shortlisting is not an answer. Reply time and answer rates use this.
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
     stageChangedAt: timestamp("stage_changed_at", { withTimezone: true }).notNull().defaultNow(),
     decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
     rejectionReason: text("rejection_reason").$type<SubmissionRejectionReason | null>(),
@@ -1435,4 +1440,36 @@ export const interviewInvites = pgTable(
       .where(sql`${t.status} = 'proposed'`),
     index("interview_invites_status_idx").on(t.status, t.startsAt),
   ],
+);
+
+/**
+ * Unique signed-in opens of an employer's vacancy (HIRING_PLAN.md H1): one row per person, recorded by the candidate's
+ * vacancy page on the server. Members of the company and admins are not counted. Removed 90 days after the posting
+ * closed, and with the account.
+ */
+export const vacancyViews = pgTable(
+  "vacancy_views",
+  {
+    vacancyId: uuid("vacancy_id")
+      .notNull()
+      .references(() => vacancies.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    firstOpenedAt: timestamp("first_opened_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.vacancyId, t.userId] }), index("vacancy_views_vacancy_opened_idx").on(t.vacancyId, t.firstOpenedAt)],
+);
+
+/** Opens of an employer vacancy's public link per local day (HIRING_PLAN.md H1). A count, never who. Kept 400 days. */
+export const vacancyLinkOpens = pgTable(
+  "vacancy_link_opens",
+  {
+    vacancyId: uuid("vacancy_id")
+      .notNull()
+      .references(() => vacancies.id, { onDelete: "cascade" }),
+    day: date("day", { mode: "string" }).notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.vacancyId, t.day] })],
 );

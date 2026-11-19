@@ -10,6 +10,7 @@ import { companyMembers, postings, vacancies } from "../../db/schema.js";
 import { notify } from "../notifications/service.js";
 import { expireInvites } from "./invites.js";
 import { markJobsChannelClosed } from "./jobs-channel.js";
+import { purgeActivity } from "./activity.js";
 import { purgeSnapshots, remindWaiting } from "./submissions.js";
 
 export const EXPIRY_NOTICE_DAYS = 3;
@@ -70,7 +71,17 @@ export async function runEmployerMaintenance(now = new Date()): Promise<{ closed
   return { closed, warned: due.length };
 }
 
-/** M5: companies with applicants waiting more than three days hear about them, and old snapshots are removed. */
-export async function runApplicantMaintenance(now = new Date()): Promise<{ reminded: number; purged: number; invitesExpired: number }> {
-  return { reminded: await remindWaiting(now), purged: await purgeSnapshots(now), invitesExpired: await expireInvites(now) };
+/**
+ * M5: companies with applicants waiting more than three days hear about them, and old snapshots are removed. H1: old
+ * vacancy views and link counts are removed too.
+ */
+export async function runApplicantMaintenance(
+  now = new Date(),
+): Promise<{ reminded: number; purged: number; invitesExpired: number; activityPurged: { views: number; linkOpens: number } }> {
+  return {
+    reminded: await remindWaiting(now),
+    purged: await purgeSnapshots(now),
+    invitesExpired: await expireInvites(now),
+    activityPurged: await purgeActivity(now),
+  };
 }
