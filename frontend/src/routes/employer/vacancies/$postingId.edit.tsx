@@ -41,11 +41,7 @@ function EditPostingPage() {
                 {data.content.title || t("employer.vacancies.untitled")}
               </h1>
               {data.vacancyId && (
-                <Link
-                  to="/employer/vacancies/$postingId/applicants"
-                  params={{ postingId: data.id }}
-                  className={buttonClass({ variant: "secondary" })}
-                >
+                <Link to="/employer/vacancies/$postingId" params={{ postingId: data.id }} className={buttonClass({ variant: "secondary" })}>
                   <Icon name="applications" size={18} aria-hidden="true" />
                   {t("employer.applicants.vacancyLink")}
                 </Link>

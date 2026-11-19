@@ -1,9 +1,14 @@
-import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "@/api/client";
 import type { paths } from "@/api/schema";
 
 type Base = "/api/v1/employer/companies/{companyId}/postings/{postingId}";
-export type Posting = paths[Base]["get"]["responses"][200]["content"]["application/json"]["posting"];
+export type PostingPage = paths[Base]["get"]["responses"][200]["content"]["application/json"];
+export type Posting = PostingPage["posting"];
+/** How a posting is doing (HIRING_PLAN.md H1); null numbers are ones the data cannot support yet. */
+export type PostingCounts = PostingPage["counts"];
+export type SeriesDay = PostingPage["series"][number];
+export type PostingRow = Posting & { counts: PostingCounts };
 export type PostingStatus = Posting["status"];
 export type PostingContent = Posting["content"];
 /** What the client sends: the API writes `requirements` itself from the must-haves and nice-to-haves. */
@@ -14,13 +19,22 @@ export type PublishOutcome = "published" | "pending_review";
 export const postingKeys = {
   all: (companyId: string) => ["employer", "postings", companyId] as const,
   one: (companyId: string, postingId: string) => ["employer", "postings", companyId, postingId] as const,
+  page: (companyId: string, postingId: string) => ["employer", "postings", companyId, postingId, "page"] as const,
 };
 
 export const postingsQueryOptions = (companyId: string) =>
   queryOptions({
     queryKey: postingKeys.all(companyId),
-    queryFn: async () =>
+    queryFn: async (): Promise<PostingRow[]> =>
       (await unwrap(api.GET("/api/v1/employer/companies/{companyId}/postings", { params: { path: { companyId } } }))).items,
+  });
+
+/** The vacancy page: the posting, its counts and the last 30 days. */
+export const postingPageQueryOptions = (companyId: string, postingId: string) =>
+  queryOptions({
+    queryKey: postingKeys.page(companyId, postingId),
+    queryFn: (): Promise<PostingPage> =>
+      unwrap(api.GET("/api/v1/employer/companies/{companyId}/postings/{postingId}", { params: { path: { companyId, postingId } } })),
   });
 
 export const postingQueryOptions = (companyId: string, postingId: string) =>
@@ -31,13 +45,19 @@ export const postingQueryOptions = (companyId: string, postingId: string) =>
         .posting,
   });
 
-/** Keeps the list and the posting's own cache in step after any change. */
+/** Keeps the list, the posting's own cache and its vacancy page in step after any change. */
+export async function storePosting(client: QueryClient, companyId: string, posting: Posting) {
+  client.setQueryData(postingKeys.one(companyId, posting.id), posting);
+  client.setQueryData(postingKeys.page(companyId, posting.id), (old: PostingPage | undefined) => (old ? { ...old, posting } : old));
+  await Promise.all([
+    client.invalidateQueries({ queryKey: postingKeys.all(companyId), exact: true }),
+    client.invalidateQueries({ queryKey: postingKeys.page(companyId, posting.id) }),
+  ]);
+}
+
 function useStore(companyId: string) {
   const client = useQueryClient();
-  return async (posting: Posting) => {
-    client.setQueryData(postingKeys.one(companyId, posting.id), posting);
-    await client.invalidateQueries({ queryKey: postingKeys.all(companyId), exact: true });
-  };
+  return (posting: Posting) => storePosting(client, companyId, posting);
 }
 
 export function useParsePost(companyId: string) {

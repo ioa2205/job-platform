@@ -72,7 +72,7 @@ export function ApplicantList({
 }) {
   const i18n = useI18n();
   const { t } = i18n;
-  const query = useQuery(submissionsQueryOptions(companyId, postingId, state.stage, state.sort, state.page));
+  const query = useQuery(submissionsQueryOptions(companyId, postingId, state.stage, state.sort, state.page, state.exact));
   const counts = query.data?.counts;
   return (
     <div>
@@ -85,16 +85,16 @@ export function ApplicantList({
             <button
               key={value}
               type="button"
-              aria-pressed={value === state.stage}
-              onClick={() => onChange({ ...state, stage: value, page: 1 })}
+              aria-pressed={!state.exact && value === state.stage}
+              onClick={() => onChange({ stage: value, sort: state.sort, page: 1 })}
               className={cn(
                 "inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-5 py-3 text-[0.9375rem] font-semibold",
-                value === state.stage ? "bg-ink text-white" : "text-ink-2 hover:bg-surface",
+                !state.exact && value === state.stage ? "bg-ink text-white" : "text-ink-2 hover:bg-surface",
               )}
             >
               {t(`employer.applicants.filters.${value}`)}
               {counts && (
-                <span className={value === state.stage ? "text-lime tabular-nums" : "text-ink-3 tabular-nums"}>
+                <span className={!state.exact && value === state.stage ? "text-lime tabular-nums" : "text-ink-3 tabular-nums"}>
                   {i18n.formatNumber(counts[value] ?? 0)}
                 </span>
               )}

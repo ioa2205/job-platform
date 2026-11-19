@@ -37,8 +37,8 @@ export function stageTone(stage: Stage): "apricot" | "forest" | "muted" {
 
 export const submissionKeys = {
   all: (companyId: string) => ["employer", "submissions", companyId] as const,
-  list: (companyId: string, postingId: string | null, stage: StageFilter, sort: "newest" | "coverage", page: number) =>
-    ["employer", "submissions", companyId, "list", postingId ?? "all", stage, sort, page] as const,
+  list: (companyId: string, postingId: string | null, stage: StageFilter, sort: "newest" | "coverage", page: number, exact?: Stage) =>
+    ["employer", "submissions", companyId, "list", postingId ?? "all", exact ?? stage, sort, page] as const,
   one: (companyId: string, submissionId: string) => ["employer", "submissions", companyId, "one", submissionId] as const,
   overview: (companyId: string) => ["employer", "submissions", companyId, "overview"] as const,
 };
@@ -49,14 +49,15 @@ export const submissionsQueryOptions = (
   stage: StageFilter,
   sort: "newest" | "coverage",
   page: number,
+  exact?: Stage,
 ) =>
   queryOptions({
-    queryKey: submissionKeys.list(companyId, postingId, stage, sort, page),
+    queryKey: submissionKeys.list(companyId, postingId, stage, sort, page, exact),
     queryFn: () =>
       postingId
         ? unwrap(
             api.GET("/api/v1/employer/companies/{companyId}/postings/{postingId}/submissions", {
-              params: { path: { companyId, postingId }, query: { stage, sort, page } },
+              params: { path: { companyId, postingId }, query: { stage, sort, page, ...(exact ? { exact } : {}) } },
             }),
           )
         : unwrap(
@@ -159,13 +160,17 @@ export const cvPdfPath = (companyId: string, submissionId: string) =>
 export const csvPath = (companyId: string, postingId: string) =>
   `/api/v1/employer/companies/${encodeURIComponent(companyId)}/postings/${encodeURIComponent(postingId)}/submissions.csv`;
 
-export type ListState = { stage: StageFilter; sort: "newest" | "coverage"; page: number };
+/** `exact`: one stage, from the vacancy page's pipeline strip (HIRING_PLAN.md H1); it takes the place of `stage`. */
+export type ListState = { stage: StageFilter; sort: "newest" | "coverage"; page: number; exact?: Stage };
+
+const STAGES: readonly Stage[] = ["new", "viewed", "shortlisted", "contacted", "interview", "offer", "hired", "rejected", "withdrawn"];
 
 /** The inbox filter, order and page from the URL, with safe defaults for anything unexpected. */
 export const listSearch = (search: Record<string, unknown>): ListState => ({
   stage: STAGE_FILTERS.includes(search.stage as StageFilter) ? (search.stage as StageFilter) : "all",
   sort: search.sort === "coverage" ? "coverage" : "newest",
   page: Math.min(1000, Math.max(1, Number.parseInt(String(search.page ?? "1"), 10) || 1)),
+  ...(STAGES.includes(search.exact as Stage) ? { exact: search.exact as Stage } : {}),
 });
 
 type Cv = NonNullable<Submission["cv"]>;

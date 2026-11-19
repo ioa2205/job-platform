@@ -123,7 +123,7 @@ function HorizonBand({ data }: { data: OverviewData }) {
   const { t, formatNumber, locale } = useI18n();
   const next = data.nextInterview;
   const steps = [
-    ["shown", data.funnel7d.shown],
+    ["suggestedTo", data.funnel7d.suggestedTo],
     ["applied", data.funnel7d.applied],
     ["shortlisted", data.funnel7d.shortlisted],
     ["interviews", data.funnel7d.interviews],
@@ -164,7 +164,8 @@ function HorizonBand({ data }: { data: OverviewData }) {
               {index > 0 && <Icon name="arrowRight" aria-hidden="true" className="hidden shrink-0 text-on-night-3 sm:block" />}
               <div>
                 <p className={`font-display text-[2.5rem] leading-tight tabular-nums ${key === "interviews" ? "text-apricot" : ""}`}>
-                  {formatNumber(value)}
+                  {/* Below 10 the number is hidden (principle 7). */}
+                  {value === null ? <span className="text-[1.5rem]">{t("employer.vacancy.under10")}</span> : formatNumber(value)}
                 </p>
                 <p className="mt-1 text-sm text-on-night-2">{t(`employer.overview.funnel.${key}`)}</p>
               </div>

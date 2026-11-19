@@ -66,6 +66,7 @@ import { Route as EmployerApplicantsIndexRouteImport } from './routes/employer/a
 import { Route as EmployerApplicantsSubmissionIdRouteImport } from './routes/employer/applicants/$submissionId'
 import { Route as EmployerVacanciesIndexRouteImport } from './routes/employer/vacancies/index'
 import { Route as EmployerVacanciesNewRouteImport } from './routes/employer/vacancies/new'
+import { Route as EmployerVacanciesPostingIdIndexRouteImport } from './routes/employer/vacancies/$postingId.index'
 import { Route as EmployerVacanciesPostingIdApplicantsRouteImport } from './routes/employer/vacancies/$postingId.applicants'
 import { Route as EmployerVacanciesPostingIdEditRouteImport } from './routes/employer/vacancies/$postingId.edit'
 
@@ -355,6 +356,12 @@ const EmployerVacanciesNewRoute = EmployerVacanciesNewRouteImport.update({
   path: '/vacancies/new',
   getParentRoute: () => EmployerRoute,
 } as any)
+const EmployerVacanciesPostingIdIndexRoute =
+  EmployerVacanciesPostingIdIndexRouteImport.update({
+    id: '/vacancies/$postingId/',
+    path: '/vacancies/$postingId/',
+    getParentRoute: () => EmployerRoute,
+  } as any)
 const EmployerVacanciesPostingIdApplicantsRoute =
   EmployerVacanciesPostingIdApplicantsRouteImport.update({
     id: '/vacancies/$postingId/applicants',
@@ -426,6 +433,7 @@ export interface FileRoutesByFullPath {
   '/employer/vacancies/': typeof EmployerVacanciesIndexRoute
   '/employer/vacancies/$postingId/applicants': typeof EmployerVacanciesPostingIdApplicantsRoute
   '/employer/vacancies/$postingId/edit': typeof EmployerVacanciesPostingIdEditRoute
+  '/employer/vacancies/$postingId/': typeof EmployerVacanciesPostingIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -483,6 +491,7 @@ export interface FileRoutesByTo {
   '/employer/vacancies': typeof EmployerVacanciesIndexRoute
   '/employer/vacancies/$postingId/applicants': typeof EmployerVacanciesPostingIdApplicantsRoute
   '/employer/vacancies/$postingId/edit': typeof EmployerVacanciesPostingIdEditRoute
+  '/employer/vacancies/$postingId': typeof EmployerVacanciesPostingIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -545,6 +554,7 @@ export interface FileRoutesById {
   '/employer/vacancies/': typeof EmployerVacanciesIndexRoute
   '/employer/vacancies/$postingId/applicants': typeof EmployerVacanciesPostingIdApplicantsRoute
   '/employer/vacancies/$postingId/edit': typeof EmployerVacanciesPostingIdEditRoute
+  '/employer/vacancies/$postingId/': typeof EmployerVacanciesPostingIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -606,6 +616,7 @@ export interface FileRouteTypes {
     | '/employer/vacancies/'
     | '/employer/vacancies/$postingId/applicants'
     | '/employer/vacancies/$postingId/edit'
+    | '/employer/vacancies/$postingId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -663,6 +674,7 @@ export interface FileRouteTypes {
     | '/employer/vacancies'
     | '/employer/vacancies/$postingId/applicants'
     | '/employer/vacancies/$postingId/edit'
+    | '/employer/vacancies/$postingId'
   id:
     | '__root__'
     | '/'
@@ -724,6 +736,7 @@ export interface FileRouteTypes {
     | '/employer/vacancies/'
     | '/employer/vacancies/$postingId/applicants'
     | '/employer/vacancies/$postingId/edit'
+    | '/employer/vacancies/$postingId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1142,6 +1155,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EmployerVacanciesNewRouteImport
       parentRoute: typeof EmployerRoute
     }
+    '/employer/vacancies/$postingId/': {
+      id: '/employer/vacancies/$postingId/'
+      path: '/vacancies/$postingId'
+      fullPath: '/employer/vacancies/$postingId/'
+      preLoaderRoute: typeof EmployerVacanciesPostingIdIndexRouteImport
+      parentRoute: typeof EmployerRoute
+    }
     '/employer/vacancies/$postingId/applicants': {
       id: '/employer/vacancies/$postingId/applicants'
       path: '/vacancies/$postingId/applicants'
@@ -1242,6 +1262,7 @@ interface EmployerRouteChildren {
   EmployerVacanciesIndexRoute: typeof EmployerVacanciesIndexRoute
   EmployerVacanciesPostingIdApplicantsRoute: typeof EmployerVacanciesPostingIdApplicantsRoute
   EmployerVacanciesPostingIdEditRoute: typeof EmployerVacanciesPostingIdEditRoute
+  EmployerVacanciesPostingIdIndexRoute: typeof EmployerVacanciesPostingIdIndexRoute
 }
 
 const EmployerRouteChildren: EmployerRouteChildren = {
@@ -1258,6 +1279,7 @@ const EmployerRouteChildren: EmployerRouteChildren = {
   EmployerVacanciesPostingIdApplicantsRoute:
     EmployerVacanciesPostingIdApplicantsRoute,
   EmployerVacanciesPostingIdEditRoute: EmployerVacanciesPostingIdEditRoute,
+  EmployerVacanciesPostingIdIndexRoute: EmployerVacanciesPostingIdIndexRoute,
 }
 
 const EmployerRouteWithChildren = EmployerRoute._addFileChildren(

@@ -12753,11 +12753,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Applicants to one posting, newest first or by how many of the listed skills their CV mentions. stage filters by group: new (new and viewed), shortlisted (shortlisted and contacted), interview, offer (offer and hired), rejected (rejected and withdrawn), all. counts has every group. */
+        /** @description Applicants to one posting, newest first or by how many of the listed skills their CV mentions. stage filters by group: new (new and viewed), shortlisted (shortlisted and contacted), interview, offer (offer and hired), rejected (rejected and withdrawn), all. exact filters by one stage instead. counts has every group. */
         get: {
             parameters: {
                 query?: {
                     stage?: "new" | "shortlisted" | "interview" | "offer" | "rejected" | "all";
+                    exact?: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
                     sort?: "newest" | "coverage";
                     page?: number;
                 };

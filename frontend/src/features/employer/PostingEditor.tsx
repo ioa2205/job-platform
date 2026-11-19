@@ -404,13 +404,15 @@ function Result({ posting, outcome, company }: { posting: Posting; outcome: Publ
   );
 }
 
-/** Closing asks why; the reason is a code the employer picks, never free text. */
-function CloseDialog({ posting, onClose, onDone }: { posting: Posting; onClose: () => void; onDone: () => void }) {
+/** Closing asks why; the reason is a code the employer picks, never free text. Focus moves to the reason. */
+export function CloseDialog({ posting, onClose, onDone }: { posting: Posting; onClose: () => void; onDone: () => void }) {
   const i18n = useI18n();
   const { t } = i18n;
   const action = usePostingAction(posting.companyId);
   const [reason, setReason] = useState<ClosedReason | "">("");
   const id = useId();
+  const first = useRef<HTMLSelectElement>(null);
+  useEffect(() => first.current?.focus(), []);
   return (
     <div role="dialog" aria-modal="false" aria-labelledby={`${id}-title`} className="rounded-card bg-surface p-5 sm:p-7">
       <h2 id={`${id}-title`} className="text-lg font-semibold wrap-break-word">
@@ -421,6 +423,7 @@ function CloseDialog({ posting, onClose, onDone }: { posting: Posting; onClose: 
         {t("employer.vacancies.close.reason")}
       </label>
       <select
+        ref={first}
         id={`${id}-reason`}
         value={reason}
         onChange={(e) => setReason(e.target.value as ClosedReason)}
