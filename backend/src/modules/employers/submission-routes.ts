@@ -6,7 +6,7 @@
  * Responses carry only what the candidate sent (the snapshot) and what the company itself did. Response schemas list
  * every field, so anything else (the candidate's account id, fact ids, other data) is stripped on the way out.
  */
-import { and, asc, count, desc, eq, gte, inArray, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { db } from "../../db/client.js";
@@ -24,6 +24,7 @@ import { postingNotFound } from "./publish.js";
 import { EXPIRY_NOTICE_DAYS } from "./maintenance.js";
 import { WAITING_AFTER_DAYS } from "./submission-notices.js";
 import {
+  applicantRemoved,
   changeStage,
   findSubmission,
   markViewed,
@@ -312,7 +313,9 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
       config: { rateLimit: { max: 600, timeWindow: "1 hour" } },
       schema: {
         tags: ["employer"],
-        description: "The company's private notes about an applicant. Never shown to the candidate.",
+        description:
+          "The company's private notes about an applicant. Never shown to the candidate. Cleared when the candidate " +
+          "withdraws or the CV is purged; after that, 409 applicant_removed.",
         params: SubmissionParams,
         body: z.object({
           internalNotes: z
@@ -327,11 +330,13 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
       const { company } = await companyAccess(request, request.params.companyId, { write: true });
       const submission = await findSubmission(company.id, request.params.submissionId);
       const notes = request.body.internalNotes.trim();
+      // Checked in the same statement as the write, so a withdrawal in between cannot leave notes behind.
       const [updated] = await db
         .update(submissions)
         .set({ internalNotes: notes || null, updatedAt: new Date() })
-        .where(and(eq(submissions.id, submission.id), eq(submissions.companyId, company.id)))
+        .where(and(eq(submissions.id, submission.id), eq(submissions.companyId, company.id), isNotNull(submissions.snapshot)))
         .returning();
+      if (!updated) throw applicantRemoved();
       await recordEvent({
         userId: currentUser(request).id,
         actor: "employer",
@@ -340,7 +345,7 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
         entityId: submission.id,
         data: { companyId: company.id },
       });
-      return { submission: await detail(updated!) };
+      return { submission: await detail(updated) };
     },
   );
 
