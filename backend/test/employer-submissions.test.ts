@@ -328,6 +328,14 @@ describe("the employer's inbox", () => {
       ["POST", `${theirs}/submissions/${submissionId}/stage`, { stage: "shortlisted" }],
       ["PUT", `${theirs}/submissions/${submissionId}/notes`, { internalNotes: "x" }],
       ["GET", `${theirs}/overview`, undefined],
+      // H4: answering many, ready messages, review order and the close dialog.
+      ["POST", `${theirs}/submissions/bulk`, { ids: [submissionId], stage: "shortlisted" }],
+      ["POST", `${theirs}/submissions/${submissionId}/message`, { purpose: "invite_to_talk" }],
+      ["GET", `${theirs}/postings/${emp.postingId}/submissions/queue`, undefined],
+      ["GET", `${theirs}/postings/${emp.postingId}/close-preview`, undefined],
+      ["POST", `${other.base}/submissions/${submissionId}/message`, { purpose: "invite_to_talk" }],
+      ["GET", `${other.base}/postings/${emp.postingId}/submissions/queue`, undefined],
+      ["GET", `${other.base}/postings/${emp.postingId}/close-preview`, undefined],
       // Their own company id with someone else's applicant or posting.
       ["GET", `${other.base}/submissions/${submissionId}`, undefined],
       ["GET", `${other.base}/submissions/${submissionId}/cv.pdf`, undefined],
@@ -353,6 +361,11 @@ describe("the employer's inbox", () => {
       await emp.client.req("POST", `${emp.base}/submissions/${submissionId}/stage`, { stage: "shortlisted" }),
       await emp.client.req("PUT", `${emp.base}/submissions/${submissionId}/notes`, { internalNotes: "Call on Monday" }),
       await emp.client.req("GET", `${emp.base}/overview`),
+      // H4.
+      await emp.client.req("GET", `${emp.base}/postings/${emp.postingId}/submissions/queue`),
+      await emp.client.req("GET", `${emp.base}/postings/${emp.postingId}/close-preview`),
+      await emp.client.req("POST", `${emp.base}/submissions/${submissionId}/message`, { purpose: "invite_to_talk" }),
+      await emp.client.req("POST", `${emp.base}/submissions/bulk`, { ids: [submissionId], stage: "contacted" }),
     ];
     for (const r of responses) {
       expect(r.status).toBe(200);

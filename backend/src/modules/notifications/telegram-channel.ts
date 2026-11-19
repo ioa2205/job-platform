@@ -110,7 +110,10 @@ export function renderText(locale: Locale, n: Notification): Send | null {
       };
     case "employer_posting_expiring":
       return {
-        text: t(locale, "posting_expiring_note", { title: n.title, date: localDate(n.expiresAt) }),
+        text: [
+          t(locale, "posting_expiring_note", { title: n.title, date: localDate(n.expiresAt) }),
+          ...(n.waiting ? [t(locale, "posting_expiring_waiting", { waiting: n.waiting })] : []),
+        ].join(" "),
         keyboard: appLink(locale, "/employer/vacancies"),
       };
     // M5. The employer's texts never carry the candidate's name.
@@ -128,7 +131,7 @@ export function renderText(locale: Locale, n: Notification): Send | null {
       return {
         text: t(
           locale,
-          ["contacted", "interview", "offer", "rejected"].includes(n.stage) ? `employer_update_${n.stage}_note` : "employer_update_note",
+          ["contacted", "interview", "offer", "rejected", "closed"].includes(n.stage) ? `employer_update_${n.stage}_note` : "employer_update_note",
           {
             job: jobLabel(n.title, n.company),
             reason: t(locale, `employer_reason.${n.reason ?? "not_stated"}`),

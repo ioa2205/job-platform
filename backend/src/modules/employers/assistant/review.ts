@@ -47,7 +47,7 @@ export const ROW_SUMMARY_MAX = 160;
 /** Applicants re-checked when a vacancy's checklist changes (H3 step 3). */
 export const RECHECK_MAX = 200;
 export const INSTRUCTIONS_FLAG = "instructions_in_cv";
-const FINAL = ["rejected", "hired", "withdrawn"] as const;
+const FINAL = ["rejected", "hired", "withdrawn", "closed"] as const;
 
 export const ReviewOutput = z.object({
   summary: z.string().max(1500),

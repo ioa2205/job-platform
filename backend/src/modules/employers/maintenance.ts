@@ -6,12 +6,13 @@
  */
 import { and, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db } from "../../db/client.js";
-import { companyMembers, postings, vacancies } from "../../db/schema.js";
+import { companyMembers, postings, submissions, vacancies } from "../../db/schema.js";
 import { notify } from "../notifications/service.js";
 import { expireInvites } from "./invites.js";
 import { markJobsChannelClosed } from "./jobs-channel.js";
 import { purgeActivity } from "./activity.js";
-import { purgeSnapshots, remindWaiting } from "./submissions.js";
+import { closeWaitingApplicants } from "./closing.js";
+import { purgeSnapshots, remindWaiting, WAITING_STAGES } from "./submissions.js";
 
 export const EXPIRY_NOTICE_DAYS = 3;
 
@@ -20,7 +21,7 @@ export async function runEmployerMaintenance(now = new Date()): Promise<{ closed
   const closedRows = await db.transaction(async (tx) => {
     const rows = await tx
       .update(postings)
-      .set({ status: "closed", closedReason: "expired", updatedAt: now })
+      .set({ status: "closed", closedReason: "expired", closedAt: now, updatedAt: now })
       .where(
         and(
           eq(postings.status, "published"),
@@ -54,6 +55,11 @@ export async function runEmployerMaintenance(now = new Date()): Promise<{ closed
     )
     .returning();
   for (const posting of due) {
+    // H4: the warning says how many are still waiting and what happens to them if the vacancy closes.
+    const [waiting] = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(submissions)
+      .where(and(eq(submissions.postingId, posting.id), inArray(submissions.stage, [...WAITING_STAGES])));
     const members = await db
       .select({ userId: companyMembers.userId })
       .from(companyMembers)
@@ -65,6 +71,7 @@ export async function runEmployerMaintenance(now = new Date()): Promise<{ closed
         postingId: posting.id,
         title: posting.content.title ?? "",
         expiresAt: posting.expiresAt!.toISOString(),
+        waiting: waiting?.n ?? 0,
       });
     }
   }
@@ -73,12 +80,19 @@ export async function runEmployerMaintenance(now = new Date()): Promise<{ closed
 
 /**
  * M5: companies with applicants waiting more than three days hear about them, and old snapshots are removed. H1: old
- * vacancy views and link counts are removed too.
+ * vacancy views and link counts are removed too. H4: applicants still waiting 14 days after their vacancy closed move
+ * to `closed` (before the reminder, so nobody is reminded about them).
  */
-export async function runApplicantMaintenance(
-  now = new Date(),
-): Promise<{ reminded: number; purged: number; invitesExpired: number; activityPurged: { views: number; linkOpens: number } }> {
+export async function runApplicantMaintenance(now = new Date()): Promise<{
+  closedWaiting: number;
+  reminded: number;
+  purged: number;
+  invitesExpired: number;
+  activityPurged: { views: number; linkOpens: number };
+}> {
+  const closedWaiting = await closeWaitingApplicants(now);
   return {
+    closedWaiting,
     reminded: await remindWaiting(now),
     purged: await purgeSnapshots(now),
     invitesExpired: await expireInvites(now),

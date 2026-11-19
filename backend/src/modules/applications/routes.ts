@@ -15,6 +15,7 @@ import { Cv, CvTemplate } from "./cv-schema.js";
 import { requestCurrentCv } from "./current-cv.js";
 import { renderCvPdf } from "./pdf.js";
 import { restoreSourceProjectLinks } from "../profile/cv-source-links.js";
+import { ALL_REJECTION_REASONS } from "../employers/submissions.js";
 import { approveApplication, cvFileName, needsCandidate, retryApplication, SendingError, undoApplication } from "./sending.js";
 import {
   ApplicationError,
@@ -72,8 +73,8 @@ const Materials = z.object({
 // and, for a rejection, the reason code. Null for every other application.
 const EmployerStatus = z
   .object({
-    stage: z.enum(["new", "viewed", "shortlisted", "contacted", "interview", "offer", "hired", "rejected", "withdrawn"]),
-    reason: z.enum(["position_filled", "other_candidate", "requirements_not_met", "not_stated"]).nullable(),
+    stage: z.enum(["new", "viewed", "shortlisted", "contacted", "interview", "offer", "hired", "rejected", "withdrawn", "closed"]),
+    reason: z.enum(ALL_REJECTION_REASONS).nullable(),
     updatedAt: z.string(),
   })
   .nullable();

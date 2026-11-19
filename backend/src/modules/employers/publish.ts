@@ -309,7 +309,10 @@ export function pausePosting(companyId: string, postingId: string, actor: Actor)
   });
 }
 
-/** Closing is final. Allowed while live, paused or waiting for review. */
+/**
+ * Closing is final. Allowed while live, paused or waiting for review. Sets `closedAt`, from which the 14-day rule
+ * counts (HIRING_PLAN.md H4); `closeVacancy` in closing.ts adds answering the people still waiting.
+ */
 export async function closePosting(companyId: string, postingId: string, actor: Actor, reason: PostingClosedReason) {
   const closed = await change(
     companyId,
@@ -320,7 +323,7 @@ export async function closePosting(companyId: string, postingId: string, actor: 
       refuseSuspended(company);
       if (!["published", "paused", "pending_review"].includes(posting.status)) throw invalidTransition("This posting cannot be closed");
       await expireVacancy(tx, posting.vacancyId);
-      return { status: "closed", closedReason: reason };
+      return { status: "closed", closedReason: reason, closedAt: new Date() };
     },
     { reason },
   );
@@ -355,7 +358,7 @@ export async function extendPosting(companyId: string, postingId: string, actor:
       .set({ status: "active", expiresAt, deadline: deadlineDate(content.deadline), lastSeenAt: now, lastCheckedAt: now })
       .where(eq(vacancies.id, posting.vacancyId));
     vacancyId = posting.vacancyId;
-    return { status: "published", closedReason: null, content, expiresAt, lastConfirmedAt: now, expiryNotifiedAt: null };
+    return { status: "published", closedReason: null, closedAt: null, content, expiresAt, lastConfirmedAt: now, expiryNotifiedAt: null };
   });
   if (vacancyId) await matchSoon(vacancyId);
   return updated;

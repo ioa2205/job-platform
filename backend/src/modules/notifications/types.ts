@@ -49,7 +49,8 @@ export type Notification =
       reason: string | null;
     }
   // M3: once per posting, to every member, when it leaves the feed within 3 days unless extended.
-  | { kind: "employer_posting_expiring"; companyId: string; postingId: string; title: string; expiresAt: string }
+  // H4: `waiting` is how many applicants still wait for an answer (absent in older rows).
+  | { kind: "employer_posting_expiring"; companyId: string; postingId: string; title: string; expiresAt: string; waiting?: number }
   // M5: to every member when an application arrives on the platform. No candidate name (it may reach Telegram).
   // At most 10 a company per local day; after that one `employer_applicants_waiting` summary.
   | { kind: "employer_new_applicant"; companyId: string; postingId: string | null; submissionId: string; title: string }

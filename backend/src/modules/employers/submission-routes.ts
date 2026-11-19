@@ -32,6 +32,7 @@ import { feedRules } from "../feed/shortlist.js";
 import { companyAccess } from "./access.js";
 import { buildChecklist, effectiveResult } from "./assistant/checklist.js";
 import { rowSummary, setOverride } from "./assistant/review.js";
+import { DETAILS_MAX, draftMessage, MESSAGE_PURPOSES } from "./assistant/message.js";
 import { openedSince, SUGGESTED_MIN } from "./activity.js";
 import { coarse } from "./reach.js";
 import { InviteOut, inviteOut } from "./invite-routes.js";
@@ -40,7 +41,9 @@ import { postingNotFound } from "./publish.js";
 import { EXPIRY_NOTICE_DAYS } from "./maintenance.js";
 import { WAITING_AFTER_DAYS } from "./submission-notices.js";
 import {
+  ALL_REJECTION_REASONS,
   applicantRemoved,
+  changeStages,
   changeStage,
   findSubmission,
   markViewed,
@@ -55,9 +58,11 @@ import {
 export const PAGE_SIZE = 25;
 const DAY = 86_400_000;
 
-const Stage = z.enum(["new", "viewed", "shortlisted", "contacted", "interview", "offer", "hired", "rejected", "withdrawn"]);
-const Filter = z.enum(["new", "shortlisted", "interview", "offer", "rejected", "all"]);
+const Stage = z.enum(["new", "viewed", "shortlisted", "contacted", "interview", "offer", "hired", "rejected", "withdrawn", "closed"]);
+const Filter = z.enum(["new", "shortlisted", "interview", "offer", "rejected", "closed", "all"]);
+// Reasons a member can choose; every stored reason (with `vacancy_closed`, set by closing) can come back.
 const RejectionReason = z.enum(REJECTION_REASONS);
+const StoredReason = z.enum(ALL_REJECTION_REASONS);
 
 const Text = z.object({ text: z.string() });
 const Entry = z.object({
@@ -161,7 +166,7 @@ export const SubmissionOut = SubmissionRowOut.extend({
   message: z.object({ subject: z.string().nullable(), body: z.string() }).nullable(),
   coverage: Coverage.nullable(),
   contacts: z.array(z.object({ type: z.string(), value: z.string(), label: z.string().optional() })),
-  rejectionReason: RejectionReason.nullable(),
+  rejectionReason: StoredReason.nullable(),
   firstViewedAt: z.string().nullable(),
   stageChangedAt: z.string(),
   internalNotes: z.string().nullable(),
@@ -408,6 +413,25 @@ async function detail(submission: Submission) {
   };
 }
 
+/**
+ * Limits counted per company rather than per member (HIRING_PLAN.md H4): one event per call, counted over the last
+ * hour after membership was checked, so nobody outside the company can use up its allowance.
+ */
+async function refuseOverCompanyLimit(companyId: string, type: string, max: number, now = new Date()): Promise<void> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(events)
+    .where(and(eq(events.type, type), eq(events.entityType, "company"), eq(events.entityId, companyId), gte(events.createdAt, new Date(now.getTime() - 3_600_000))));
+  if ((row?.n ?? 0) >= max) throw new ApiError(429, "rate_limited", "Too many requests. Please wait a moment.");
+}
+
+const BULK_EVENT = "employer.bulk_answered";
+const BULK_PER_HOUR = 30;
+const MESSAGE_EVENT = "employer.message_drafted";
+const MESSAGE_PER_HOUR = 60;
+/** The review mode's queue holds at most this many people; the rest wait for the next pass. */
+const QUEUE_MAX = 200;
+
 const contactOf = (snapshot: Submission["snapshot"], type: string) => snapshot?.cv.contacts.find((c) => c.type === type)?.value ?? "";
 
 export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
@@ -421,7 +445,8 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
           "applied first; the default when the vacancy has must-haves), newest (the default otherwise), oldest, or coverage " +
           "(listed skills mentioned). Sorting never hides anyone. band filters by the assistant's band (unreviewed: no band " +
           "yet). stage filters by group: new (new and viewed), shortlisted (shortlisted and contacted), interview, offer " +
-          "(offer and hired), rejected (rejected and withdrawn), all. exact filters by one stage instead. counts has every group.",
+          "(offer and hired), rejected (rejected and withdrawn), closed (the vacancy closed before a decision), all. exact " +
+          "filters by one stage instead. counts has every group.",
         params: PostingParams,
         querystring: ListQuery,
         response: { 200: ListOut },
@@ -436,6 +461,47 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
       if (!posting) throw postingNotFound();
       const sort = request.query.sort ?? (buildChecklist(posting.content).items.some((i) => i.kind === "must") ? "fit" : "newest");
       return list(eq(submissions.postingId, posting.id), company.id, { ...request.query, sort });
+    },
+  );
+
+  app.get(
+    "/companies/:companyId/postings/:postingId/submissions/queue",
+    {
+      schema: {
+        tags: ["employer"],
+        description:
+          "Review mode's order: the ids of new and viewed applicants to one posting, those waiting more than three days " +
+          "first (oldest first), then the fit order (must-haves shown, partly shown, nice-to-haves, who applied first). " +
+          "At most 200; total counts them all.",
+        params: PostingParams,
+        response: { 200: z.object({ ids: z.array(z.uuid()), total: z.number().int() }) },
+      },
+    },
+    async (request) => {
+      const { company } = await companyAccess(request, request.params.companyId);
+      const posting = await db.query.postings.findFirst({
+        where: and(eq(postings.id, request.params.postingId), eq(postings.companyId, company.id)),
+        columns: { id: true },
+      });
+      if (!posting) throw postingNotFound();
+      const waitedSince = new Date(Date.now() - WAITING_AFTER_DAYS * DAY).toISOString();
+      const waited = sql`(${submissions.deliveredAt} <= ${waitedSince}::timestamptz)`;
+      const where = and(
+        eq(submissions.companyId, company.id),
+        eq(submissions.postingId, posting.id),
+        inArray(submissions.stage, [...STAGE_FILTERS.new]),
+      );
+      const [rows, [total]] = await Promise.all([
+        db
+          .select({ id: submissions.id })
+          .from(submissions)
+          .leftJoin(applicantReviews, joinReview)
+          .where(where)
+          .orderBy(sql`${waited} desc`, sql`case when ${waited} then ${submissions.deliveredAt} end asc nulls last`, ...fitOrder)
+          .limit(QUEUE_MAX),
+        db.select({ n: count() }).from(submissions).where(where),
+      ]);
+      return { ids: rows.map((r) => r.id), total: total?.n ?? 0 };
     },
   );
 
@@ -486,7 +552,7 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags: ["employer"],
         description:
-          "Moves an applicant. rejected needs rejectionReason; rejected, hired and withdrawn are final. Contacted, " +
+          "Moves an applicant. rejected needs rejectionReason; rejected, hired, withdrawn and closed are final. Contacted, " +
           "interview, offer and rejected are shown to the candidate and they are told.",
         params: SubmissionParams,
         body: z.object({ stage: z.enum(STAGE_TARGETS), rejectionReason: RejectionReason.optional() }),
@@ -498,6 +564,99 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
       const submission = await findSubmission(company.id, request.params.submissionId);
       const updated = await changeStage(submission, request.body.stage, request.body.rejectionReason, currentUser(request).id);
       return { submission: await detail(updated) };
+    },
+  );
+
+  app.post(
+    "/companies/:companyId/submissions/bulk",
+    {
+      config: { rateLimit: { max: 120, timeWindow: "1 hour" } },
+      schema: {
+        tags: ["employer"],
+        description:
+          "Answers many applicants at once (1-100 ids). Every row goes through the same change as one at a time, with its " +
+          "own event and the same message to the candidate. Per id: ok, or a code: not_found (no such applicant in this " +
+          "company, including another company's ids), final (already rejected, hired, withdrawn or closed; skipped), " +
+          "invalid_transition (changed meanwhile). rejected needs rejectionReason. At most 30 calls per hour per company " +
+          "(429 rate_limited).",
+        params: CompanyParams,
+        body: z.object({
+          ids: z.array(z.uuid()).min(1).max(100),
+          stage: z.enum(STAGE_TARGETS),
+          rejectionReason: RejectionReason.optional(),
+        }),
+        response: {
+          200: z.object({ results: z.array(z.object({ id: z.uuid(), ok: z.boolean(), code: z.string().optional() })) }),
+        },
+      },
+    },
+    async (request) => {
+      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const { ids, stage, rejectionReason } = request.body;
+      if (stage === "rejected" && !rejectionReason) throw new ApiError(400, "reason_required", "Choose a reason");
+      await refuseOverCompanyLimit(company.id, BULK_EVENT, BULK_PER_HOUR);
+      const userId = currentUser(request).id;
+      // Counted before the work, so two calls at once both count.
+      await recordEvent({
+        userId,
+        actor: "employer",
+        type: BULK_EVENT,
+        entityType: "company",
+        entityId: company.id,
+        data: { stage, count: ids.length, ...(rejectionReason ? { reason: rejectionReason } : {}) },
+      });
+      return { results: await changeStages(company.id, ids, stage, rejectionReason, userId) };
+    },
+  );
+
+  app.post(
+    "/companies/:companyId/submissions/:submissionId/message",
+    {
+      config: { rateLimit: { max: 120, timeWindow: "1 hour" } },
+      schema: {
+        tags: ["employer"],
+        description:
+          "A ready message to the applicant, for the employer to send from their own Telegram or read out on a call. " +
+          "purpose: invite_to_talk, ask_for_document, ask_availability, not_selected, offer_call, after_no_show; details: " +
+          "up to 200 characters of the employer's own words (a document, a time). Written in the language of what the " +
+          "applicant sent, with the company name, the vacancy title and the applicant's name as written. source: ai, or " +
+          "template without AI. Nothing is stored or sent. At most 60 per hour per company (429 rate_limited).",
+        params: SubmissionParams,
+        body: z.object({
+          purpose: z.enum(MESSAGE_PURPOSES),
+          details: z
+            .string()
+            .max(DETAILS_MAX)
+            .refine((v) => !v.includes("\0"), "Invalid text")
+            .optional(),
+        }),
+        response: { 200: z.object({ text: z.string(), source: z.enum(["ai", "template"]) }) },
+      },
+    },
+    async (request) => {
+      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const submission = await findSubmission(company.id, request.params.submissionId);
+      const snapshot = submission.snapshot;
+      if (!snapshot) throw applicantRemoved();
+      await refuseOverCompanyLimit(company.id, MESSAGE_EVENT, MESSAGE_PER_HOUR);
+      const userId = currentUser(request).id;
+      await recordEvent({
+        userId,
+        actor: "employer",
+        type: MESSAGE_EVENT,
+        entityType: "company",
+        entityId: company.id,
+        data: { submissionId: submission.id, purpose: request.body.purpose },
+      });
+      const vacancy = await db.query.vacancies.findFirst({ where: eq(vacancies.id, submission.vacancyId), columns: { title: true } });
+      return draftMessage(company, userId, {
+        purpose: request.body.purpose,
+        details: request.body.details?.trim() || null,
+        language: snapshot.language,
+        name: snapshot.fullName,
+        company: company.name,
+        title: vacancy?.title ?? "",
+      });
     },
   );
 

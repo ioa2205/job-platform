@@ -29,7 +29,7 @@ export const SERIES_DAYS = 30;
 export const VIEWS_KEEP_AFTER_CLOSE_DAYS = 90;
 export const LINK_OPENS_KEEP_DAYS = 400;
 
-const STAGES = ["new", "viewed", "shortlisted", "contacted", "interview", "offer", "hired", "rejected", "withdrawn"] as const;
+const STAGES = ["new", "viewed", "shortlisted", "contacted", "interview", "offer", "hired", "rejected", "withdrawn", "closed"] as const;
 
 export const PostingCounts = z.object({
   // Applicants, withdrawn ones left out.

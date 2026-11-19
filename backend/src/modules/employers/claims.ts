@@ -372,6 +372,7 @@ export async function unclaimVacancy(vacancyId: string, now = new Date()): Promi
       .set({
         status: "closed",
         closedReason: "other",
+        closedAt: now,
         reviewReason: UNCLAIMED,
         vacancyId: null,
         claimedFrom: { ...posting.claimedFrom, unclaimedAt: now.toISOString() },
