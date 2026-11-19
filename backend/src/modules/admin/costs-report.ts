@@ -2,6 +2,7 @@ import { desc } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { budgetLimits } from "../../ai/budget.js";
+import type { BudgetScope } from "../../ai/types.js";
 import { estimateCostUsd } from "../../ai/pricing.js";
 import { config } from "../../config.js";
 import { db, sqlClient as sql } from "../../db/client.js";
@@ -248,7 +249,7 @@ export async function buildCostsReport(days: ReportDays, now = new Date()) {
       charged_micros as "chargedMicros",
       reserved_micros as "reservedMicros"
     from ai_budget_days
-    where scope in ('ingestion', 'candidate', 'evaluation') and day >= ${w.utcFromDay} and day <= ${w.utcToDay}
+    where scope in ('ingestion', 'candidate', 'evaluation', 'employer') and day >= ${w.utcFromDay} and day <= ${w.utcToDay}
     order by day desc, scope asc
     limit 270`,
 
@@ -462,7 +463,7 @@ export async function buildCostsReport(days: ReportDays, now = new Date()) {
     budgetHistory: budgetDays.map((b) => ({
       day: b.day,
       scope: b.scope,
-      limitUsd: budgetLimits(b.scope as "ingestion" | "candidate" | "evaluation")[0]!.usd,
+      limitUsd: budgetLimits(b.scope as BudgetScope)[0]!.usd,
       chargedUsd: Number(b.chargedMicros) / 1_000_000,
       reservedUsd: Number(b.reservedMicros) / 1_000_000,
     })),

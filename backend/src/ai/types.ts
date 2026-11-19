@@ -33,13 +33,21 @@ export type AiUsage = {
   cachedInputTokens?: number;
 };
 
+/** Daily allowances. `employer` is the hiring assistant's (HIRING_PLAN.md D9), separate from candidates' own. */
+export type BudgetScope = "ingestion" | "candidate" | "evaluation" | "employer";
+
 export type CallContext = {
   task: string;
+  /** The acting person: the candidate, or the company member who asked (null in background jobs). */
   userId?: string | null;
   listingId?: string;
   sourceId?: string;
   operationId?: string;
-  scope?: "ingestion" | "candidate" | "evaluation";
+  scope?: BudgetScope;
+  /** Employer scope: the company the call works for. Required with `scope: "employer"`; stored on the usage row. */
+  companyId?: string | null;
+  /** Employer scope: that company's daily cap in USD (`limitsFor(company).aiDailyUsd`), passed by the caller. */
+  companyDailyUsd?: number;
   reason?: string;
   version?: string;
 };

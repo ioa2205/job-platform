@@ -681,6 +681,18 @@ describe("paste a post", () => {
     const usage = await db.select().from(aiUsage);
     expect(usage).toHaveLength(1);
     expect(usage[0]!.userId).toBe(c.user.id);
+    // HIRING_PLAN.md H0: hiring work is counted in the employer budget, against the company, not the member's own.
+    expect(usage[0]).toMatchObject({ scope: "employer", companyId: c.companyId, task: "vacancy_extract", reason: "employer_posting" });
+
+    // EMPLOYER_AI=off: only the rules run, no provider call.
+    config.EMPLOYER_AI = "off";
+    try {
+      const off = await c.client.req("POST", `${c.base}/parse`, { text: `${PROSE} 3` });
+      expect(off.body).toEqual({ content: null, more: 0 });
+      expect(calls).toBe(1);
+    } finally {
+      config.EMPLOYER_AI = "on";
+    }
 
     // A model failure is not an error for the employer.
     setAiProvider({ ...fake, generateObject: async () => Promise.reject(new Error("boom")) });
