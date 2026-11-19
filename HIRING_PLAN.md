@@ -679,10 +679,10 @@ Size: L.
 - Playwright: the inbox and the applicant page on desktop and phone.
 
 **Done when**
-- [ ] With AI on, each new applicant has a summary and checklist within a minute.
-- [ ] Every "shows" has words from the CV behind it.
-- [ ] The order can be explained from the checklist alone.
-- [ ] The model receives nothing about a person except the blind text.
+- [x] With AI on, each new applicant has a summary and checklist within a minute.
+- [x] Every "shows" has words from the CV behind it.
+- [x] The order can be explained from the checklist alone.
+- [x] The model receives nothing about a person except the blind text.
 
 Size: L.
 
@@ -1583,7 +1583,7 @@ Nothing in this plan waits for the owner except:
 - [x] H0 — Foundations
 - [x] H1 — The vacancy page and real numbers
 - [x] H2 — Writing with the assistant
-- [ ] H3 — Fit check and summaries
+- [x] H3 — Fit check and summaries
 - [ ] H4 — Answering everyone
 - [ ] H5 — Hiring from Telegram
 - [ ] H6 — One inbox: applicants you add
