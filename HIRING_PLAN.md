@@ -567,9 +567,9 @@ Size: M.
 - Playwright: writing from notes with a fake provider, on desktop and phone.
 
 **Done when**
-- [ ] A few words become a complete draft with nothing invented.
-- [ ] Every vacancy is checked by the assistant before it is published.
-- [ ] The pay hint appears only with enough data behind it.
+- [x] A few words become a complete draft with nothing invented.
+- [x] Every vacancy is checked by the assistant before it is published.
+- [x] The pay hint appears only with enough data behind it.
 
 Size: L.
 
@@ -1582,7 +1582,7 @@ Nothing in this plan waits for the owner except:
 
 - [x] H0 — Foundations
 - [ ] H1 — The vacancy page and real numbers
-- [ ] H2 — Writing with the assistant
+- [x] H2 — Writing with the assistant
 - [ ] H3 — Fit check and summaries
 - [ ] H4 — Answering everyone
 - [ ] H5 — Hiring from Telegram
