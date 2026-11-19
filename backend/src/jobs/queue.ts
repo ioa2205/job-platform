@@ -26,6 +26,8 @@ export type JobPayloads = {
   "weekly-reports": Record<string, never>;
   "employer-maintenance": Record<string, never>;
   "check-posting": { postingId: string };
+  "review-applicant": { submissionId: string };
+  "retry-reviews": Record<string, never>;
 };
 
 export type JobName = keyof JobPayloads;
@@ -53,6 +55,10 @@ export const QUEUES: Record<JobName, { retryLimit: number; retryDelay: number; e
   "employer-maintenance": { retryLimit: 1, retryDelay: 300, expireInSeconds: 600 },
   // The moderation pre-check (HIRING_PLAN.md H2): one AI call at most; a failure leaves the queue without it.
   "check-posting": { retryLimit: 2, retryDelay: 60, expireInSeconds: 300 },
+  // An applicant's summary and checklist (HIRING_PLAN.md H3): retried 3 times, then "failed".
+  "review-applicant": { retryLimit: 3, retryDelay: 30, expireInSeconds: 300 },
+  // 00:10 UTC: reviews that waited for the day's AI allowance are queued again (H3).
+  "retry-reviews": { retryLimit: 1, retryDelay: 300, expireInSeconds: 600 },
 };
 
 let boss: PgBoss | null = null;

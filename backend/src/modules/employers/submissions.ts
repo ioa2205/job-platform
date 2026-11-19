@@ -24,6 +24,7 @@ import { ApiError } from "../../http/errors.js";
 import { TRANSITIONS } from "../applications/service.js";
 import { startOfLocalDay } from "../assistant/service.js";
 import { recordEvent } from "../events/service.js";
+import { deleteReviews } from "./assistant/review.js";
 import { notify } from "../notifications/service.js";
 import { memberIds, WAITING_AFTER_DAYS, waitingApplicants } from "./submission-notices.js";
 
@@ -218,16 +219,17 @@ async function closeOpenInvites(which: SQL, now: Date): Promise<void> {
     .where(and(which, eq(interviewInvites.status, "proposed")));
 }
 
-/** The candidate withdrew: the employer keeps a row saying so, but no longer sees the CV, message or name. */
 /**
- * The candidate withdrew: their CV, message and the company's private notes about them go at once (HIRING_PLAN.md
- * 6.6); the employer keeps only a "withdrew" row.
+ * The candidate withdrew: their CV, message, the assistant's summary and checklist and the company's private notes
+ * about them go at once (HIRING_PLAN.md 6.6); the employer keeps only a "withdrew" row.
  */
 export async function withdrawSubmission(applicationId: string, now = new Date()): Promise<void> {
-  await db
+  const rows = await db
     .update(submissions)
     .set({ stage: "withdrawn", snapshot: null, internalNotes: null, stageChangedAt: now, updatedAt: now })
-    .where(eq(submissions.applicationId, applicationId));
+    .where(eq(submissions.applicationId, applicationId))
+    .returning({ id: submissions.id });
+  await deleteReviews(rows.map((r) => r.id));
   await closeOpenInvites(
     sql`${interviewInvites.submissionId} in (select id from submissions where application_id = ${applicationId})`,
     now,
@@ -254,6 +256,7 @@ export async function purgeSnapshots(now = new Date()): Promise<number> {
       ),
     )
     .returning({ id: submissions.id });
+  await deleteReviews(rows.map((r) => r.id));
   return rows.length;
 }
 

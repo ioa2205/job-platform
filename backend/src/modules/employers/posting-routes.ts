@@ -24,6 +24,7 @@ import { employerAiAvailable, employerScope } from "./assistant/ai.js";
 import { dismissSuggestion, runCheck } from "./assistant/check.js";
 import { draftFromNotes, MAX_PHOTOS, NOTES_MAX, NOTES_MIN, PHOTO_MAX_BYTES } from "./assistant/draft.js";
 import { payHint } from "./assistant/pay-hint.js";
+import { recheckAfterChange, reviewedOpenCount } from "./assistant/review.js";
 import { takeCompanyQuota } from "./company-rate.js";
 import {
   cleanContent,
@@ -328,16 +329,21 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
         tags: ["employer"],
         description:
           "One posting with the same counts as the list, and series: the last 30 days (oldest first) of signed-in opens, " +
-          "link opens and applications.",
+          "link opens and applications. reviewable: open applicants the assistant would check again if the must-haves " +
+          "changed (at most 200; 0 without AI), for the editor's warning.",
         params: PostingParams,
-        response: { 200: One.extend({ counts: PostingCounts, series: z.array(SeriesDay) }) },
+        response: { 200: One.extend({ counts: PostingCounts, series: z.array(SeriesDay), reviewable: z.number().int() }) },
       },
     },
     async (request) => {
       const { company } = await companyAccess(request, request.params.companyId);
       const posting = await findPosting(company.id, request.params.postingId);
-      const [counts, series] = await Promise.all([postingCounts(company.id, [posting]), postingSeries(company.id, posting)]);
-      return { posting: out(posting, company), counts: counts.get(posting.id)!, series };
+      const [counts, series, reviewable] = await Promise.all([
+        postingCounts(company.id, [posting]),
+        postingSeries(company.id, posting),
+        employerAiAvailable(company) ? reviewedOpenCount(company.id, posting.id) : 0,
+      ]);
+      return { posting: out(posting, company), counts: counts.get(posting.id)!, series, reviewable };
     },
   );
 
@@ -350,10 +356,11 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
         description:
           "Saves the content. A draft may be incomplete. A live posting needs complete content and goes through the " +
           "publishing checks again (it may go back to review); paused and waiting postings need complete content and " +
-          "keep their state. Closed and refused postings cannot be changed.",
+          "keep their state. Closed and refused postings cannot be changed. When the must-haves, nice-to-haves, years " +
+          "or languages change, open applicants are checked again against them (rechecking: how many were queued).",
         params: PostingParams,
         body: z.object({ content: PostingContentSchema }),
-        response: { 200: One },
+        response: { 200: One.extend({ rechecking: z.number().int() }) },
       },
     },
     async (request) => {
@@ -361,9 +368,11 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
       const posting = await findPosting(company.id, request.params.postingId);
       const content: PostingContent = cleanContent(request.body.content);
       if (posting.status === "closed" || posting.status === "rejected") throw notEditable();
+      // HIRING_PLAN.md H3 step 3: a changed checklist re-checks open applicants (never final ones; at most 200).
+      const recheck = (saved: Posting) => recheckAfterChange(company, saved.id, posting.content, saved.content);
       if (posting.status === "published") {
         const result = await publishPosting(company.id, posting.id, actorOf(request), { from: ["published"], content });
-        return { posting: out(result.posting, company) };
+        return { posting: out(result.posting, company), rechecking: await recheck(result.posting) };
       }
       if (posting.status !== "draft") {
         const problems = publishProblems(content);
@@ -377,7 +386,7 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
         .where(and(eq(postings.id, posting.id), eq(postings.companyId, company.id), eq(postings.status, posting.status)))
         .returning();
       if (!updated) throw new ApiError(409, "invalid_transition", "The posting changed meanwhile. Reload it.");
-      return { posting: out(updated, company) };
+      return { posting: out(updated, company), rechecking: await recheck(updated) };
     },
   );
 

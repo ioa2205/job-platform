@@ -13,6 +13,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "../../db/client.js";
 import { companies, postings, submissions, vacancies } from "../../db/schema.js";
 import { logger } from "../../logger.js";
+import { queueReviewAtDelivery } from "../employers/assistant/review.js";
 import { coverageOf } from "../employers/coverage.js";
 import { notifyNewApplicant } from "../employers/submission-notices.js";
 import type { ChannelSender } from "./senders.js";
@@ -69,6 +70,8 @@ export const platformSender: ChannelSender = {
       return { ok: false, code: "vacancy_closed", message: "The vacancy is no longer accepting applications", channelFault: false };
     }
     if (delivered.fresh) {
+      // The summary and checklist (HIRING_PLAN.md H3), after the transaction; it never fails the delivery.
+      await queueReviewAtDelivery(delivered.id);
       // Telling the employer must never undo a delivery that already happened.
       await notifyNewApplicant({
         companyId: delivered.row.company.id,

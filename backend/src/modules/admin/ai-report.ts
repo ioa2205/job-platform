@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { estimateCostUsd } from "../../ai/pricing.js";
 import { sqlClient as sql } from "../../db/client.js";
+import { REVIEW_TASK } from "../employers/assistant/review.js";
 import { DaysSchema, nonNeg, reportWindow, type ReportDays } from "./window.js";
 
 /** Sanitizes error kind to only the bounded prefix before ':' — never exposes raw error text. */
@@ -68,12 +69,25 @@ const AiReport = z.object({
   reasons: z.array(z.object({ reason: z.string(), calls: nonNeg, failures: nonNeg, estimatedCostUsd: nonNeg })),
   versions: z.array(z.object({ version: z.string(), task: z.string(), calls: nonNeg, failures: nonNeg })),
   unpricedModels: z.array(z.string()),
+  // HIRING_PLAN.md H3: the applicant summary and checklist. Counts only; never what a review says.
+  employerReviews: z.object({
+    calls: nonNeg,
+    failures: nonNeg,
+    estimatedCostUsd: nonNeg,
+    // Reviews finished in the window (flagged CVs, which get no model call, counted apart).
+    reviews: nonNeg,
+    flagged: nonNeg,
+    waitingAllowance: nonNeg,
+    // "Report a mistake" presses in the window, and per 100 reviews (null without reviews).
+    reported: nonNeg,
+    reportedPer100: nonNeg.nullable(),
+  }),
 });
 
 export async function buildAiReport(days: ReportDays, now = new Date()) {
   const w = await reportWindow(days, now);
 
-  const [summaryRows, latencyRows, taskCostRows, dailyRows, errorRows, reasonRows, versionRows] = await Promise.all([
+  const [summaryRows, latencyRows, taskCostRows, dailyRows, errorRows, reasonRows, versionRows, reviewRows] = await Promise.all([
     sql<
       {
         calls: number;
@@ -194,6 +208,17 @@ export async function buildAiReport(days: ReportDays, now = new Date()) {
     where created_at >= ${w.from}::timestamptz and created_at < ${w.to}::timestamptz
     group by 1, 2
     order by calls desc, version asc`,
+
+    sql<{ reviews: number; flagged: number; waitingAllowance: number; reported: number }[]>`select
+      (select count(*) from applicant_reviews
+        where status = 'ready' and coalesce(band, '') <> 'check'
+          and reviewed_at >= ${w.from}::timestamptz and reviewed_at < ${w.to}::timestamptz)::int as reviews,
+      (select count(*) from applicant_reviews
+        where band = 'check' and reviewed_at >= ${w.from}::timestamptz and reviewed_at < ${w.to}::timestamptz)::int as flagged,
+      (select count(*) from applicant_reviews where status = 'waiting_allowance')::int as "waitingAllowance",
+      (select count(*) from events
+        where type = 'employer.review_reported'
+          and created_at >= ${w.from}::timestamptz and created_at < ${w.to}::timestamptz)::int as reported`,
   ]);
 
   const unpricedModelsSet = new Set<string>();
@@ -260,6 +285,18 @@ export async function buildAiReport(days: ReportDays, now = new Date()) {
   const reasons = [...reasonMap.values()].sort((a, b) => b.calls - a.calls || a.reason.localeCompare(b.reason));
 
   const sum = summaryRows[0]!;
+  const review = reviewRows[0]!;
+  const reviewCalls = byTaskModel.filter((r) => r.task === REVIEW_TASK);
+  const employerReviews = {
+    calls: reviewCalls.reduce((n, r) => n + r.calls, 0),
+    failures: reviewCalls.reduce((n, r) => n + r.failures, 0),
+    estimatedCostUsd: reviewCalls.reduce((n, r) => n + (r.estimatedCostUsd ?? 0), 0),
+    reviews: review.reviews,
+    flagged: review.flagged,
+    waitingAllowance: review.waitingAllowance,
+    reported: review.reported,
+    reportedPer100: review.reviews > 0 ? Math.round((review.reported * 1000) / review.reviews) / 10 : null,
+  };
   return {
     window: { days: w.days, timezone: w.timezone, from: w.from, to: w.to },
     summary: {
@@ -273,6 +310,7 @@ export async function buildAiReport(days: ReportDays, now = new Date()) {
     reasons,
     versions: versionRows,
     unpricedModels: [...unpricedModelsSet].sort(),
+    employerReviews,
   };
 }
 
