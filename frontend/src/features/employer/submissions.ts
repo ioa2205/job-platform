@@ -13,6 +13,17 @@ export type Stage = Submission["stage"];
 export type StageFilter = "new" | "shortlisted" | "interview" | "offer" | "rejected" | "all";
 export type StageTarget = "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected";
 export type RejectionReason = "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated";
+/** The assistant's reading on a row and on the applicant's page (HIRING_PLAN.md H3). */
+export type RowReview = NonNullable<SubmissionRow["review"]>;
+export type Review = NonNullable<Submission["review"]>;
+export type ReviewItem = Review["items"][number];
+export type ReviewResult = ReviewItem["result"];
+/** Orders: fit is only offered inside one vacancy; a posting with must-haves uses it by default. */
+export type Sort = "fit" | "newest" | "oldest";
+export type BandFilter = "all" | "most" | "some" | "none" | "no_checklist" | "check" | "unreviewed";
+export const POSTING_SORTS: readonly Sort[] = ["fit", "newest", "oldest"];
+export const COMPANY_SORTS: readonly Sort[] = ["newest", "oldest"];
+export const BAND_FILTERS: readonly BandFilter[] = ["all", "most", "some", "none", "check", "unreviewed", "no_checklist"];
 
 /** The pills over every applicant list, in the order the plan gives (section 6). */
 export const STAGE_FILTERS: readonly StageFilter[] = ["new", "shortlisted", "interview", "offer", "rejected", "all"];
@@ -37,32 +48,40 @@ export function stageTone(stage: Stage): "apricot" | "forest" | "muted" {
 
 export const submissionKeys = {
   all: (companyId: string) => ["employer", "submissions", companyId] as const,
-  list: (companyId: string, postingId: string | null, stage: StageFilter, sort: "newest" | "coverage", page: number, exact?: Stage) =>
-    ["employer", "submissions", companyId, "list", postingId ?? "all", exact ?? stage, sort, page] as const,
+  list: (companyId: string, postingId: string | null, state: ListState) =>
+    [
+      "employer",
+      "submissions",
+      companyId,
+      "list",
+      postingId ?? "all",
+      state.exact ?? state.stage,
+      state.sort ?? "default",
+      state.band ?? "any",
+      state.page,
+    ] as const,
   one: (companyId: string, submissionId: string) => ["employer", "submissions", companyId, "one", submissionId] as const,
   overview: (companyId: string) => ["employer", "submissions", companyId, "overview"] as const,
 };
 
-export const submissionsQueryOptions = (
-  companyId: string,
-  postingId: string | null,
-  stage: StageFilter,
-  sort: "newest" | "coverage",
-  page: number,
-  exact?: Stage,
-) =>
+export const submissionsQueryOptions = (companyId: string, postingId: string | null, state: ListState) =>
   queryOptions({
-    queryKey: submissionKeys.list(companyId, postingId, stage, sort, page, exact),
-    queryFn: () =>
-      postingId
+    queryKey: submissionKeys.list(companyId, postingId, state),
+    queryFn: () => {
+      const { stage, page, sort, band, exact } = state;
+      const common = { stage, page, ...(band ? { band } : {}) };
+      return postingId
         ? unwrap(
             api.GET("/api/v1/employer/companies/{companyId}/postings/{postingId}/submissions", {
-              params: { path: { companyId, postingId }, query: { stage, sort, page, ...(exact ? { exact } : {}) } },
+              params: { path: { companyId, postingId }, query: { ...common, ...(sort ? { sort } : {}), ...(exact ? { exact } : {}) } },
             }),
           )
         : unwrap(
-            api.GET("/api/v1/employer/companies/{companyId}/submissions", { params: { path: { companyId }, query: { stage, page } } }),
-          ),
+            api.GET("/api/v1/employer/companies/{companyId}/submissions", {
+              params: { path: { companyId }, query: { ...common, ...(sort === "newest" || sort === "oldest" ? { sort } : {}) } },
+            }),
+          );
+    },
     placeholderData: keepPreviousData,
   });
 
@@ -120,6 +139,36 @@ export function useChangeStage(companyId: string) {
   });
 }
 
+/** The employer's own check of one line ("I checked: has it" or "doesn't have it"), or undoing it. */
+export function useCheckLine(companyId: string, submissionId: string) {
+  const store = useStore(companyId);
+  return useMutation({
+    mutationFn: async ({ itemId, verdict }: { itemId: string; verdict: "meets" | "not_met" | "clear" }) =>
+      (
+        await unwrap(
+          api.PUT("/api/v1/employer/companies/{companyId}/submissions/{submissionId}/review/items/{itemId}", {
+            params: { path: { companyId, submissionId, itemId } },
+            body: { verdict },
+          }),
+        )
+      ).submission,
+    onSuccess: store,
+  });
+}
+
+/** "Report a mistake": only the line's id goes to the platform. */
+export function useReportLine(companyId: string, submissionId: string) {
+  return useMutation({
+    mutationFn: async (itemId: string) => {
+      const { error } = await api.POST("/api/v1/employer/companies/{companyId}/submissions/{submissionId}/review/report", {
+        params: { path: { companyId, submissionId } },
+        body: { itemId },
+      });
+      if (error) throw error;
+    },
+  });
+}
+
 export function useSaveNotes(companyId: string, submissionId: string) {
   const store = useStore(companyId);
   return useMutation({
@@ -160,15 +209,19 @@ export const cvPdfPath = (companyId: string, submissionId: string) =>
 export const csvPath = (companyId: string, postingId: string) =>
   `/api/v1/employer/companies/${encodeURIComponent(companyId)}/postings/${encodeURIComponent(postingId)}/submissions.csv`;
 
-/** `exact`: one stage, from the vacancy page's pipeline strip (HIRING_PLAN.md H1); it takes the place of `stage`. */
-export type ListState = { stage: StageFilter; sort: "newest" | "coverage"; page: number; exact?: Stage };
+/**
+ * `exact`: one stage, from the vacancy page's pipeline strip (HIRING_PLAN.md H1); it takes the place of `stage`.
+ * `sort` and `band` are left out for the server's default order and for everyone (H3).
+ */
+export type ListState = { stage: StageFilter; sort?: Sort; band?: BandFilter; page: number; exact?: Stage };
 
 const STAGES: readonly Stage[] = ["new", "viewed", "shortlisted", "contacted", "interview", "offer", "hired", "rejected", "withdrawn"];
 
 /** The inbox filter, order and page from the URL, with safe defaults for anything unexpected. */
 export const listSearch = (search: Record<string, unknown>): ListState => ({
   stage: STAGE_FILTERS.includes(search.stage as StageFilter) ? (search.stage as StageFilter) : "all",
-  sort: search.sort === "coverage" ? "coverage" : "newest",
+  ...(POSTING_SORTS.includes(search.sort as Sort) ? { sort: search.sort as Sort } : {}),
+  ...(BAND_FILTERS.includes(search.band as BandFilter) ? { band: search.band as BandFilter } : {}),
   page: Math.min(1000, Math.max(1, Number.parseInt(String(search.page ?? "1"), 10) || 1)),
   ...(STAGES.includes(search.exact as Stage) ? { exact: search.exact as Stage } : {}),
 });
@@ -191,4 +244,43 @@ export function asTailoredCv(cv: Cv): TailoredCv {
     languages: cv.languages.map(withRefs),
     certificates: cv.certificates.map(withRefs),
   } as TailoredCv;
+}
+
+/**
+ * The chip on a row (HIRING_PLAN.md H3 step 8): which message, its numbers and its tone. Null when there is no
+ * checklist answer to show (not read yet, applied before H3, AI off): the row keeps the skills it mentions instead.
+ */
+export type Chip =
+  | { key: "all"; count: number; partly: 0; tone: "lime" }
+  | { key: "none"; count: number; partly: number; tone: "plain" }
+  | { key: "of"; count: number; met: number; partly: number; tone: "soft" | "plain" }
+  | { key: "nice"; count: number; met: number; partly: 0; tone: "plain" }
+  | { key: "check"; tone: "apricot" };
+
+export function reviewChip(review: RowReview | null | undefined): Chip | null {
+  if (!review) return null;
+  if (review.band === "check") return { key: "check", tone: "apricot" };
+  if (review.mustTotal === null || review.mustMet === null) return null;
+  const partly = review.mustPartly ?? 0;
+  if (review.mustTotal === 0) {
+    if (!review.niceTotal) return null;
+    return { key: "nice", count: review.niceTotal, met: review.niceMet ?? 0, partly: 0, tone: "plain" };
+  }
+  if (review.mustMet === review.mustTotal) return { key: "all", count: review.mustTotal, partly: 0, tone: "lime" };
+  if (review.mustMet === 0) return { key: "none", count: review.mustTotal, partly, tone: "plain" };
+  return { key: "of", count: review.mustTotal, met: review.mustMet, partly, tone: review.band === "most" ? "soft" : "plain" };
+}
+
+/** The status line while there is no current answer: reading, waiting for the allowance, or none. */
+export function reviewStatus(review: RowReview | null | undefined): "pending" | "waiting" | "failed" | null {
+  if (!review) return null;
+  if (review.status === "pending") return "pending";
+  if (review.status === "waiting_allowance") return "waiting";
+  if (review.status === "failed" && review.mustTotal === null && review.band !== "check") return "failed";
+  return null;
+}
+
+/** Checklist lines by kind, in the vacancy's order. */
+export function reviewGroups(review: Review): { must: ReviewItem[]; nice: ReviewItem[] } {
+  return { must: review.items.filter((i) => i.kind === "must"), nice: review.items.filter((i) => i.kind === "nice") };
 }

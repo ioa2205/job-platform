@@ -241,6 +241,16 @@ const aiFixture: AiReport = {
   reasons: [{ reason: "unstructured_fallback", calls: 22, failures: 1, estimatedCostUsd: 0.15 }],
   versions: [{ version: "v2", task: "vacancy_extract", calls: 22, failures: 1 }],
   unpricedModels: [],
+  employerReviews: {
+    calls: 3,
+    failures: 0,
+    estimatedCostUsd: 0.004,
+    reviews: 3,
+    flagged: 0,
+    waitingAllowance: 0,
+    reported: 1,
+    reportedPer100: 33.3,
+  },
 };
 
 const growthFixture: GrowthReport = {

@@ -11047,7 +11047,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description One posting with the same counts as the list, and series: the last 30 days (oldest first) of signed-in opens, link opens and applications. */
+        /** @description One posting with the same counts as the list, and series: the last 30 days (oldest first) of signed-in opens, link opens and applications. reviewable: open applicants the assistant would check again if the must-haves changed (at most 200; 0 without AI), for the editor's warning. */
         get: {
             parameters: {
                 query?: never;
@@ -11173,6 +11173,7 @@ export interface paths {
                                 linkOpens: number;
                                 applied: number;
                             }[];
+                            reviewable: number;
                         };
                     };
                 };
@@ -11204,7 +11205,7 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** @description Saves the content. A draft may be incomplete. A live posting needs complete content and goes through the publishing checks again (it may go back to review); paused and waiting postings need complete content and keep their state. Closed and refused postings cannot be changed. */
+        /** @description Saves the content. A draft may be incomplete. A live posting needs complete content and goes through the publishing checks again (it may go back to review); paused and waiting postings need complete content and keep their state. Closed and refused postings cannot be changed. When the must-haves, nice-to-haves, years or languages change, open applicants are checked again against them (rechecking: how many were queued). */
         patch: {
             parameters: {
                 query?: never;
@@ -11346,6 +11347,7 @@ export interface paths {
                                     } | null;
                                 };
                             };
+                            rechecking: number;
                         };
                     };
                 };
@@ -12753,13 +12755,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Applicants to one posting, newest first or by how many of the listed skills their CV mentions. stage filters by group: new (new and viewed), shortlisted (shortlisted and contacted), interview, offer (offer and hired), rejected (rejected and withdrawn), all. exact filters by one stage instead. counts has every group. */
+        /** @description Applicants to one posting. sort: fit (must-haves the CV shows, then partly shown, then nice-to-haves, then who applied first; the default when the vacancy has must-haves), newest (the default otherwise), oldest, or coverage (listed skills mentioned). Sorting never hides anyone. band filters by the assistant's band (unreviewed: no band yet). stage filters by group: new (new and viewed), shortlisted (shortlisted and contacted), interview, offer (offer and hired), rejected (rejected and withdrawn), all. exact filters by one stage instead. counts has every group. */
         get: {
             parameters: {
                 query?: {
                     stage?: "new" | "shortlisted" | "interview" | "offer" | "rejected" | "all";
                     exact?: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
-                    sort?: "newest" | "coverage";
+                    sort?: "fit" | "newest" | "oldest" | "coverage";
+                    band?: "all" | "most" | "some" | "none" | "no_checklist" | "check" | "unreviewed";
                     page?: number;
                 };
                 header?: never;
@@ -12792,7 +12795,22 @@ export interface paths {
                                 skillsMentioned: number;
                                 skillsListed: number;
                                 hasInvite: boolean;
+                                review: {
+                                    /** @enum {string} */
+                                    status: "pending" | "ready" | "failed" | "waiting_allowance" | "unavailable";
+                                    /** @enum {string|null} */
+                                    band: "all" | "most" | "some" | "none" | "no_checklist" | "check" | null;
+                                    mustMet: number | null;
+                                    mustPartly: number | null;
+                                    mustTotal: number | null;
+                                    niceMet: number | null;
+                                    niceTotal: number | null;
+                                    summary: string | null;
+                                    stale: boolean;
+                                } | null;
                             }[];
+                            /** @enum {string} */
+                            sort: "fit" | "newest" | "oldest" | "coverage";
                             total: number;
                             page: number;
                             pageSize: number;
@@ -12819,11 +12837,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Applicants to every posting of the company, newest first. Same filters as a posting's list. */
+        /** @description Applicants to every posting of the company, newest (default) or oldest first. Same stage and band filters as a posting's list; the fit order only makes sense inside one vacancy. */
         get: {
             parameters: {
                 query?: {
                     stage?: "new" | "shortlisted" | "interview" | "offer" | "rejected" | "all";
+                    sort?: "newest" | "oldest";
+                    band?: "all" | "most" | "some" | "none" | "no_checklist" | "check" | "unreviewed";
                     page?: number;
                 };
                 header?: never;
@@ -12855,7 +12875,22 @@ export interface paths {
                                 skillsMentioned: number;
                                 skillsListed: number;
                                 hasInvite: boolean;
+                                review: {
+                                    /** @enum {string} */
+                                    status: "pending" | "ready" | "failed" | "waiting_allowance" | "unavailable";
+                                    /** @enum {string|null} */
+                                    band: "all" | "most" | "some" | "none" | "no_checklist" | "check" | null;
+                                    mustMet: number | null;
+                                    mustPartly: number | null;
+                                    mustTotal: number | null;
+                                    niceMet: number | null;
+                                    niceTotal: number | null;
+                                    summary: string | null;
+                                    stale: boolean;
+                                } | null;
                             }[];
+                            /** @enum {string} */
+                            sort: "fit" | "newest" | "oldest" | "coverage";
                             total: number;
                             page: number;
                             pageSize: number;
@@ -12916,6 +12951,45 @@ export interface paths {
                                 skillsMentioned: number;
                                 skillsListed: number;
                                 hasInvite: boolean;
+                                review: {
+                                    /** @enum {string} */
+                                    status: "pending" | "ready" | "failed" | "waiting_allowance" | "unavailable";
+                                    /** @enum {string|null} */
+                                    band: "all" | "most" | "some" | "none" | "no_checklist" | "check" | null;
+                                    mustMet: number | null;
+                                    mustPartly: number | null;
+                                    mustTotal: number | null;
+                                    niceMet: number | null;
+                                    niceTotal: number | null;
+                                    summary: string | null;
+                                    stale: boolean;
+                                    flags: string[];
+                                    items: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        kind: "must" | "nice";
+                                        /** @enum {string} */
+                                        source: "must_have" | "nice_to_have" | "experience" | "language";
+                                        text: string;
+                                        years?: number;
+                                        language?: string;
+                                        /** @enum {string} */
+                                        result: "meets" | "partly" | "not_shown" | "interview";
+                                        /** @enum {string} */
+                                        effective: "meets" | "partly" | "not_shown" | "interview";
+                                        quote: string | null;
+                                        note: string | null;
+                                        /** @enum {string} */
+                                        adjusted?: "no_quote" | "years_short";
+                                        checkedBy: {
+                                            /** @enum {string} */
+                                            verdict: "meets" | "not_met";
+                                            name: string | null;
+                                            at: string;
+                                        } | null;
+                                    }[];
+                                    reviewedAt: string | null;
+                                } | null;
                                 /** @enum {string|null} */
                                 language: "uz" | "uz_cyrl" | "ru" | "en" | null;
                                 cv: {
@@ -13096,6 +13170,45 @@ export interface paths {
                                 skillsMentioned: number;
                                 skillsListed: number;
                                 hasInvite: boolean;
+                                review: {
+                                    /** @enum {string} */
+                                    status: "pending" | "ready" | "failed" | "waiting_allowance" | "unavailable";
+                                    /** @enum {string|null} */
+                                    band: "all" | "most" | "some" | "none" | "no_checklist" | "check" | null;
+                                    mustMet: number | null;
+                                    mustPartly: number | null;
+                                    mustTotal: number | null;
+                                    niceMet: number | null;
+                                    niceTotal: number | null;
+                                    summary: string | null;
+                                    stale: boolean;
+                                    flags: string[];
+                                    items: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        kind: "must" | "nice";
+                                        /** @enum {string} */
+                                        source: "must_have" | "nice_to_have" | "experience" | "language";
+                                        text: string;
+                                        years?: number;
+                                        language?: string;
+                                        /** @enum {string} */
+                                        result: "meets" | "partly" | "not_shown" | "interview";
+                                        /** @enum {string} */
+                                        effective: "meets" | "partly" | "not_shown" | "interview";
+                                        quote: string | null;
+                                        note: string | null;
+                                        /** @enum {string} */
+                                        adjusted?: "no_quote" | "years_short";
+                                        checkedBy: {
+                                            /** @enum {string} */
+                                            verdict: "meets" | "not_met";
+                                            name: string | null;
+                                            at: string;
+                                        } | null;
+                                    }[];
+                                    reviewedAt: string | null;
+                                } | null;
                                 /** @enum {string|null} */
                                 language: "uz" | "uz_cyrl" | "ru" | "en" | null;
                                 cv: {
@@ -13270,6 +13383,45 @@ export interface paths {
                                 skillsMentioned: number;
                                 skillsListed: number;
                                 hasInvite: boolean;
+                                review: {
+                                    /** @enum {string} */
+                                    status: "pending" | "ready" | "failed" | "waiting_allowance" | "unavailable";
+                                    /** @enum {string|null} */
+                                    band: "all" | "most" | "some" | "none" | "no_checklist" | "check" | null;
+                                    mustMet: number | null;
+                                    mustPartly: number | null;
+                                    mustTotal: number | null;
+                                    niceMet: number | null;
+                                    niceTotal: number | null;
+                                    summary: string | null;
+                                    stale: boolean;
+                                    flags: string[];
+                                    items: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        kind: "must" | "nice";
+                                        /** @enum {string} */
+                                        source: "must_have" | "nice_to_have" | "experience" | "language";
+                                        text: string;
+                                        years?: number;
+                                        language?: string;
+                                        /** @enum {string} */
+                                        result: "meets" | "partly" | "not_shown" | "interview";
+                                        /** @enum {string} */
+                                        effective: "meets" | "partly" | "not_shown" | "interview";
+                                        quote: string | null;
+                                        note: string | null;
+                                        /** @enum {string} */
+                                        adjusted?: "no_quote" | "years_short";
+                                        checkedBy: {
+                                            /** @enum {string} */
+                                            verdict: "meets" | "not_met";
+                                            name: string | null;
+                                            at: string;
+                                        } | null;
+                                    }[];
+                                    reviewedAt: string | null;
+                                } | null;
                                 /** @enum {string|null} */
                                 language: "uz" | "uz_cyrl" | "ru" | "en" | null;
                                 cv: {
@@ -13397,6 +13549,267 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/employer/companies/{companyId}/submissions/{submissionId}/review/items/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description The employer's own check of one checklist line: meets (I checked: has it), not_met (I checked: doesn't have it) or clear. It replaces the assistant's answer in the counts, band and order, shows who checked, and survives re-checks while the line's text is unchanged. 404 when the line is not in this applicant's checklist. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    submissionId: string;
+                    itemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        verdict: "meets" | "not_met" | "clear";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            submission: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                postingId: string | null;
+                                title: string;
+                                /** @enum {string} */
+                                stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                deliveredAt: string;
+                                fullName: string | null;
+                                headline: string | null;
+                                skillsMentioned: number;
+                                skillsListed: number;
+                                hasInvite: boolean;
+                                review: {
+                                    /** @enum {string} */
+                                    status: "pending" | "ready" | "failed" | "waiting_allowance" | "unavailable";
+                                    /** @enum {string|null} */
+                                    band: "all" | "most" | "some" | "none" | "no_checklist" | "check" | null;
+                                    mustMet: number | null;
+                                    mustPartly: number | null;
+                                    mustTotal: number | null;
+                                    niceMet: number | null;
+                                    niceTotal: number | null;
+                                    summary: string | null;
+                                    stale: boolean;
+                                    flags: string[];
+                                    items: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        kind: "must" | "nice";
+                                        /** @enum {string} */
+                                        source: "must_have" | "nice_to_have" | "experience" | "language";
+                                        text: string;
+                                        years?: number;
+                                        language?: string;
+                                        /** @enum {string} */
+                                        result: "meets" | "partly" | "not_shown" | "interview";
+                                        /** @enum {string} */
+                                        effective: "meets" | "partly" | "not_shown" | "interview";
+                                        quote: string | null;
+                                        note: string | null;
+                                        /** @enum {string} */
+                                        adjusted?: "no_quote" | "years_short";
+                                        checkedBy: {
+                                            /** @enum {string} */
+                                            verdict: "meets" | "not_met";
+                                            name: string | null;
+                                            at: string;
+                                        } | null;
+                                    }[];
+                                    reviewedAt: string | null;
+                                } | null;
+                                /** @enum {string|null} */
+                                language: "uz" | "uz_cyrl" | "ru" | "en" | null;
+                                cv: {
+                                    fullName: string | null;
+                                    headline: string | null;
+                                    contacts: {
+                                        type: string;
+                                        value: string;
+                                        label?: string;
+                                    }[];
+                                    location?: string | null;
+                                    summary: {
+                                        text: string;
+                                    } | null;
+                                    experience: {
+                                        title: string;
+                                        company: string | null;
+                                        period: string | null;
+                                        location?: string | null;
+                                        url?: string | null;
+                                        bullets: {
+                                            text: string;
+                                        }[];
+                                    }[];
+                                    education: {
+                                        text: string;
+                                        title?: string;
+                                        institution?: string | null;
+                                        period?: string | null;
+                                        details?: string[];
+                                    }[];
+                                    projects?: {
+                                        title: string;
+                                        company: string | null;
+                                        period: string | null;
+                                        location?: string | null;
+                                        url?: string | null;
+                                        bullets: {
+                                            text: string;
+                                        }[];
+                                    }[];
+                                    volunteering?: {
+                                        title: string;
+                                        company: string | null;
+                                        period: string | null;
+                                        location?: string | null;
+                                        url?: string | null;
+                                        bullets: {
+                                            text: string;
+                                        }[];
+                                    }[];
+                                    achievements?: {
+                                        text: string;
+                                    }[];
+                                    skills: {
+                                        text: string;
+                                        category?: string;
+                                    }[];
+                                    languages: {
+                                        text: string;
+                                    }[];
+                                    certificates: {
+                                        text: string;
+                                    }[];
+                                } | null;
+                                message: {
+                                    subject: string | null;
+                                    body: string;
+                                } | null;
+                                coverage: {
+                                    skills: {
+                                        mentioned: string[];
+                                        notMentioned: string[];
+                                    };
+                                    languages: {
+                                        mentioned: string[];
+                                        notMentioned: string[];
+                                    };
+                                } | null;
+                                contacts: {
+                                    type: string;
+                                    value: string;
+                                    label?: string;
+                                }[];
+                                /** @enum {string|null} */
+                                rejectionReason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                firstViewedAt: string | null;
+                                stageChangedAt: string;
+                                internalNotes: string | null;
+                                invites: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    startsAt: string;
+                                    durationMinutes: number;
+                                    /** @enum {string} */
+                                    format: "online" | "in_person" | "phone";
+                                    location: string | null;
+                                    meetingUrl: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+                                    /** @enum {string|null} */
+                                    declineReason: "time" | "not_interested" | null;
+                                    respondedAt: string | null;
+                                    createdAt: string;
+                                }[];
+                                history: {
+                                    at: string;
+                                    /** @enum {string|null} */
+                                    from: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | null;
+                                    /** @enum {string} */
+                                    to: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    by: string | null;
+                                }[];
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/submissions/{submissionId}/review/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Reports a wrong checklist answer to the platform. Only ids and codes are recorded (company, applicant, line, prompt version), never the CV or the answer; Admin -> AI counts these per 100 reviews. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    submissionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        itemId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": null;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/employer/companies/{companyId}/submissions/{submissionId}/cv.pdf": {
         parameters: {
             query?: never;
@@ -13441,7 +13854,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A posting's applicants as CSV: name, phone, email, Telegram, stage, applied date. Formula-safe. */
+        /** @description A posting's applicants as CSV: name, phone, email, Telegram, stage, applied date, must-haves shown (for example 4/5, empty when not read) and source. Formula-safe. */
         get: {
             parameters: {
                 query?: never;
@@ -13478,7 +13891,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The hiring workspace's first screen: new applicants and those waiting more than three days, up to five new applicants oldest first, the next accepted interview, the last 7 days (suggestedTo: people whose feed suggested a live vacancy of the company, null below 10 and rounded down; openedBy: people who opened one; applied, shortlisted, interviews) and the postings' state. */
+        /** @description The hiring workspace's first screen: new applicants and those waiting more than three days, up to five new applicants (those waiting more than three days first, oldest first; then by the must-haves their CV shows; then oldest first), the next accepted interview, the last 7 days (suggestedTo: people whose feed suggested a live vacancy of the company, null below 10 and rounded down; openedBy: people who opened one; applied, shortlisted, interviews) and the postings' state. */
         get: {
             parameters: {
                 query?: never;
@@ -13513,6 +13926,19 @@ export interface paths {
                                 skillsMentioned: number;
                                 skillsListed: number;
                                 hasInvite: boolean;
+                                review: {
+                                    /** @enum {string} */
+                                    status: "pending" | "ready" | "failed" | "waiting_allowance" | "unavailable";
+                                    /** @enum {string|null} */
+                                    band: "all" | "most" | "some" | "none" | "no_checklist" | "check" | null;
+                                    mustMet: number | null;
+                                    mustPartly: number | null;
+                                    mustTotal: number | null;
+                                    niceMet: number | null;
+                                    niceTotal: number | null;
+                                    summary: string | null;
+                                    stale: boolean;
+                                } | null;
                             }[];
                             nextInterview: {
                                 /** Format: uuid */
@@ -14406,6 +14832,16 @@ export interface paths {
                                 failures: number;
                             }[];
                             unpricedModels: string[];
+                            employerReviews: {
+                                calls: number;
+                                failures: number;
+                                estimatedCostUsd: number;
+                                reviews: number;
+                                flagged: number;
+                                waitingAllowance: number;
+                                reported: number;
+                                reportedPer100: number | null;
+                            };
                         };
                     };
                 };

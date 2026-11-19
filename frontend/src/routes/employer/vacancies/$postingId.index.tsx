@@ -6,7 +6,7 @@ import { buttonClass } from "@/components/buttonStyles";
 import { Icon } from "@/components/Icon";
 import { EmptyState, QueryState, Skeleton } from "@/components/States";
 import { StackedBars } from "@/features/admin/components";
-import { ApplicantList } from "@/features/employer/ApplicantList";
+import { ApplicantList, ExampleRow } from "@/features/employer/ApplicantList";
 import { CloseDialog } from "@/features/employer/PostingEditor";
 import { shownStatus, statusLine, statusTone } from "@/features/employer/posting-status";
 import { postingPageQueryOptions, usePostingAction, usePublishPosting, type PostingPage } from "@/features/employer/postings";
@@ -328,6 +328,8 @@ function Body({ data, company }: { data: Data; company: CompanySummary }) {
             {nobody ? (
               <div className="mt-4">
                 <NextStep data={data} />
+                {/* H3: what each applicant will look like, marked as an example. */}
+                <ExampleRow />
               </div>
             ) : (
               <div className="mt-4 space-y-5">

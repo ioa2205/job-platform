@@ -121,3 +121,17 @@ export function contentOf(f: PostingForm): PostingInput {
 export function sameContent(a: PostingForm, b: PostingForm): boolean {
   return JSON.stringify(contentOf(a)) === JSON.stringify(contentOf(b));
 }
+
+/**
+ * Whether the lines the assistant checks applicants against would change (HIRING_PLAN.md H3): must-haves,
+ * nice-to-haves, minimum years or languages. Order and letter case do not count, like the backend's checklist hash.
+ */
+export function sameChecklist(a: PostingForm, b: PostingForm): boolean {
+  const key = (f: PostingForm) => {
+    const c = contentOf(f);
+    const set = (list: readonly string[] | null | undefined) =>
+      [...new Set((list ?? []).map((s) => s.trim().toLowerCase().replace(/\s+/gu, " ")))].sort();
+    return JSON.stringify([set(c.mustHaves), set(c.niceToHaves), set(c.languagesRequired), c.experienceYearsMin ?? null]);
+  };
+  return key(a) === key(b);
+}

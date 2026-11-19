@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { buttonClass } from "@/components/buttonStyles";
 import { Icon } from "@/components/Icon";
@@ -10,6 +10,7 @@ import { announce } from "@/lib/announce";
 import { cn } from "@/lib/cn";
 import { formatDay, formatTime } from "@/lib/dates";
 import { errorMessage } from "@/lib/errorMessage";
+import { ApplicantReview } from "./ApplicantReview";
 import { fieldClass } from "./CompanyForm";
 import { InvitePanel } from "./InvitePanel";
 import { RejectDialog } from "./RejectDialog";
@@ -28,10 +29,12 @@ import {
 
 const dotTone = { apricot: "bg-apricot", forest: "bg-ink", muted: "bg-ink-4" } as const;
 
+/** What the CV mentions of the listed skills: shown until the assistant's checklist answer exists, or without AI. */
 function Coverage({ submission }: { submission: Submission }) {
   const { t } = useI18n();
   const coverage = submission.coverage;
-  if (!coverage) return null;
+  const review = submission.review;
+  if (!coverage || (review && (review.items.length > 0 || review.band === "check"))) return null;
   const group = (label: string, split: { mentioned: string[]; notMentioned: string[] }) => (
     <div>
       <h3 className="text-[0.9375rem] font-semibold text-ink-3">{label}</h3>
@@ -133,6 +136,7 @@ export function ApplicantView({ companyId, submission, suspended }: { companyId:
     );
   };
   const gone = !submission.cv;
+  const cvRef = useRef<HTMLDivElement>(null);
   return (
     <div>
       <Link to="/employer/applicants" className="inline-flex min-h-11 items-center gap-2 font-semibold text-ink-2 hover:text-ink">
@@ -161,6 +165,8 @@ export function ApplicantView({ companyId, submission, suspended }: { companyId:
           {t(submission.stage === "withdrawn" ? "employer.applicants.detail.withdrawn" : "employer.applicants.detail.purged")}
         </p>
       ) : (
+        <>
+          <ApplicantReview companyId={companyId} submission={submission} readOnly={suspended} cvRoot={() => cvRef.current} />
         <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start lg:gap-10">
           <section aria-label={t("employer.applicants.detail.cv")} className="min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -170,7 +176,7 @@ export function ApplicantView({ companyId, submission, suspended }: { companyId:
                 {t("employer.applicants.detail.downloadCv")}
               </DownloadLink>
             </div>
-            <div className="mt-4 overflow-x-auto rounded-card bg-surface p-3 sm:p-5">
+            <div ref={cvRef} className="mt-4 overflow-x-auto rounded-card bg-surface p-3 sm:p-5">
               <CvDocument cv={asTailoredCv(submission.cv!)} language={submission.language ?? undefined} />
             </div>
           </section>
@@ -266,6 +272,7 @@ export function ApplicantView({ companyId, submission, suspended }: { companyId:
             </section>
           </div>
         </div>
+        </>
       )}
       <RejectDialog
         open={rejecting}

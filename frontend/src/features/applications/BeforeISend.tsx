@@ -269,7 +269,9 @@ export function BeforeISend({
               <p className="text-sm leading-relaxed text-ink-2">
                 {company
                   ? t("applications.platform.receives", { company, app: config.appName })
-                  : t("applications.platform.receivesPlain", { app: config.appName })}
+                  : t("applications.platform.receivesPlain", { app: config.appName })}{" "}
+                {/* legal/in-product-notices.md §2: the employer's assistant reads this CV (HIRING_PLAN.md H3). */}
+                {company ? t("applications.platform.alsoSees", { company }) : t("applications.platform.alsoSeesPlain")}
               </p>
             )}
             {assistant.data?.testMode && (

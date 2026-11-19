@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
@@ -21,6 +22,7 @@ import {
   MAX_CRITERIA,
   MAX_DUTIES,
   PERIODS,
+  sameChecklist,
   sameContent,
   SCHEDULES,
   type PostingForm,
@@ -38,6 +40,7 @@ import {
 } from "./writing";
 import { shownStatus, statusDot, statusLine } from "./posting-status";
 import {
+  postingPageQueryOptions,
   usePostingAction,
   usePublishPosting,
   useSavePosting,
@@ -483,6 +486,10 @@ export function PostingEditor({ posting, company }: { posting: Posting; company:
   const draft = posting.status === "draft";
   const readOnly = posting.status === "closed" || posting.status === "rejected" || company.suspended;
   const dirty = !sameContent(form, baseline);
+  // A live posting's open applicants are read again when the checklist changes (HIRING_PLAN.md H3).
+  const reviewable =
+    useQuery({ ...postingPageQueryOptions(company.id, posting.id), enabled: !draft && !readOnly, select: (page) => page.reviewable }).data ?? 0;
+  const recheck = !draft && !readOnly && reviewable > 0 && !sameChecklist(form, baseline);
 
   const set = (patch: Partial<PostingForm>) => setForm((f) => ({ ...f, ...patch }));
   const reset = (next: Posting) => {
@@ -649,6 +656,11 @@ export function PostingEditor({ posting, company }: { posting: Posting; company:
             </p>
           )}
           {!draft && !readOnly && dirty && <p className="mt-3 text-sm text-apricot-ink">{t("employer.vacancies.unsaved")}</p>}
+          {recheck && (
+            <p className="mt-3 rounded-panel bg-canvas px-4 py-3 text-sm leading-relaxed text-ink-2">
+              {t("employer.review.editor.recheck", { count: reviewable })}
+            </p>
+          )}
 
           {(draft || posting.status === "paused") && !readOnly && missing.length > 0 && (
             <div className="mt-4 rounded-panel bg-canvas p-4 text-[0.9375rem]">
