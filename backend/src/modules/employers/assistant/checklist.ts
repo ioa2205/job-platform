@@ -39,7 +39,9 @@ function mentionsLanguage(line: string, language: string): boolean {
 }
 
 /** The checklist for a vacancy's content. Duplicates (by folded text) keep their first, must-have place. */
-export function buildChecklist(content: Pick<PostingContent, "mustHaves" | "niceToHaves" | "experienceYearsMin" | "languagesRequired">): Checklist {
+export function buildChecklist(
+  content: Pick<PostingContent, "mustHaves" | "niceToHaves" | "experienceYearsMin" | "languagesRequired">,
+): Checklist {
   const items: ChecklistLine[] = [];
   const seen = new Set<string>();
   const add = (line: ChecklistLine) => {
@@ -87,7 +89,10 @@ export function effectiveResult(item: Pick<ReviewItem, "id" | "result">, overrid
 }
 
 /** Counts from the answers. Lines answered "ask in the interview" (and not checked by the employer) don't count. */
-export function countsOf(items: Array<Pick<ReviewItem, "id" | "kind" | "result">>, overrides: Record<string, ReviewOverride> = {}): ReviewCounts {
+export function countsOf(
+  items: Array<Pick<ReviewItem, "id" | "kind" | "result">>,
+  overrides: Record<string, ReviewOverride> = {},
+): ReviewCounts {
   const counts: ReviewCounts = { mustTotal: 0, mustMet: 0, mustPartly: 0, niceTotal: 0, niceMet: 0 };
   for (const item of items) {
     const result = effectiveResult(item, overrides);

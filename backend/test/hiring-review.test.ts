@@ -14,12 +14,7 @@ import { aiUsage, applicantReviews, applications, companies, events, submissions
 import type { App } from "../src/http/server.js";
 import { stopQueue } from "../src/jobs/queue.js";
 import { buildAiReport } from "../src/modules/admin/ai-report.js";
-import {
-  queueReviewAtDelivery,
-  retryWaitingReviews,
-  REVIEW_TASK,
-  reviewSubmission,
-} from "../src/modules/employers/assistant/review.js";
+import { queueReviewAtDelivery, retryWaitingReviews, REVIEW_TASK, reviewSubmission } from "../src/modules/employers/assistant/review.js";
 import { resetCompanyQuotas } from "../src/modules/employers/company-rate.js";
 import { purgeSnapshots, withdrawSubmission } from "../src/modules/employers/submissions.js";
 import { Client, newApp, resetDb } from "./helpers.js";
@@ -54,8 +49,7 @@ const DAY = 86_400_000;
 
 const CONTENT = {
   title: "Buxgalter",
-  description:
-    "Oila Market do‘konlar tarmog‘iga tajribali buxgalter kerak. Birlamchi hujjatlar, 1C da hisob yuritish va oylik hisobotlar.",
+  description: "Oila Market do‘konlar tarmog‘iga tajribali buxgalter kerak. Birlamchi hujjatlar, 1C da hisob yuritish va oylik hisobotlar.",
   responsibilities: ["1C da hisob yuritish"],
   mustHaves: ["1C va Excel", "2 yil tajriba", "Soliq hisobotlari", "Mas'uliyatli"],
   niceToHaves: ["Rus tili"],
@@ -182,7 +176,12 @@ function reviewer(opts: { fail?: "retryable" | "fatal"; model?: string } = {}) {
           .find((w) => w.length >= 4 && lower.includes(w));
         if (!word) return { id, result: "not_shown", quote: null, note: null };
         const at = lower.indexOf(word);
-        return { id, result: line === "1C va Excel" && !lower.includes("1c") ? "partly" : "meets", quote: cv.slice(at, at + word.length), note: null };
+        return {
+          id,
+          result: line === "1C va Excel" && !lower.includes("1c") ? "partly" : "meets",
+          quote: cv.slice(at, at + word.length),
+          note: null,
+        };
       });
       return {
         data: req.schema.parse({ summary: "Buxgalter bo'lib ishlaydi. 1C va Excel dasturlarini biladi.", items }),
@@ -216,7 +215,8 @@ describe("the review at delivery", () => {
     expect(calls).toHaveLength(2);
 
     const prompt = JSON.stringify(calls.map((c) => [c.system, c.parts]));
-    for (const secret of ["Dilnoza", "Karimova", "Aziz", "998901112233", "person@example.com"]) expect(prompt, secret).not.toContain(secret);
+    for (const secret of ["Dilnoza", "Karimova", "Aziz", "998901112233", "person@example.com"])
+      expect(prompt, secret).not.toContain(secret);
     expect(calls[0]!.tier).toBe(config.EMPLOYER_REVIEW_TIER);
     expect(calls[0]!.reasoning).toBe("low");
 
@@ -362,8 +362,13 @@ describe("the employer's own checks and reports", () => {
     expect(cleared.body.submission.review.items.find((i: { id: string }) => i.id === tax).checkedBy).toBeNull();
     expect(cleared.body.submission.review.mustMet).toBe(2);
 
-    expect((await emp.client.req("PUT", `${emp.base}/submissions/${aziz}/review/items/abcdefabcdef`, { verdict: "meets" })).status).toBe(404);
-    const events_ = await db.select({ type: events.type, data: events.data }).from(events).where(eq(events.type, "employer.review_overridden"));
+    expect((await emp.client.req("PUT", `${emp.base}/submissions/${aziz}/review/items/abcdefabcdef`, { verdict: "meets" })).status).toBe(
+      404,
+    );
+    const events_ = await db
+      .select({ type: events.type, data: events.data })
+      .from(events)
+      .where(eq(events.type, "employer.review_overridden"));
     expect(events_).toHaveLength(5);
     expect(Object.keys(events_[0]!.data).sort()).toEqual(["companyId", "itemId", "verdict"]);
   });
@@ -462,7 +467,9 @@ describe("re-checks, retention, CSV and the Overview", () => {
     expect(overview.body.stack.map((r: { id: string }) => r.id)).toEqual([waiting, dilnoza, aziz, unread]);
 
     const csv = await emp.client.req("GET", `${emp.base}/postings/${emp.postingId}/submissions.csv`);
-    const lines = String(csv.body).replace(/^﻿/, "").split("\r\n");
+    const lines = String(csv.body)
+      .replace(/^\uFEFF/, "")
+      .split("\r\n");
     expect(lines[0]).toBe("Name,Phone,Email,Telegram,Stage,Applied,Must-haves shown,Source");
     expect(lines.find((l) => l.startsWith("Dilnoza Karimova") && l.includes(",3/3,"))).toBeDefined();
     expect(lines.find((l) => l.startsWith("Aziz Rahimov"))).toMatch(/,0\/3,platform$/);

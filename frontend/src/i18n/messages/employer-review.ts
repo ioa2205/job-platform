@@ -250,7 +250,8 @@ export const reviewUz: ReviewMessages = {
     checkedByTeam: "Jamoangiz tekshirgan",
     assistantSaid: "Yordamchi: {result}",
     saved: "Saqlandi. Endi hisobda sizning tekshiruvingiz olinadi.",
-    blind: "Yordamchi faqat rezyume va xatni o‘qidi: ism, kontaktlar, yosh va rasmsiz. U xato qilishi mumkin, muhim narsalarni suhbatda tekshiring.",
+    blind:
+      "Yordamchi faqat rezyume va xatni o‘qidi: ism, kontaktlar, yosh va rasmsiz. U xato qilishi mumkin, muhim narsalarni suhbatda tekshiring.",
     flagged: "Bu rezyumeda AI vositalariga qaratilgan matn bor. Ro‘yxat tuzmadim, shuning uchun uni o‘zingiz o‘qing.",
     stale: "Oldingi talablar bo‘yicha tekshirilgan. Qaytadan o‘qiyapman.",
     staleKept: "Oldingi talablar bo‘yicha tekshirilgan.",
@@ -285,7 +286,7 @@ export const reviewCyrl: ReviewMessages = {
   },
   status: {
     pending: "Резюмени ўқияпман…",
-    waiting: "Хулоса бугун кечроқ (бугунги AI лимити тугади)",
+    waiting: "Хулоса бугун кечроқ (бугунги сунъий интеллект лимити тугади)",
     failed: "Бу номзод учун хулоса йўқ",
   },
   sort: {
@@ -329,8 +330,9 @@ export const reviewCyrl: ReviewMessages = {
     checkedByTeam: "Жамоангиз текширган",
     assistantSaid: "Ёрдамчи: {result}",
     saved: "Сақланди. Энди ҳисобда сизнинг текширувингиз олинади.",
-    blind: "Ёрдамчи фақат резюме ва хатни ўқиди: исм, контактлар, ёш ва расмсиз. У хато қилиши мумкин, муҳим нарсаларни суҳбатда текширинг.",
-    flagged: "Бу резюмеда AI воситаларига қаратилган матн бор. Рўйхат тузмадим, шунинг учун уни ўзингиз ўқинг.",
+    blind:
+      "Ёрдамчи фақат резюме ва хатни ўқиди: исм, контактлар, ёш ва расмсиз. У хато қилиши мумкин, муҳим нарсаларни суҳбатда текширинг.",
+    flagged: "Бу резюмеда сунъий интеллект воситаларига қаратилган матн бор. Рўйхат тузмадим, шунинг учун уни ўзингиз ўқинг.",
     stale: "Олдинги талаблар бўйича текширилган. Қайтадан ўқияпман.",
     staleKept: "Олдинги талаблар бўйича текширилган.",
     noChecklist:
@@ -341,13 +343,13 @@ export const reviewCyrl: ReviewMessages = {
     intro: "Одамлар ариза берганда, ҳар бири шундай кўринади:",
     name: "Номзод исми",
     headline: "Бухгалтер",
-    summary: "Савдо тармоғида 4 йил бухгалтер. 1C ва Excel дастурларида ишлайди, ойлик солиқ ҳисоботларини тайёрлайди.",
+    summary: "Савдо тармоғида 4 йил бухгалтер. 1С ва Эксел дастурларида ишлайди, ойлик солиқ ҳисоботларини тайёрлайди.",
   },
   editor: {
     recheck: {
-      one: "{count} та очиқ номзодни янги талаблар бўйича қайтадан текшираман. Бу бугунги AI лимитидан фойдаланади, шунинг учун у эртагача кутиши мумкин.",
+      one: "{count} та очиқ номзодни янги талаблар бўйича қайтадан текшираман. Бу бугунги сунъий интеллект лимитидан фойдаланади, шунинг учун у эртагача кутиши мумкин.",
       other:
-        "{count} та очиқ номзодни янги талаблар бўйича қайтадан текшираман. Бу бугунги AI лимитидан фойдаланади, шунинг учун баъзилари эртагача кутиши мумкин.",
+        "{count} та очиқ номзодни янги талаблар бўйича қайтадан текшираман. Бу бугунги сунъий интеллект лимитидан фойдаланади, шунинг учун баъзилари эртагача кутиши мумкин.",
     },
   },
 };

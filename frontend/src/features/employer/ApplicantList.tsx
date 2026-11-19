@@ -220,7 +220,13 @@ export function ApplicantList({
               value={state.band ?? ""}
               onChange={(event) => {
                 const band = event.target.value as BandFilter | "";
-                onChange({ stage: state.stage, sort: state.sort, page: 1, ...(state.exact ? { exact: state.exact } : {}), ...(band ? { band } : {}) });
+                onChange({
+                  stage: state.stage,
+                  sort: state.sort,
+                  page: 1,
+                  ...(state.exact ? { exact: state.exact } : {}),
+                  ...(band ? { band } : {}),
+                });
               }}
               className={selectClass}
             >

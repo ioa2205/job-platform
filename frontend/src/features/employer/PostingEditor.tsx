@@ -488,7 +488,8 @@ export function PostingEditor({ posting, company }: { posting: Posting; company:
   const dirty = !sameContent(form, baseline);
   // A live posting's open applicants are read again when the checklist changes (HIRING_PLAN.md H3).
   const reviewable =
-    useQuery({ ...postingPageQueryOptions(company.id, posting.id), enabled: !draft && !readOnly, select: (page) => page.reviewable }).data ?? 0;
+    useQuery({ ...postingPageQueryOptions(company.id, posting.id), enabled: !draft && !readOnly, select: (page) => page.reviewable })
+      .data ?? 0;
   const recheck = !draft && !readOnly && reviewable > 0 && !sameChecklist(form, baseline);
 
   const set = (patch: Partial<PostingForm>) => setForm((f) => ({ ...f, ...patch }));

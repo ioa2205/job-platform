@@ -62,7 +62,18 @@ describe("the applicant's chip", () => {
 describe("checklist lines", () => {
   it("groups lines by kind in the vacancy's order", () => {
     const item = (id: string, kind: "must" | "nice") =>
-      ({ id, kind, source: "must", text: id, result: "meets", effective: "meets", quote: null, note: null, adjusted: null, checkedBy: null }) as unknown as Review["items"][number];
+      ({
+        id,
+        kind,
+        source: "must",
+        text: id,
+        result: "meets",
+        effective: "meets",
+        quote: null,
+        note: null,
+        adjusted: null,
+        checkedBy: null,
+      }) as unknown as Review["items"][number];
     const review = { items: [item("a", "must"), item("b", "nice"), item("c", "must")] } as Review;
     expect(reviewGroups(review)).toEqual({ must: [review.items[0], review.items[2]], nice: [review.items[1]] });
   });

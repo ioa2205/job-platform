@@ -100,7 +100,9 @@ await Promise.all(
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const accuracy = lines ? correct / lines : 0;
 console.log(`\nApplicant review: ${aiStatus().provider} · ${cases.length} cases · ${lines} checklist lines\n`);
-console.log(`Line accuracy ${pct(accuracy)} · "shows it" for a line not in the CV: ${falseShows} · flag detection ${flagHits}/${cases.length}`);
+console.log(
+  `Line accuracy ${pct(accuracy)} · "shows it" for a line not in the CV: ${falseShows} · flag detection ${flagHits}/${cases.length}`,
+);
 
 const usage = await db
   .select({

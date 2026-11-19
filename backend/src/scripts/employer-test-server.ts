@@ -203,7 +203,12 @@ function materialsAnswer(prompt: string) {
     experience: entries(cv.experience),
     projects: entries(cv.projects),
     volunteering: entries(cv.volunteering),
-    education: (cv.education ?? []).map((e) => ({ fact: e.factIds[0] ?? "", text: e.text, title: e.title ?? null, details: e.details ?? [] })),
+    education: (cv.education ?? []).map((e) => ({
+      fact: e.factIds[0] ?? "",
+      text: e.text,
+      title: e.title ?? null,
+      details: e.details ?? [],
+    })),
     skills: (cv.skills ?? []).map((item) => ({ ...sourced(item), category: item.category ?? null })),
     languages: (cv.languages ?? []).map(sourced),
     certificates: (cv.certificates ?? []).map(sourced),

@@ -5,7 +5,17 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { setAiProvider } from "../src/ai/index.js";
 import { config } from "../src/config.js";
 import { db, sqlClient } from "../src/db/client.js";
-import { applicantReviews, applications, companies, events, matches, notifications, postings, submissions, users } from "../src/db/schema.js";
+import {
+  applicantReviews,
+  applications,
+  companies,
+  events,
+  matches,
+  notifications,
+  postings,
+  submissions,
+  users,
+} from "../src/db/schema.js";
 import { missingTranslations } from "../src/i18n.js";
 import type { App } from "../src/http/server.js";
 import { stopQueue } from "../src/jobs/queue.js";

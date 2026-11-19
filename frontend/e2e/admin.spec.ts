@@ -293,7 +293,16 @@ function buildAiReport(days: number): AiReport {
     reasons: [{ reason: "unstructured_fallback", calls: 120, failures: 1, estimatedCostUsd: 0.18 }],
     versions: [{ version: "v2", task: "vacancy_extract", calls: 580, failures: 3 }],
     unpricedModels: ["unknown-model"],
-    employerReviews: { calls: 12, failures: 1, estimatedCostUsd: 0.02, reviews: 11, flagged: 1, waitingAllowance: 0, reported: 1, reportedPer100: 9.1 },
+    employerReviews: {
+      calls: 12,
+      failures: 1,
+      estimatedCostUsd: 0.02,
+      reviews: 11,
+      flagged: 1,
+      waitingAllowance: 0,
+      reported: 1,
+      reportedPer100: 9.1,
+    },
   };
 }
 

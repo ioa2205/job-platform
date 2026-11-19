@@ -107,9 +107,40 @@ export function reviewRequest(
 
 const PRESENT = /present|now|current|hozir|ҳозир|наст|сейчас|тек|по н\.? ?в|н\.в\./iu;
 const MONTHS: Record<string, number> = {
-  jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
-  yan: 0, fev: 1, iyun: 5, iyul: 6, avg: 7, sen: 8, okt: 9, noy: 10, dek: 11,
-  янв: 0, фев: 1, мар: 2, апр: 3, май: 4, мая: 4, июн: 5, июл: 6, авг: 7, сен: 8, окт: 9, ноя: 10, дек: 11,
+  jan: 0,
+  feb: 1,
+  mar: 2,
+  apr: 3,
+  may: 4,
+  jun: 5,
+  jul: 6,
+  aug: 7,
+  sep: 8,
+  oct: 9,
+  nov: 10,
+  dec: 11,
+  yan: 0,
+  fev: 1,
+  iyun: 5,
+  iyul: 6,
+  avg: 7,
+  sen: 8,
+  okt: 9,
+  noy: 10,
+  dek: 11,
+  янв: 0,
+  фев: 1,
+  мар: 2,
+  апр: 3,
+  май: 4,
+  мая: 4,
+  июн: 5,
+  июл: 6,
+  авг: 7,
+  сен: 8,
+  окт: 9,
+  ноя: 10,
+  дек: 11,
 };
 
 /** Month indexes (year × 12 + month) in a period string, in order: "2021-03", "03.2021", "Mar 2021", "2021". */
@@ -236,7 +267,10 @@ export function checkReview(
     }
     return { ...line, result, quote, note: result === "not_shown" && !note ? null : note, ...(adjusted ? { adjusted } : {}) };
   });
-  const summary = cleanSummary(out.summary, [snapshot.fullName, snapshot.cv.fullName].filter((n): n is string => !!n));
+  const summary = cleanSummary(
+    out.summary,
+    [snapshot.fullName, snapshot.cv.fullName].filter((n): n is string => !!n),
+  );
   return { summary: summary || null, items };
 }
 
@@ -274,7 +308,12 @@ export async function queueReviewAtDelivery(submissionId: string): Promise<void>
  * stages, at most 200, oldest first. Until the new review is ready the old one stays, marked as checked against the
  * earlier must-haves. Returns how many were queued.
  */
-export async function recheckAfterChange(company: Company, postingId: string, before: ReviewContent, after: ReviewContent): Promise<number> {
+export async function recheckAfterChange(
+  company: Company,
+  postingId: string,
+  before: ReviewContent,
+  after: ReviewContent,
+): Promise<number> {
   const next = buildChecklist(after).hash;
   if (buildChecklist(before).hash === next || !employerAiAvailable(company)) return 0;
   const due = await db
@@ -328,7 +367,10 @@ export async function retryWaitingReviews(now = new Date(), limit = 500): Promis
     .innerJoin(submissions, eq(submissions.id, applicantReviews.submissionId))
     .where(
       and(
-        or(eq(applicantReviews.status, "waiting_allowance"), and(eq(applicantReviews.status, "pending"), lt(applicantReviews.updatedAt, stuck))),
+        or(
+          eq(applicantReviews.status, "waiting_allowance"),
+          and(eq(applicantReviews.status, "pending"), lt(applicantReviews.updatedAt, stuck)),
+        ),
         notInArray(submissions.stage, [...FINAL]),
         isNotNull(submissions.snapshot),
       ),
@@ -352,7 +394,10 @@ export class ReviewRetry extends Error {
 export type ReviewRun = "ready" | "flagged" | "cached" | "skipped" | "unavailable" | "waiting_allowance" | "failed";
 
 /** Stores an outcome under a row lock, recomputing counts with the employer's own checks read in the same lock. */
-async function store(submissionId: string, write: (overrides: Record<string, ReviewOverride>) => Partial<typeof applicantReviews.$inferInsert>) {
+async function store(
+  submissionId: string,
+  write: (overrides: Record<string, ReviewOverride>) => Partial<typeof applicantReviews.$inferInsert>,
+) {
   await db.transaction(async (tx) => {
     const [current] = await tx
       .select({ overrides: applicantReviews.overrides })
@@ -449,7 +494,13 @@ export type OverrideVerdict = ReviewOverride["verdict"] | "clear";
  * model's answer in the counts, the band and the order, and survives re-checks while the line's text is unchanged.
  * Returns false when the review or the line does not exist.
  */
-export async function setOverride(submissionId: string, itemId: string, verdict: OverrideVerdict, by: string, now = new Date()): Promise<boolean> {
+export async function setOverride(
+  submissionId: string,
+  itemId: string,
+  verdict: OverrideVerdict,
+  by: string,
+  now = new Date(),
+): Promise<boolean> {
   return db.transaction(async (tx) => {
     const [current] = await tx
       .select({ items: applicantReviews.items, overrides: applicantReviews.overrides, band: applicantReviews.band })

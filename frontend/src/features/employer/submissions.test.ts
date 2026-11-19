@@ -28,7 +28,12 @@ describe("applicant stages", () => {
 
   it("reads the list state from the URL with safe defaults", () => {
     expect(listSearch({})).toEqual({ stage: "all", page: 1 });
-    expect(listSearch({ stage: "new", sort: "fit", band: "most", page: "3" })).toEqual({ stage: "new", sort: "fit", band: "most", page: 3 });
+    expect(listSearch({ stage: "new", sort: "fit", band: "most", page: "3" })).toEqual({
+      stage: "new",
+      sort: "fit",
+      band: "most",
+      page: 3,
+    });
     expect(listSearch({ sort: "oldest", band: "unreviewed" })).toEqual({ stage: "all", sort: "oldest", band: "unreviewed", page: 1 });
     // The old "coverage" order and unknown values fall back to the server's default.
     expect(listSearch({ stage: "hacked", sort: "coverage", band: "x", page: "-4" })).toEqual({ stage: "all", page: 1 });

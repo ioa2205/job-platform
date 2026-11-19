@@ -215,7 +215,14 @@ const rowColumns = {
 };
 
 type Review = typeof applicantReviews.$inferSelect;
-type Row = { submission: Submission; title: string; mentioned: number; listed: number; review: Review | null; checklist: ChecklistContent | null };
+type Row = {
+  submission: Submission;
+  title: string;
+  mentioned: number;
+  listed: number;
+  review: Review | null;
+  checklist: ChecklistContent | null;
+};
 
 function reviewRowOut(review: Review | null, checklist: ChecklistContent | null, full = false) {
   if (!review) return null;
@@ -743,7 +750,12 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
           .leftJoin(applicantReviews, joinReview)
           .leftJoin(postings, joinPosting)
           .where(and(mine, eq(submissions.stage, "new")))
-          .orderBy(sql`${waited} desc`, sql`case when ${waited} then 0 else ${bandRank} end`, asc(submissions.deliveredAt), asc(submissions.id))
+          .orderBy(
+            sql`${waited} desc`,
+            sql`case when ${waited} then 0 else ${bandRank} end`,
+            asc(submissions.deliveredAt),
+            asc(submissions.id),
+          )
           .limit(5),
         db
           .select({ n: sql<number>`count(distinct ${matches.userId})::int` })

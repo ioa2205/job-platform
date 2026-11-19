@@ -76,7 +76,10 @@ describe("counts, bands and order", () => {
       ["nice", "not_shown"],
     ]);
     expect(countsOf(list)).toEqual({ mustTotal: 3, mustMet: 1, mustPartly: 1, niceTotal: 2, niceMet: 1 });
-    const own = { id2: { verdict: "meets" as const, by: null, at: NOW.toISOString() }, id0: { verdict: "not_met" as const, by: null, at: "" } };
+    const own = {
+      id2: { verdict: "meets" as const, by: null, at: NOW.toISOString() },
+      id0: { verdict: "not_met" as const, by: null, at: "" },
+    };
     expect(countsOf(list, own)).toMatchObject({ mustMet: 1, mustPartly: 1 });
     expect(effectiveResult(list[0]!, own)).toBe("not_shown");
     expect(effectiveResult(list[2]!, own)).toBe("meets");
@@ -134,7 +137,10 @@ describe("code checks after the model", () => {
   const [excel, years, tax, russian] = checklist.items.map((i) => i.id) as [string, string, string, string];
 
   it("turns an answer without the CV's exact words into not shown, and short dated experience into partly", () => {
-    const snap = { fullName: "Dilnoza Karimova", cv: cv([{ factId: "f1", title: "Buxgalter", company: "Savdo MChJ", period: "2025-06 — hozir", bullets: [] }]) };
+    const snap = {
+      fullName: "Dilnoza Karimova",
+      cv: cv([{ factId: "f1", title: "Buxgalter", company: "Savdo MChJ", period: "2025-06 — hozir", bullets: [] }]),
+    };
     const blind = blindText(snap.cv, null, { names: [snap.fullName] }).text;
     const out = checkReview(
       {

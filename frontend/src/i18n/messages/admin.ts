@@ -173,7 +173,8 @@ export const adminRu = {
   cv_extract: "Разбор резюме",
   employer_applicant_review: "Чтение откликов для работодателей",
   reviewsTitle: "Разбор откликов для работодателей",
-  reviewsBody: "Краткое описание и список требований по каждому кандидату (HIRING_PLAN.md H3). Только числа; содержание разборов здесь не показывается.",
+  reviewsBody:
+    "Краткое описание и список требований по каждому кандидату (HIRING_PLAN.md H3). Только числа; содержание разборов здесь не показывается.",
   reviewsDone: "Разборы",
   reviewsFlagged: "Резюме с текстом для ИИ (без вызова модели)",
   reviewsWaiting: "Сейчас ждут лимита",
@@ -325,7 +326,8 @@ export const adminUzLatn = {
   cv_extract: "Rezyumelarni o‘qish",
   employer_applicant_review: "Ish beruvchilar uchun arizalarni o‘qish",
   reviewsTitle: "Ish beruvchilar uchun arizalar tahlili",
-  reviewsBody: "Har bir nomzod bo‘yicha qisqacha mazmun va talablar ro‘yxati (HIRING_PLAN.md H3). Faqat sonlar; tahlil mazmuni bu yerda ko‘rsatilmaydi.",
+  reviewsBody:
+    "Har bir nomzod bo‘yicha qisqacha mazmun va talablar ro‘yxati (HIRING_PLAN.md H3). Faqat sonlar; tahlil mazmuni bu yerda ko‘rsatilmaydi.",
   reviewsDone: "Tahlillar",
   reviewsFlagged: "AI uchun matnli rezyumelar (model chaqirilmagan)",
   reviewsWaiting: "Hozir limitni kutmoqda",

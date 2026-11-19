@@ -113,7 +113,7 @@ function Line({
             “{item.quote}”{inMessage && <span className="mt-1 block text-ink-3">{t("employer.review.page.inMessage")}</span>}
           </blockquote>
         )}
-        <div className="-ml-3 mt-1 flex flex-wrap items-center">
+        <div className="mt-1 -ml-3 flex flex-wrap items-center">
           {item.quote && (
             <button type="button" className={lineButton} aria-pressed={quoteShown} onClick={toggleQuote}>
               <Icon name="search" size={14} aria-hidden="true" />
@@ -146,7 +146,12 @@ function Line({
                 {t("employer.review.page.reported")}
               </p>
             ) : (
-              <button type="button" className={cn(lineButton, "bg-canvas")} disabled={report.isPending} onClick={() => report.mutate(item.id)}>
+              <button
+                type="button"
+                className={cn(lineButton, "bg-canvas")}
+                disabled={report.isPending}
+                onClick={() => report.mutate(item.id)}
+              >
                 <Icon name="flag" size={14} aria-hidden="true" />
                 {t("employer.review.page.report")}
               </button>
@@ -166,7 +171,12 @@ function Line({
 function Status({ review }: { review: Review }) {
   const { t } = useI18n();
   const answered = review.items.length > 0 || review.band === "check";
-  if (review.stale) return <p className="mt-2 text-sm text-ink-3">{t(review.status === "pending" ? "employer.review.page.stale" : "employer.review.page.staleKept")}</p>;
+  if (review.stale)
+    return (
+      <p className="mt-2 text-sm text-ink-3">
+        {t(review.status === "pending" ? "employer.review.page.stale" : "employer.review.page.staleKept")}
+      </p>
+    );
   if (answered) return null;
   if (review.status === "pending") return <p className="mt-2 text-ink-2">{t("employer.review.status.pending")}</p>;
   if (review.status === "waiting_allowance") return <p className="mt-2 text-ink-2">{t("employer.review.status.waiting")}</p>;
@@ -228,14 +238,7 @@ export function ApplicantReview({
               <h3 className="text-[0.9375rem] font-semibold text-ink-3">{t(`employer.review.page.${kind}`)}</h3>
               <ul className="mt-1 divide-y divide-ink/8">
                 {groups[kind].map((item) => (
-                  <Line
-                    key={item.id}
-                    companyId={companyId}
-                    submissionId={submission.id}
-                    item={item}
-                    readOnly={readOnly}
-                    cvRoot={cvRoot}
-                  />
+                  <Line key={item.id} companyId={companyId} submissionId={submission.id} item={item} readOnly={readOnly} cvRoot={cvRoot} />
                 ))}
               </ul>
             </div>

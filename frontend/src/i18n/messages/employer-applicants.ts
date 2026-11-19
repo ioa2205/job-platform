@@ -307,7 +307,8 @@ export const platformRu: Platform = {
   receives: "{company} получит это резюме и сообщение в своём кабинете {app}. Больше ничего из вашего профиля компания не увидит.",
   receivesPlain: "Работодатель получит это резюме и сообщение в своём кабинете {app}. Больше ничего из вашего профиля он не увидит.",
   alsoSees: "{company} также увидит краткое описание этого резюме и то, какие из их требований в нём видны, — его составляет ассистент.",
-  alsoSeesPlain: "Работодатель также увидит краткое описание этого резюме и то, какие из его требований в нём видны, — его составляет ассистент.",
+  alsoSeesPlain:
+    "Работодатель также увидит краткое описание этого резюме и то, какие из его требований в нём видны, — его составляет ассистент.",
   autopilotSees:
     "Работодатели на {app} также видят краткое описание каждого резюме, которое я им отправляю, и то, какие из их требований в нём видны, — его составляет ассистент.",
   employerStage: {
@@ -455,7 +456,8 @@ export const platformUz: Platform = {
   evidence: "Yuborildi · {app}da yetkazildi",
   receives: "{company} bu rezyume va xabarni {app}dagi kabinetida oladi. Profilingizdan boshqa hech narsani ko‘rmaydi.",
   receivesPlain: "Ish beruvchi bu rezyume va xabarni {app}dagi kabinetida oladi. Profilingizdan boshqa hech narsani ko‘rmaydi.",
-  alsoSees: "{company} shuningdek ushbu rezyumening qisqacha mazmunini va unda o‘z talablaridan qaysilari ko‘rinishini ko‘radi. Buni yordamchi yozadi.",
+  alsoSees:
+    "{company} shuningdek ushbu rezyumening qisqacha mazmunini va unda o‘z talablaridan qaysilari ko‘rinishini ko‘radi. Buni yordamchi yozadi.",
   alsoSeesPlain:
     "Ish beruvchi shuningdek ushbu rezyumening qisqacha mazmunini va unda o‘z talablaridan qaysilari ko‘rinishini ko‘radi. Buni yordamchi yozadi.",
   autopilotSees:
@@ -605,7 +607,8 @@ export const platformCyrl: Platform = {
   evidence: "Юборилди · {app}да етказилди",
   receives: "{company} бу резюме ва хабарни {app}даги кабинетида олади. Профилингиздан бошқа ҳеч нарсани кўрмайди.",
   receivesPlain: "Иш берувчи бу резюме ва хабарни {app}даги кабинетида олади. Профилингиздан бошқа ҳеч нарсани кўрмайди.",
-  alsoSees: "{company} шунингдек ушбу резюменинг қисқача мазмунини ва унда ўз талабларидан қайсилари кўринишини кўради. Буни ёрдамчи ёзади.",
+  alsoSees:
+    "{company} шунингдек ушбу резюменинг қисқача мазмунини ва унда ўз талабларидан қайсилари кўринишини кўради. Буни ёрдамчи ёзади.",
   alsoSeesPlain:
     "Иш берувчи шунингдек ушбу резюменинг қисқача мазмунини ва унда ўз талабларидан қайсилари кўринишини кўради. Буни ёрдамчи ёзади.",
   autopilotSees:

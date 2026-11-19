@@ -99,7 +99,10 @@ test("an employer sees what each CV shows against the must-haves, checks a line 
     });
     expect(created.status()).toBe(201);
     const companyId: string = (await created.json()).company.id;
-    const draft = await page.request.post(`/api/v1/employer/companies/${companyId}/postings`, { headers: csrf, data: { content: CONTENT } });
+    const draft = await page.request.post(`/api/v1/employer/companies/${companyId}/postings`, {
+      headers: csrf,
+      data: { content: CONTENT },
+    });
     expect(draft.status()).toBe(201);
     const postingId: string = (await draft.json()).posting.id;
     const published = await page.request.post(`/api/v1/employer/companies/${companyId}/postings/${postingId}/publish`, { headers: csrf });
