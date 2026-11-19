@@ -168,7 +168,7 @@ function reviewer(opts: { fail?: "retryable" | "fatal"; model?: string } = {}) {
       calls.push(req as GenerateObjectRequest<unknown>);
       if (opts.fail) {
         const { AiError } = await import("../src/ai/types.js");
-        throw new AiError("Provider down", "provider_error", opts.fail === "retryable");
+        throw new AiError("provider_error", "Provider down", opts.fail === "retryable");
       }
       const text = req.parts.map((p) => (p.type === "text" ? p.text : "")).join("\n");
       const cv = text.split("<cv>\n")[1]?.split("\n</cv>")[0] ?? "";

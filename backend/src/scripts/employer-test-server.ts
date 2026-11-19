@@ -12,8 +12,9 @@
  *
  * EMPLOYER_E2E_FAKE_AI=1 also installs an in-process fake model for writing with the assistant (HIRING_PLAN.md H2):
  * it answers the vacancy draft and check with fixed data (`e2e/employer-writing.spec.ts`), reads applicants by plain
- * word matching (`e2e/employer-review.spec.ts`, HIRING_PLAN.md H3) and refuses anything else. No real provider is
- * ever called.
+ * word matching (`e2e/employer-review.spec.ts`, HIRING_PLAN.md H3), returns a candidate's CV unchanged as their
+ * application materials (so applications still prepare with a model installed) and refuses anything else. No real
+ * provider is ever called.
  */
 import postgres from "postgres";
 import { sql } from "drizzle-orm";
@@ -138,7 +139,12 @@ function writingFake(): AiProvider {
     modelFor: () => "fake",
     async generateObject(req) {
       const text = req.parts.map((p) => (p.type === "text" ? p.text : "")).join("\n");
-      const answer = req.schemaName === "applicant_review" ? reviewAnswer(text) : answers[req.schemaName];
+      const answer =
+        req.schemaName === "applicant_review"
+          ? reviewAnswer(text)
+          : req.schemaName === "application_materials"
+            ? materialsAnswer(text)
+            : answers[req.schemaName];
       if (!answer) throw new Error(`The writing fake has no answer for ${req.schemaName}`);
       return { data: req.schema.parse(answer), model: "fake", usage: { inputTokens: 100, outputTokens: 100 } };
     },
@@ -165,5 +171,43 @@ function reviewAnswer(prompt: string) {
       const at = lower.indexOf(word);
       return { id, result: "meets", quote: cv.slice(at, at + word.length), note: null };
     }),
+  };
+}
+
+/** Application materials for the fake: the source CV as it is (its facts' ids kept) and a plain message. */
+function materialsAnswer(prompt: string) {
+  type Item = { text: string; factIds?: string[]; category?: string };
+  type Entry = { factId: string; title?: string | null; location?: string | null; bullets: Item[] };
+  type Education = { factIds: string[]; text: string; title?: string | null; details?: string[] };
+  const source = prompt.split("<source_cv>\n")[1]?.split("\n</source_cv>")[0] ?? "{}";
+  const cv = JSON.parse(source) as {
+    headline?: string | null;
+    location?: string | null;
+    summary?: Item | null;
+    experience?: Entry[];
+    projects?: Entry[];
+    volunteering?: Entry[];
+    education?: Education[];
+    skills?: Item[];
+    languages?: Item[];
+    certificates?: Item[];
+    achievements?: Item[];
+  };
+  const sourced = (item: Item) => ({ text: item.text, facts: item.factIds ?? [] });
+  const entries = (list: Entry[] | undefined) =>
+    (list ?? []).map((e) => ({ fact: e.factId, title: e.title || "-", location: e.location ?? null, bullets: e.bullets.map(sourced) }));
+  return {
+    headline: cv.headline ?? null,
+    summary: cv.summary ? sourced(cv.summary) : null,
+    location: cv.location ?? null,
+    experience: entries(cv.experience),
+    projects: entries(cv.projects),
+    volunteering: entries(cv.volunteering),
+    education: (cv.education ?? []).map((e) => ({ fact: e.factIds[0] ?? "", text: e.text, title: e.title ?? null, details: e.details ?? [] })),
+    skills: (cv.skills ?? []).map((item) => ({ ...sourced(item), category: item.category ?? null })),
+    languages: (cv.languages ?? []).map(sourced),
+    certificates: (cv.certificates ?? []).map(sourced),
+    achievements: (cv.achievements ?? []).map(sourced),
+    message: { subject: null, body: "Assalomu alaykum! Rezyumeimni yuboryapman. Rahmat!" },
   };
 }

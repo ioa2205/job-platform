@@ -118,11 +118,14 @@ const cv = (experience: SubmissionSnapshot["cv"]["experience"], summary = "Buxga
     fullName: "Dilnoza Karimova",
     headline: "Buxgalter",
     contacts: [{ type: "phone", value: "+998901112233" }],
-    summary: { text: summary },
+    summary: { text: summary, factIds: [] },
     experience,
     education: [],
-    skills: [{ text: "1C" }, { text: "Excel" }],
-    languages: [{ text: "Rus tili" }],
+    skills: [
+      { text: "1C", factIds: [] },
+      { text: "Excel", factIds: [] },
+    ],
+    languages: [{ text: "Rus tili", factIds: [] }],
     certificates: [],
   }) as SubmissionSnapshot["cv"];
 
@@ -131,7 +134,7 @@ describe("code checks after the model", () => {
   const [excel, years, tax, russian] = checklist.items.map((i) => i.id) as [string, string, string, string];
 
   it("turns an answer without the CV's exact words into not shown, and short dated experience into partly", () => {
-    const snap = { fullName: "Dilnoza Karimova", cv: cv([{ title: "Buxgalter", company: "Savdo MChJ", period: "2025-06 — hozir", bullets: [] }]) };
+    const snap = { fullName: "Dilnoza Karimova", cv: cv([{ factId: "f1", title: "Buxgalter", company: "Savdo MChJ", period: "2025-06 — hozir", bullets: [] }]) };
     const blind = blindText(snap.cv, null, { names: [snap.fullName] }).text;
     const out = checkReview(
       {
@@ -163,15 +166,15 @@ describe("code checks after the model", () => {
     const months = datedExperienceMonths(
       {
         experience: [
-          { title: "A", company: null, period: "03.2021 – 12.2022", bullets: [] },
-          { title: "B", company: null, period: "2022-06 — present", bullets: [] },
-          { title: "C", company: null, period: null, bullets: [] },
+          { factId: "fA", title: "A", company: null, period: "03.2021 – 12.2022", bullets: [] },
+          { factId: "fB", title: "B", company: null, period: "2022-06 — present", bullets: [] },
+          { factId: "fC", title: "C", company: null, period: null, bullets: [] },
         ],
       },
       NOW,
     );
     expect(months).toBe(69);
-    expect(datedExperienceMonths({ experience: [{ title: "A", company: null, period: "2019", bullets: [] }] }, NOW)).toBe(12);
+    expect(datedExperienceMonths({ experience: [{ factId: "fA", title: "A", company: null, period: "2019", bullets: [] }] }, NOW)).toBe(12);
     expect(__test.monthsIn("Mar 2021 – Iyun 2023").map((m) => m.at % 12)).toEqual([2, 5]);
   });
 
