@@ -2,6 +2,7 @@ import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-ro
 import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/Button";
 import { Field, fieldClass, KindChoice } from "@/features/employer/CompanyForm";
+import { workingLanguageFor } from "@/features/employer/language";
 import { useCreateCompany } from "@/features/employer/queries";
 import { SetupSteps } from "@/features/employer/SetupSteps";
 import { chooseCompany } from "@/features/employer/selection";
@@ -48,7 +49,7 @@ function Start() {
   function submit(event: FormEvent) {
     event.preventDefault();
     create.mutate(
-      { name: name.trim(), kind, city: city.trim() || null, about: about.trim() || null },
+      { name: name.trim(), kind, city: city.trim() || null, about: about.trim() || null, workingLanguage: workingLanguageFor(i18n.locale) },
       {
         onSuccess: (company) => {
           chooseCompany(company.id);

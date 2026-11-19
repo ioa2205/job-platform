@@ -10141,6 +10141,8 @@ export interface paths {
                         kind: "company" | "agency" | "individual";
                         city?: string | null;
                         about?: string | null;
+                        /** @enum {string} */
+                        workingLanguage?: "uz_latn" | "uz_cyrl" | "ru" | "en";
                     };
                 };
             };
@@ -10172,6 +10174,8 @@ export interface paths {
                                 telegram: string | null;
                                 phone: string | null;
                                 market: string;
+                                /** @enum {string} */
+                                workingLanguage: "uz_latn" | "uz_cyrl" | "ru" | "en";
                                 verificationRequest: {
                                     legalName: string;
                                     stir: string;
@@ -10240,6 +10244,8 @@ export interface paths {
                                 telegram: string | null;
                                 phone: string | null;
                                 market: string;
+                                /** @enum {string} */
+                                workingLanguage: "uz_latn" | "uz_cyrl" | "ru" | "en";
                                 verificationRequest: {
                                     legalName: string;
                                     stir: string;
@@ -10262,7 +10268,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** @description Edits the public profile (owners only). Empty strings clear optional fields. */
+        /** @description Edits the public profile and the working language, the language the assistant writes in for the team (owners only). Empty strings clear optional fields. */
         patch: {
             parameters: {
                 query?: never;
@@ -10286,6 +10292,8 @@ export interface paths {
                         website?: string | null;
                         telegram?: string | null;
                         phone?: string | null;
+                        /** @enum {string} */
+                        workingLanguage?: "uz_latn" | "uz_cyrl" | "ru" | "en";
                     };
                 };
             };
@@ -10317,6 +10325,8 @@ export interface paths {
                                 telegram: string | null;
                                 phone: string | null;
                                 market: string;
+                                /** @enum {string} */
+                                workingLanguage: "uz_latn" | "uz_cyrl" | "ru" | "en";
                                 verificationRequest: {
                                     legalName: string;
                                     stir: string;
@@ -10392,6 +10402,8 @@ export interface paths {
                                 telegram: string | null;
                                 phone: string | null;
                                 market: string;
+                                /** @enum {string} */
+                                workingLanguage: "uz_latn" | "uz_cyrl" | "ru" | "en";
                                 verificationRequest: {
                                     legalName: string;
                                     stir: string;
@@ -10638,6 +10650,8 @@ export interface paths {
                                 telegram: string | null;
                                 phone: string | null;
                                 market: string;
+                                /** @enum {string} */
+                                workingLanguage: "uz_latn" | "uz_cyrl" | "ru" | "en";
                                 verificationRequest: {
                                     legalName: string;
                                     stir: string;
@@ -12282,7 +12296,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description The company's private notes about an applicant. Never shown to the candidate. */
+        /** @description The company's private notes about an applicant. Never shown to the candidate. Cleared when the candidate withdraws or the CV is purged; after that, 409 applicant_removed. */
         put: {
             parameters: {
                 query?: never;
@@ -14441,6 +14455,110 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/employers/{id}/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A company's limits: what applies now, the configured defaults and the admin's overrides. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            limits: {
+                                effective: {
+                                    livePostings: number;
+                                    aiDailyUsd: number;
+                                    addedPerDay: number;
+                                };
+                                defaults: {
+                                    livePostings: number;
+                                    aiDailyUsd: number;
+                                    addedPerDay: number;
+                                };
+                                overrides: {
+                                    livePostings?: number;
+                                    aiDailyUsd?: number;
+                                    addedPerDay?: number;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Changes a company's limits (HIRING_PLAN.md H0): live postings, its daily AI allowance in USD (0 turns its AI features into their fallbacks) and CVs it may add per day. A number sets an override, null returns to the default, a missing key leaves it. Recorded in the audit log. */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        livePostings?: number | null;
+                        aiDailyUsd?: number | null;
+                        addedPerDay?: number | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            limits: {
+                                effective: {
+                                    livePostings: number;
+                                    aiDailyUsd: number;
+                                    addedPerDay: number;
+                                };
+                                defaults: {
+                                    livePostings: number;
+                                    aiDailyUsd: number;
+                                    addedPerDay: number;
+                                };
+                                overrides: {
+                                    livePostings?: number;
+                                    aiDailyUsd?: number;
+                                    addedPerDay?: number;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
         trace?: never;
     };
     "/api/v1/admin/postings": {

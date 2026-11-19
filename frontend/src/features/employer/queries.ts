@@ -44,8 +44,13 @@ function useRefresh() {
 export function useCreateCompany() {
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: async (body: { name: string; kind: CompanyProfileInput["kind"]; city?: string | null; about?: string | null }) =>
-      (await unwrap(api.POST("/api/v1/employer/companies", { body }))).company,
+    mutationFn: async (body: {
+      name: string;
+      kind: CompanyProfileInput["kind"];
+      city?: string | null;
+      about?: string | null;
+      workingLanguage?: CompanyProfileInput["workingLanguage"];
+    }) => (await unwrap(api.POST("/api/v1/employer/companies", { body }))).company,
     onSuccess: refresh,
   });
 }
