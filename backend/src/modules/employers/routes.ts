@@ -6,7 +6,7 @@
  */
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
-import type { CompanyKind, CompanySize } from "../../db/schema.js";
+import { WORKING_LANGUAGES, type CompanyKind, type CompanySize } from "../../db/schema.js";
 import { currentUser, requireUser } from "../../http/security.js";
 import { normalizePhone } from "../../lib/text.js";
 import { companyAccess, requireEmployerSide } from "./access.js";
@@ -56,6 +56,7 @@ const CompanyOut = CompanySummaryOut.extend({
   telegram: z.string().nullable(),
   phone: z.string().nullable(),
   market: z.string(),
+  workingLanguage: z.enum(WORKING_LANGUAGES),
   verificationRequest: z.object({ legalName: z.string(), stir: z.string(), proof: z.string(), requestedAt: z.string() }).nullable(),
   verifiedAt: z.string().nullable(),
   reviewReason: z.string().nullable(),
@@ -98,6 +99,8 @@ const ProfileBody = z.object({
   website: Website.nullable().optional(),
   telegram: Telegram.nullable().optional(),
   phone: Phone.nullable().optional(),
+  // The assistant's language and script for the team (HIRING_PLAN.md D10).
+  workingLanguage: z.enum(WORKING_LANGUAGES).optional(),
 });
 
 function normalizeProfile(body: z.infer<typeof ProfileBody>): ProfileInput {
@@ -147,6 +150,8 @@ export const employerRoutes: FastifyPluginAsyncZod = async (app) => {
           kind: z.enum(KINDS),
           city: ShortText(80).nullable().optional(),
           about: ShortText(1000).nullable().optional(),
+          // Default: the creator's account language (Uzbek in the Latin script for `uz`).
+          workingLanguage: z.enum(WORKING_LANGUAGES).optional(),
         }),
         response: { 201: z.object({ company: CompanyOut }) },
       },
@@ -172,7 +177,9 @@ export const employerRoutes: FastifyPluginAsyncZod = async (app) => {
       config: { rateLimit: { max: 60, timeWindow: "1 hour" } },
       schema: {
         tags: ["employer"],
-        description: "Edits the public profile (owners only). Empty strings clear optional fields.",
+        description:
+          "Edits the public profile and the working language, the language the assistant writes in for the team " +
+          "(owners only). Empty strings clear optional fields.",
         params: CompanyParams,
         body: ProfileBody,
         response: { 200: z.object({ company: CompanyOut }) },
