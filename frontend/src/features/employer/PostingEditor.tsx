@@ -11,16 +11,31 @@ import { cn } from "@/lib/cn";
 import { errorMessage } from "@/lib/errorMessage";
 import { Field, fieldClass } from "./CompanyForm";
 import {
+  CRITERION_CHARS,
   CURRENCIES,
   contactLooksValid,
   contentOf,
+  DUTY_CHARS,
   FORMATS,
   formOf,
+  MAX_CRITERIA,
+  MAX_DUTIES,
   PERIODS,
   sameContent,
   SCHEDULES,
   type PostingForm,
 } from "./posting-form";
+import { AssistantPanel, LeftOutNote, ListEditor, PayHint } from "./PostingAssistant";
+import {
+  formIndex,
+  MUST_HAVES_ADVISED,
+  useAssistAction,
+  useCheckPosting,
+  type Assist,
+  type Check,
+  type SuggestedField,
+  type Suggestion,
+} from "./writing";
 import { shownStatus, statusDot, statusLine } from "./posting-status";
 import {
   usePostingAction,
@@ -82,43 +97,37 @@ function Preview({ form, company }: { form: PostingForm; company: CompanySummary
   );
 }
 
-/** The assistant's checks: lime when all is there, apricot notes otherwise. Computed by the API from the saved text. */
-function Checks({ posting }: { posting: Posting }) {
-  const { t, tCode } = useI18n();
-  return (
-    <section aria-labelledby="checks-title" className="rounded-card bg-surface p-5 sm:p-7">
-      <h2 id="checks-title" className="mb-3 text-sm font-semibold text-ink-3">
-        {t("employer.vacancies.checks.title")}
-      </h2>
-      {posting.checks.length ? (
-        <ul className="space-y-2.5">
-          {posting.checks.map((code) => (
-            <li key={code} className="flex gap-2.5 text-[0.9375rem] leading-relaxed text-apricot-ink">
-              <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-apricot" />
-              {tCode("employer.vacancies.checks", code) ?? t("employer.vacancies.checksFallback")}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="flex gap-2.5 text-[0.9375rem] text-lime-ink">
-          <Icon name="check" size={18} className="mt-0.5 shrink-0" />
-          {t("employer.vacancies.checks.good")}
-        </p>
-      )}
-    </section>
-  );
-}
+type FieldsProps = {
+  form: PostingForm;
+  set: (patch: Partial<PostingForm>) => void;
+  readOnly: boolean;
+  companyId: string;
+  suggested: Assist["suggested"];
+  /** Keep a suggested line (or all of a list's with null); absent when the posting is not a draft. */
+  onKeep?: (field: SuggestedField, text: string | null) => void;
+  deciding: boolean;
+};
 
-function Fields({ form, set, readOnly }: { form: PostingForm; set: (patch: Partial<PostingForm>) => void; readOnly: boolean }) {
+function Fields({ form, set, readOnly, companyId, suggested, onKeep, deciding }: FieldsProps) {
   const { t } = useI18n();
   const id = useId();
+  const suggestedIn = (field: SuggestedField) => new Set(suggested.filter((s) => s.field === field).map((s) => s.text));
+  const list = (field: SuggestedField) => ({
+    rows: form[field],
+    onChange: (rows: string[]) => set({ [field]: rows }),
+    suggested: suggestedIn(field),
+    onKeep: onKeep ? (text: string | null) => onKeep(field, text) : undefined,
+    deciding,
+    readOnly,
+  });
+  const mustCount = form.mustHaves.filter((r) => r.trim()).length;
   const text = (key: "title" | "description" | "city" | "locationText" | "salaryMin" | "salaryMax" | "experience" | "deadline") => ({
     id: `${id}-${key}`,
     value: form[key],
     onChange: (e: { target: { value: string } }) => set({ [key]: e.target.value }),
     className: fieldClass,
   });
-  const area = (key: "responsibilities" | "requirements" | "benefits") => ({
+  const area = (key: "benefits") => ({
     id: `${id}-${key}`,
     value: form[key],
     rows: 4,
@@ -200,6 +209,7 @@ function Fields({ form, set, readOnly }: { form: PostingForm; set: (patch: Parti
           />
           {t("employer.vacancies.form.negotiable")}
         </label>
+        <PayHint companyId={companyId} form={form} />
       </Group>
 
       <Group title={t("employer.vacancies.form.place")}>
@@ -242,16 +252,14 @@ function Fields({ form, set, readOnly }: { form: PostingForm; set: (patch: Parti
       </Group>
 
       <Group title={t("employer.vacancies.form.work")}>
-        <div className="sm:col-span-2">
-          <Field
-            id={`${id}-responsibilities`}
-            label={t("employer.vacancies.form.responsibilities")}
-            help={t("employer.vacancies.form.listHelp")}
-            optional
-          >
-            <textarea {...area("responsibilities")} />
-          </Field>
-        </div>
+        <ListEditor
+          {...list("responsibilities")}
+          label={t("employer.vacancies.form.responsibilities")}
+          help={t("employer.writing.form.dutiesHelp")}
+          max={MAX_DUTIES}
+          maxLength={DUTY_CHARS}
+          addLabel={t("employer.writing.form.addDuty")}
+        />
         <div className="sm:col-span-2">
           <Field id={`${id}-benefits`} label={t("employer.vacancies.form.benefits")} help={t("employer.vacancies.form.listHelp")} optional>
             <textarea {...area("benefits")} />
@@ -260,16 +268,23 @@ function Fields({ form, set, readOnly }: { form: PostingForm; set: (patch: Parti
       </Group>
 
       <Group title={t("employer.vacancies.form.need")}>
-        <div className="sm:col-span-2">
-          <Field
-            id={`${id}-requirements`}
-            label={t("employer.vacancies.form.requirements")}
-            help={t("employer.vacancies.form.listHelp")}
-            optional
-          >
-            <textarea {...area("requirements")} />
-          </Field>
-        </div>
+        <ListEditor
+          {...list("mustHaves")}
+          label={t("employer.writing.form.mustHaves")}
+          help={t("employer.writing.form.mustHelp")}
+          max={MAX_CRITERIA}
+          maxLength={CRITERION_CHARS}
+          addLabel={t("employer.writing.form.addMust")}
+          warning={mustCount > MUST_HAVES_ADVISED ? t("employer.writing.form.manyMust") : null}
+        />
+        <ListEditor
+          {...list("niceToHaves")}
+          label={t("employer.writing.form.niceToHaves")}
+          help={t("employer.writing.form.niceHelp")}
+          max={MAX_CRITERIA}
+          maxLength={CRITERION_CHARS}
+          addLabel={t("employer.writing.form.addNice")}
+        />
         <Field id={`${id}-skills`} label={t("employer.vacancies.form.skills")} help={t("employer.vacancies.form.skillsHelp")} optional>
           <input
             id={`${id}-skills`}
@@ -452,10 +467,16 @@ export function PostingEditor({ posting, company }: { posting: Posting; company:
   const publish = usePublishPosting(company.id, posting.id);
   const action = usePostingAction(company.id);
   const remove = useDeleteDraft(company.id);
+  const assist = useAssistAction(company.id, posting.id);
+  const check = useCheckPosting(company.id, posting.id);
   const [baseline, setBaseline] = useState(() => formOf(posting.content));
   const [form, setForm] = useState(baseline);
   const [outcome, setOutcome] = useState<PublishOutcome | null>(null);
   const [closing, setClosing] = useState(false);
+  // Suggestions applied in this visit stay hidden until the next check; `notice` explains a stopped publish.
+  const [applied, setApplied] = useState<ReadonlySet<string>>(new Set());
+  const [notice, setNotice] = useState<string | null>(null);
+  const panel = useRef<HTMLHeadingElement>(null);
   const draft = posting.status === "draft";
   const readOnly = posting.status === "closed" || posting.status === "rejected" || company.suspended;
   const dirty = !sameContent(form, baseline);
@@ -465,6 +486,59 @@ export function PostingEditor({ posting, company }: { posting: Posting; company:
     const fresh = formOf(next.content);
     setBaseline(fresh);
     setForm(fresh);
+  };
+
+  /** Saves a draft's pending changes first, so the assistant reads (and indexes) what is on screen. */
+  const flush = async (): Promise<Posting> => {
+    if (!draft || !dirty) return posting;
+    const sent = form;
+    const next = await save.mutateAsync(contentOf(sent));
+    setBaseline(sent);
+    return next;
+  };
+
+  const keepSuggested = async (field: SuggestedField, text: string | null) => {
+    const latest = await flush();
+    const line = text === null ? null : latest.assist.suggested.find((s) => s.field === field && s.text === text);
+    if (text !== null && !line) return;
+    const next = await assist.mutateAsync(line ? { action: "keep", field, index: line.index } : { action: "keep", field });
+    reset(next);
+    announce(t("employer.writing.suggested.kept"));
+  };
+
+  const runCheck = async (): Promise<Check> => {
+    await flush();
+    setApplied(new Set());
+    const result = await check.run.mutateAsync();
+    announce(t("employer.writing.check.done", { count: result.suggestions.length }));
+    return result;
+  };
+
+  /** Applies a rewrite to the form; the employer still saves (or the draft saves itself). */
+  const applySuggestion = (s: Suggestion) => {
+    const field = s.field as keyof PostingForm;
+    if (s.code === "soft_skill_must_have" && field === "mustHaves" && s.index != null) {
+      const at = formIndex(form.mustHaves, s.index);
+      if (at < 0) return;
+      set({
+        mustHaves: form.mustHaves.filter((_, i) => i !== at),
+        niceToHaves: [...form.niceToHaves, form.mustHaves[at]!].slice(0, MAX_CRITERIA),
+      });
+    } else if (s.replacement != null && (field === "title" || field === "description")) {
+      if (!s.replacement) return;
+      set({ [field]: s.replacement });
+    } else if (
+      s.replacement != null &&
+      s.index != null &&
+      (field === "responsibilities" || field === "mustHaves" || field === "niceToHaves")
+    ) {
+      const rows = form[field];
+      const at = formIndex(rows, s.index);
+      if (at < 0) return;
+      set({ [field]: s.replacement ? rows.map((r, i) => (i === at ? s.replacement! : r)) : rows.filter((_, i) => i !== at) });
+    } else return;
+    setApplied((ids) => new Set([...ids, s.id]));
+    announce(t("employer.writing.check.applied"));
   };
 
   // Drafts save themselves shortly after each change.
@@ -479,10 +553,23 @@ export function PostingEditor({ posting, company }: { posting: Posting; company:
   if (outcome) return <Result posting={posting} outcome={outcome} company={company} />;
 
   const publishNow = async () => {
+    setNotice(null);
+    let latest = posting;
     if (dirty) {
       const sent = form;
-      await save.mutateAsync(contentOf(sent));
+      latest = await save.mutateAsync(contentOf(sent));
       setBaseline(sent);
+    }
+    // Every draft is read by the assistant before it goes live. A fresh check with something important stops here
+    // once, so the employer sees it; publishing again goes ahead.
+    if (draft && !latest.assist.check) {
+      const result = await runCheck();
+      if (result.suggestions.some((s) => s.severity === "important")) {
+        setNotice(t("employer.writing.check.beforePublish"));
+        announce(t("employer.writing.check.beforePublish"));
+        panel.current?.focus();
+        return;
+      }
     }
     const result = await publish.mutateAsync(posting.status === "paused" ? "resume" : "publish");
     setOutcome(result.outcome);
@@ -498,8 +585,11 @@ export function PostingEditor({ posting, company }: { posting: Posting; company:
       },
     });
 
-  const error = save.error ?? publish.error ?? action.error ?? remove.error;
-  const missing = posting.missing.map((code) => tCode("employer.vacancies.missing", code)).filter(Boolean);
+  const error = save.error ?? publish.error ?? action.error ?? remove.error ?? assist.error;
+  const missing = posting.missing
+    .map((code) => (code === "suggested" ? t("employer.writing.missingSuggested") : tCode("employer.vacancies.missing", code)))
+    .filter(Boolean);
+  const suggested = posting.assist.suggested;
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-10">
@@ -512,7 +602,29 @@ export function PostingEditor({ posting, company }: { posting: Posting; company:
         {readOnly && !company.suspended && (
           <p className="rounded-panel bg-canvas px-4 py-3 text-[0.9375rem] text-ink-2">{t("employer.vacancies.readOnly")}</p>
         )}
-        <Fields form={form} set={set} readOnly={readOnly} />
+        {draft && !readOnly && (
+          <LeftOutNote
+            items={posting.assist.leftOut}
+            busy={assist.isPending}
+            onDismiss={() =>
+              assist.mutate({ action: "clear_left_out" }, { onSuccess: () => announce(t("employer.writing.leftOut.dismiss")) })
+            }
+          />
+        )}
+        {draft && !readOnly && suggested.length > 0 && (
+          <p className="rounded-panel bg-lime-soft px-4 py-3 text-[0.9375rem] leading-relaxed text-lime-ink">
+            {t("employer.writing.suggested.lead")}
+          </p>
+        )}
+        <Fields
+          form={form}
+          set={set}
+          readOnly={readOnly}
+          companyId={company.id}
+          suggested={suggested}
+          onKeep={draft ? (field, text) => void keepSuggested(field, text).catch(() => undefined) : undefined}
+          deciding={assist.isPending || save.isPending}
+        />
       </div>
 
       <aside className="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
@@ -557,7 +669,7 @@ export function PostingEditor({ posting, company }: { posting: Posting; company:
               {draft && (
                 <>
                   <Button
-                    busy={publish.isPending}
+                    busy={publish.isPending || check.run.isPending}
                     disabled={missing.length > 0 || save.isPending}
                     onClick={() => void publishNow().catch(() => undefined)}
                   >
@@ -628,7 +740,20 @@ export function PostingEditor({ posting, company }: { posting: Posting; company:
           <SharePosting vacancyId={posting.vacancyId} title={posting.content.title ?? ""} />
         )}
         <Preview form={form} company={company} />
-        <Checks posting={posting} />
+        <AssistantPanel
+          ref={panel}
+          check={posting.assist.check}
+          applied={applied}
+          running={check.run.isPending}
+          dismissing={check.dismiss.isPending}
+          error={check.run.error ?? check.dismiss.error}
+          readOnly={readOnly}
+          canApply={!dirty}
+          notice={notice}
+          onRun={() => void runCheck().catch(() => undefined)}
+          onApply={applySuggestion}
+          onDismiss={(s) => check.dismiss.mutate(s.id)}
+        />
       </aside>
     </div>
   );

@@ -10,6 +10,7 @@ import { afterAutopilotPrepared, considerAutopilot } from "../modules/assistant/
 import { purgeEmailCodes } from "../modules/auth/email.js";
 import { purgePhoneCodes } from "../modules/auth/phone.js";
 import { runApplicantMaintenance, runEmployerMaintenance } from "../modules/employers/maintenance.js";
+import { precheckPosting } from "../modules/employers/assistant/check.js";
 import { purgeOldTraffic } from "../modules/admin/traffic.js";
 import { purgeExpired } from "../modules/auth/service.js";
 import { purgeLoginRequests } from "../modules/auth/telegram-confirm.js";
@@ -84,6 +85,9 @@ const handlers: { [N in JobName]: Handler<N> } = {
   "employer-maintenance": async () => {
     await runEmployerMaintenance();
     await runApplicantMaintenance();
+  },
+  "check-posting": async ({ postingId }) => {
+    await precheckPosting(postingId);
   },
   "process-document": async ({ documentId }) => {
     await processDocument(documentId);

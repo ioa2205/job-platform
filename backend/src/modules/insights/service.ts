@@ -197,8 +197,19 @@ export async function skillGaps(userId: string, now = new Date()) {
 
 export type MarketRange = { sample: number; p25: number; median: number; p75: number };
 
-/** Monthly so'm salaries of similar vacancies from the last 90 days (at least 5, else null). */
-export async function marketFor(title: string, now = new Date()): Promise<MarketRange | null> {
+export type MarketOptions = {
+  /** Only vacancies in this city (canonical name). */
+  city?: string | null;
+  /** Leave out one company's own vacancies (an employer's pay hint never compares a company with itself). */
+  excludeCompanyId?: string;
+  /** Fewest salaries needed for an answer (default 5). */
+  minSample?: number;
+  /** Leave out ranges whose maximum is more than 1,000 times the minimum (a typo, or two currencies mixed up). */
+  dropBrokenRanges?: boolean;
+};
+
+/** Monthly so'm salaries of similar vacancies from the last 90 days (at least 5 by default, else null). */
+export async function marketFor(title: string, now = new Date(), opts: MarketOptions = {}): Promise<MarketRange | null> {
   const rows = await db
     .select({ min: vacancies.salaryMin, max: vacancies.salaryMax, currency: vacancies.salaryCurrency, period: vacancies.salaryPeriod })
     .from(vacancies)
@@ -207,6 +218,9 @@ export async function marketFor(title: string, now = new Date()): Promise<Market
         gte(vacancies.firstSeenAt, new Date(now.getTime() - 90 * DAY)),
         isNotNull(vacancies.salaryCurrency),
         sql`similarity(lower(${vacancies.title}), lower(${title})) >= 0.45`,
+        opts.city ? eq(vacancies.city, opts.city) : undefined,
+        opts.excludeCompanyId ? sql`${vacancies.companyId} is distinct from ${opts.excludeCompanyId}` : undefined,
+        opts.dropBrokenRanges ? sql`not coalesce(${vacancies.salaryMax} > 1000 * ${vacancies.salaryMin}, false)` : undefined,
       ),
     )
     .limit(500);
@@ -217,7 +231,7 @@ export async function marketFor(title: string, now = new Date()): Promise<Market
     })
     .filter((v): v is number => v !== null && v > 0)
     .sort((a, b) => a - b);
-  if (values.length < 5) return null;
+  if (values.length < (opts.minSample ?? 5)) return null;
   const at = (p: number) => values[Math.min(values.length - 1, Math.floor(p * (values.length - 1)))]!;
   return { sample: values.length, p25: at(0.25), median: at(0.5), p75: at(0.75) };
 }

@@ -1,4 +1,4 @@
-import { commasToList, linesToList, type PostingContent } from "./postings";
+import { commasToList, linesToList, type PostingContent, type PostingInput } from "./postings";
 
 export const CURRENCIES = ["UZS", "USD", "EUR", "RUB"] as const;
 export const PERIODS = ["month", "hour", "day", "week", "year", "project"] as const;
@@ -11,8 +11,10 @@ export type ContactRow = { type: "phone" | "telegram"; value: string };
 export type PostingForm = {
   title: string;
   description: string;
-  responsibilities: string;
-  requirements: string;
+  /** One line per row; empty rows are kept while typing and dropped when sent. */
+  responsibilities: string[];
+  mustHaves: string[];
+  niceToHaves: string[];
   benefits: string;
   skills: string;
   languages: string;
@@ -35,8 +37,9 @@ export function formOf(c: PostingContent): PostingForm {
   return {
     title: c.title ?? "",
     description: c.description ?? "",
-    responsibilities: (c.responsibilities ?? []).join("\n"),
-    requirements: (c.requirements ?? []).join("\n"),
+    responsibilities: [...(c.responsibilities ?? [])],
+    mustHaves: [...(c.mustHaves ?? [])],
+    niceToHaves: [...(c.niceToHaves ?? [])],
     benefits: (c.benefits ?? []).join("\n"),
     skills: (c.skills ?? []).join(", "),
     languages: (c.languagesRequired ?? []).join(", "),
@@ -72,12 +75,19 @@ export function contactLooksValid(c: ContactRow): boolean {
 }
 
 const listOf = (items: string[], max: number, length: number) => items.slice(0, max).map((s) => s.slice(0, length));
+const rowsOf = (rows: string[]) => rows.map((s) => s.trim()).filter(Boolean);
+
+/** Up to 8 must-haves and 8 nice-to-haves of 200 characters; the API derives `requirements` from both. */
+export const MAX_CRITERIA = 8;
+export const CRITERION_CHARS = 200;
+export const MAX_DUTIES = 20;
+export const DUTY_CHARS = 300;
 
 /**
  * The content sent to the API. Empty fields are null or absent, lists are split, amounts parsed. A maximum below
  * the minimum is dropped rather than refused, so a half-typed range never stops a draft from saving.
  */
-export function contentOf(f: PostingForm): PostingContent {
+export function contentOf(f: PostingForm): PostingInput {
   const min = amountOf(f.salaryMin);
   const max = amountOf(f.salaryMax);
   const amount = min !== null || max !== null;
@@ -85,8 +95,9 @@ export function contentOf(f: PostingForm): PostingContent {
   return {
     title: f.title.trim(),
     description: f.description.trim(),
-    responsibilities: listOf(linesToList(f.responsibilities), 20, 300),
-    requirements: listOf(linesToList(f.requirements), 20, 300),
+    responsibilities: listOf(rowsOf(f.responsibilities), MAX_DUTIES, DUTY_CHARS),
+    mustHaves: listOf(rowsOf(f.mustHaves), MAX_CRITERIA, CRITERION_CHARS),
+    niceToHaves: listOf(rowsOf(f.niceToHaves), MAX_CRITERIA, CRITERION_CHARS),
     benefits: listOf(linesToList(f.benefits), 20, 300),
     skills: listOf(commasToList(f.skills), 30, 60),
     languagesRequired: listOf(commasToList(f.languages), 6, 40),

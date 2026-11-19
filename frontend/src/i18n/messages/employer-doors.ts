@@ -33,7 +33,8 @@ export const doorsEn = {
     howTitle: "How it works",
     how: {
       postTitle: "Post your vacancy",
-      postBody: "Paste the post you already have, or fill in a short form. You check every field before it goes live.",
+      postBody:
+        "Tell the assistant in a few words, paste the post you already have, or fill in a short form. You check every field before it goes live.",
       checkTitle: "We check it",
       checkBody:
         "A person reads vacancies from companies that are not verified yet, and any text with warning signs, before job seekers see it.",
@@ -115,7 +116,8 @@ export const doorsRu: Doors = {
     howTitle: "Как это работает",
     how: {
       postTitle: "Опубликуйте вакансию",
-      postBody: "Вставьте готовый пост или заполните короткую форму. Перед публикацией вы проверяете каждое поле.",
+      postBody:
+        "Опишите работу помощнику в двух словах, вставьте готовый пост или заполните короткую форму. Перед публикацией вы проверяете каждое поле.",
       checkTitle: "Мы проверяем",
       checkBody: "Вакансии ещё не проверенных компаний и тексты с тревожными признаками человек читает до того, как их увидят соискатели.",
       arriveTitle: "Приходят отклики",
@@ -195,7 +197,8 @@ export const doorsUz: Doors = {
     howTitle: "Qanday ishlaydi",
     how: {
       postTitle: "Vakansiyani joylang",
-      postBody: "Tayyor postingizni qo‘ying yoki qisqa shaklni to‘ldiring. E’lon qilishdan oldin har bir maydonni o‘zingiz tekshirasiz.",
+      postBody:
+        "Yordamchiga bir necha so‘zda ayting, tayyor postingizni qo‘ying yoki qisqa shaklni to‘ldiring. E’lon qilishdan oldin har bir maydonni o‘zingiz tekshirasiz.",
       checkTitle: "Biz tekshiramiz",
       checkBody:
         "Hali tasdiqlanmagan kompaniyalarning vakansiyalarini va shubhali belgilari bor matnlarni ish izlovchilar ko‘rishidan oldin odam o‘qib chiqadi.",
@@ -278,7 +281,8 @@ export const doorsCyrl: Doors = {
     howTitle: "Қандай ишлайди",
     how: {
       postTitle: "Вакансияни жойланг",
-      postBody: "Тайёр постингизни қўйинг ёки қисқа шаклни тўлдиринг. Эълон қилишдан олдин ҳар бир майдонни ўзингиз текширасиз.",
+      postBody:
+        "Ёрдамчига бир неча сўзда айтинг, тайёр постингизни қўйинг ёки қисқа шаклни тўлдиринг. Эълон қилишдан олдин ҳар бир майдонни ўзингиз текширасиз.",
       checkTitle: "Биз текширамиз",
       checkBody:
         "Ҳали тасдиқланмаган компанияларнинг вакансияларини ва шубҳали белгилари бор матнларни иш изловчилар кўришидан олдин одам ўқиб чиқади.",

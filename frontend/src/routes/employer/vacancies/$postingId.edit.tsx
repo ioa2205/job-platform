@@ -7,14 +7,21 @@ import { PostingEditor } from "@/features/employer/PostingEditor";
 import { postingQueryOptions } from "@/features/employer/postings";
 import { useWorkspace } from "@/features/employer/workspace";
 import { useI18n } from "@/i18n";
+import { cn } from "@/lib/cn";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 
 /** Step 2, and the page of any existing posting: the form, what candidates will see, and the assistant's checks. */
-export const Route = createFileRoute("/employer/vacancies/$postingId/edit")({ component: EditPostingPage });
+export const Route = createFileRoute("/employer/vacancies/$postingId/edit")({
+  // `written`: arrived from "Tell me in a few words"; "fallback" when the assistant could not write it.
+  validateSearch: (search: Record<string, unknown>): { written?: "ok" | "fallback" } =>
+    search.written === "ok" || search.written === "fallback" ? { written: search.written } : {},
+  component: EditPostingPage,
+});
 
 function EditPostingPage() {
   const { t } = useI18n();
   const { postingId } = Route.useParams();
+  const { written } = Route.useSearch();
   const { selected } = useWorkspace();
   const posting = useQuery({ ...postingQueryOptions(selected?.id ?? "", postingId), enabled: !!selected });
   useDocumentTitle(posting.data?.content.title || t("employer.vacancies.untitled"));
@@ -44,6 +51,16 @@ function EditPostingPage() {
                 </Link>
               )}
             </div>
+            {written && data.status === "draft" && (
+              <p
+                className={cn(
+                  "mb-6 rounded-panel px-4 py-3 text-[0.9375rem] leading-relaxed",
+                  written === "ok" ? "bg-lime-soft text-lime-ink" : "bg-apricot-soft text-apricot-ink",
+                )}
+              >
+                {t(written === "ok" ? "employer.writing.start.written" : "employer.writing.start.notDrafted")}
+              </p>
+            )}
             {/* Keyed by posting so moving between postings starts from that posting's saved content. */}
             <PostingEditor key={data.id} posting={data} company={selected} />
           </>

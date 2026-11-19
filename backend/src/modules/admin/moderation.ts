@@ -12,6 +12,8 @@ import { db } from "../../db/client.js";
 import { companies, companyMembers, postings, type PostingStatus } from "../../db/schema.js";
 import { ApiError, notFound } from "../../http/errors.js";
 import { currentUser } from "../../http/security.js";
+import { currentCheck, riskySentences } from "../employers/assistant/check.js";
+import { SuggestionOut } from "../employers/posting-assist.js";
 import { postingChecks, riskOf } from "../employers/posting-content.js";
 import { PostingContentOut } from "../employers/posting-routes.js";
 import { postingChanged, publishPosting, type Posting } from "../employers/publish.js";
@@ -39,6 +41,10 @@ const ReviewItem = z.object({
   content: PostingContentOut,
   flags: z.array(z.object({ code: z.string(), severity: z.enum(["info", "warning", "danger"]) })),
   checks: z.array(z.string()),
+  // The assistant's pre-check of this version (HIRING_PLAN.md H2): its "important" items only; null when none ran.
+  precheck: z.object({ ai: z.enum(["done", "unavailable", "budget_exceeded", "failed"]), items: z.array(SuggestionOut) }).nullable(),
+  // Sentences of the description with warning signs or exclusionary wording, as written, to read first.
+  highlights: z.array(z.string()),
   submittedAt: z.string(),
   company: z.object({
     id: z.uuid(),
@@ -54,6 +60,13 @@ const ReviewItem = z.object({
 
 type Company = typeof companies.$inferSelect;
 
+function precheckOf(p: Posting) {
+  const check = currentCheck(p);
+  if (!check) return null;
+  // Everything important, including what the employer dismissed: the admin decides what matters.
+  return { ai: check.ai, items: [...check.rules, ...check.model].filter((s) => s.severity === "important") };
+}
+
 function itemOut(p: Posting, c: Company, approvedBefore: number) {
   const risk = riskOf(p.content, c.name);
   return {
@@ -63,6 +76,8 @@ function itemOut(p: Posting, c: Company, approvedBefore: number) {
     content: p.content,
     flags: risk.flags,
     checks: postingChecks(p.content, c.name),
+    precheck: precheckOf(p),
+    highlights: riskySentences(p.content),
     submittedAt: p.updatedAt.toISOString(),
     company: {
       id: c.id,

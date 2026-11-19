@@ -9,6 +9,10 @@
  *   DATABASE_URL=postgres://jobassistant:jobassistant@localhost:5433/jobassistant_employer_e2e \
  *   CORS_ORIGINS=http://localhost:5176 WEB_APP_URL=http://localhost:5176 pnpm exec tsx src/scripts/employer-test-server.ts
  * then, in frontend: pnpm exec playwright test --config playwright.employer.config.ts --workers=1
+ *
+ * EMPLOYER_E2E_FAKE_AI=1 also installs an in-process fake model for writing with the assistant (HIRING_PLAN.md H2):
+ * it answers the vacancy draft and check with fixed data (`e2e/employer-writing.spec.ts`) and refuses anything else.
+ * No real provider is ever called.
  */
 import postgres from "postgres";
 import { sql } from "drizzle-orm";
@@ -16,6 +20,7 @@ import { config } from "../config.js";
 import { db, sqlClient } from "../db/client.js";
 import { runMigrations } from "../db/migrate.js";
 import { buildServer } from "../http/server.js";
+import { setAiProvider, type AiProvider } from "../ai/index.js";
 import { getQueue, stopQueue } from "../jobs/queue.js";
 import { sendApplication } from "../modules/applications/sending.js";
 import { prepareApplication } from "../modules/applications/service.js";
@@ -47,6 +52,11 @@ await db.execute(sql`truncate users, sources, vacancies, companies, auth_failure
 
 config.EMPLOYER_SIDE = "on";
 config.EMPLOYER_REVIEW_UNVERIFIED = false;
+if (process.env.EMPLOYER_E2E_FAKE_AI === "1") {
+  setAiProvider(writingFake());
+  // The fake costs nothing and has no price, which the budget would refuse; usage rows are still written.
+  config.AI_BUDGET_ENFORCED = false;
+}
 globalThis.fetch = async () => {
   throw new Error("External HTTP is disabled in the employer browser harness");
 };
@@ -74,3 +84,57 @@ const stop = async () => {
 };
 process.on("SIGINT", () => void stop());
 process.on("SIGTERM", () => void stop());
+
+/** The fake model for `e2e/employer-writing.spec.ts`: real facts with their words, an invented benefit, proposals. */
+function writingFake(): AiProvider {
+  const fact = <T>(value: T, source: string) => ({ value, source });
+  const answers: Record<string, unknown> = {
+    vacancy_draft: {
+      transcript: null,
+      title: "Kassir",
+      description: "Chilonzordagi do'konimizga xushmuomala kassir kerak. Ish smenali, jamoa do'stona va ish joyi qulay.",
+      responsibilities: [{ text: "Mijozlarga xizmat ko'rsatish", source: null }],
+      mustHaves: [{ text: "Kassa apparati bilan ishlash", source: null }],
+      niceToHaves: [],
+      skills: [],
+      languagesRequired: [],
+      facts: {
+        salaryMin: fact(5_000_000, "oyiga 5-6 mln"),
+        salaryMax: fact(6_000_000, "oyiga 5-6 mln"),
+        salaryCurrency: fact("UZS", "so'm"),
+        salaryPeriod: fact("month", "oyiga"),
+        salaryNegotiable: null,
+        schedule: fact("shift", "2/2 smena"),
+        workFormat: null,
+        city: fact("Toshkent", "Chilonzordagi"),
+        address: null,
+        experienceYearsMin: null,
+        benefits: [{ text: "Bepul tushlik", source: "bepul tushlik" }],
+        contacts: [{ type: "phone", value: "+998901234567", source: "Tel 90 123 45 67" }],
+      },
+      leftOut: ["faqat ayollar"],
+    },
+    vacancy_check: {
+      suggestions: [
+        {
+          code: "duty_vague",
+          field: "responsibilities",
+          index: 0,
+          message: "Say what the cashier does at the till.",
+          replacement: "Kassada mijozlarga xizmat ko'rsatish va to'lovlarni qabul qilish",
+        },
+      ],
+    },
+  };
+  return {
+    name: "custom",
+    supportsImages: false,
+    supportsPdf: false,
+    modelFor: () => "fake",
+    async generateObject(req) {
+      const answer = answers[req.schemaName];
+      if (!answer) throw new Error(`The writing fake has no answer for ${req.schemaName}`);
+      return { data: req.schema.parse(answer), model: "fake", usage: { inputTokens: 100, outputTokens: 100 } };
+    },
+  };
+}

@@ -4,21 +4,39 @@
  * membership with `companyAccess` and looks the posting up by its id and the company id together.
  */
 import { and, desc, eq, sql } from "drizzle-orm";
+import type { FastifyRequest } from "fastify";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { db } from "../../db/client.js";
 import { postings, type PostingContent } from "../../db/schema.js";
-import { ApiError } from "../../http/errors.js";
+import { aiProvider } from "../../ai/index.js";
+import type { AiPart } from "../../ai/types.js";
+import { config } from "../../config.js";
+import { ApiError, badRequest } from "../../http/errors.js";
+import { sniffFileType } from "../../lib/storage.js";
 import { currentUser } from "../../http/security.js";
 import { logger } from "../../logger.js";
 import { recordEvent } from "../events/service.js";
 import { deterministicExtract, extractVacancies, type ExtractionResult } from "../vacancies/extract.js";
 import { companyAccess, type Company } from "./access.js";
 import { employerAiAvailable, employerScope } from "./assistant/ai.js";
-import { cleanContent, contentFromExtracted, PostingContentSchema, postingChecks, publishProblems } from "./posting-content.js";
+import { dismissSuggestion, runCheck } from "./assistant/check.js";
+import { draftFromNotes, MAX_PHOTOS, NOTES_MAX, NOTES_MIN, PHOTO_MAX_BYTES } from "./assistant/draft.js";
+import { payHint } from "./assistant/pay-hint.js";
+import { takeCompanyQuota } from "./company-rate.js";
+import {
+  cleanContent,
+  contentFromExtracted,
+  PostingContentSchema,
+  postingChecks,
+  publishProblems,
+  withRequirements,
+} from "./posting-content.js";
+import { AssistOut, assistFor, assistOut, CheckOut, checkOut, openSuggested, SUGGESTED_FIELDS } from "./posting-assist.js";
 import {
   closePosting,
   EXTEND_GRACE_DAYS,
+  postingProblems,
   extendPosting,
   pausePosting,
   postingNotFound,
@@ -36,7 +54,10 @@ export const PostingContentOut = z.object({
   title: z.string().optional(),
   description: z.string().optional(),
   responsibilities: z.array(z.string()).optional(),
+  // Written by the server from mustHaves and niceToHaves; read-only.
   requirements: z.array(z.string()).optional(),
+  mustHaves: z.array(z.string()).optional(),
+  niceToHaves: z.array(z.string()).optional(),
   benefits: z.array(z.string()).optional(),
   skills: z.array(z.string()).optional(),
   languagesRequired: z.array(z.string()).optional(),
@@ -72,8 +93,11 @@ export const PostingOut = z.object({
   updatedAt: z.string(),
   // What a candidate will notice (codes), and what still stops publishing (field codes).
   checks: z.array(z.string()),
+  // Field codes, plus "suggested" while the assistant's proposed lines are neither kept nor removed.
   missing: z.array(z.string()),
   canExtend: z.boolean(),
+  // The writing assistant (HIRING_PLAN.md H2): suggested lines, what a draft left out, the current check.
+  assist: AssistOut,
 });
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
@@ -100,8 +124,9 @@ export function postingOut(p: Posting, companyName: string, now = new Date()) {
     createdAt: p.createdAt.toISOString(),
     updatedAt: p.updatedAt.toISOString(),
     checks: postingChecks(p.content, companyName),
-    missing: publishProblems(p.content, now),
+    missing: postingProblems(p, p.content, now),
     canExtend,
+    assist: assistOut(p),
   };
 }
 
@@ -138,6 +163,69 @@ async function readPost(text: string, company: Company, userId: string): Promise
     return null;
   }
 }
+
+/** Per-company hourly limits of the writing assistant (HIRING_PLAN.md H2). */
+export const ASSIST_LIMITS = { draft: 20, check: 30, payHint: 60 } as const;
+
+async function refuseTooManyDrafts(companyId: string) {
+  const [drafts] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(postings)
+    .where(and(eq(postings.companyId, companyId), eq(postings.status, "draft")));
+  if ((drafts?.n ?? 0) >= MAX_DRAFTS) throw new ApiError(409, "too_many_drafts", "Finish or delete some drafts first");
+}
+
+type Photo = Extract<AiPart, { type: "image" }>;
+const NotesSchema = z
+  .string()
+  .trim()
+  .min(NOTES_MIN)
+  .max(NOTES_MAX)
+  .refine((v) => !v.includes("\0"), "Invalid text");
+
+/**
+ * The notes and photos of "Tell me in a few words": JSON `{ notes }`, or multipart with a `notes` field and up to two
+ * `photos` (JPG, PNG or WebP by their content, 5 MB each). Photos are only sent to the model, never stored.
+ */
+async function readDraftInput(request: FastifyRequest): Promise<{ notes: string; photos: Photo[] }> {
+  let notes: unknown;
+  const photos: Photo[] = [];
+  if (request.isMultipart()) {
+    try {
+      for await (const part of request.parts({ limits: { fileSize: PHOTO_MAX_BYTES, files: MAX_PHOTOS, fields: 3 } })) {
+        if (part.type === "file") {
+          const data = await part.toBuffer();
+          const mediaType = sniffFileType(data);
+          if (mediaType !== "image/jpeg" && mediaType !== "image/png" && mediaType !== "image/webp") {
+            throw new ApiError(415, "unsupported_file", "Photos must be JPG, PNG or WebP images");
+          }
+          photos.push({ type: "image", mediaType, data: data.toString("base64") });
+        } else if (part.fieldname === "notes") notes = part.value;
+      }
+    } catch (error) {
+      const code = error instanceof Error && "code" in error ? String(error.code) : "";
+      if (code === "FST_REQ_FILE_TOO_LARGE") throw new ApiError(413, "photo_too_large", "Choose photos smaller than 5 MB");
+      if (code === "FST_FILES_LIMIT") throw badRequest("Attach at most 2 photos");
+      throw error;
+    }
+  } else notes = (request.body as { notes?: unknown } | null)?.notes;
+  const parsed = NotesSchema.safeParse(notes);
+  if (!parsed.success) throw badRequest(`Write ${NOTES_MIN}–${NOTES_MAX} characters about the job`);
+  return { notes: parsed.data, photos };
+}
+
+const AssistAction = z.discriminatedUnion("action", [
+  // Keep one suggested line (field and index), every one in a list (field), or all of them (neither).
+  z.object({
+    action: z.literal("keep"),
+    field: z.enum(SUGGESTED_FIELDS).optional(),
+    index: z.number().int().min(0).max(30).optional(),
+  }),
+  // Remove one suggested line from the content.
+  z.object({ action: z.literal("remove"), field: z.enum(SUGGESTED_FIELDS), index: z.number().int().min(0).max(30) }),
+  // The "I left out…" notes were read.
+  z.object({ action: z.literal("clear_left_out") }),
+]);
 
 export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
   const actorOf = (request: Parameters<typeof currentUser>[0]): Actor => ({ userId: currentUser(request).id, kind: "employer" });
@@ -205,11 +293,7 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (request, reply) => {
       const { company } = await companyAccess(request, request.params.companyId, { write: true });
-      const [drafts] = await db
-        .select({ n: sql<number>`count(*)::int` })
-        .from(postings)
-        .where(and(eq(postings.companyId, company.id), eq(postings.status, "draft")));
-      if ((drafts?.n ?? 0) >= MAX_DRAFTS) throw new ApiError(409, "too_many_drafts", "Finish or delete some drafts first");
+      await refuseTooManyDrafts(company.id);
       const [created] = await db
         .insert(postings)
         .values({
@@ -272,7 +356,7 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
       }
       const [updated] = await db
         .update(postings)
-        .set({ content, updatedAt: new Date() })
+        .set({ content, assist: assistFor(posting.assist, content), updatedAt: new Date() })
         .where(and(eq(postings.id, posting.id), eq(postings.companyId, company.id), eq(postings.status, posting.status)))
         .returning();
       if (!updated) throw new ApiError(409, "invalid_transition", "The posting changed meanwhile. Reload it.");
@@ -341,6 +425,231 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     );
   }
+
+  app.post(
+    "/companies/:companyId/postings/draft",
+    {
+      config: { rateLimit: { max: 30, timeWindow: "1 hour" } },
+      schema: {
+        tags: ["employer"],
+        description:
+          '"Tell me in a few words": creates a draft written by the assistant from the notes (10–2,000 characters) and up ' +
+          "to 2 photos of a notice (multipart field `photos`; or JSON `{ notes }`). Facts come only from the notes; " +
+          "proposed lines come back in assist.suggested and must be kept or removed before publishing; exclusionary " +
+          "criteria are left out and listed in assist.leftOut. Without AI the notes become the description " +
+          "(drafted: false, with the reason). 20 an hour per company.",
+        params: CompanyParams,
+        consumes: ["multipart/form-data", "application/json"],
+        response: {
+          201: z.object({
+            posting: PostingOut,
+            drafted: z.boolean(),
+            reason: z.enum(["unavailable", "budget_exceeded", "failed"]).nullable(),
+          }),
+        },
+      },
+    },
+    async (request, reply) => {
+      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const input = await readDraftInput(request);
+      await refuseTooManyDrafts(company.id);
+      takeCompanyQuota(company.id, "draft", ASSIST_LIMITS.draft);
+      const userId = currentUser(request).id;
+      // A model that cannot read images still writes from the notes.
+      const photos = aiProvider()?.supportsImages ? input.photos : [];
+      const result = await draftFromNotes(company, userId, input.notes, photos);
+      const [created] = await db
+        .insert(postings)
+        .values({
+          companyId: company.id,
+          createdBy: userId,
+          content: result.ok ? result.content : cleanContent({ description: input.notes }),
+          sourceText: result.ok && result.transcript ? `${input.notes}\n\n${result.transcript}`.slice(0, 20000) : input.notes,
+          assist: result.ok && (result.assist.suggested.length || result.assist.leftOut.length) ? result.assist : null,
+        })
+        .returning();
+      await recordEvent({
+        userId,
+        actor: "employer",
+        type: "posting.created",
+        entityType: "posting",
+        entityId: created!.id,
+        data: { companyId: company.id, via: "notes", drafted: result.ok, photos: photos.length },
+      });
+      return reply.status(201).send({ posting: out(created!, company), drafted: result.ok, reason: result.ok ? null : result.reason });
+    },
+  );
+
+  app.get(
+    "/companies/:companyId/postings/pay-hint",
+    {
+      config: { rateLimit: { max: 120, timeWindow: "1 hour" } },
+      schema: {
+        tags: ["employer"],
+        description:
+          "What similar vacancies of other companies paid in the last 90 days, monthly so'm: the city with at least 8 " +
+          "salaries, else the whole country with at least 8, else null. usdUzsRate converts to the posting's currency. " +
+          "No AI. 60 an hour per company.",
+        params: CompanyParams,
+        querystring: z.object({ title: z.string().trim().max(120), city: z.string().trim().max(80).optional() }),
+        response: {
+          200: z.object({
+            hint: z
+              .object({
+                scope: z.enum(["city", "country"]),
+                sample: z.number().int(),
+                p25: z.number(),
+                median: z.number(),
+                p75: z.number(),
+              })
+              .nullable(),
+            usdUzsRate: z.number(),
+          }),
+        },
+      },
+    },
+    async (request) => {
+      const { company } = await companyAccess(request, request.params.companyId);
+      takeCompanyQuota(company.id, "pay-hint", ASSIST_LIMITS.payHint);
+      const hint = await payHint({ title: request.query.title, city: request.query.city, companyId: company.id });
+      return { hint, usdUzsRate: config.USD_UZS_RATE };
+    },
+  );
+
+  app.post(
+    "/companies/:companyId/postings/:postingId/check",
+    {
+      config: { rateLimit: { max: 60, timeWindow: "1 hour" } },
+      schema: {
+        tags: ["employer"],
+        description:
+          "The assistant's check before publishing: rule codes (no AI) and one model call per content version, cached " +
+          "until the content changes. Suggestions never block publishing. 30 an hour per company.",
+        params: PostingParams,
+        response: { 200: CheckOut },
+      },
+    },
+    async (request) => {
+      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const posting = await findPosting(company.id, request.params.postingId);
+      if (posting.status === "closed" || posting.status === "rejected") throw notEditable();
+      takeCompanyQuota(company.id, "check", ASSIST_LIMITS.check);
+      const check = await runCheck(posting, company, currentUser(request).id, { aiAvailable: employerAiAvailable(company) });
+      return checkOut(check);
+    },
+  );
+
+  app.post(
+    "/companies/:companyId/postings/:postingId/check/:suggestionId/dismiss",
+    {
+      config: { rateLimit: { max: 300, timeWindow: "1 hour" } },
+      schema: {
+        tags: ["employer"],
+        description: "Hides one suggestion for this content version. 404 when the content changed since the check.",
+        params: PostingParams.extend({ suggestionId: z.string().min(1).max(160) }),
+        response: { 200: CheckOut },
+      },
+    },
+    async (request) => {
+      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const posting = await findPosting(company.id, request.params.postingId);
+      const check = await dismissSuggestion(posting, request.params.suggestionId);
+      if (!check) throw new ApiError(404, "not_found", "Suggestion not found");
+      return checkOut(check);
+    },
+  );
+
+  app.post(
+    "/companies/:companyId/postings/:postingId/assist",
+    {
+      config: { rateLimit: { max: 300, timeWindow: "1 hour" } },
+      schema: {
+        tags: ["employer"],
+        description:
+          "Keep or remove the assistant's suggested lines of a draft (keep: one, a whole list, or all), or clear the " +
+          "notes about what it left out. Removing changes the content.",
+        params: PostingParams,
+        body: AssistAction,
+        response: { 200: One },
+      },
+    },
+    async (request) => {
+      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const body = request.body;
+      const updated = await db.transaction(async (tx) => {
+        const [posting] = await tx
+          .select()
+          .from(postings)
+          .where(and(eq(postings.id, request.params.postingId), eq(postings.companyId, company.id)))
+          .for("update");
+        if (!posting) throw postingNotFound();
+        if (posting.status !== "draft") throw new ApiError(409, "invalid_transition", "Only a draft has suggested lines");
+        const open = openSuggested(posting);
+        let content = posting.content;
+        let suggested = open;
+        if (body.action === "keep") {
+          suggested = open.filter(
+            (s) => (body.field !== undefined && s.field !== body.field) || (body.index !== undefined && s.index !== body.index),
+          );
+        } else if (body.action === "remove") {
+          const target = open.find((s) => s.field === body.field && s.index === body.index);
+          if (!target) throw new ApiError(404, "not_found", "Suggested line not found");
+          content = withRequirements({ ...content, [body.field]: (content[body.field] ?? []).filter((_, i) => i !== body.index) });
+          suggested = open.filter((s) => s !== target);
+        }
+        const assist = {
+          ...posting.assist,
+          suggested: suggested.map(({ field, text }) => ({ field, text })),
+          leftOut: body.action === "clear_left_out" ? [] : (posting.assist?.leftOut ?? []),
+        };
+        const [row] = await tx
+          .update(postings)
+          .set({ assist: assistFor(assist, content), ...(content !== posting.content ? { content, updatedAt: new Date() } : {}) })
+          .where(eq(postings.id, posting.id))
+          .returning();
+        return row!;
+      });
+      return { posting: out(updated, company) };
+    },
+  );
+
+  app.post(
+    "/companies/:companyId/postings/:postingId/duplicate",
+    {
+      config: { rateLimit: { max: 60, timeWindow: "1 hour" } },
+      schema: {
+        tags: ["employer"],
+        description: '"Post again": a closed posting becomes a new draft with the same text; the deadline is cleared.',
+        params: PostingParams,
+        response: { 201: One },
+      },
+    },
+    async (request, reply) => {
+      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const source = await findPosting(company.id, request.params.postingId);
+      if (source.status !== "closed") throw new ApiError(409, "invalid_transition", "Only a closed vacancy can be posted again");
+      await refuseTooManyDrafts(company.id);
+      const userId = currentUser(request).id;
+      const [created] = await db
+        .insert(postings)
+        .values({
+          companyId: company.id,
+          createdBy: userId,
+          content: withRequirements({ ...source.content, deadline: null }),
+          sourceText: source.sourceText,
+        })
+        .returning();
+      await recordEvent({
+        userId,
+        actor: "employer",
+        type: "posting.created",
+        entityType: "posting",
+        entityId: created!.id,
+        data: { companyId: company.id, via: "duplicate", from: source.id },
+      });
+      return reply.status(201).send({ posting: out(created!, company) });
+    },
+  );
 
   transition("pause", "A live vacancy leaves the feed until it is resumed.", (c, p, a) => pausePosting(c, p, a));
   transition(

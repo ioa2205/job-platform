@@ -27,7 +27,8 @@ import { vacancyValues } from "../vacancies/pipeline.js";
 import type { Company } from "./access.js";
 import { markJobsChannelClosed, postToJobsChannel } from "./jobs-channel.js";
 import { limitsFor } from "./limits.js";
-import { deadlineDate, publishProblems, riskOf, toVacancy } from "./posting-content.js";
+import { openSuggested } from "./posting-assist.js";
+import { deadlineDate, publishProblems, riskOf, toVacancy, type PublishProblem } from "./posting-content.js";
 
 export type Posting = typeof postings.$inferSelect;
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -143,6 +144,21 @@ async function writeVacancy(tx: Tx, posting: Posting, content: PostingContent, c
 export type PublishResult = { posting: Posting; outcome: "published" | "pending_review" };
 
 /**
+ * What stops a posting from going live: the content's missing parts, plus `suggested` while lines the assistant
+ * proposed are neither kept nor removed (HIRING_PLAN.md H2 step 3). An admin's approval skips the second part only
+ * because such a posting can never reach the review queue.
+ */
+export function postingProblems(
+  posting: Pick<Posting, "assist">,
+  content: PostingContent,
+  now = new Date(),
+): (PublishProblem | "suggested")[] {
+  const problems: (PublishProblem | "suggested")[] = publishProblems(content, now);
+  if (openSuggested({ content, assist: posting.assist }).length) problems.push("suggested");
+  return problems;
+}
+
+/**
  * Publishes a posting, or sends it to an admin. Refuses a suspended company (403) and a company at its limit (409).
  * Risk flags send any posting to review; postings of companies that are not verified wait for review while
  * EMPLOYER_REVIEW_UNVERIFIED is on. `skipGate` is the admin's approval: both checks were done by a person.
@@ -163,7 +179,7 @@ export async function publishPosting(
     refuseSuspended(company);
     await refuseRemoved(tx, posting.vacancyId);
     const content = opts.content ?? posting.content;
-    const problems = publishProblems(content, now);
+    const problems = opts.skipGate ? publishProblems(content, now) : postingProblems(posting, content, now);
     if (problems.length) {
       throw new ApiError(422, "posting_incomplete", "Fill in the missing parts before publishing", { fields: problems });
     }
@@ -218,8 +234,20 @@ export async function publishPosting(
   if (result.outcome === "published") {
     await matchSoon(result.posting.vacancyId!);
     await announceSoon(result.posting.id);
-  } else await notifyAdminsOfReview("posting");
+  } else {
+    await notifyAdminsOfReview("posting");
+    await precheckSoon(result.posting.id);
+  }
   return result;
+}
+
+/** Queues the moderation pre-check (H2); the queue works without it, so a hiccup is only logged. */
+export async function precheckSoon(postingId: string) {
+  try {
+    await enqueue("check-posting", { postingId }, { singletonKey: postingId, singletonSeconds: 60 });
+  } catch (err) {
+    logger.warn({ err: err instanceof Error ? err.message : err, postingId }, "Could not queue the pre-check of a posting");
+  }
 }
 
 /** The jobs channel (M7) is optional and best effort: nothing there may undo the publication. */
