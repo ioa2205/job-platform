@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { setAiProvider } from "../src/ai/index.js";
 import { config } from "../src/config.js";
 import { db, sqlClient } from "../src/db/client.js";
-import { applications, companies, events, matches, notifications, postings, submissions, users } from "../src/db/schema.js";
+import { applicantReviews, applications, companies, events, matches, notifications, postings, submissions, users } from "../src/db/schema.js";
 import { missingTranslations } from "../src/i18n.js";
 import type { App } from "../src/http/server.js";
 import { stopQueue } from "../src/jobs/queue.js";
@@ -203,6 +203,8 @@ describe("delivery", () => {
       },
     });
     expect(await kindsFor(emp.user.id)).toContain("employer_new_applicant");
+    // H3: every new applicant gets a review row at delivery; without AI it says so and the skills coverage stays.
+    expect(await db.select({ status: applicantReviews.status }).from(applicantReviews)).toEqual([{ status: "unavailable" }]);
 
     // The employer sees it; opening it marks it viewed and the candidate's tracker says so.
     const list = await emp.client.req("GET", `${emp.base}/postings/${emp.postingId}/submissions`);
@@ -228,6 +230,8 @@ describe("delivery", () => {
     const csv = await emp.client.req("GET", `${emp.base}/postings/${emp.postingId}/submissions.csv`);
     expect(csv.status).toBe(200);
     expect(String(csv.body)).toContain("Dilnoza Karimova,'+998901112233,,,viewed,");
+    expect(String(csv.body)).toContain("Must-haves shown,Source");
+    expect(String(csv.body)).toMatch(/viewed,\d{4}-\d{2}-\d{2},,platform/);
     const audit = await db.select({ type: events.type }).from(events).where(eq(events.userId, emp.user.id));
     expect(audit.map((e) => e.type)).toEqual(expect.arrayContaining(["employer.cv_downloaded", "employer.applicants_exported"]));
   });
@@ -379,6 +383,8 @@ describe("the employer's inbox", () => {
         "message",
         "postingId",
         "rejectionReason",
+        // H3: the assistant's reading (unavailable here: no AI in this test).
+        "review",
         "skillsListed",
         "skillsMentioned",
         "stage",

@@ -7,6 +7,7 @@ export default defineConfig({
       "test/lib.test.ts",
       "test/employer-assistant.test.ts",
       "test/employer-writing.test.ts",
+      "test/hiring-review-rules.test.ts",
       "test/coverage.test.ts",
       "test/roles.test.ts",
       "test/matching.test.ts",

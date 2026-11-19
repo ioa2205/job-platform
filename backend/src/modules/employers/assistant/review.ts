@@ -96,11 +96,14 @@ const MONTHS: Record<string, number> = {
 
 /** Month indexes (year × 12 + month) in a period string, in order: "2021-03", "03.2021", "Mar 2021", "2021". */
 function monthsIn(period: string): Array<{ at: number; monthKnown: boolean }> {
-  const out: Array<{ at: number; monthKnown: boolean; pos: number }> = [];
+  const out: Array<{ at: number; monthKnown: boolean; pos: number; end: number }> = [];
   const take = (re: RegExp, read: (m: RegExpExecArray) => { at: number; monthKnown: boolean } | null) => {
     for (const m of period.matchAll(re)) {
       const v = read(m as RegExpExecArray);
-      if (v && !out.some((o) => m.index! >= o.pos && m.index! < o.pos + 4)) out.push({ ...v, pos: m.index! });
+      // A year already read as part of a month ("Mar 2021", "03.2021") is not a second date.
+      const start = m.index!;
+      const end = start + m[0].length;
+      if (v && !out.some((o) => start < o.end && end > o.pos)) out.push({ ...v, pos: start, end });
     }
   };
   take(/\b((?:19|20)\d{2})[-/.](0?[1-9]|1[0-2])\b/g, (m) => ({ at: Number(m[1]) * 12 + Number(m[2]) - 1, monthKnown: true }));
