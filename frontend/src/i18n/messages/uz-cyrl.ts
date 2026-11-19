@@ -8,6 +8,7 @@ import { candidateInviteCyrl, inviteErrorsCyrl, invitesCyrl } from "./employer-i
 import { shareCyrl, trustCyrl } from "./employer-trust";
 import { claimErrorsCyrl, claimsCyrl } from "./employer-claims";
 import { employerJobLineCyrl, postingsCyrl } from "./employer-postings";
+import { writingCyrl } from "./employer-writing";
 import { cvUzCyrl } from "./cv";
 import { cvUpdateCyrl } from "./cv-update";
 import { refinementCyrl } from "./refinement";
@@ -39,7 +40,14 @@ export const uzCyrl: Messages = {
     share: shareCyrl,
     claims: claimsCyrl,
     vacancies: postingsCyrl,
-    errors: { ...employerCyrl.errors, ...postingsCyrl.errors, ...inviteErrorsCyrl, ...claimErrorsCyrl },
+    writing: writingCyrl,
+    errors: {
+      ...employerCyrl.errors,
+      ...postingsCyrl.errors,
+      photo_too_large: writingCyrl.photoTooLarge,
+      ...inviteErrorsCyrl,
+      ...claimErrorsCyrl,
+    },
   },
   feedRefresh: feedRefreshCyrl,
   cvExports: cvExportsUzCyrl,

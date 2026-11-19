@@ -10714,6 +10714,8 @@ export interface paths {
                                 description?: string;
                                 responsibilities?: string[];
                                 requirements?: string[];
+                                mustHaves?: string[];
+                                niceToHaves?: string[];
                                 benefits?: string[];
                                 skills?: string[];
                                 languagesRequired?: string[];
@@ -10792,6 +10794,8 @@ export interface paths {
                                     description?: string;
                                     responsibilities?: string[];
                                     requirements?: string[];
+                                    mustHaves?: string[];
+                                    niceToHaves?: string[];
                                     benefits?: string[];
                                     skills?: string[];
                                     languagesRequired?: string[];
@@ -10830,6 +10834,37 @@ export interface paths {
                                 checks: string[];
                                 missing: string[];
                                 canExtend: boolean;
+                                assist: {
+                                    suggested: {
+                                        /** @enum {string} */
+                                        field: "responsibilities" | "mustHaves" | "niceToHaves";
+                                        index: number;
+                                        text: string;
+                                    }[];
+                                    leftOut: {
+                                        /** @enum {string} */
+                                        code: "exclusionary";
+                                        text: string;
+                                    }[];
+                                    check: {
+                                        suggestions: {
+                                            id: string;
+                                            code: string;
+                                            field: string;
+                                            index?: number;
+                                            /** @enum {string} */
+                                            severity: "important" | "improve";
+                                            message: string | null;
+                                            replacement?: string | null;
+                                            params?: {
+                                                [key: string]: string | number;
+                                            };
+                                        }[];
+                                        /** @enum {string} */
+                                        ai: "done" | "unavailable" | "budget_exceeded" | "failed";
+                                        checkedAt: string;
+                                    } | null;
+                                };
                             }[];
                         };
                     };
@@ -10854,7 +10889,8 @@ export interface paths {
                             title?: string;
                             description?: string;
                             responsibilities?: string[];
-                            requirements?: string[];
+                            mustHaves?: string[];
+                            niceToHaves?: string[];
                             benefits?: string[];
                             skills?: string[];
                             languagesRequired?: string[];
@@ -10906,6 +10942,8 @@ export interface paths {
                                     description?: string;
                                     responsibilities?: string[];
                                     requirements?: string[];
+                                    mustHaves?: string[];
+                                    niceToHaves?: string[];
                                     benefits?: string[];
                                     skills?: string[];
                                     languagesRequired?: string[];
@@ -10944,6 +10982,37 @@ export interface paths {
                                 checks: string[];
                                 missing: string[];
                                 canExtend: boolean;
+                                assist: {
+                                    suggested: {
+                                        /** @enum {string} */
+                                        field: "responsibilities" | "mustHaves" | "niceToHaves";
+                                        index: number;
+                                        text: string;
+                                    }[];
+                                    leftOut: {
+                                        /** @enum {string} */
+                                        code: "exclusionary";
+                                        text: string;
+                                    }[];
+                                    check: {
+                                        suggestions: {
+                                            id: string;
+                                            code: string;
+                                            field: string;
+                                            index?: number;
+                                            /** @enum {string} */
+                                            severity: "important" | "improve";
+                                            message: string | null;
+                                            replacement?: string | null;
+                                            params?: {
+                                                [key: string]: string | number;
+                                            };
+                                        }[];
+                                        /** @enum {string} */
+                                        ai: "done" | "unavailable" | "budget_exceeded" | "failed";
+                                        checkedAt: string;
+                                    } | null;
+                                };
                             };
                         };
                     };
@@ -10996,6 +11065,8 @@ export interface paths {
                                     description?: string;
                                     responsibilities?: string[];
                                     requirements?: string[];
+                                    mustHaves?: string[];
+                                    niceToHaves?: string[];
                                     benefits?: string[];
                                     skills?: string[];
                                     languagesRequired?: string[];
@@ -11034,6 +11105,37 @@ export interface paths {
                                 checks: string[];
                                 missing: string[];
                                 canExtend: boolean;
+                                assist: {
+                                    suggested: {
+                                        /** @enum {string} */
+                                        field: "responsibilities" | "mustHaves" | "niceToHaves";
+                                        index: number;
+                                        text: string;
+                                    }[];
+                                    leftOut: {
+                                        /** @enum {string} */
+                                        code: "exclusionary";
+                                        text: string;
+                                    }[];
+                                    check: {
+                                        suggestions: {
+                                            id: string;
+                                            code: string;
+                                            field: string;
+                                            index?: number;
+                                            /** @enum {string} */
+                                            severity: "important" | "improve";
+                                            message: string | null;
+                                            replacement?: string | null;
+                                            params?: {
+                                                [key: string]: string | number;
+                                            };
+                                        }[];
+                                        /** @enum {string} */
+                                        ai: "done" | "unavailable" | "budget_exceeded" | "failed";
+                                        checkedAt: string;
+                                    } | null;
+                                };
                             };
                         };
                     };
@@ -11084,7 +11186,8 @@ export interface paths {
                             title?: string;
                             description?: string;
                             responsibilities?: string[];
-                            requirements?: string[];
+                            mustHaves?: string[];
+                            niceToHaves?: string[];
                             benefits?: string[];
                             skills?: string[];
                             languagesRequired?: string[];
@@ -11135,6 +11238,8 @@ export interface paths {
                                     description?: string;
                                     responsibilities?: string[];
                                     requirements?: string[];
+                                    mustHaves?: string[];
+                                    niceToHaves?: string[];
                                     benefits?: string[];
                                     skills?: string[];
                                     languagesRequired?: string[];
@@ -11173,6 +11278,37 @@ export interface paths {
                                 checks: string[];
                                 missing: string[];
                                 canExtend: boolean;
+                                assist: {
+                                    suggested: {
+                                        /** @enum {string} */
+                                        field: "responsibilities" | "mustHaves" | "niceToHaves";
+                                        index: number;
+                                        text: string;
+                                    }[];
+                                    leftOut: {
+                                        /** @enum {string} */
+                                        code: "exclusionary";
+                                        text: string;
+                                    }[];
+                                    check: {
+                                        suggestions: {
+                                            id: string;
+                                            code: string;
+                                            field: string;
+                                            index?: number;
+                                            /** @enum {string} */
+                                            severity: "important" | "improve";
+                                            message: string | null;
+                                            replacement?: string | null;
+                                            params?: {
+                                                [key: string]: string | number;
+                                            };
+                                        }[];
+                                        /** @enum {string} */
+                                        ai: "done" | "unavailable" | "budget_exceeded" | "failed";
+                                        checkedAt: string;
+                                    } | null;
+                                };
                             };
                         };
                     };
@@ -11224,6 +11360,8 @@ export interface paths {
                                     description?: string;
                                     responsibilities?: string[];
                                     requirements?: string[];
+                                    mustHaves?: string[];
+                                    niceToHaves?: string[];
                                     benefits?: string[];
                                     skills?: string[];
                                     languagesRequired?: string[];
@@ -11262,6 +11400,37 @@ export interface paths {
                                 checks: string[];
                                 missing: string[];
                                 canExtend: boolean;
+                                assist: {
+                                    suggested: {
+                                        /** @enum {string} */
+                                        field: "responsibilities" | "mustHaves" | "niceToHaves";
+                                        index: number;
+                                        text: string;
+                                    }[];
+                                    leftOut: {
+                                        /** @enum {string} */
+                                        code: "exclusionary";
+                                        text: string;
+                                    }[];
+                                    check: {
+                                        suggestions: {
+                                            id: string;
+                                            code: string;
+                                            field: string;
+                                            index?: number;
+                                            /** @enum {string} */
+                                            severity: "important" | "improve";
+                                            message: string | null;
+                                            replacement?: string | null;
+                                            params?: {
+                                                [key: string]: string | number;
+                                            };
+                                        }[];
+                                        /** @enum {string} */
+                                        ai: "done" | "unavailable" | "budget_exceeded" | "failed";
+                                        checkedAt: string;
+                                    } | null;
+                                };
                             };
                             /** @enum {string} */
                             outcome: "published" | "pending_review";
@@ -11319,6 +11488,8 @@ export interface paths {
                                     description?: string;
                                     responsibilities?: string[];
                                     requirements?: string[];
+                                    mustHaves?: string[];
+                                    niceToHaves?: string[];
                                     benefits?: string[];
                                     skills?: string[];
                                     languagesRequired?: string[];
@@ -11357,9 +11528,603 @@ export interface paths {
                                 checks: string[];
                                 missing: string[];
                                 canExtend: boolean;
+                                assist: {
+                                    suggested: {
+                                        /** @enum {string} */
+                                        field: "responsibilities" | "mustHaves" | "niceToHaves";
+                                        index: number;
+                                        text: string;
+                                    }[];
+                                    leftOut: {
+                                        /** @enum {string} */
+                                        code: "exclusionary";
+                                        text: string;
+                                    }[];
+                                    check: {
+                                        suggestions: {
+                                            id: string;
+                                            code: string;
+                                            field: string;
+                                            index?: number;
+                                            /** @enum {string} */
+                                            severity: "important" | "improve";
+                                            message: string | null;
+                                            replacement?: string | null;
+                                            params?: {
+                                                [key: string]: string | number;
+                                            };
+                                        }[];
+                                        /** @enum {string} */
+                                        ai: "done" | "unavailable" | "budget_exceeded" | "failed";
+                                        checkedAt: string;
+                                    } | null;
+                                };
                             };
                             /** @enum {string} */
                             outcome: "published" | "pending_review";
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/postings/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description "Tell me in a few words": creates a draft written by the assistant from the notes (10–2,000 characters) and up to 2 photos of a notice (multipart field `photos`; or JSON `{ notes }`). Facts come only from the notes; proposed lines come back in assist.suggested and must be kept or removed before publishing; exclusionary criteria are left out and listed in assist.leftOut. Without AI the notes become the description (drafted: false, with the reason). 20 an hour per company. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            posting: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                companyId: string;
+                                /** @enum {string} */
+                                status: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                /** @enum {string} */
+                                origin: "direct" | "claimed";
+                                content: {
+                                    title?: string;
+                                    description?: string;
+                                    responsibilities?: string[];
+                                    requirements?: string[];
+                                    mustHaves?: string[];
+                                    niceToHaves?: string[];
+                                    benefits?: string[];
+                                    skills?: string[];
+                                    languagesRequired?: string[];
+                                    salaryMin?: number | null;
+                                    salaryMax?: number | null;
+                                    /** @enum {string|null} */
+                                    salaryCurrency?: "UZS" | "USD" | "EUR" | "RUB" | null;
+                                    /** @enum {string|null} */
+                                    salaryPeriod?: "month" | "hour" | "day" | "week" | "year" | "project" | null;
+                                    salaryGross?: boolean | null;
+                                    salaryNegotiable?: boolean;
+                                    city?: string | null;
+                                    locationText?: string | null;
+                                    /** @enum {string|null} */
+                                    workFormat?: "office" | "remote" | "hybrid" | null;
+                                    /** @enum {string|null} */
+                                    schedule?: "full_time" | "part_time" | "shift" | "flexible" | null;
+                                    experienceYearsMin?: number | null;
+                                    deadline?: string | null;
+                                    extraContacts?: {
+                                        /** @enum {string} */
+                                        type: "phone" | "telegram";
+                                        value: string;
+                                    }[];
+                                };
+                                /** Format: uuid */
+                                vacancyId: string | null;
+                                reviewReason: string | null;
+                                /** @enum {string|null} */
+                                closedReason: "filled" | "cancelled" | "expired" | "other" | null;
+                                publishedAt: string | null;
+                                expiresAt: string | null;
+                                lastConfirmedAt: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                                checks: string[];
+                                missing: string[];
+                                canExtend: boolean;
+                                assist: {
+                                    suggested: {
+                                        /** @enum {string} */
+                                        field: "responsibilities" | "mustHaves" | "niceToHaves";
+                                        index: number;
+                                        text: string;
+                                    }[];
+                                    leftOut: {
+                                        /** @enum {string} */
+                                        code: "exclusionary";
+                                        text: string;
+                                    }[];
+                                    check: {
+                                        suggestions: {
+                                            id: string;
+                                            code: string;
+                                            field: string;
+                                            index?: number;
+                                            /** @enum {string} */
+                                            severity: "important" | "improve";
+                                            message: string | null;
+                                            replacement?: string | null;
+                                            params?: {
+                                                [key: string]: string | number;
+                                            };
+                                        }[];
+                                        /** @enum {string} */
+                                        ai: "done" | "unavailable" | "budget_exceeded" | "failed";
+                                        checkedAt: string;
+                                    } | null;
+                                };
+                            };
+                            drafted: boolean;
+                            /** @enum {string|null} */
+                            reason: "unavailable" | "budget_exceeded" | "failed" | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/postings/pay-hint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What similar vacancies of other companies paid in the last 90 days, monthly so'm: the city with at least 8 salaries, else the whole country with at least 8, else null. usdUzsRate converts to the posting's currency. No AI. 60 an hour per company. */
+        get: {
+            parameters: {
+                query: {
+                    title: string;
+                    city?: string;
+                };
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            hint: {
+                                /** @enum {string} */
+                                scope: "city" | "country";
+                                sample: number;
+                                p25: number;
+                                median: number;
+                                p75: number;
+                            } | null;
+                            usdUzsRate: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/postings/{postingId}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The assistant's check before publishing: rule codes (no AI) and one model call per content version, cached until the content changes. Suggestions never block publishing. 30 an hour per company. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            suggestions: {
+                                id: string;
+                                code: string;
+                                field: string;
+                                index?: number;
+                                /** @enum {string} */
+                                severity: "important" | "improve";
+                                message: string | null;
+                                replacement?: string | null;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            }[];
+                            /** @enum {string} */
+                            ai: "done" | "unavailable" | "budget_exceeded" | "failed";
+                            checkedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/postings/{postingId}/check/{suggestionId}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Hides one suggestion for this content version. 404 when the content changed since the check. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                    suggestionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            suggestions: {
+                                id: string;
+                                code: string;
+                                field: string;
+                                index?: number;
+                                /** @enum {string} */
+                                severity: "important" | "improve";
+                                message: string | null;
+                                replacement?: string | null;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            }[];
+                            /** @enum {string} */
+                            ai: "done" | "unavailable" | "budget_exceeded" | "failed";
+                            checkedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/postings/{postingId}/assist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Keep or remove the assistant's suggested lines of a draft (keep: one, a whole list, or all), or clear the notes about what it left out. Removing changes the content. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        action: "keep";
+                        /** @enum {string} */
+                        field?: "responsibilities" | "mustHaves" | "niceToHaves";
+                        index?: number;
+                    } | {
+                        /** @enum {string} */
+                        action: "remove";
+                        /** @enum {string} */
+                        field: "responsibilities" | "mustHaves" | "niceToHaves";
+                        index: number;
+                    } | {
+                        /** @enum {string} */
+                        action: "clear_left_out";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            posting: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                companyId: string;
+                                /** @enum {string} */
+                                status: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                /** @enum {string} */
+                                origin: "direct" | "claimed";
+                                content: {
+                                    title?: string;
+                                    description?: string;
+                                    responsibilities?: string[];
+                                    requirements?: string[];
+                                    mustHaves?: string[];
+                                    niceToHaves?: string[];
+                                    benefits?: string[];
+                                    skills?: string[];
+                                    languagesRequired?: string[];
+                                    salaryMin?: number | null;
+                                    salaryMax?: number | null;
+                                    /** @enum {string|null} */
+                                    salaryCurrency?: "UZS" | "USD" | "EUR" | "RUB" | null;
+                                    /** @enum {string|null} */
+                                    salaryPeriod?: "month" | "hour" | "day" | "week" | "year" | "project" | null;
+                                    salaryGross?: boolean | null;
+                                    salaryNegotiable?: boolean;
+                                    city?: string | null;
+                                    locationText?: string | null;
+                                    /** @enum {string|null} */
+                                    workFormat?: "office" | "remote" | "hybrid" | null;
+                                    /** @enum {string|null} */
+                                    schedule?: "full_time" | "part_time" | "shift" | "flexible" | null;
+                                    experienceYearsMin?: number | null;
+                                    deadline?: string | null;
+                                    extraContacts?: {
+                                        /** @enum {string} */
+                                        type: "phone" | "telegram";
+                                        value: string;
+                                    }[];
+                                };
+                                /** Format: uuid */
+                                vacancyId: string | null;
+                                reviewReason: string | null;
+                                /** @enum {string|null} */
+                                closedReason: "filled" | "cancelled" | "expired" | "other" | null;
+                                publishedAt: string | null;
+                                expiresAt: string | null;
+                                lastConfirmedAt: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                                checks: string[];
+                                missing: string[];
+                                canExtend: boolean;
+                                assist: {
+                                    suggested: {
+                                        /** @enum {string} */
+                                        field: "responsibilities" | "mustHaves" | "niceToHaves";
+                                        index: number;
+                                        text: string;
+                                    }[];
+                                    leftOut: {
+                                        /** @enum {string} */
+                                        code: "exclusionary";
+                                        text: string;
+                                    }[];
+                                    check: {
+                                        suggestions: {
+                                            id: string;
+                                            code: string;
+                                            field: string;
+                                            index?: number;
+                                            /** @enum {string} */
+                                            severity: "important" | "improve";
+                                            message: string | null;
+                                            replacement?: string | null;
+                                            params?: {
+                                                [key: string]: string | number;
+                                            };
+                                        }[];
+                                        /** @enum {string} */
+                                        ai: "done" | "unavailable" | "budget_exceeded" | "failed";
+                                        checkedAt: string;
+                                    } | null;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/postings/{postingId}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description "Post again": a closed posting becomes a new draft with the same text; the deadline is cleared. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            posting: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                companyId: string;
+                                /** @enum {string} */
+                                status: "draft" | "pending_review" | "published" | "paused" | "closed" | "rejected";
+                                /** @enum {string} */
+                                origin: "direct" | "claimed";
+                                content: {
+                                    title?: string;
+                                    description?: string;
+                                    responsibilities?: string[];
+                                    requirements?: string[];
+                                    mustHaves?: string[];
+                                    niceToHaves?: string[];
+                                    benefits?: string[];
+                                    skills?: string[];
+                                    languagesRequired?: string[];
+                                    salaryMin?: number | null;
+                                    salaryMax?: number | null;
+                                    /** @enum {string|null} */
+                                    salaryCurrency?: "UZS" | "USD" | "EUR" | "RUB" | null;
+                                    /** @enum {string|null} */
+                                    salaryPeriod?: "month" | "hour" | "day" | "week" | "year" | "project" | null;
+                                    salaryGross?: boolean | null;
+                                    salaryNegotiable?: boolean;
+                                    city?: string | null;
+                                    locationText?: string | null;
+                                    /** @enum {string|null} */
+                                    workFormat?: "office" | "remote" | "hybrid" | null;
+                                    /** @enum {string|null} */
+                                    schedule?: "full_time" | "part_time" | "shift" | "flexible" | null;
+                                    experienceYearsMin?: number | null;
+                                    deadline?: string | null;
+                                    extraContacts?: {
+                                        /** @enum {string} */
+                                        type: "phone" | "telegram";
+                                        value: string;
+                                    }[];
+                                };
+                                /** Format: uuid */
+                                vacancyId: string | null;
+                                reviewReason: string | null;
+                                /** @enum {string|null} */
+                                closedReason: "filled" | "cancelled" | "expired" | "other" | null;
+                                publishedAt: string | null;
+                                expiresAt: string | null;
+                                lastConfirmedAt: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                                checks: string[];
+                                missing: string[];
+                                canExtend: boolean;
+                                assist: {
+                                    suggested: {
+                                        /** @enum {string} */
+                                        field: "responsibilities" | "mustHaves" | "niceToHaves";
+                                        index: number;
+                                        text: string;
+                                    }[];
+                                    leftOut: {
+                                        /** @enum {string} */
+                                        code: "exclusionary";
+                                        text: string;
+                                    }[];
+                                    check: {
+                                        suggestions: {
+                                            id: string;
+                                            code: string;
+                                            field: string;
+                                            index?: number;
+                                            /** @enum {string} */
+                                            severity: "important" | "improve";
+                                            message: string | null;
+                                            replacement?: string | null;
+                                            params?: {
+                                                [key: string]: string | number;
+                                            };
+                                        }[];
+                                        /** @enum {string} */
+                                        ai: "done" | "unavailable" | "budget_exceeded" | "failed";
+                                        checkedAt: string;
+                                    } | null;
+                                };
+                            };
                         };
                     };
                 };
@@ -11414,6 +12179,8 @@ export interface paths {
                                     description?: string;
                                     responsibilities?: string[];
                                     requirements?: string[];
+                                    mustHaves?: string[];
+                                    niceToHaves?: string[];
                                     benefits?: string[];
                                     skills?: string[];
                                     languagesRequired?: string[];
@@ -11452,6 +12219,37 @@ export interface paths {
                                 checks: string[];
                                 missing: string[];
                                 canExtend: boolean;
+                                assist: {
+                                    suggested: {
+                                        /** @enum {string} */
+                                        field: "responsibilities" | "mustHaves" | "niceToHaves";
+                                        index: number;
+                                        text: string;
+                                    }[];
+                                    leftOut: {
+                                        /** @enum {string} */
+                                        code: "exclusionary";
+                                        text: string;
+                                    }[];
+                                    check: {
+                                        suggestions: {
+                                            id: string;
+                                            code: string;
+                                            field: string;
+                                            index?: number;
+                                            /** @enum {string} */
+                                            severity: "important" | "improve";
+                                            message: string | null;
+                                            replacement?: string | null;
+                                            params?: {
+                                                [key: string]: string | number;
+                                            };
+                                        }[];
+                                        /** @enum {string} */
+                                        ai: "done" | "unavailable" | "budget_exceeded" | "failed";
+                                        checkedAt: string;
+                                    } | null;
+                                };
                             };
                         };
                     };
@@ -11514,6 +12312,8 @@ export interface paths {
                                     description?: string;
                                     responsibilities?: string[];
                                     requirements?: string[];
+                                    mustHaves?: string[];
+                                    niceToHaves?: string[];
                                     benefits?: string[];
                                     skills?: string[];
                                     languagesRequired?: string[];
@@ -11552,6 +12352,37 @@ export interface paths {
                                 checks: string[];
                                 missing: string[];
                                 canExtend: boolean;
+                                assist: {
+                                    suggested: {
+                                        /** @enum {string} */
+                                        field: "responsibilities" | "mustHaves" | "niceToHaves";
+                                        index: number;
+                                        text: string;
+                                    }[];
+                                    leftOut: {
+                                        /** @enum {string} */
+                                        code: "exclusionary";
+                                        text: string;
+                                    }[];
+                                    check: {
+                                        suggestions: {
+                                            id: string;
+                                            code: string;
+                                            field: string;
+                                            index?: number;
+                                            /** @enum {string} */
+                                            severity: "important" | "improve";
+                                            message: string | null;
+                                            replacement?: string | null;
+                                            params?: {
+                                                [key: string]: string | number;
+                                            };
+                                        }[];
+                                        /** @enum {string} */
+                                        ai: "done" | "unavailable" | "budget_exceeded" | "failed";
+                                        checkedAt: string;
+                                    } | null;
+                                };
                             };
                         };
                     };
@@ -11607,6 +12438,8 @@ export interface paths {
                                     description?: string;
                                     responsibilities?: string[];
                                     requirements?: string[];
+                                    mustHaves?: string[];
+                                    niceToHaves?: string[];
                                     benefits?: string[];
                                     skills?: string[];
                                     languagesRequired?: string[];
@@ -11645,6 +12478,37 @@ export interface paths {
                                 checks: string[];
                                 missing: string[];
                                 canExtend: boolean;
+                                assist: {
+                                    suggested: {
+                                        /** @enum {string} */
+                                        field: "responsibilities" | "mustHaves" | "niceToHaves";
+                                        index: number;
+                                        text: string;
+                                    }[];
+                                    leftOut: {
+                                        /** @enum {string} */
+                                        code: "exclusionary";
+                                        text: string;
+                                    }[];
+                                    check: {
+                                        suggestions: {
+                                            id: string;
+                                            code: string;
+                                            field: string;
+                                            index?: number;
+                                            /** @enum {string} */
+                                            severity: "important" | "improve";
+                                            message: string | null;
+                                            replacement?: string | null;
+                                            params?: {
+                                                [key: string]: string | number;
+                                            };
+                                        }[];
+                                        /** @enum {string} */
+                                        ai: "done" | "unavailable" | "budget_exceeded" | "failed";
+                                        checkedAt: string;
+                                    } | null;
+                                };
                             };
                         };
                     };
@@ -11763,6 +12627,8 @@ export interface paths {
                                     description?: string;
                                     responsibilities?: string[];
                                     requirements?: string[];
+                                    mustHaves?: string[];
+                                    niceToHaves?: string[];
                                     benefits?: string[];
                                     skills?: string[];
                                     languagesRequired?: string[];
@@ -11801,6 +12667,37 @@ export interface paths {
                                 checks: string[];
                                 missing: string[];
                                 canExtend: boolean;
+                                assist: {
+                                    suggested: {
+                                        /** @enum {string} */
+                                        field: "responsibilities" | "mustHaves" | "niceToHaves";
+                                        index: number;
+                                        text: string;
+                                    }[];
+                                    leftOut: {
+                                        /** @enum {string} */
+                                        code: "exclusionary";
+                                        text: string;
+                                    }[];
+                                    check: {
+                                        suggestions: {
+                                            id: string;
+                                            code: string;
+                                            field: string;
+                                            index?: number;
+                                            /** @enum {string} */
+                                            severity: "important" | "improve";
+                                            message: string | null;
+                                            replacement?: string | null;
+                                            params?: {
+                                                [key: string]: string | number;
+                                            };
+                                        }[];
+                                        /** @enum {string} */
+                                        ai: "done" | "unavailable" | "budget_exceeded" | "failed";
+                                        checkedAt: string;
+                                    } | null;
+                                };
                             };
                         };
                     };
@@ -14599,6 +15496,8 @@ export interface paths {
                                     description?: string;
                                     responsibilities?: string[];
                                     requirements?: string[];
+                                    mustHaves?: string[];
+                                    niceToHaves?: string[];
                                     benefits?: string[];
                                     skills?: string[];
                                     languagesRequired?: string[];
@@ -14630,6 +15529,24 @@ export interface paths {
                                     severity: "info" | "warning" | "danger";
                                 }[];
                                 checks: string[];
+                                precheck: {
+                                    /** @enum {string} */
+                                    ai: "done" | "unavailable" | "budget_exceeded" | "failed";
+                                    items: {
+                                        id: string;
+                                        code: string;
+                                        field: string;
+                                        index?: number;
+                                        /** @enum {string} */
+                                        severity: "important" | "improve";
+                                        message: string | null;
+                                        replacement?: string | null;
+                                        params?: {
+                                            [key: string]: string | number;
+                                        };
+                                    }[];
+                                } | null;
+                                highlights: string[];
                                 submittedAt: string;
                                 company: {
                                     /** Format: uuid */
@@ -14709,6 +15626,8 @@ export interface paths {
                                     description?: string;
                                     responsibilities?: string[];
                                     requirements?: string[];
+                                    mustHaves?: string[];
+                                    niceToHaves?: string[];
                                     benefits?: string[];
                                     skills?: string[];
                                     languagesRequired?: string[];
@@ -14740,6 +15659,24 @@ export interface paths {
                                     severity: "info" | "warning" | "danger";
                                 }[];
                                 checks: string[];
+                                precheck: {
+                                    /** @enum {string} */
+                                    ai: "done" | "unavailable" | "budget_exceeded" | "failed";
+                                    items: {
+                                        id: string;
+                                        code: string;
+                                        field: string;
+                                        index?: number;
+                                        /** @enum {string} */
+                                        severity: "important" | "improve";
+                                        message: string | null;
+                                        replacement?: string | null;
+                                        params?: {
+                                            [key: string]: string | number;
+                                        };
+                                    }[];
+                                } | null;
+                                highlights: string[];
                                 submittedAt: string;
                                 company: {
                                     /** Format: uuid */

@@ -61,6 +61,7 @@ test("an employer pastes a post and publishes it, an admin approves it, and a ca
     await page.getByRole("link", { name: "Post a vacancy" }).first().click();
     await expect(page.getByRole("heading", { level: 1, name: "Post a vacancy" })).toBeVisible();
     await noHorizontalOverflow(page);
+    await page.getByRole("radio", { name: /Paste a post you already have/ }).check();
     await page
       .getByLabel("Your post")
       .fill(
@@ -89,7 +90,10 @@ test("an employer pastes a post and publishes it, an admin approves it, and a ca
         "We keep the books of a family supermarket chain: primary documents, VAT reports and payroll in 1C. Friendly team, official employment.",
       );
     await page.getByLabel(/^Format/).selectOption({ label: "In the office" });
-    await page.getByLabel(/^Duties/).fill("Keep primary documents\nPrepare monthly VAT reports");
+    await page.getByRole("button", { name: "Add a duty" }).click();
+    await page.getByLabel("Duties, line 1").fill("Keep primary documents");
+    await page.getByLabel("Duties, line 1").press("Enter");
+    await page.getByLabel("Duties, line 2").fill("Prepare monthly VAT reports");
     await expect(page.getByText("Saved", { exact: true })).toBeVisible();
     const preview = page.getByRole("region", { name: "What candidates will see" });
     await expect(preview.getByText("Posted by the employer")).toBeVisible();

@@ -6,6 +6,8 @@ type Base = "/api/v1/employer/companies/{companyId}/postings/{postingId}";
 export type Posting = paths[Base]["get"]["responses"][200]["content"]["application/json"]["posting"];
 export type PostingStatus = Posting["status"];
 export type PostingContent = Posting["content"];
+/** What the client sends: the API writes `requirements` itself from the must-haves and nice-to-haves. */
+export type PostingInput = NonNullable<paths[Base]["patch"]["requestBody"]>["content"]["application/json"]["content"];
 export type ClosedReason = "filled" | "cancelled" | "other";
 export type PublishOutcome = "published" | "pending_review";
 
@@ -48,7 +50,7 @@ export function useParsePost(companyId: string) {
 export function useCreatePosting(companyId: string) {
   const store = useStore(companyId);
   return useMutation({
-    mutationFn: async (body: { content: PostingContent; sourceText?: string | null }) =>
+    mutationFn: async (body: { content: PostingInput; sourceText?: string | null }) =>
       (await unwrap(api.POST("/api/v1/employer/companies/{companyId}/postings", { params: { path: { companyId } }, body }))).posting,
     onSuccess: store,
   });
@@ -57,7 +59,7 @@ export function useCreatePosting(companyId: string) {
 export function useSavePosting(companyId: string, postingId: string) {
   const store = useStore(companyId);
   return useMutation({
-    mutationFn: async (content: PostingContent) =>
+    mutationFn: async (content: PostingInput) =>
       (
         await unwrap(
           api.PATCH("/api/v1/employer/companies/{companyId}/postings/{postingId}", {

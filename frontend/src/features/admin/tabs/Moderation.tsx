@@ -6,6 +6,7 @@ import { JobCardHeader } from "@/features/jobs/JobCardHeader";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { errorMessage } from "@/lib/errorMessage";
+import { suggestionText } from "@/features/employer/writing";
 import { ConfirmDialog } from "../components";
 import { POSTING_REFUSAL_REASONS, type AdminPosting, type PostingRefusalReason, useAdminPostings, useReviewPosting } from "../queries";
 import { useAdminFormats } from "../useAdminFormats";
@@ -84,6 +85,49 @@ function List({ title, items }: { title: string; items: string[] | undefined }) 
   );
 }
 
+/**
+ * The assistant's pre-check (HIRING_PLAN.md H2): its important items, including ones the employer dismissed, and the
+ * sentences worth reading closely. Nothing when the company's AI allowance was used up before it ran.
+ */
+function Precheck({ posting: p }: { posting: AdminPosting }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  return (
+    <div className="mt-4 text-sm">
+      <h4 className="text-xs font-semibold text-ink-3">{t("admin.modPrecheck")}</h4>
+      {!p.precheck ? (
+        <p className="mt-1 text-ink-3">{t("admin.modPrecheckNone")}</p>
+      ) : p.precheck.items.length ? (
+        <ul className="mt-1 space-y-1">
+          {p.precheck.items.map((s) => (
+            <li key={s.id} className="wrap-break-word text-apricot-ink">
+              {suggestionText(i18n, s)}
+              {s.replacement ? (
+                <span className="text-ink-2"> · {t("employer.writing.check.proposed", { text: s.replacement })}</span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-1 text-ink-2">{t("admin.modPrecheckClean")}</p>
+      )}
+      {p.precheck && p.precheck.ai !== "done" && <p className="mt-1 text-xs text-ink-3">{t("admin.modPrecheckRulesOnly")}</p>}
+      {p.highlights.length > 0 && (
+        <div className="mt-3">
+          <h4 className="text-xs font-semibold text-ink-3">{t("admin.modHighlights")}</h4>
+          <ul className="mt-1 space-y-1.5">
+            {p.highlights.map((sentence) => (
+              <li key={sentence} className="rounded-tile bg-apricot-soft px-3 py-2 leading-relaxed wrap-break-word text-apricot-ink">
+                {sentence}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** One posting as candidates would see it, with what the rules noticed and the company's state. */
 function PostingReview({ posting: p, timezone, onAction }: { posting: AdminPosting; timezone: string; onAction: (a: Action) => void }) {
   const i18n = useI18n();
@@ -125,7 +169,14 @@ function PostingReview({ posting: p, timezone, onAction }: { posting: AdminPosti
         <p className="mt-3 max-h-72 overflow-y-auto text-sm leading-relaxed wrap-break-word whitespace-pre-line">{c.description}</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <List title={t("admin.modResponsibilities")} items={c.responsibilities} />
-          <List title={t("admin.modRequirements")} items={c.requirements} />
+          {c.mustHaves || c.niceToHaves ? (
+            <>
+              <List title={t("admin.modMustHaves")} items={c.mustHaves} />
+              <List title={t("admin.modNiceToHaves")} items={c.niceToHaves} />
+            </>
+          ) : (
+            <List title={t("admin.modRequirements")} items={c.requirements} />
+          )}
           <List title={t("admin.modBenefits")} items={c.benefits} />
           <List title={t("admin.modSkills")} items={c.skills} />
           <List title={t("admin.modContacts")} items={contacts.map((m) => m.value)} />
@@ -147,6 +198,8 @@ function PostingReview({ posting: p, timezone, onAction }: { posting: AdminPosti
           <p className="mt-1 text-ink-2">{t("admin.modNoFlags")}</p>
         )}
       </div>
+
+      <Precheck posting={p} />
 
       <div className="mt-4 flex flex-wrap gap-2">
         <Button onClick={() => onAction({ kind: "approve", posting: p })}>{t("admin.modApprove")}</Button>

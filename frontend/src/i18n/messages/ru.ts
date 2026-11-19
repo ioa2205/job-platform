@@ -8,6 +8,7 @@ import { candidateInviteRu, inviteErrorsRu, invitesRu } from "./employer-invites
 import { shareRu, trustRu } from "./employer-trust";
 import { claimErrorsRu, claimsRu } from "./employer-claims";
 import { employerJobLineRu, postingsRu } from "./employer-postings";
+import { writingRu } from "./employer-writing";
 import { cvRu } from "./cv";
 import { cvUpdateRu } from "./cv-update";
 import { refinementRu } from "./refinement";
@@ -39,7 +40,8 @@ export const ru: Messages = {
     share: shareRu,
     claims: claimsRu,
     vacancies: postingsRu,
-    errors: { ...employerRu.errors, ...postingsRu.errors, ...inviteErrorsRu, ...claimErrorsRu },
+    writing: writingRu,
+    errors: { ...employerRu.errors, ...postingsRu.errors, photo_too_large: writingRu.photoTooLarge, ...inviteErrorsRu, ...claimErrorsRu },
   },
   feedRefresh: feedRefreshRu,
   cvExports: cvExportsRu,

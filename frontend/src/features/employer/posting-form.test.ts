@@ -25,7 +25,9 @@ describe("posting form", () => {
       ...formOf({}),
       title: "  Cashier ",
       description: "Work at the till.",
-      responsibilities: "Serve customers\n\n Count cash ",
+      responsibilities: ["Serve customers", "", " Count cash "],
+      mustHaves: ["Cash register", ""],
+      niceToHaves: ["Russian"],
       skills: "1C, Excel,",
       salaryMin: "5 000 000",
       salaryMax: "4 000 000",
@@ -41,6 +43,8 @@ describe("posting form", () => {
     expect(content).toMatchObject({
       title: "Cashier",
       responsibilities: ["Serve customers", "Count cash"],
+      mustHaves: ["Cash register"],
+      niceToHaves: ["Russian"],
       skills: ["1C", "Excel"],
       salaryMin: 5_000_000,
       salaryMax: null, // below the minimum: dropped, not refused, so a draft still saves
