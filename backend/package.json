@@ -28,7 +28,8 @@
     "format": "prettier --write .",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
     "eval:build": "tsx --env-file-if-exists=.env src/scripts/eval-build.ts",
-    "eval:extraction": "tsx --env-file-if-exists=.env src/scripts/eval-extraction.ts"
+    "eval:extraction": "tsx --env-file-if-exists=.env src/scripts/eval-extraction.ts",
+    "eval:applicant-review": "tsx --env-file-if-exists=.env src/scripts/eval-applicant-review.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.128.0",

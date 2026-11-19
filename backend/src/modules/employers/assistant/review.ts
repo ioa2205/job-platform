@@ -13,6 +13,7 @@
  */
 import { and, asc, eq, inArray, isNotNull, lt, notInArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
+import type { GenerateObjectRequest } from "../../../ai/types.js";
 import { config } from "../../../config.js";
 import { db } from "../../../db/client.js";
 import {
@@ -83,6 +84,23 @@ function system(company: Pick<Company, "workingLanguage">): string {
 function prompt(blind: string, checklist: ChecklistLine[]): string {
   const lines = checklist.map((i) => `${i.id} | ${i.kind === "must" ? "must-have" : "nice to have"} | ${i.text}`).join("\n");
   return `<checklist>\n${lines || "(empty)"}\n</checklist>\n<cv>\n${blind}\n</cv>`;
+}
+
+/** The one model request for a blind CV and a checklist; the job and `pnpm eval:applicant-review` both use it. */
+export function reviewRequest(
+  blind: string,
+  checklist: Checklist,
+  company: Pick<Company, "workingLanguage">,
+): GenerateObjectRequest<ReviewOutput> {
+  return {
+    schema: ReviewOutput,
+    schemaName: "applicant_review",
+    system: system(company),
+    parts: [{ type: "text", text: prompt(blind, checklist.items) }],
+    tier: config.EMPLOYER_REVIEW_TIER,
+    reasoning: "low",
+    maxOutputTokens: 3000,
+  };
 }
 
 // ── Dated experience (the years rule) ─────────────────────────────────────────
@@ -391,15 +409,7 @@ export async function reviewSubmission(submissionId: string, opts: { lastAttempt
   const outcome = await generateForCompany(
     company,
     { task: REVIEW_TASK, version: REVIEW_VERSION, userId: null, reason: review.items.length ? "recheck" : "delivery" },
-    {
-      schema: ReviewOutput,
-      schemaName: "applicant_review",
-      system: system(company),
-      parts: [{ type: "text", text: prompt(blind.text, checklist.items) }],
-      tier: config.EMPLOYER_REVIEW_TIER,
-      reasoning: "low",
-      maxOutputTokens: 3000,
-    },
+    reviewRequest(blind.text, checklist, company),
   );
   if (!outcome.ok) {
     if (outcome.reason === "failed" && outcome.retryable && !opts.lastAttempt) throw new ReviewRetry();
