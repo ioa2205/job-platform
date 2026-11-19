@@ -122,6 +122,8 @@ const PostingParams = z.object({ companyId: z.uuid(), postingId: z.uuid() });
 const SubmissionParams = z.object({ companyId: z.uuid(), submissionId: z.uuid() });
 const ListQuery = z.object({
   stage: Filter.default("all"),
+  // One exact stage, for the vacancy page's pipeline strip (HIRING_PLAN.md H1); takes the place of `stage`.
+  exact: Stage.optional(),
   sort: z.enum(["newest", "coverage"]).default("newest"),
   page: z.coerce.number().int().min(1).max(1000).default(1),
 });
@@ -155,8 +157,11 @@ function rowOut(r: Row, invited: Set<string>) {
 }
 
 async function list(where: SQL | undefined, companyId: string, query: z.infer<typeof ListQuery>) {
-  const stageWhere =
-    query.stage === "all" ? undefined : inArray(submissions.stage, [...STAGE_FILTERS[query.stage as Exclude<StageFilter, "all">]]);
+  const stageWhere = query.exact
+    ? eq(submissions.stage, query.exact)
+    : query.stage === "all"
+      ? undefined
+      : inArray(submissions.stage, [...STAGE_FILTERS[query.stage as Exclude<StageFilter, "all">]]);
   const base = and(eq(submissions.companyId, companyId), where);
   const [rows, [total], counts] = await Promise.all([
     db
@@ -232,7 +237,7 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
         description:
           "Applicants to one posting, newest first or by how many of the listed skills their CV mentions. stage filters by " +
           "group: new (new and viewed), shortlisted (shortlisted and contacted), interview, offer (offer and hired), " +
-          "rejected (rejected and withdrawn), all. counts has every group.",
+          "rejected (rejected and withdrawn), all. exact filters by one stage instead. counts has every group.",
         params: PostingParams,
         querystring: ListQuery,
         response: { 200: ListOut },
@@ -256,7 +261,7 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
         tags: ["employer"],
         description: "Applicants to every posting of the company, newest first. Same filters as a posting's list.",
         params: CompanyParams,
-        querystring: ListQuery.omit({ sort: true }),
+        querystring: ListQuery.omit({ sort: true, exact: true }),
         response: { 200: ListOut },
       },
     },

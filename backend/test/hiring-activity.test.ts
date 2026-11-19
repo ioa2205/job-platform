@@ -243,6 +243,18 @@ describe("counts on each posting", () => {
     expect(r.body.series.reduce((sum: number, d: { applied: number }) => sum + d.applied, 0)).toBe(2);
   });
 
+  it("filters a posting's applicants by one exact stage for the pipeline strip", async () => {
+    const emp = await employer();
+    const contacted = await applicant(emp, { stage: "contacted", answeredAfterDays: 0 });
+    await applicant(emp, { stage: "shortlisted" });
+    const r = await emp.client.req("GET", `${emp.base}/postings/${emp.postingId}/submissions?exact=contacted`);
+    expect(r.status).toBe(200);
+    expect(r.body.items.map((s: { id: string }) => s.id)).toEqual([contacted]);
+    expect(r.body.total).toBe(1);
+    // The group pills still count every applicant.
+    expect(r.body.counts).toMatchObject({ all: 2, shortlisted: 2 });
+  });
+
   it("answers 404 to another company, for the list row and the posting", async () => {
     const emp = await employer();
     const other = await employer("Other Shop");
