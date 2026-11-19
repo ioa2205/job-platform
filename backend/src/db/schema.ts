@@ -630,6 +630,8 @@ export const aiUsage = pgTable(
   {
     id: id(),
     userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    // The company an employer-scope call worked for (HIRING_PLAN.md H0); cost per company.
+    companyId: uuid("company_id").references(() => companies.id, { onDelete: "set null" }),
     task: text("task").notNull(),
     scope: text("scope").notNull().default("candidate"),
     listingId: uuid("listing_id").references(() => listings.id, { onDelete: "set null" }),
@@ -650,7 +652,11 @@ export const aiUsage = pgTable(
     error: text("error"),
     createdAt: createdAt(),
   },
-  (t) => [index("ai_usage_created_idx").on(t.createdAt), index("ai_usage_user_created_idx").on(t.userId, t.createdAt)],
+  (t) => [
+    index("ai_usage_created_idx").on(t.createdAt),
+    index("ai_usage_user_created_idx").on(t.userId, t.createdAt),
+    index("ai_usage_company_created_idx").on(t.companyId, t.createdAt),
+  ],
 );
 
 /** Dollar values are integer microdollars to keep reservations exact. */
@@ -1055,6 +1061,11 @@ export type CompanyKind = "company" | "agency" | "individual";
 export type CompanySize = "1-10" | "11-50" | "51-200" | "201-1000" | "1000+";
 export type CompanyVerification = "unverified" | "pending" | "verified" | "rejected";
 export type CompanyRole = "owner" | "recruiter";
+/** The language and script the assistant writes in for a company's team (HIRING_PLAN.md D10). */
+export const WORKING_LANGUAGES = ["uz_latn", "uz_cyrl", "ru", "en"] as const;
+export type WorkingLanguage = (typeof WORKING_LANGUAGES)[number];
+/** Admin overrides of a company's limits (HIRING_PLAN.md H0, D18). A missing key means the configured default. */
+export type CompanyLimitOverrides = { livePostings?: number; aiDailyUsd?: number; addedPerDay?: number };
 
 /**
  * A hiring organisation. Being an employer is membership of a company, not a user role, so one account can both
@@ -1090,6 +1101,8 @@ export const companies = pgTable(
     reviewReason: text("review_reason"),
     suspendedAt: timestamp("suspended_at", { withTimezone: true }),
     suspendedReason: text("suspended_reason"),
+    workingLanguage: text("working_language").$type<WorkingLanguage>().notNull().default("uz_latn"),
+    limits: jsonb("limits").$type<CompanyLimitOverrides>().notNull().default({}),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

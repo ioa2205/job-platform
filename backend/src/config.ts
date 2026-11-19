@@ -43,6 +43,9 @@ const schema = z.object({
   AI_CANDIDATE_DAILY_USD: z.coerce.number().positive().default(5),
   AI_USER_DAILY_USD: z.coerce.number().positive().default(0.5),
   AI_EVALUATION_DAILY_USD: z.coerce.number().positive().default(2),
+  // Hiring assistant (HIRING_PLAN.md D9): all employers together, and each company (admins can override per company).
+  AI_EMPLOYER_DAILY_USD: z.coerce.number().positive().default(5),
+  AI_COMPANY_DAILY_USD: z.coerce.number().positive().default(1),
   VACANCY_MAX_AGE_DAYS: z.coerce.number().int().min(1).max(365).default(30),
   VACANCY_EXTRACTION_CACHE: bool.default(true),
   ANTHROPIC_API_KEY: z.string().default(""),
@@ -121,6 +124,10 @@ const schema = z.object({
   // Live (published or waiting for review) postings a company may have before and after verification.
   EMPLOYER_MAX_ACTIVE_UNVERIFIED: z.coerce.number().int().min(0).default(3),
   EMPLOYER_MAX_ACTIVE_VERIFIED: z.coerce.number().int().min(0).default(20),
+  // HIRING_PLAN.md H0. off = every employer AI feature uses its fallback without calling a provider.
+  EMPLOYER_AI: z.enum(["on", "off"]).default("on"),
+  // CVs a company may add from elsewhere per day (used from H6). Admins can override it per company.
+  EMPLOYER_ADDED_PER_DAY: z.coerce.number().int().min(0).default(50),
   // Days an applicant's CV and message stay in the employer's inbox after the posting closed (M5).
   EMPLOYER_SNAPSHOT_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(180),
   // M7: a Telegram channel (@name or its numeric -100… id) where the bot posts verified companies' live vacancies.
