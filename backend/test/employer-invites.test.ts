@@ -46,7 +46,7 @@ const CONTENT = {
   title: "Buxgalter",
   description: "Oila Market do‘konlar tarmog‘iga tajribali buxgalter kerak. Birlamchi hujjatlar, 1C da hisob yuritish va oylik hisobotlar.",
   responsibilities: ["1C da hisob yuritish"],
-  requirements: ["2 yil tajriba"],
+  mustHaves: ["2 yil tajriba"],
   skills: ["1C", "Excel"],
   languagesRequired: [],
   salaryMin: 7_000_000,

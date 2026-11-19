@@ -15,6 +15,9 @@ import { normalizeCity } from "./service.js";
 
 export const DEADLINE_MAX_DAYS = 60;
 export const SHORT_DESCRIPTION = 300;
+/** Must-haves and nice-to-haves (HIRING_PLAN.md H2, 4.1): up to 8 lines each, 200 characters a line. */
+export const MAX_CRITERIA = 8;
+export const CRITERION_CHARS = 200;
 
 const noNul = (v: string) => !v.includes("\0");
 const Text = (max: number) => z.string().trim().max(max).refine(noNul, "Invalid text");
@@ -41,7 +44,9 @@ export const PostingContentSchema = z
     title: Text(120).optional(),
     description: Text(8000).optional(),
     responsibilities: z.array(Item(300)).max(20).optional(),
-    requirements: z.array(Item(300)).max(20).optional(),
+    // `requirements` is not accepted: the server writes it from these two lists on every save.
+    mustHaves: z.array(Item(CRITERION_CHARS)).max(MAX_CRITERIA).optional(),
+    niceToHaves: z.array(Item(CRITERION_CHARS)).max(MAX_CRITERIA).optional(),
     benefits: z.array(Item(300)).max(20).optional(),
     skills: z.array(Item(60)).max(30).optional(),
     languagesRequired: z.array(Item(40)).max(6).optional(),
@@ -69,14 +74,34 @@ export const PostingContentSchema = z
     path: ["salaryMax"],
   });
 
-/** Normalises what the schema accepted: canonical city names, empty strings as null. */
+/**
+ * Normalises what the schema accepted: canonical city names, empty strings as null, and `requirements` written
+ * from the must-haves and nice-to-haves, so everything that reads the vacancy keeps working unchanged.
+ */
 export function cleanContent(input: z.infer<typeof PostingContentSchema>): PostingContent {
-  const out: PostingContent = { ...input } as PostingContent;
+  const { requirements: _ignored, ...rest } = input as z.infer<typeof PostingContentSchema> & { requirements?: unknown };
+  const out: PostingContent = { ...rest } as PostingContent;
   if (input.city !== undefined) out.city = normalizeCity(input.city) ?? null;
   for (const key of ["locationText"] as const) {
     if (typeof out[key] === "string" && !out[key]!.trim()) out[key] = null;
   }
-  return out;
+  return withRequirements(out);
+}
+
+/** `requirements = [...mustHaves, ...niceToHaves]`, the one list matching and the job page read. */
+export function withRequirements(c: PostingContent): PostingContent {
+  return { ...c, requirements: [...(c.mustHaves ?? []), ...(c.niceToHaves ?? [])] };
+}
+
+/**
+ * An old single list split like the `posting_must_haves` migration: the first 8 lines become must-haves, the next 8
+ * nice-to-haves; lines too long for a criterion and anything after 16 come back in `rest`, so nothing is lost.
+ */
+export function splitRequirements(list: string[]): { mustHaves: string[]; niceToHaves: string[]; rest: string[] } {
+  const lines = list.map((s) => s.trim()).filter(Boolean);
+  const fit = lines.filter((s) => s.length <= CRITERION_CHARS);
+  const rest = [...lines.filter((s) => s.length > CRITERION_CHARS), ...fit.slice(MAX_CRITERIA * 2)];
+  return { mustHaves: fit.slice(0, MAX_CRITERIA), niceToHaves: fit.slice(MAX_CRITERIA, MAX_CRITERIA * 2), rest };
 }
 
 /** The end of the deadline day in Tashkent, like deadlines read from collected posts. */
@@ -113,6 +138,9 @@ export function visibleText(c: PostingContent): string {
     c.description,
     ...(c.responsibilities ?? []),
     ...(c.requirements ?? []),
+    // Normally the same lines as `requirements`; read too in case a stored row predates the split.
+    ...(c.mustHaves ?? []).filter((m) => !(c.requirements ?? []).includes(m)),
+    ...(c.niceToHaves ?? []).filter((m) => !(c.requirements ?? []).includes(m)),
     ...(c.benefits ?? []),
     ...(c.skills ?? []),
     ...(c.languagesRequired ?? []),
@@ -188,6 +216,11 @@ export function toVacancy(c: PostingContent, postingId: string, companyName: str
   };
 }
 
+export function criteriaOf(list: string[]): Pick<PostingContent, "mustHaves" | "niceToHaves" | "requirements"> {
+  const { mustHaves, niceToHaves } = splitRequirements(list);
+  return { mustHaves, niceToHaves, requirements: [...mustHaves, ...niceToHaves] };
+}
+
 /** Fills the form from a vacancy read out of a pasted post. Only facts the post stated; nothing is invented. */
 export function contentFromExtracted(v: ExtractedVacancy, text: string, now = new Date()): PostingContent {
   const contacts = v.applyMethods
@@ -205,7 +238,8 @@ export function contentFromExtracted(v: ExtractedVacancy, text: string, now = ne
     title: v.title.trim().slice(0, 120),
     description: text.trim().slice(0, 8000),
     responsibilities: items(v.responsibilities, 20),
-    requirements: items(v.requirements, 20),
+    // The pasted text is the description, so lines that do not fit a criterion are still there for candidates.
+    ...criteriaOf(v.requirements),
     benefits: items(v.benefits, 20),
     skills: items(v.skills, 30).map((s) => s.slice(0, 60)),
     languagesRequired: items(v.languagesRequired, 6).map((s) => s.slice(0, 40)),

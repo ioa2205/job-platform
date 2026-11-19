@@ -22,7 +22,7 @@ import { recordEvent } from "../events/service.js";
 import { publicVacancy } from "../vacancies/visibility.js";
 import type { Company } from "./access.js";
 import { normalizeTelegram } from "./contacts.js";
-import { DEADLINE_MAX_DAYS } from "./posting-content.js";
+import { criteriaOf, DEADLINE_MAX_DAYS } from "./posting-content.js";
 import { announceSoon, checkLimit, expiryFor, lockCompany, type Posting } from "./publish.js";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -198,7 +198,8 @@ export function contentFromVacancy(v: Vacancy, now = new Date()): PostingContent
     title: v.title.trim().slice(0, 120),
     description: v.description.trim().slice(0, 8000),
     responsibilities: clip(v.responsibilities, 20, 300),
-    requirements: clip(v.requirements, 20, 300),
+    // Split into must-haves and nice-to-haves like a paste (HIRING_PLAN.md H2); the description keeps the full text.
+    ...criteriaOf(v.requirements),
     benefits: clip(v.benefits, 20, 300),
     skills: clip(v.skills, 30, 60),
     languagesRequired: clip(v.languagesRequired, 6, 40),

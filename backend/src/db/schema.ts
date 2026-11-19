@@ -1196,7 +1196,15 @@ export type PostingContent = {
   title?: string;
   description?: string;
   responsibilities?: string[];
+  /**
+   * Written by the server on every save as `[...mustHaves, ...niceToHaves]` (HIRING_PLAN.md H2), so the vacancy row,
+   * matching and the candidate's job page keep reading one list. Clients never send it.
+   */
   requirements?: string[];
+  /** What the employer really needs (up to 8). Every applicant's CV is checked against these (H3). */
+  mustHaves?: string[];
+  /** Good to have (up to 8). */
+  niceToHaves?: string[];
   benefits?: string[];
   skills?: string[];
   languagesRequired?: string[];
@@ -1214,6 +1222,44 @@ export type PostingContent = {
   // A calendar date, YYYY-MM-DD, at most 60 days ahead.
   deadline?: string | null;
   extraContacts?: Array<{ type: "phone" | "telegram"; value: string }>;
+};
+
+/** List fields the writing assistant may propose lines for (HIRING_PLAN.md H2). */
+export type SuggestedField = "responsibilities" | "mustHaves" | "niceToHaves";
+
+/** One suggestion of the assistant's check (HIRING_PLAN.md H2 step 4). Rule codes come from code, model codes from one call. */
+export type PostingSuggestion = {
+  id: string;
+  code: string;
+  field: string;
+  index?: number;
+  severity: "important" | "improve";
+  /** The model's words, in the company's working language; null for rule codes (the client words them). */
+  message: string | null;
+  replacement?: string | null;
+  /** Rule codes only: values the client puts into its sentence (a phrase, a market figure). */
+  params?: Record<string, string | number>;
+};
+
+/**
+ * The writing assistant's state for a posting (HIRING_PLAN.md H2): lines it proposed that the employer has not kept or
+ * removed yet (by text, so edits elsewhere do not move them), what it left out of a draft, and the cached check for
+ * one content version. Never shown to candidates.
+ */
+export type PostingAssist = {
+  suggested?: Array<{ field: SuggestedField; text: string }>;
+  leftOut?: Array<{ code: "exclusionary"; text: string }>;
+  check?: {
+    hash: string;
+    checkedAt: string;
+    /** How the model part went; rules always run. */
+    ai: "done" | "unavailable" | "budget_exceeded" | "failed";
+    /** Rule suggestions as of `checkedAt` (recomputed on every check). */
+    rules: PostingSuggestion[];
+    /** The model's suggestions for this content version, reused until the content changes. */
+    model: PostingSuggestion[];
+    dismissed: string[];
+  };
 };
 
 /**
@@ -1244,6 +1290,8 @@ export const postings = pgTable(
     channelMessageId: bigint("channel_message_id", { mode: "number" }),
     // Set when `origin` is "claimed" (M8): the proof and the collected record before the claim.
     claimedFrom: jsonb("claimed_from").$type<ClaimedFrom>(),
+    // The writing assistant's suggestions, left-out notes and cached check (HIRING_PLAN.md H2).
+    assist: jsonb("assist").$type<PostingAssist>(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
