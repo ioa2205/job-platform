@@ -3,20 +3,43 @@ import { z } from "zod";
 import { config } from "../config.js";
 import { sqlClient as sql } from "../db/client.js";
 import { priceOf } from "./pricing.js";
-import { AiError, type AiProvider, type CallContext, type GenerateObjectRequest } from "./types.js";
+import { AiError, type AiProvider, type BudgetScope, type CallContext, type GenerateObjectRequest } from "./types.js";
 
-export function scopeOf(ctx: CallContext): "ingestion" | "candidate" | "evaluation" {
+export function scopeOf(ctx: CallContext): BudgetScope {
   return ctx.scope ?? (ctx.task === "vacancy_extract" && !ctx.userId ? "ingestion" : "candidate");
 }
 
-export function budgetLimits(scope: ReturnType<typeof scopeOf>, userId?: string | null) {
+export type BudgetLimit = { scope: string; usd: number };
+
+/**
+ * The allowances one call reserves. Candidate calls also reserve the person's own cap (`user:<id>`). Employer calls
+ * reserve the global employer budget and the company's cap (`company:<id>`), never a person's candidate allowance,
+ * so hiring work cannot use up what someone has for their own job search.
+ */
+export function budgetLimits(scope: BudgetScope, userId?: string | null, company?: { id: string; dailyUsd: number }): BudgetLimit[] {
   const limit =
     scope === "ingestion"
       ? config.AI_INGESTION_DAILY_USD
       : scope === "evaluation"
         ? config.AI_EVALUATION_DAILY_USD
-        : config.AI_CANDIDATE_DAILY_USD;
-  return [{ scope, usd: limit }, ...(scope === "candidate" && userId ? [{ scope: `user:${userId}`, usd: config.AI_USER_DAILY_USD }] : [])];
+        : scope === "employer"
+          ? config.AI_EMPLOYER_DAILY_USD
+          : config.AI_CANDIDATE_DAILY_USD;
+  const own: BudgetLimit[] =
+    scope === "candidate" && userId
+      ? [{ scope: `user:${userId}`, usd: config.AI_USER_DAILY_USD }]
+      : scope === "employer" && company
+        ? [{ scope: `company:${company.id}`, usd: company.dailyUsd }]
+        : [];
+  return [{ scope, usd: limit }, ...own];
+}
+
+/** The allowances for a call context. An employer call must name its company and cap; anything else is a bug. */
+export function limitsForContext(ctx: CallContext): BudgetLimit[] {
+  const scope = scopeOf(ctx);
+  if (scope !== "employer") return budgetLimits(scope, ctx.userId);
+  if (!ctx.companyId || ctx.companyDailyUsd === undefined) throw new Error("Employer AI calls need companyId and companyDailyUsd");
+  return budgetLimits(scope, ctx.userId, { id: ctx.companyId, dailyUsd: ctx.companyDailyUsd });
 }
 
 export function nextBudgetDay(now = new Date()): Date {
@@ -71,6 +94,8 @@ export async function settleCost(id: string | null, costUsd: number | null): Pro
 }
 
 export async function reserveRequest<T>(ctx: CallContext, req: GenerateObjectRequest<T>, provider: AiProvider): Promise<string | null> {
+  // Checked even without enforcement, so an employer call without its company fails in tests too.
+  const limits = limitsForContext(ctx);
   if (!config.AI_BUDGET_ENFORCED) return null;
   const price = priceOf(provider.modelFor(req.tier));
   if (!price) throw new AiError("budget_exceeded", "This model needs a configured price before paid requests can run.", true);
@@ -85,5 +110,5 @@ export async function reserveRequest<T>(ctx: CallContext, req: GenerateObjectReq
     input = Math.ceil((await provider.countInputTokens(req)) * 1.1) + schemaBytes + Buffer.byteLength(req.system) + 1024;
   }
   const micros = Math.ceil(input * price.input + (req.maxOutputTokens ?? 16000) * price.output);
-  return reserveCost(micros, budgetLimits(scopeOf(ctx), ctx.userId));
+  return reserveCost(micros, limits);
 }

@@ -26,6 +26,7 @@ import { recordEvent } from "../events/service.js";
 import { vacancyValues } from "../vacancies/pipeline.js";
 import type { Company } from "./access.js";
 import { markJobsChannelClosed, postToJobsChannel } from "./jobs-channel.js";
+import { limitsFor } from "./limits.js";
 import { deadlineDate, publishProblems, riskOf, toVacancy } from "./posting-content.js";
 
 export type Posting = typeof postings.$inferSelect;
@@ -59,10 +60,6 @@ async function lockPosting(tx: Tx, companyId: string, postingId: string): Promis
   return row;
 }
 
-export function limitFor(company: Company): number {
-  return company.verification === "verified" ? config.EMPLOYER_MAX_ACTIVE_VERIFIED : config.EMPLOYER_MAX_ACTIVE_UNVERIFIED;
-}
-
 export async function checkLimit(tx: Tx, company: Company, postingId: string | null): Promise<void> {
   const [row] = await tx
     .select({ n: sql<number>`count(*)::int` })
@@ -74,7 +71,7 @@ export async function checkLimit(tx: Tx, company: Company, postingId: string | n
         postingId ? ne(postings.id, postingId) : undefined,
       ),
     );
-  const limit = limitFor(company);
+  const limit = limitsFor(company).livePostings;
   if ((row?.n ?? 0) >= limit) {
     throw new ApiError(409, "posting_limit", `This company can have at most ${limit} live vacancies`, { limit });
   }

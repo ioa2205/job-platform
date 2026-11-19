@@ -14,6 +14,8 @@ export type CompanyRole = Member["role"];
 export type CompanyKind = Company["kind"];
 export type CompanySize = NonNullable<Company["size"]>;
 export type Verification = Company["verification"];
+/** The language the assistant writes in for the team (HIRING_PLAN.md 3.6). */
+export type WorkingLanguage = Company["workingLanguage"];
 export type Workspace = User["homeWorkspace"];
 
 export type CompanyProfileInput = {
@@ -26,7 +28,9 @@ export type CompanyProfileInput = {
   website: string | null;
   telegram: string | null;
   phone: string | null;
+  workingLanguage: WorkingLanguage;
 };
 
 export const COMPANY_KINDS = ["company", "agency", "individual"] as const satisfies readonly CompanyKind[];
+export const WORKING_LANGUAGES = ["uz_latn", "uz_cyrl", "ru", "en"] as const satisfies readonly WorkingLanguage[];
 export const COMPANY_SIZES = ["1-10", "11-50", "51-200", "201-1000", "1000+"] as const satisfies readonly CompanySize[];

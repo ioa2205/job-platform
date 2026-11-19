@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { candidateHomeFor, homeFor } from "@/features/auth/session";
 import { parentTab, showBackButton } from "@/features/telegram/back";
+import { workingLanguageFor } from "./language";
 import { chooseCompany, pickCompany } from "./selection";
 import { isValidStir, stirDigits } from "./stir";
 import type { CompanySummary } from "./types";
@@ -23,6 +24,15 @@ describe("homeFor", () => {
   it("switches to job search at the candidate's own starting point", () => {
     expect(candidateHomeFor({ onboardingStep: "done" })).toBe("/today");
     expect(candidateHomeFor({ onboardingStep: "facts" })).toBe("/onboarding");
+  });
+});
+
+describe("working language", () => {
+  it("starts a new company in the language and script the person uses the site in", () => {
+    expect(workingLanguageFor("uz-Latn")).toBe("uz_latn");
+    expect(workingLanguageFor("uz-Cyrl")).toBe("uz_cyrl");
+    expect(workingLanguageFor("ru")).toBe("ru");
+    expect(workingLanguageFor("en")).toBe("en");
   });
 });
 

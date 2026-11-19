@@ -384,8 +384,8 @@ For every milestone that changes the API:
 - Withdrawal and the purge clear private notes.
 
 **Done when**
-- [ ] Later milestones can get limits, the budget scope, blind text and evidence checks from one place each.
-- [ ] The language setting saves and is shown.
+- [x] Later milestones can get limits, the budget scope, blind text and evidence checks from one place each.
+- [x] The language setting saves and is shown.
 
 Size: S.
 
@@ -1580,7 +1580,7 @@ Nothing in this plan waits for the owner except:
 
 ## 13. Progress
 
-- [ ] H0 — Foundations
+- [x] H0 — Foundations
 - [ ] H1 — The vacancy page and real numbers
 - [ ] H2 — Writing with the assistant
 - [ ] H3 — Fit check and summaries

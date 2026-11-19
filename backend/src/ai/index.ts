@@ -176,6 +176,7 @@ async function recordUsage(
     await db.insert(aiUsage).values({
       task: ctx.task,
       userId: ctx.userId ?? null,
+      companyId: ctx.companyId ?? null,
       scope: scopeOf(ctx),
       listingId: ctx.listingId,
       sourceId: ctx.sourceId,

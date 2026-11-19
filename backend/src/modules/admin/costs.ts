@@ -28,7 +28,7 @@ export async function costControls(from: string, to: string) {
   const [ledger, usage, processing, sources, states] = await Promise.all([
     sql<
       { scope: string; charged: string; reserved: string }[]
-    >`select scope,charged_micros as charged,reserved_micros as reserved from ai_budget_days where day=${today} and scope in ('ingestion','candidate','evaluation')`,
+    >`select scope,charged_micros as charged,reserved_micros as reserved from ai_budget_days where day=${today} and scope in ('ingestion','candidate','evaluation','employer')`,
     sql<
       {
         scope: string;
@@ -69,7 +69,7 @@ export async function costControls(from: string, to: string) {
     scopeMap.set(u.scope, row);
     if (u.sourceId) sourceCosts.set(u.sourceId, (sourceCosts.get(u.sourceId) ?? 0) + (cost ?? 0));
   }
-  const budgets = (["ingestion", "candidate", "evaluation"] as const).map((scope) => {
+  const budgets = (["ingestion", "candidate", "evaluation", "employer"] as const).map((scope) => {
     const limitUsd = budgetLimits(scope)[0]!.usd;
     const row = ledger.find((r) => r.scope === scope);
     const chargedUsd = Number(row?.charged ?? 0) / 1e6;

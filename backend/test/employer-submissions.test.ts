@@ -403,12 +403,18 @@ describe("the employer's inbox", () => {
     expect(after.cv.skills.map((s: { text: string }) => s.text)).not.toContain("Power BI");
   });
 
-  it("clears the snapshot on withdrawal and removes the row with the account", async () => {
+  it("clears the snapshot and the private notes on withdrawal and removes the row with the account", async () => {
     const emp = await employer();
     const { c, submissionId, applicationId } = await delivered(emp);
+    const notesUrl = `${emp.base}/submissions/${submissionId}/notes`;
+    expect((await emp.client.req("PUT", notesUrl, { internalNotes: "Strong on 1C, call Monday" })).status).toBe(200);
     expect((await c.client.req("POST", `/api/v1/applications/${applicationId}/status`, { status: "withdrawn" })).status).toBe(200);
     const row = (await db.query.submissions.findFirst({ where: eq(submissions.id, submissionId) }))!;
-    expect(row).toMatchObject({ stage: "withdrawn", snapshot: null });
+    // HIRING_PLAN.md H0: the company's notes about a person leave with the person's CV.
+    expect(row).toMatchObject({ stage: "withdrawn", snapshot: null, internalNotes: null });
+    const late = await emp.client.req("PUT", notesUrl, { internalNotes: "Written after they left" });
+    expect(late).toMatchObject({ status: 409, body: { error: { code: "applicant_removed" } } });
+    expect((await db.query.submissions.findFirst({ where: eq(submissions.id, submissionId) }))!.internalNotes).toBeNull();
     const list = await emp.client.req("GET", `${emp.base}/submissions`);
     expect(list.body.items[0]).toMatchObject({ stage: "withdrawn", fullName: null, headline: null });
     const detail = (await emp.client.req("GET", `${emp.base}/submissions/${submissionId}`)).body.submission;
@@ -644,6 +650,9 @@ describe("daily care", () => {
     expect((await kindsFor(emp.user.id)).filter((k) => k === "employer_applicants_waiting")).toHaveLength(1);
 
     expect((await runApplicantMaintenance()).purged).toBe(0);
+    expect(
+      (await emp.client.req("PUT", `${emp.base}/submissions/${submissionId}/notes`, { internalNotes: "Maybe for spring" })).status,
+    ).toBe(200);
     await db
       .update(postings)
       .set({ status: "closed", closedReason: "filled", updatedAt: new Date(Date.now() - 181 * DAY) })
@@ -652,7 +661,9 @@ describe("daily care", () => {
     expect((await runApplicantMaintenance()).purged).toBe(0);
     const row = (await db.query.submissions.findFirst({ where: eq(submissions.id, submissionId) }))!;
     expect(row.snapshot).toBeNull();
+    expect(row.internalNotes).toBeNull();
     expect(row.purgedAt).not.toBeNull();
+    expect((await emp.client.req("PUT", `${emp.base}/submissions/${submissionId}/notes`, { internalNotes: "x" })).status).toBe(409);
   });
 });
 

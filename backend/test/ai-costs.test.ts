@@ -295,7 +295,7 @@ describe("vacancy processing cost controls", () => {
     expect(report.scopes[0]).toMatchObject({ scope: "ingestion", calls: 1, unknownUsage: 0 });
     expect(report.cacheHits).toBe(1);
     expect(report.sources[0]).toMatchObject({ posts: 2, extracted: 2, cacheHits: 1 });
-    expect(report.budgets.map((b) => b.scope)).toEqual(["ingestion", "candidate", "evaluation"]);
+    expect(report.budgets.map((b) => b.scope)).toEqual(["ingestion", "candidate", "evaluation", "employer"]);
   });
   it("retains matches beyond 2,000 jobs and pages correctly across tied timestamps", async () => {
     const [user] = await db.insert(users).values({ email: "paging@example.com", onboardingStep: "done" }).returning();

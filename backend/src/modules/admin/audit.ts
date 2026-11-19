@@ -25,6 +25,12 @@ const SAFE_DETAIL_KEYS = new Set([
   // M8: what proved a claimed vacancy was the company's (telegram | phone). Not "proof": that is the employer's free
   // text in a verification request.
   "claimProof",
+  // Hiring v2 H0: a company's working language, and which limits an admin changed and their new values.
+  "workingLanguage",
+  "fields",
+  "livePostings",
+  "aiDailyUsd",
+  "addedPerDay",
 ]);
 
 type DetailValue = string | number | boolean | string[];

@@ -5,6 +5,7 @@ export default defineConfig({
     include: [
       "test/candidate-*.test.ts",
       "test/lib.test.ts",
+      "test/employer-assistant.test.ts",
       "test/coverage.test.ts",
       "test/roles.test.ts",
       "test/matching.test.ts",

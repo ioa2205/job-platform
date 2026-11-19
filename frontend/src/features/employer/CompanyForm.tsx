@@ -5,7 +5,15 @@ import { announce } from "@/lib/announce";
 import { cn } from "@/lib/cn";
 import { errorMessage } from "@/lib/errorMessage";
 import { useUpdateCompany } from "./queries";
-import { COMPANY_KINDS, COMPANY_SIZES, type Company, type CompanyKind, type CompanyProfileInput } from "./types";
+import {
+  COMPANY_KINDS,
+  COMPANY_SIZES,
+  WORKING_LANGUAGES,
+  type Company,
+  type CompanyKind,
+  type CompanyProfileInput,
+  type WorkingLanguage,
+} from "./types";
 
 export const fieldClass =
   "h-12 w-full min-w-0 rounded-panel bg-canvas px-4 outline-none placeholder:text-ink-4 focus-visible:shadow-[0_0_0_3px_var(--d09-lime)] disabled:text-ink-2";
@@ -92,6 +100,7 @@ function draftOf(company: Company): Record<keyof CompanyProfileInput, string> {
     website: company.website ?? "",
     telegram: company.telegram ?? "",
     phone: company.phone ?? "",
+    workingLanguage: company.workingLanguage,
   };
 }
 
@@ -120,6 +129,7 @@ export function CompanyForm({ company, editable }: { company: Company; editable:
       website: draft.website.trim() || null,
       telegram: draft.telegram.trim() || null,
       phone: draft.phone.trim() || null,
+      workingLanguage: draft.workingLanguage as WorkingLanguage,
     };
     update.mutate(body, {
       onSuccess: (next) => {
@@ -190,6 +200,15 @@ export function CompanyForm({ company, editable }: { company: Company; editable:
           optional
         >
           <input {...input("telegram", { maxLength: 60 })} />
+        </Field>
+        <Field id={`${id}-workingLanguage`} label={t("employer.form.workingLanguage")} help={t("employer.form.workingLanguageHelp")}>
+          <select {...input("workingLanguage")} className={cn(fieldClass, "cursor-pointer appearance-none")}>
+            {WORKING_LANGUAGES.map((language) => (
+              <option key={language} value={language}>
+                {t(`employer.form.workingLanguages.${language}`)}
+              </option>
+            ))}
+          </select>
         </Field>
         <div className="sm:col-span-2">
           <Field id={`${id}-about`} label={t("employer.form.about")} help={t("employer.form.aboutHelp")} optional>

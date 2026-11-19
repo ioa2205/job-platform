@@ -17,6 +17,7 @@ import {
   type CompanyKind,
   type CompanyRole,
   type CompanySize,
+  type WorkingLanguage,
   type Workspace,
 } from "../../db/schema.js";
 import { ApiError } from "../../http/errors.js";
@@ -26,6 +27,7 @@ import { publicUser, type User } from "../auth/service.js";
 import { recordEvent } from "../events/service.js";
 import { companyNotFound, type Company } from "./access.js";
 import { employerSideEnabled } from "./flag.js";
+import { workingLanguageFor } from "./assistant/language.js";
 import { withdrawFromJobsChannel } from "./jobs-channel.js";
 
 export const MAX_COMPANIES_PER_USER = 3;
@@ -64,6 +66,7 @@ export function companyView(company: Company, role: CompanyRole) {
     telegram: company.telegram,
     phone: company.phone,
     market: company.market,
+    workingLanguage: company.workingLanguage,
     // Verification state for the company page (M2). The request is the members' own text; the reason is a code.
     verificationRequest: company.verificationRequest
       ? {
@@ -93,6 +96,8 @@ export type ProfileInput = {
   website?: string | null;
   telegram?: string | null;
   phone?: string | null;
+  /** The assistant's language for the team (HIRING_PLAN.md D10). Not an identity field: verification stays. */
+  workingLanguage?: WorkingLanguage;
 };
 
 /** Stores the city under its canonical name when it is known, otherwise as typed. */
@@ -119,6 +124,7 @@ function cleanProfile(input: ProfileInput): Partial<typeof companies.$inferInser
   if (input.website !== undefined) out.website = blankToNull(input.website);
   if (input.telegram !== undefined) out.telegram = blankToNull(input.telegram);
   if (input.phone !== undefined) out.phone = blankToNull(input.phone);
+  if (input.workingLanguage !== undefined) out.workingLanguage = input.workingLanguage;
   return out;
 }
 
@@ -135,10 +141,14 @@ export async function createCompany(userId: string, input: ProfileInput & { name
   if ((created?.n ?? 0) >= MAX_COMPANY_CREATIONS_PER_DAY) {
     throw new ApiError(429, "rate_limited", "Too many companies created today. Please try again tomorrow.");
   }
+  // The assistant writes in the creator's language until an owner changes it (HIRING_PLAN.md H0).
+  const workingLanguage =
+    input.workingLanguage ??
+    workingLanguageFor((await db.query.users.findFirst({ where: eq(users.id, userId), columns: { locale: true } }))?.locale);
   const company = await db.transaction(async (tx) => {
     const [row] = await tx
       .insert(companies)
-      .values({ ...cleanProfile(input), name: input.name.trim(), kind: input.kind, createdBy: userId })
+      .values({ ...cleanProfile(input), name: input.name.trim(), kind: input.kind, workingLanguage, createdBy: userId })
       .returning();
     await tx.insert(companyMembers).values({ companyId: row!.id, userId, role: "owner" });
     await tx.update(users).set({ homeWorkspace: "employer", updatedAt: new Date() }).where(eq(users.id, userId));
@@ -172,7 +182,8 @@ export async function updateCompany(userId: string, companyId: string, input: Pr
       })
       .where(eq(companies.id, companyId))
       .returning();
-    return { row: row!, reset: reset ? { from: current.verification, fields: changedIdentity } : null };
+    const language = values.workingLanguage && values.workingLanguage !== current.workingLanguage ? values.workingLanguage : null;
+    return { row: row!, reset: reset ? { from: current.verification, fields: changedIdentity } : null, language };
   });
   await recordEvent({
     userId,
@@ -182,6 +193,16 @@ export async function updateCompany(userId: string, companyId: string, input: Pr
     entityId: companyId,
     data: { fields: Object.keys(values).sort() },
   });
+  if (result.language) {
+    await recordEvent({
+      userId,
+      actor: "employer",
+      type: "company.language_changed",
+      entityType: "company",
+      entityId: companyId,
+      data: { workingLanguage: result.language },
+    });
+  }
   if (result.reset) {
     // The channel of verified vacancies (M7) must not keep vouching for details nobody checked.
     if (result.reset.from === "verified") await withdrawFromJobsChannel({ companyId });

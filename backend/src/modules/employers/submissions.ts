@@ -78,6 +78,9 @@ export const CANDIDATE_STATUS: Record<SubmissionStage, { status: ApplicationStat
 };
 
 export const submissionNotFound = () => new ApiError(404, "not_found", "Applicant not found");
+/** The candidate withdrew or the CV was purged: nothing more may be kept about them. */
+export const applicantRemoved = () =>
+  new ApiError(409, "applicant_removed", "This applicant withdrew or their CV was removed, so nothing more can be saved about them.");
 
 /** A submission by its id and the company id together; another company's applicant is indistinguishable from none. */
 export async function findSubmission(companyId: string, submissionId: string): Promise<Submission> {
@@ -210,10 +213,14 @@ async function closeOpenInvites(which: SQL, now: Date): Promise<void> {
 }
 
 /** The candidate withdrew: the employer keeps a row saying so, but no longer sees the CV, message or name. */
+/**
+ * The candidate withdrew: their CV, message and the company's private notes about them go at once (HIRING_PLAN.md
+ * 6.6); the employer keeps only a "withdrew" row.
+ */
 export async function withdrawSubmission(applicationId: string, now = new Date()): Promise<void> {
   await db
     .update(submissions)
-    .set({ stage: "withdrawn", snapshot: null, stageChangedAt: now, updatedAt: now })
+    .set({ stage: "withdrawn", snapshot: null, internalNotes: null, stageChangedAt: now, updatedAt: now })
     .where(eq(submissions.applicationId, applicationId));
   await closeOpenInvites(
     sql`${interviewInvites.submissionId} in (select id from submissions where application_id = ${applicationId})`,
@@ -223,13 +230,14 @@ export async function withdrawSubmission(applicationId: string, now = new Date()
 
 /**
  * Snapshots are removed `EMPLOYER_SNAPSHOT_RETENTION_DAYS` after their posting closed or was refused, after it stayed
- * paused for that long, or that long after delivery when the posting no longer exists. Idempotent.
+ * paused for that long, or that long after delivery when the posting no longer exists. The company's private notes
+ * about the person go with them, so they never outlive the person's own data (HIRING_PLAN.md 6.6). Idempotent.
  */
 export async function purgeSnapshots(now = new Date()): Promise<number> {
   const cutoff = new Date(now.getTime() - config.EMPLOYER_SNAPSHOT_RETENTION_DAYS * 86_400_000);
   const rows = await db
     .update(submissions)
-    .set({ snapshot: null, purgedAt: now, updatedAt: now })
+    .set({ snapshot: null, internalNotes: null, purgedAt: now, updatedAt: now })
     .where(
       and(
         isNotNull(submissions.snapshot),

@@ -6,7 +6,6 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
-import { aiProvider } from "../../ai/index.js";
 import { db } from "../../db/client.js";
 import { postings, type PostingContent } from "../../db/schema.js";
 import { ApiError } from "../../http/errors.js";
@@ -15,6 +14,7 @@ import { logger } from "../../logger.js";
 import { recordEvent } from "../events/service.js";
 import { deterministicExtract, extractVacancies, type ExtractionResult } from "../vacancies/extract.js";
 import { companyAccess, type Company } from "./access.js";
+import { employerAiAvailable, employerScope } from "./assistant/ai.js";
 import { cleanContent, contentFromExtracted, PostingContentSchema, postingChecks, publishProblems } from "./posting-content.js";
 import {
   closePosting,
@@ -122,13 +122,17 @@ const notEditable = () => new ApiError(409, "invalid_transition", "A closed or r
  * Reads a pasted post: the rule parser first, a model only when that finds nothing (zero or one AI call). No model
  * configured, an exhausted allowance or a model error all mean "fill the form yourself", never an error.
  */
-async function readPost(text: string, userId: string): Promise<ExtractionResult | null> {
+/**
+ * Rules first; at most one AI call, in the employer budget (the company's cap and the global employer allowance,
+ * never the member's own candidate allowance). With `EMPLOYER_AI=off` only the rules run.
+ */
+async function readPost(text: string, company: Company, userId: string): Promise<ExtractionResult | null> {
   const input = { text, images: [], url: null };
   const rules = deterministicExtract(input);
   if (rules) return rules;
-  if (!aiProvider()) return null;
+  if (!employerAiAvailable(company)) return null;
   try {
-    return await extractVacancies(input, userId, { reason: "employer_posting" });
+    return await extractVacancies(input, userId, { reason: "employer_posting", ...employerScope(company) });
   } catch (err) {
     logger.info({ err: err instanceof Error ? err.message : err }, "Pasted post could not be read");
     return null;
@@ -154,8 +158,8 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      await companyAccess(request, request.params.companyId, { write: true });
-      const result = await readPost(request.body.text, currentUser(request).id);
+      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const result = await readPost(request.body.text, company, currentUser(request).id);
       const found = result?.kind === "vacancy" ? result.vacancies : [];
       if (!found.length) return { content: null, more: 0 };
       return { content: contentFromExtracted(found[0]!, request.body.text), more: found.length - 1 };
