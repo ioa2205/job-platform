@@ -109,7 +109,7 @@ test("candidates apply on the platform, the employer answers, and each candidate
   browser,
   isMobile,
 }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(360_000);
   const settings = await (await page.request.get("/api/v1/auth/config")).json();
   test.skip(!settings.employerEnabled, "Start backend/src/scripts/employer-test-server.ts first");
   await page.addInitScript(() => window.localStorage.getItem("ui.locale") || window.localStorage.setItem("ui.locale", "en"));
@@ -205,10 +205,27 @@ test("candidates apply on the platform, the employer answers, and each candidate
     await expect(b.page.getByText("Not selected — position filled")).toBeVisible();
     await noHorizontalOverflow(b.page);
     await look(b.page, "candidate-application", isMobile);
+    // H1: the old applicants address opens the vacancy page, with its numbers and pipeline strip.
     await page.goto(`/employer/vacancies/${postingId}/applicants`);
-    await expect(page.getByRole("button", { name: /Not a fit/ })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/employer/vacancies/${postingId}(\\?|$)`));
+    await expect(page.getByRole("heading", { name: "How it’s going" })).toBeVisible();
+    const numbers = page.getByRole("region", { name: "How it’s going" });
+    // Two people were suggested the vacancy: below 10, so the number is words.
+    await expect(numbers.getByText("Under 10")).toBeVisible();
+    const strip = page.getByRole("navigation", { name: "Applicants by stage" });
+    await strip.getByRole("button", { name: /Not a fit/ }).click();
+    await expect(strip.getByRole("button", { name: /Not a fit/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("link", { name: /Bekzod Aliyev/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Dilnoza Karimova/ })).toBeHidden();
     await noHorizontalOverflow(page);
-    await look(page, "vacancy-applicants", isMobile);
+    await look(page, "vacancy-page", isMobile);
+    // The list puts this vacancy first and opens it from its row.
+    await page.goto("/employer/vacancies");
+    const row = page.getByRole("link", { name: /Buxgalter/ });
+    await expect(row).toContainText("2 applicants");
+    await noHorizontalOverflow(page);
+    await row.click();
+    await expect(page).toHaveURL(new RegExp(`/employer/vacancies/${postingId}(\\?|$)`));
   } finally {
     for (const c of [a, b]) {
       await deleteAccount(c.page.request);

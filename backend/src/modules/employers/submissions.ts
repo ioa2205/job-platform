@@ -41,6 +41,11 @@ export const STAGE_TARGETS = [
   "rejected",
 ] as const satisfies readonly SubmissionStage[];
 export const FINAL_STAGES: readonly SubmissionStage[] = ["rejected", "hired", "withdrawn"];
+/**
+ * Stages the candidate hears about (HIRING_PLAN.md D19): reaching one sets `answeredAt` once. An interview invitation
+ * is an answer too (`createInvite`). Viewing and shortlisting are not: the candidate isn't told.
+ */
+export const ANSWER_STAGES: readonly SubmissionStage[] = ["contacted", "interview", "offer", "hired", "rejected"];
 export const REJECTION_REASONS = [
   "position_filled",
   "other_candidate",
@@ -177,6 +182,7 @@ export async function changeStage(
       decidedBy: memberId,
       firstViewedAt: submission.firstViewedAt ?? now,
       firstActionAt: submission.firstActionAt ?? now,
+      answeredAt: submission.answeredAt ?? (ANSWER_STAGES.includes(stage) ? now : null),
       rejectionReason: stage === "rejected" ? rejectionReason! : null,
     })
     .where(and(eq(submissions.id, submission.id), eq(submissions.stage, submission.stage)))

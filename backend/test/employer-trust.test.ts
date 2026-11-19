@@ -142,15 +142,20 @@ async function submission(companyId: string, vacancyId: string, deliveredDaysAgo
     .values({ userId: u!.id, vacancyId, channel: "platform", target: "", language: "uz", status: "submitted" })
     .returning();
   const deliveredAt = new Date(Date.now() - deliveredDaysAgo * DAY);
-  await db.insert(submissions).values({
-    applicationId: a!.id,
-    vacancyId,
-    companyId,
-    candidateUserId: u!.id,
-    stage: answeredAfterDays === null ? "new" : "shortlisted",
-    deliveredAt,
-    firstActionAt: answeredAfterDays === null ? null : new Date(deliveredAt.getTime() + answeredAfterDays * DAY + 3_600_000),
-  });
+  const [row] = await db
+    .insert(submissions)
+    .values({
+      applicationId: a!.id,
+      vacancyId,
+      companyId,
+      candidateUserId: u!.id,
+      stage: answeredAfterDays === null ? "new" : "contacted",
+      deliveredAt,
+      firstActionAt: answeredAfterDays === null ? null : new Date(deliveredAt.getTime() + answeredAfterDays * DAY + 3_600_000),
+      answeredAt: answeredAfterDays === null ? null : new Date(deliveredAt.getTime() + answeredAfterDays * DAY + 3_600_000),
+    })
+    .returning({ id: submissions.id });
+  return row!.id;
 }
 
 describe("public vacancy page", () => {
@@ -273,6 +278,9 @@ describe("company card on the vacancy detail", () => {
     // Unanswered and old applications do not count toward the five.
     await submission(c.companyId, vacancyId!, 5, null);
     await submission(c.companyId, vacancyId!, 120, 0);
+    // A silent shortlist is a first action but not an answer (D19): it does not count either.
+    const silent = await submission(c.companyId, vacancyId!, 10, 0);
+    await db.update(submissions).set({ stage: "shortlisted", answeredAt: null }).where(eq(submissions.id, silent));
     expect(REPLY_MIN_SAMPLE).toBe(5);
     expect(await card()).toBeNull();
     await submission(c.companyId, vacancyId!, 20, 9);

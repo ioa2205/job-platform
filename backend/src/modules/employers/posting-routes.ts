@@ -19,6 +19,7 @@ import { logger } from "../../logger.js";
 import { recordEvent } from "../events/service.js";
 import { deterministicExtract, extractVacancies, type ExtractionResult } from "../vacancies/extract.js";
 import { companyAccess, type Company } from "./access.js";
+import { PostingCounts, postingCounts, postingSeries, SeriesDay } from "./activity.js";
 import { employerAiAvailable, employerScope } from "./assistant/ai.js";
 import { dismissSuggestion, runCheck } from "./assistant/check.js";
 import { draftFromNotes, MAX_PHOTOS, NOTES_MAX, NOTES_MIN, PHOTO_MAX_BYTES } from "./assistant/draft.js";
@@ -260,8 +261,12 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags: ["employer"],
         params: CompanyParams,
+        description:
+          "The company's postings, most recently changed first, each with its counts (HIRING_PLAN.md H1): applicants " +
+          "(withdrawn left out), new, waiting more than three days, by stage, suggestedTo (null below 10, rounded down), " +
+          "openedBy, linkOpens, answeredShare (null below 5 applicants), medianAnswerDays (null below 5 answered), daysLeft.",
         querystring: z.object({ status: Status.optional() }),
-        response: { 200: z.object({ items: z.array(PostingOut) }) },
+        response: { 200: z.object({ items: z.array(PostingOut.extend({ counts: PostingCounts })) }) },
       },
     },
     async (request) => {
@@ -272,7 +277,8 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
         .where(and(eq(postings.companyId, company.id), request.query.status ? eq(postings.status, request.query.status) : undefined))
         .orderBy(desc(postings.updatedAt), desc(postings.id))
         .limit(200);
-      return { items: rows.map((p) => out(p, company)) };
+      const counts = await postingCounts(company.id, rows);
+      return { items: rows.map((p) => ({ ...out(p, company), counts: counts.get(p.id)! })) };
     },
   );
 
@@ -317,10 +323,21 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.get(
     "/companies/:companyId/postings/:postingId",
-    { schema: { tags: ["employer"], params: PostingParams, response: { 200: One } } },
+    {
+      schema: {
+        tags: ["employer"],
+        description:
+          "One posting with the same counts as the list, and series: the last 30 days (oldest first) of signed-in opens, " +
+          "link opens and applications.",
+        params: PostingParams,
+        response: { 200: One.extend({ counts: PostingCounts, series: z.array(SeriesDay) }) },
+      },
+    },
     async (request) => {
       const { company } = await companyAccess(request, request.params.companyId);
-      return { posting: out(await findPosting(company.id, request.params.postingId), company) };
+      const posting = await findPosting(company.id, request.params.postingId);
+      const [counts, series] = await Promise.all([postingCounts(company.id, [posting]), postingSeries(company.id, posting)]);
+      return { posting: out(posting, company), counts: counts.get(posting.id)!, series };
     },
   );
 

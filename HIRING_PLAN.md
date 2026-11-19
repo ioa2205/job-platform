@@ -464,9 +464,9 @@ Size: S.
 - Playwright: the vacancy page on desktop and at 360 px.
 
 **Done when**
-- [ ] Opening a vacancy shows its page with real numbers.
-- [ ] The list puts vacancies with waiting people first.
-- [ ] No number appears that the data cannot support.
+- [x] Opening a vacancy shows its page with real numbers.
+- [x] The list puts vacancies with waiting people first.
+- [x] No number appears that the data cannot support.
 
 Size: M.
 
@@ -1581,7 +1581,7 @@ Nothing in this plan waits for the owner except:
 ## 13. Progress
 
 - [x] H0 — Foundations
-- [ ] H1 — The vacancy page and real numbers
+- [x] H1 — The vacancy page and real numbers
 - [x] H2 — Writing with the assistant
 - [ ] H3 — Fit check and summaries
 - [ ] H4 — Answering everyone

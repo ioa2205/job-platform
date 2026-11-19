@@ -19,7 +19,7 @@ export const CompanyCard = z.object({
   verified: z.boolean(),
   // When the company joined the platform.
   since: z.string(),
-  // Median whole days from delivery to the employer's first step; null until there is enough to say it honestly.
+  // Median whole days from delivery to the candidate's first answer (D19); null until there is enough to say it honestly.
   replyDays: z.number().int().nonnegative().nullable(),
 });
 export type CompanyCard = z.infer<typeof CompanyCard>;
@@ -40,8 +40,8 @@ export function clearReplyDaysCache(): void {
 }
 
 /**
- * Median whole days from `deliveredAt` to `firstActionAt` over the company's submissions delivered in the last
- * 90 days, only when at least 5 of them have a first action. Cached per company for one hour in memory.
+ * Median whole days from `deliveredAt` to `answeredAt` (HIRING_PLAN.md D19: the candidate heard back) over the
+ * company's submissions delivered in the last 90 days, only when at least 5 of them were answered. Cached per company for one hour in memory.
  */
 export async function replyDays(companyId: string, now = Date.now()): Promise<number | null> {
   const hit = replyCache.get(companyId);
@@ -52,10 +52,10 @@ export async function replyDays(companyId: string, now = Date.now()): Promise<nu
       answered: sql<number>`count(*)::int`,
       median: sql<
         number | null
-      >`percentile_disc(0.5) within group (order by floor(extract(epoch from (${submissions.firstActionAt} - ${submissions.deliveredAt})) / 86400))`,
+      >`percentile_disc(0.5) within group (order by floor(extract(epoch from (${submissions.answeredAt} - ${submissions.deliveredAt})) / 86400))`,
     })
     .from(submissions)
-    .where(and(eq(submissions.companyId, companyId), gte(submissions.deliveredAt, since), isNotNull(submissions.firstActionAt)));
+    .where(and(eq(submissions.companyId, companyId), gte(submissions.deliveredAt, since), isNotNull(submissions.answeredAt)));
   const value = row && row.answered >= REPLY_MIN_SAMPLE && row.median !== null ? Math.max(0, Number(row.median)) : null;
   replyCache.set(companyId, { at: now, value });
   return value;

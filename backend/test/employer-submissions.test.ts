@@ -536,7 +536,8 @@ describe("overview", () => {
       newApplicants: 1,
       waiting: 1,
       nextInterview: null,
-      funnel7d: { shown: 2, applied: 2, shortlisted: 1, interviews: 1 },
+      // Two people were suggested the vacancy: below 10, so the number is hidden (principle 7).
+      funnel7d: { suggestedTo: null, openedBy: 0, applied: 2, shortlisted: 1, interviews: 1 },
       postings: { live: 1, pending: 0, expiringSoon: 0 },
     });
     expect(r.body.stack.map((s: { id: string }) => s.id)).toEqual([first.submissionId]);

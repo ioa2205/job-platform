@@ -8,6 +8,7 @@ import { ApiError } from "../../http/errors.js";
 import { SCAM_HIDE_THRESHOLD } from "../../lib/scam.js";
 import { normalize } from "../../lib/text.js";
 import { canonicalRole } from "../../lib/roles.js";
+import { recordLinkOpen } from "../employers/activity.js";
 import { CompanyCard, companyCard } from "../employers/company-card.js";
 import { employerSideEnabled, employerSidePublic, routeNotFound } from "../employers/flag.js";
 import { publicVacancy } from "./visibility.js";
@@ -209,6 +210,8 @@ export const publicVacancyRoutes: FastifyPluginAsyncZod = async (app) => {
       // Identical for every visitor once public, so shared caches may keep it for a minute; in the preview the answer
       // depends on who asks, so nothing may keep it.
       reply.header("Cache-Control", open ? "public, max-age=60" : "private, no-store");
+      // HIRING_PLAN.md H1: only an answer that shows the page counts as a link open.
+      await recordLinkOpen({ id: v.id, companyId: row.company.id }, request.auth?.user);
       return {
         vacancy: {
           id: v.id,

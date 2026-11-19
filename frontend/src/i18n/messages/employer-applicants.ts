@@ -119,7 +119,7 @@ export const overviewEn = {
   nextInterview: "Next interview",
   noInterview: "No interviews planned",
   week: "Last 7 days",
-  funnel: { shown: "Shown", applied: "Applied", shortlisted: "Shortlisted", interviews: "Interviews" },
+  funnel: { suggestedTo: "Suggested to", applied: "Applied", shortlisted: "Shortlisted", interviews: "Interviews" },
   postingsLine: "{live} live · {pending} being checked · {expiring} closing soon",
   stackEmpty: "No one new. Everyone who applied has been looked at.",
 } as const;
@@ -290,7 +290,7 @@ export const overviewRu: Overview = {
   nextInterview: "Ближайшее собеседование",
   noInterview: "Собеседований не запланировано",
   week: "За 7 дней",
-  funnel: { shown: "Показано", applied: "Откликнулись", shortlisted: "Отобраны", interviews: "Собеседования" },
+  funnel: { suggestedTo: "Предложено", applied: "Откликнулись", shortlisted: "Отобраны", interviews: "Собеседования" },
   postingsLine: "{live} опубликовано · {pending} на проверке · {expiring} скоро закроются",
   stackEmpty: "Новых нет. Все отклики просмотрены.",
 };
@@ -437,7 +437,7 @@ export const overviewUz: Overview = {
   nextInterview: "Navbatdagi suhbat",
   noInterview: "Suhbat rejalashtirilmagan",
   week: "Oxirgi 7 kun",
-  funnel: { shown: "Ko‘rsatildi", applied: "Ariza berdi", shortlisted: "Saralandi", interviews: "Suhbatlar" },
+  funnel: { suggestedTo: "Tavsiya qilindi", applied: "Ariza berdi", shortlisted: "Saralandi", interviews: "Suhbatlar" },
   postingsLine: "{live} ta e’londa · {pending} ta tekshiruvda · {expiring} tasi tez orada yopiladi",
   stackEmpty: "Yangi nomzod yo‘q. Hammasi ko‘rib chiqilgan.",
 };
@@ -584,7 +584,7 @@ export const overviewCyrl: Overview = {
   nextInterview: "Навбатдаги суҳбат",
   noInterview: "Суҳбат режалаштирилмаган",
   week: "Охирги 7 кун",
-  funnel: { shown: "Кўрсатилди", applied: "Ариза берди", shortlisted: "Сараланди", interviews: "Суҳбатлар" },
+  funnel: { suggestedTo: "Тавсия қилинди", applied: "Ариза берди", shortlisted: "Сараланди", interviews: "Суҳбатлар" },
   postingsLine: "{live} та эълонда · {pending} та текширувда · {expiring} таси тез орада ёпилади",
   stackEmpty: "Янги номзод йўқ. Ҳаммаси кўриб чиқилган.",
 };

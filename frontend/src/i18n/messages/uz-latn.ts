@@ -9,6 +9,7 @@ import { shareUz, trustUz } from "./employer-trust";
 import { claimErrorsUz, claimsUz } from "./employer-claims";
 import { employerJobLineUz, postingsUz } from "./employer-postings";
 import { writingUz } from "./employer-writing";
+import { vacancyUz } from "./employer-vacancy";
 import { cvUzLatn } from "./cv";
 import { cvUpdateUz } from "./cv-update";
 import { refinementUz } from "./refinement";
@@ -41,6 +42,7 @@ export const uzLatn: Messages = {
     claims: claimsUz,
     vacancies: postingsUz,
     writing: writingUz,
+    vacancy: vacancyUz,
     errors: { ...employerUz.errors, ...postingsUz.errors, photo_too_large: writingUz.photoTooLarge, ...inviteErrorsUz, ...claimErrorsUz },
   },
   feedRefresh: feedRefreshUz,

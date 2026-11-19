@@ -18,6 +18,8 @@ import { cvFileName } from "../applications/sending.js";
 import { recordEvent } from "../events/service.js";
 import { feedRules } from "../feed/shortlist.js";
 import { companyAccess } from "./access.js";
+import { openedSince, SUGGESTED_MIN } from "./activity.js";
+import { coarse } from "./reach.js";
 import { InviteOut, inviteOut } from "./invite-routes.js";
 import { invitesFor, nextInterview, withLiveInvite } from "./invites.js";
 import { postingNotFound } from "./publish.js";
@@ -120,6 +122,8 @@ const PostingParams = z.object({ companyId: z.uuid(), postingId: z.uuid() });
 const SubmissionParams = z.object({ companyId: z.uuid(), submissionId: z.uuid() });
 const ListQuery = z.object({
   stage: Filter.default("all"),
+  // One exact stage, for the vacancy page's pipeline strip (HIRING_PLAN.md H1); takes the place of `stage`.
+  exact: Stage.optional(),
   sort: z.enum(["newest", "coverage"]).default("newest"),
   page: z.coerce.number().int().min(1).max(1000).default(1),
 });
@@ -153,8 +157,11 @@ function rowOut(r: Row, invited: Set<string>) {
 }
 
 async function list(where: SQL | undefined, companyId: string, query: z.infer<typeof ListQuery>) {
-  const stageWhere =
-    query.stage === "all" ? undefined : inArray(submissions.stage, [...STAGE_FILTERS[query.stage as Exclude<StageFilter, "all">]]);
+  const stageWhere = query.exact
+    ? eq(submissions.stage, query.exact)
+    : query.stage === "all"
+      ? undefined
+      : inArray(submissions.stage, [...STAGE_FILTERS[query.stage as Exclude<StageFilter, "all">]]);
   const base = and(eq(submissions.companyId, companyId), where);
   const [rows, [total], counts] = await Promise.all([
     db
@@ -230,7 +237,7 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
         description:
           "Applicants to one posting, newest first or by how many of the listed skills their CV mentions. stage filters by " +
           "group: new (new and viewed), shortlisted (shortlisted and contacted), interview, offer (offer and hired), " +
-          "rejected (rejected and withdrawn), all. counts has every group.",
+          "rejected (rejected and withdrawn), all. exact filters by one stage instead. counts has every group.",
         params: PostingParams,
         querystring: ListQuery,
         response: { 200: ListOut },
@@ -254,7 +261,7 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
         tags: ["employer"],
         description: "Applicants to every posting of the company, newest first. Same filters as a posting's list.",
         params: CompanyParams,
-        querystring: ListQuery.omit({ sort: true }),
+        querystring: ListQuery.omit({ sort: true, exact: true }),
         response: { 200: ListOut },
       },
     },
@@ -436,8 +443,9 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
         tags: ["employer"],
         description:
           "The hiring workspace's first screen: new applicants and those waiting more than three days, up to five new " +
-          "applicants oldest first, the next accepted interview, the last 7 days (candidates shown a live vacancy of the " +
-          "company in their feed, applied, shortlisted, interviews) and the postings' state.",
+          "applicants oldest first, the next accepted interview, the last 7 days (suggestedTo: people whose feed suggested " +
+          "a live vacancy of the company, null below 10 and rounded down; openedBy: people who opened one; applied, " +
+          "shortlisted, interviews) and the postings' state.",
         params: CompanyParams,
         response: {
           200: z.object({
@@ -446,7 +454,8 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
             stack: z.array(SubmissionRowOut),
             nextInterview: z.object({ submissionId: z.uuid(), startsAt: z.string(), fullName: z.string().nullable() }).nullable(),
             funnel7d: z.object({
-              shown: z.number().int(),
+              suggestedTo: z.number().int().nullable(),
+              openedBy: z.number().int(),
               applied: z.number().int(),
               shortlisted: z.number().int(),
               interviews: z.number().int(),
@@ -462,7 +471,7 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
       const since = new Date(now.getTime() - 7 * DAY);
       const mine = eq(submissions.companyId, company.id);
       const rules = feedRules();
-      const [[counts], stack, [shown], [funnel], [posted], upcoming] = await Promise.all([
+      const [[counts], stack, [shown], [funnel], [posted], upcoming, opened] = await Promise.all([
         db
           .select({
             fresh: sql<number>`count(*) filter (where ${submissions.stage} = 'new')::int`,
@@ -499,6 +508,7 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
           .from(postings)
           .where(eq(postings.companyId, company.id)),
         nextInterview(company.id, now),
+        openedSince(company.id, since),
       ]);
       const invited = await withLiveInvite(stack.map((r) => r.submission.id));
       return {
@@ -507,7 +517,9 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
         stack: stack.map((r) => rowOut(r, invited)),
         nextInterview: upcoming,
         funnel7d: {
-          shown: shown?.n ?? 0,
+          // A count derived from candidates' feeds: hidden below 10 and rounded down (principle 7).
+          suggestedTo: coarse(shown?.n ?? 0, SUGGESTED_MIN),
+          openedBy: opened,
           applied: funnel?.applied ?? 0,
           shortlisted: funnel?.shortlisted ?? 0,
           interviews: funnel?.interviews ?? 0,

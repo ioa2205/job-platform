@@ -228,9 +228,9 @@ const EmployerSummary = z.object({
   companies: z.object({ unverified: nonNeg, pending: nonNeg, verified: nonNeg, rejected: nonNeg, suspended: nonNeg }),
   liveDirectPostings: nonNeg,
   platformApplications: nonNeg,
-  // Of the applications delivered in the period at least 7 days ago, the share an employer acted on within 7 days.
+  // Of the applications delivered in the period at least 7 days ago, the share answered within 7 days (D19).
   answeredWithin7d: z.number().min(0).max(1).nullable(),
-  // Median whole days from delivery to the employer's first step, over the period's answered applications.
+  // Median whole days from delivery to the candidate's first answer (D19), over the period's answered applications.
   medianDaysToFirstAction: nonNeg.nullable(),
 });
 
@@ -256,9 +256,9 @@ export async function employerSummary(days: number, now = new Date()): Promise<z
         applied: sql<number>`count(*)::int`,
         due: sql<number>`count(*) filter (where ${submissions.deliveredAt} <= ${answeredBy.toISOString()}::timestamptz)::int`,
         inTime: sql<number>`count(*) filter (where ${submissions.deliveredAt} <= ${answeredBy.toISOString()}::timestamptz
-          and ${submissions.firstActionAt} <= ${submissions.deliveredAt} + ${ANSWER_DAYS} * interval '1 day')::int`,
+          and ${submissions.answeredAt} <= ${submissions.deliveredAt} + ${ANSWER_DAYS} * interval '1 day')::int`,
         median: sql<number | null>`percentile_disc(0.5) within group (order by floor(extract(epoch from
-          (${submissions.firstActionAt} - ${submissions.deliveredAt})) / 86400)) filter (where ${submissions.firstActionAt} is not null)`,
+          (${submissions.answeredAt} - ${submissions.deliveredAt})) / 86400)) filter (where ${submissions.answeredAt} is not null)`,
       })
       .from(submissions)
       .where(
@@ -291,7 +291,7 @@ export const employerAdminRoutes: FastifyPluginAsyncZod = async (app) => {
         description:
           "Employer side at a glance (EMPLOYER_ADMIN_PLAN.md M7): companies by verification, live direct postings, and for " +
           "applications delivered on the platform in the last `days`: how many, the share answered within 7 days, and the " +
-          "median days to the employer's first step. Counts only; no company or candidate is named.",
+          "median days until the candidate first heard back (D19). Counts only; no company or candidate is named.",
         querystring: z.object({ days: DaysSchema }),
         response: { 200: EmployerSummary },
       },

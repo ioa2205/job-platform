@@ -8,7 +8,7 @@ import { api, unwrap } from "@/api/client";
 import { formatSalary } from "@/features/jobs/format";
 import type { Translator } from "@/i18n";
 import type { paths } from "@/api/schema";
-import { postingKeys, type Posting } from "./postings";
+import { postingKeys, storePosting, type Posting } from "./postings";
 
 type Postings = "/api/v1/employer/companies/{companyId}/postings";
 export type Assist = Posting["assist"];
@@ -41,10 +41,7 @@ export function photoProblem(file: { type: string; size: number }): "unsupported
 
 function useStorePosting(companyId: string) {
   const client = useQueryClient();
-  return async (posting: Posting) => {
-    client.setQueryData(postingKeys.one(companyId, posting.id), posting);
-    await client.invalidateQueries({ queryKey: postingKeys.all(companyId), exact: true });
-  };
+  return (posting: Posting) => storePosting(client, companyId, posting);
 }
 
 export function useDraftFromNotes(companyId: string) {
