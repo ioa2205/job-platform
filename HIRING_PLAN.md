@@ -1570,6 +1570,7 @@ Nothing in this plan waits for the owner except:
      - AI summaries and checklists;
      - retention.
    - **The candidate consent text** must mention summaries and checklists. The H3 sentence is the in-product notice.
+   - **Drafts of all of these exist** in [legal/](legal/README.md): the privacy policy, terms of use, employer terms and in-product notices. They are not reviewed yet and may change. Milestones that add a promise (H3, H6) take their in-product sentences from `legal/in-product-notices.md`, and update the drafts in the same PR if they change what is done with data.
 2. **Optional live checks** (a few cents each), once the milestone exists:
    - `pnpm eval:applicant-review` with Gemini (H3);
    - one real voice note through the bot (H5);
