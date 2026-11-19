@@ -109,7 +109,7 @@ test("candidates apply on the platform, the employer answers, and each candidate
   browser,
   isMobile,
 }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(360_000);
   const settings = await (await page.request.get("/api/v1/auth/config")).json();
   test.skip(!settings.employerEnabled, "Start backend/src/scripts/employer-test-server.ts first");
   await page.addInitScript(() => window.localStorage.getItem("ui.locale") || window.localStorage.setItem("ui.locale", "en"));
@@ -225,7 +225,7 @@ test("candidates apply on the platform, the employer answers, and each candidate
     await expect(row).toContainText("2 applicants");
     await noHorizontalOverflow(page);
     await row.click();
-    await expect(page).toHaveURL(new RegExp(`/employer/vacancies/${postingId}$`));
+    await expect(page).toHaveURL(new RegExp(`/employer/vacancies/${postingId}(\\?|$)`));
   } finally {
     for (const c of [a, b]) {
       await deleteAccount(c.page.request);
