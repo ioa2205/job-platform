@@ -78,7 +78,8 @@ async function company(verification: "unverified" | "verified" = "verified", nam
   const r = await owner.client.req("POST", `${E}/companies`, { name, kind: "company", city: "toshkent" });
   expect(r.status).toBe(201);
   const companyId = r.body.company.id as string;
-  if (verification === "verified") await db.update(companies).set({ verification, verifiedAt: new Date() }).where(eq(companies.id, companyId));
+  if (verification === "verified")
+    await db.update(companies).set({ verification, verifiedAt: new Date() }).where(eq(companies.id, companyId));
   return { ...owner, companyId, base: `${E}/companies/${companyId}/postings` };
 }
 type Co = Awaited<ReturnType<typeof company>>;
@@ -99,7 +100,11 @@ function fakeProvider(answer: (system: string, req: GenerateObjectRequest<unknow
     modelFor: (tier) => (tier === "fast" ? "fake-flash-lite" : "fake-flash"),
     async generateObject<T>(req: GenerateObjectRequest<T>) {
       calls.push(req as GenerateObjectRequest<unknown>);
-      return { data: req.schema.parse(answer(req.system, req as GenerateObjectRequest<unknown>)), model: "fake-flash", usage: { inputTokens: 100, outputTokens: 100 } };
+      return {
+        data: req.schema.parse(answer(req.system, req as GenerateObjectRequest<unknown>)),
+        model: "fake-flash",
+        usage: { inputTokens: 100, outputTokens: 100 },
+      };
     },
   };
   return { provider, calls };
@@ -120,7 +125,8 @@ const NONE = {
   contacts: [],
 };
 
-const NOTES = "Chilonzordagi do‘konimizga buxgalter kerak, 1C bilishi shart. Maosh 7-9 mln so'm. Faqat ayollar, 25-35 yosh. Tel 90 123 45 67";
+const NOTES =
+  "Chilonzordagi do‘konimizga buxgalter kerak, 1C bilishi shart. Maosh 7-9 mln so'm. Faqat ayollar, 25-35 yosh. Tel 90 123 45 67";
 
 /** The model's draft for NOTES: real facts with their words, invented pay and benefits, proposed lines. */
 const DRAFT = {
@@ -153,7 +159,8 @@ const DRAFT = {
 
 /** A small valid PNG (1×1). */
 const PNG = Buffer.from(
-  "89504e470d0a1a0a0000000d4948445200000001000000010806000000" + "1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082",
+  "89504e470d0a1a0a0000000d4948445200000001000000010806000000" +
+    "1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082",
   "hex",
 );
 
@@ -165,7 +172,9 @@ function multipart(fields: Record<string, string>, files: Array<{ name: string; 
   }
   for (const f of files) {
     chunks.push(
-      Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${f.name}"; filename="${f.filename}"\r\nContent-Type: ${f.type}\r\n\r\n`),
+      Buffer.from(
+        `--${boundary}\r\nContent-Disposition: form-data; name="${f.name}"; filename="${f.filename}"\r\nContent-Type: ${f.type}\r\n\r\n`,
+      ),
       f.data,
       Buffer.from("\r\n"),
     );
@@ -299,7 +308,9 @@ describe("writing from notes", () => {
     const ok = await postMultipart(
       c,
       `${c.base}/draft`,
-      multipart({ notes: "Rasmdagi e'lon bo'yicha buxgalter kerak" }, [{ name: "photos", filename: "a.png", type: "image/png", data: PNG }]),
+      multipart({ notes: "Rasmdagi e'lon bo'yicha buxgalter kerak" }, [
+        { name: "photos", filename: "a.png", type: "image/png", data: PNG },
+      ]),
     );
     expect(ok.status).toBe(201);
     expect(calls[0]!.parts.filter((part) => part.type === "image")).toHaveLength(1);
@@ -309,7 +320,9 @@ describe("writing from notes", () => {
     const notImage = await postMultipart(
       c,
       `${c.base}/draft`,
-      multipart({ notes: "Buxgalter kerak, Toshkent" }, [{ name: "photos", filename: "x.png", type: "image/png", data: Buffer.from("%PDF-1.4 fake") }]),
+      multipart({ notes: "Buxgalter kerak, Toshkent" }, [
+        { name: "photos", filename: "x.png", type: "image/png", data: Buffer.from("%PDF-1.4 fake") },
+      ]),
     );
     expect(notImage.status).toBe(415);
     const three = await postMultipart(
@@ -339,7 +352,13 @@ describe("the assistant's check", () => {
   const CHECK = {
     suggestions: [
       { code: "soft_skill_must_have", field: "mustHaves", index: 0, message: "Bu fazilat CV da ko‘rinmaydi.", replacement: null },
-      { code: "duty_vague", field: "responsibilities", index: 1, message: "Aniqroq yozing.", replacement: "Har oy soliq hisobotlarini topshirish" },
+      {
+        code: "duty_vague",
+        field: "responsibilities",
+        index: 1,
+        message: "Aniqroq yozing.",
+        replacement: "Har oy soliq hisobotlarini topshirish",
+      },
     ],
   };
 
@@ -391,7 +410,10 @@ describe("the assistant's check", () => {
     const id = await draft(c, { ...CONTENT, mustHaves: [] });
     const { provider, calls } = fakeProvider(() => CHECK);
     setAiProvider(provider);
-    await db.update(companies).set({ limits: { aiDailyUsd: 0 } }).where(eq(companies.id, c.companyId));
+    await db
+      .update(companies)
+      .set({ limits: { aiDailyUsd: 0 } })
+      .where(eq(companies.id, c.companyId));
     const r = await c.client.req("POST", `${c.base}/${id}/check`);
     expect(r.body.ai).toBe("unavailable");
     expect(r.body.suggestions.map((s: { code: string }) => s.code)).toContain("no_must_haves");
@@ -412,7 +434,14 @@ describe("the assistant's check", () => {
 });
 
 describe("pay hint", () => {
-  async function collected(title: string, city: string, min: number, max: number, companyId: string | null = null, currency: "UZS" | "USD" = "UZS") {
+  async function collected(
+    title: string,
+    city: string,
+    min: number,
+    max: number,
+    companyId: string | null = null,
+    currency: "UZS" | "USD" = "UZS",
+  ) {
     const v: ExtractedVacancy = {
       title,
       company: "Boshqa kompaniya",
@@ -438,7 +467,9 @@ describe("pay hint", () => {
       postLanguage: "uz_latn",
       redFlags: [],
     };
-    await db.insert(vacancies).values({ ...vacancyValues(v, { postedAt: new Date(), rawText: title, extractedBy: "heuristic" }), companyId });
+    await db
+      .insert(vacancies)
+      .values({ ...vacancyValues(v, { postedAt: new Date(), rawText: title, extractedBy: "heuristic" }), companyId });
   }
   const hint = (c: Co, title: string, city?: string) =>
     c.client.req("GET", `${c.base}/pay-hint?title=${encodeURIComponent(title)}${city ? `&city=${encodeURIComponent(city)}` : ""}`);
@@ -578,7 +609,10 @@ describe("migration posting_must_haves", () => {
     delete (old as Record<string, unknown>).mustHaves;
     delete (old as Record<string, unknown>).niceToHaves;
     const [withList] = await db.insert(postings).values({ companyId: c.companyId, content: old }).returning();
-    const [empty] = await db.insert(postings).values({ companyId: c.companyId, content: { title: "Bo‘sh" } }).returning();
+    const [empty] = await db
+      .insert(postings)
+      .values({ companyId: c.companyId, content: { title: "Bo‘sh" } })
+      .returning();
     const [already] = await db
       .insert(postings)
       .values({ companyId: c.companyId, content: { title: "Yangi", mustHaves: ["A"], niceToHaves: [], requirements: ["A"] } })
@@ -618,7 +652,10 @@ describe("moderation pre-check", () => {
     expect(calls).toHaveLength(1);
     expect(await precheckPosting(id)).toBe("cached");
     expect(calls).toHaveLength(1);
-    const [usage] = await db.select().from(aiUsage).where(and(eq(aiUsage.companyId, c.companyId), eq(aiUsage.task, "employer_vacancy_check")));
+    const [usage] = await db
+      .select()
+      .from(aiUsage)
+      .where(and(eq(aiUsage.companyId, c.companyId), eq(aiUsage.task, "employer_vacancy_check")));
     expect(usage!.userId).toBeNull();
 
     queue = await admin.client.req("GET", `${A}/postings`);
@@ -636,7 +673,10 @@ describe("moderation pre-check", () => {
     await c.client.req("POST", `${c.base}/${id}/publish`);
     const { provider, calls } = fakeProvider(() => ({ suggestions: [] }));
     setAiProvider(provider);
-    await db.update(companies).set({ limits: { aiDailyUsd: 0 } }).where(eq(companies.id, c.companyId));
+    await db
+      .update(companies)
+      .set({ limits: { aiDailyUsd: 0 } })
+      .where(eq(companies.id, c.companyId));
     await precheckPosting(id);
     expect(calls).toHaveLength(0);
     const item = (await admin.client.req("GET", `${A}/postings`)).body.items[0];

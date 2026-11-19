@@ -72,7 +72,10 @@ function canonical(value: unknown): unknown {
 
 /** A hash of what the employer wrote; the same content always gives the same hash, whatever the key order. */
 export function contentHash(c: PostingContent): string {
-  return createHash("sha256").update(JSON.stringify(canonical(c))).digest("hex").slice(0, 32);
+  return createHash("sha256")
+    .update(JSON.stringify(canonical(c)))
+    .digest("hex")
+    .slice(0, 32);
 }
 
 // ── Rule codes ──────────────────────────────────────────────────────────────
@@ -281,7 +284,13 @@ export function checkModelSuggestions(c: PostingContent, out: ModelOutput): Post
     let replacement = s.code === "soft_skill_must_have" ? null : (s.replacement?.trim() ?? null);
     if (replacement !== null) {
       const added = [...numbersIn(replacement)].some((n) => !known.has(n));
-      if (!replacement || replacement.length > MAX_CHARS[s.field]! || added || findExclusionary(replacement).length || replacement === current.trim()) {
+      if (
+        !replacement ||
+        replacement.length > MAX_CHARS[s.field]! ||
+        added ||
+        findExclusionary(replacement).length ||
+        replacement === current.trim()
+      ) {
         replacement = null;
       }
     }

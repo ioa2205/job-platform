@@ -148,7 +148,11 @@ export type PublishResult = { posting: Posting; outcome: "published" | "pending_
  * proposed are neither kept nor removed (HIRING_PLAN.md H2 step 3). An admin's approval skips the second part only
  * because such a posting can never reach the review queue.
  */
-export function postingProblems(posting: Pick<Posting, "assist">, content: PostingContent, now = new Date()): (PublishProblem | "suggested")[] {
+export function postingProblems(
+  posting: Pick<Posting, "assist">,
+  content: PostingContent,
+  now = new Date(),
+): (PublishProblem | "suggested")[] {
   const problems: (PublishProblem | "suggested")[] = publishProblems(content, now);
   if (openSuggested({ content, assist: posting.assist }).length) problems.push("suggested");
   return problems;

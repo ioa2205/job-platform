@@ -164,7 +164,6 @@ async function readPost(text: string, company: Company, userId: string): Promise
   }
 }
 
-
 /** Per-company hourly limits of the writing assistant (HIRING_PLAN.md H2). */
 export const ASSIST_LIMITS = { draft: 20, check: 30, payHint: 60 } as const;
 
@@ -651,7 +650,6 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
       return reply.status(201).send({ posting: out(created!, company) });
     },
   );
-
 
   transition("pause", "A live vacancy leaves the feed until it is resumed.", (c, p, a) => pausePosting(c, p, a));
   transition(

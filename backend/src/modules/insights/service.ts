@@ -220,9 +220,7 @@ export async function marketFor(title: string, now = new Date(), opts: MarketOpt
         sql`similarity(lower(${vacancies.title}), lower(${title})) >= 0.45`,
         opts.city ? eq(vacancies.city, opts.city) : undefined,
         opts.excludeCompanyId ? sql`${vacancies.companyId} is distinct from ${opts.excludeCompanyId}` : undefined,
-        opts.dropBrokenRanges
-          ? sql`not coalesce(${vacancies.salaryMax} > 1000 * ${vacancies.salaryMin}, false)`
-          : undefined,
+        opts.dropBrokenRanges ? sql`not coalesce(${vacancies.salaryMax} > 1000 * ${vacancies.salaryMin}, false)` : undefined,
       ),
     )
     .limit(500);

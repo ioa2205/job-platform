@@ -75,14 +75,24 @@ describe("rule codes", () => {
       "Ўқиш, ёзиш ва ҳисоблаш",
     ]) {
       const found = ruleSuggestions({ ...GOOD, mustHaves: ["Rus tili", line] }, CTX);
-      expect(found.map((s) => [s.code, s.index]), line).toEqual([["compound_must_have", 1]]);
+      expect(
+        found.map((s) => [s.code, s.index]),
+        line,
+      ).toEqual([["compound_must_have", 1]]);
     }
     expect(partsOf("1C va Excel")).toBe(2);
     expect(partsOf("Опыт работы в продажах от 2 лет")).toBe(1);
   });
 
   it("asks for too much experience in a junior job, in uz, ru and en", () => {
-    for (const title of ["Junior buxgalter", "Stajyor dasturchi", "Младший бухгалтер", "Стажёр-аналитик", "Assistant manager", "Ёрдамчи ҳисобчи"]) {
+    for (const title of [
+      "Junior buxgalter",
+      "Stajyor dasturchi",
+      "Младший бухгалтер",
+      "Стажёр-аналитик",
+      "Assistant manager",
+      "Ёрдамчи ҳисобчи",
+    ]) {
       expect(codes({ ...GOOD, title, experienceYearsMin: 3 }), title).toEqual(["experience_high_for_junior"]);
       expect(codes({ ...GOOD, title, experienceYearsMin: 1 }), title).toEqual([]);
     }
@@ -111,7 +121,11 @@ describe("rule codes", () => {
     for (const extra of ["Telefon: +998 90 123 45 67", "Пишите в @oila_hr", "Apply at https://example.uz/jobs"]) {
       expect(codes({ ...GOOD, description: `${LONG} ${extra}` }), extra).toContain("contacts_in_text");
     }
-    for (const extra of ["Ishga kirish uchun oldindan to'lov qilish kerak.", "Нужна предоплата за обучение.", "A registration fee is required."]) {
+    for (const extra of [
+      "Ishga kirish uchun oldindan to'lov qilish kerak.",
+      "Нужна предоплата за обучение.",
+      "A registration fee is required.",
+    ]) {
       expect(codes({ ...GOOD, description: `${LONG} ${extra}` }), extra).toContain("risk_words");
     }
   });
@@ -135,7 +149,13 @@ describe("the model's check", () => {
     const out = checkModelSuggestions(c, {
       suggestions: [
         { code: "soft_skill_must_have", field: "mustHaves", index: 0, message: "Bu fazilat CV da ko‘rinmaydi.", replacement: "x" },
-        { code: "duty_vague", field: "responsibilities", index: 0, message: "Aniqroq yozing.", replacement: "Birlamchi hujjatlarni 1C ga kiritish" },
+        {
+          code: "duty_vague",
+          field: "responsibilities",
+          index: 0,
+          message: "Aniqroq yozing.",
+          replacement: "Birlamchi hujjatlarni 1C ga kiritish",
+        },
         // Wrong field for the code, a line that does not exist, a rewrite with a new number, exclusionary wording.
         { code: "duty_vague", field: "mustHaves", index: 1, message: "x", replacement: "y" },
         { code: "requirement_unclear", field: "mustHaves", index: 9, message: "x", replacement: "y" },
@@ -309,9 +329,12 @@ describe("drafts", () => {
       );
       expect(JSON.stringify(content), notes).not.toContain(phrase);
       expect(assist.leftOut.length, notes).toBeGreaterThan(0);
-      expect(assist.leftOut.some((l) => l.text.toLowerCase().includes(phrase.toLowerCase()) || phrase.toLowerCase().includes(l.text.toLowerCase())), notes).toBe(
-        true,
-      );
+      expect(
+        assist.leftOut.some(
+          (l) => l.text.toLowerCase().includes(phrase.toLowerCase()) || phrase.toLowerCase().includes(l.text.toLowerCase()),
+        ),
+        notes,
+      ).toBe(true);
       expect(assist.leftOut.every((l) => l.code === "exclusionary" && notes.includes(l.text))).toBe(true);
     }
   });
