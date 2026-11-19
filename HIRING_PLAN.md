@@ -1479,45 +1479,52 @@ Size: M.
 
 **Tests and checks**
 
-- **While working,** run only the tests for what you touched. At the end of the milestone, run `pnpm check` and `pnpm format` once in each changed app. On a machine with 8 GB of memory, frontend tests may need `--maxWorkers=1`.
-- **Playwright specs** run once at the end, on the desktop and phone projects.
+Checks cost time, so each one runs only where it can find something:
+
+- **While working,** run only the tests for the files you touched (`pnpm exec vitest run <file>`), and `pnpm exec tsc --noEmit` and `pnpm exec eslint <files>` in the app you changed, so type and lint errors show up in seconds instead of at the end of `pnpm check`.
+- **At the end,** run `pnpm check` and `pnpm format` once in each changed app. Don't run `pnpm check` again unless code changed since it passed. On a machine with 8 GB of memory, frontend tests may need `--maxWorkers=1`.
+- **Playwright** runs once, after `pnpm check` passed, on the desktop and phone projects:
+  - only the specs this milestone adds or changes, plus an older spec only when the milestone changed what it drives (its pages, its API routes or the harness it runs on);
+  - never at the same time as `pnpm check` or another test run;
+  - against the harness started with the settings in its header (`backend/src/scripts/employer-test-server.ts`): `EMPLOYER_E2E_FAKE_AI=1` for specs that need a model, `ADMIN_SECOND_STEP=false` for specs that act as an admin;
+  - with the installed Chrome (`channel: "chrome"` in a local, uncommitted config) when Playwright's own browsers are not installed. Don't download browsers.
+- **The undo window.** A spec that applies waits out the candidate's 1-minute undo window. The first milestone that adds such a spec adds a harness-only setting that shortens it (for example `EMPLOYER_E2E_UNDO_SECONDS`), and older specs use it too. The minimum for real users does not change.
 - **Never weaken a test.** Never write that a check passed unless it ran in that session; record what didn't run.
 - **Response shapes.** New employer endpoints are added to the response-shape checks (`backend/test/employer-submissions.test.ts`, `employer-trust.test.ts`), so that nothing about the candidate's account leaks: no `candidateUserId`, account email, profile, facts or match data.
 
 **Documentation and delivery**
 
-- **After each milestone:**
-  - tick its box below;
+- **After each milestone,** in the same pull request:
+  - tick its box below and its "Done when" items that were verified;
   - add a row to the `PROGRESS.md` log and update its "What exists" tables;
   - update `backend/README.md` (modules, jobs, configuration) and `frontend/README.md`;
-  - add new environment variables to `.env.example` and `RAILWAY_DEPLOYMENT.md`.
+  - add new environment variables to `.env.example` and `RAILWAY_DEPLOYMENT.md`;
+  - if the API changed, export the schema and regenerate `frontend/src/api/schema.d.ts`.
 - **Commits.** Small commits with the co-author trailer from `CLAUDE.md`. Migrations are committed together with the schema change (`pnpm db:generate --name=<change>`).
 - **Don't change unasked:** matching weights, candidate sending thresholds, collection schedules or AI models. If a step seems to need that, record it under "Needs the owner" and continue without it.
 - **Decisions.** When this plan doesn't decide something, decide it with section 3, record the decision in the `PROGRESS.md` decisions table, and continue. Don't stop to ask.
 
 ## 9. Working with an AI coding agent
 
-Claude Code, Codex and Antigravity all work from the repository. `AGENTS.md` points every agent to `CLAUDE.md`. To run a milestone, start a new session on the latest `main` and paste this, replacing `H3` with the milestone:
+Claude Code, Codex and Antigravity all work from the repository. `AGENTS.md` points every agent to `CLAUDE.md`. To run the next milestone, start a new session on the latest `main` and paste this prompt. It is the same for every milestone:
 
 ```text
-Implement milestone H3 of HIRING_PLAN.md in this repository.
+Build the next milestone of HIRING_PLAN.md: the first unchecked one in section 13.
 
-Read first, in order: CLAUDE.md, PROGRESS.md, SECURITY.md, backend/README.md, frontend/README.md,
-EMPLOYER_ADMIN_PLAN.md sections 3, 4 and 8, then HIRING_PLAN.md sections 1–8 and milestone H3.
-Open every file listed under "Read first" for H3 before changing anything.
+Before changing anything, read CLAUDE.md, PROGRESS.md, SECURITY.md, backend/README.md,
+frontend/README.md, EMPLOYER_ADMIN_PLAN.md sections 3, 4 and 8, HIRING_PLAN.md sections 1–8 and
+the milestone, and every file under the milestone's "Read first".
 
-Work on a new branch hiring/h3-<short-name> from the latest main. Build everything in H3's Backend,
-Frontend, Candidate part, Admin part and Tests lists, until every "Done when" item is true.
-Do not ask questions: decide by HIRING_PLAN.md section 3, write each decision into PROGRESS.md →
-Decisions, and continue. Stop only for a failing check you cannot fix, or for something only the
-owner can provide (an account, a key, a legal text).
+Work on a new branch hiring/h<N>-<short-name> from the latest main. Build everything the milestone
+lists until each "Done when" item is true. Don't ask questions: decide by section 3, record each
+decision in PROGRESS.md → Decisions and continue. Stop only for a failing check you cannot fix, or
+for something only the owner can provide (an account, a key, a legal text).
 
-Follow section 8. Before pushing: pnpm check and pnpm format in each app you changed; if the API
-changed, export the schema and regenerate frontend/src/api/schema.d.ts. Update the checklist at the
-end of HIRING_PLAN.md and the PROGRESS.md log in the same pull request. Open the pull request to
-main, wait for its checks, and merge it when they pass. Report what you built, what you verified,
-and anything you could not verify.
+Follow section 8, then open the pull request to main, wait for its checks and merge it when they
+pass. Report what you built, what you verified and what you could not verify.
 ```
+
+**Running unattended.** A scheduled task in the Claude desktop app (`hiring-milestones`, hourly) starts this prompt in a new session whenever no milestone is in progress: the working tree has no uncommitted changes, the checked-out branch is merged, no `hiring/` pull request is open and no session holds `.git/milestone-runner.lock`. Each milestone gets its own session, and the next starts only after the previous one merged. A milestone that stops without merging leaves its pull request open, with the reason in its description and in PROGRESS.md → Needs the owner. Nothing else starts until the owner deals with it. When every box in section 13 is ticked, the task turns itself off. It runs only while the computer is awake and the app is open.
 
 **Tips**
 
