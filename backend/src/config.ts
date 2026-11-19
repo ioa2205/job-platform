@@ -126,6 +126,8 @@ const schema = z.object({
   EMPLOYER_MAX_ACTIVE_VERIFIED: z.coerce.number().int().min(0).default(20),
   // HIRING_PLAN.md H0. off = every employer AI feature uses its fallback without calling a provider.
   EMPLOYER_AI: z.enum(["on", "off"]).default("on"),
+  // Model tier for applicant summaries and checklists (HIRING_PLAN.md H3, D9). fast once the evaluation agrees.
+  EMPLOYER_REVIEW_TIER: z.enum(["main", "fast"]).default("main"),
   // CVs a company may add from elsewhere per day (used from H6). Admins can override it per company.
   EMPLOYER_ADDED_PER_DAY: z.coerce.number().int().min(0).default(50),
   // Days an applicant's CV and message stay in the employer's inbox after the posting closed (M5).

@@ -11,8 +11,10 @@
  * then, in frontend: pnpm exec playwright test --config playwright.employer.config.ts --workers=1
  *
  * EMPLOYER_E2E_FAKE_AI=1 also installs an in-process fake model for writing with the assistant (HIRING_PLAN.md H2):
- * it answers the vacancy draft and check with fixed data (`e2e/employer-writing.spec.ts`) and refuses anything else.
- * No real provider is ever called.
+ * it answers the vacancy draft and check with fixed data (`e2e/employer-writing.spec.ts`), reads applicants by plain
+ * word matching (`e2e/employer-review.spec.ts`, HIRING_PLAN.md H3), returns a candidate's CV unchanged as their
+ * application materials (so applications still prepare with a model installed) and refuses anything else. No real
+ * provider is ever called.
  */
 import postgres from "postgres";
 import { sql } from "drizzle-orm";
@@ -24,6 +26,7 @@ import { setAiProvider, type AiProvider } from "../ai/index.js";
 import { getQueue, stopQueue } from "../jobs/queue.js";
 import { sendApplication } from "../modules/applications/sending.js";
 import { prepareApplication } from "../modules/applications/service.js";
+import { reviewSubmission } from "../modules/employers/assistant/review.js";
 import { matchVacancy } from "../modules/matching/service.js";
 
 const NAME = "jobassistant_employer_e2e";
@@ -72,6 +75,9 @@ await queue.work<{ applicationId: string }>("prepare-application", one, async (j
 });
 await queue.work<{ applicationId: string }>("send-application", { ...one, pollingIntervalSeconds: 2 }, async (jobs) => {
   for (const job of jobs) await sendApplication(job.data.applicationId);
+});
+await queue.work<{ submissionId: string }>("review-applicant", { ...one, pollingIntervalSeconds: 1 }, async (jobs) => {
+  for (const job of jobs) await reviewSubmission(job.data.submissionId, { lastAttempt: true });
 });
 await app.listen({ port: config.PORT, host: "127.0.0.1" });
 console.log(`Employer test API ready at http://127.0.0.1:${config.PORT}; local generated database, AI and external HTTP disabled`);
@@ -132,9 +138,81 @@ function writingFake(): AiProvider {
     supportsPdf: false,
     modelFor: () => "fake",
     async generateObject(req) {
-      const answer = answers[req.schemaName];
+      const text = req.parts.map((p) => (p.type === "text" ? p.text : "")).join("\n");
+      const answer =
+        req.schemaName === "applicant_review"
+          ? reviewAnswer(text)
+          : req.schemaName === "application_materials"
+            ? materialsAnswer(text)
+            : answers[req.schemaName];
       if (!answer) throw new Error(`The writing fake has no answer for ${req.schemaName}`);
       return { data: req.schema.parse(answer), model: "fake", usage: { inputTokens: 100, outputTokens: 100 } };
     },
+  };
+}
+
+/**
+ * The applicant review fake: a line "shows" when one of its words (4+ letters) is in the CV, quoted with the CV's own
+ * spelling; otherwise "not in the CV". Personal qualities are left to the interview. Deterministic, no real model.
+ */
+function reviewAnswer(prompt: string) {
+  const cv = prompt.split("<cv>\n")[1]?.split("\n</cv>")[0] ?? "";
+  const lower = cv.toLowerCase();
+  const lines = [...prompt.matchAll(/^([0-9a-f]{12}) \| [^|]+ \| (.+)$/gm)];
+  return {
+    summary: "Kassir bo'lib ishlagan. Kassa apparati va mijozlar bilan ishlash tajribasi bor.",
+    items: lines.map(([, id, line]) => {
+      if (/ishonchli|reliable|punctual/i.test(line!)) return { id, result: "interview", quote: null, note: null };
+      const word = line!
+        .toLowerCase()
+        .split(/[^\p{L}\p{N}]+/u)
+        .find((w) => w.length >= 4 && lower.includes(w));
+      if (!word) return { id, result: "not_shown", quote: null, note: null };
+      const at = lower.indexOf(word);
+      return { id, result: "meets", quote: cv.slice(at, at + word.length), note: null };
+    }),
+  };
+}
+
+/** Application materials for the fake: the source CV as it is (its facts' ids kept) and a plain message. */
+function materialsAnswer(prompt: string) {
+  type Item = { text: string; factIds?: string[]; category?: string };
+  type Entry = { factId: string; title?: string | null; location?: string | null; bullets: Item[] };
+  type Education = { factIds: string[]; text: string; title?: string | null; details?: string[] };
+  const source = prompt.split("<source_cv>\n")[1]?.split("\n</source_cv>")[0] ?? "{}";
+  const cv = JSON.parse(source) as {
+    headline?: string | null;
+    location?: string | null;
+    summary?: Item | null;
+    experience?: Entry[];
+    projects?: Entry[];
+    volunteering?: Entry[];
+    education?: Education[];
+    skills?: Item[];
+    languages?: Item[];
+    certificates?: Item[];
+    achievements?: Item[];
+  };
+  const sourced = (item: Item) => ({ text: item.text, facts: item.factIds ?? [] });
+  const entries = (list: Entry[] | undefined) =>
+    (list ?? []).map((e) => ({ fact: e.factId, title: e.title || "-", location: e.location ?? null, bullets: e.bullets.map(sourced) }));
+  return {
+    headline: cv.headline ?? null,
+    summary: cv.summary ? sourced(cv.summary) : null,
+    location: cv.location ?? null,
+    experience: entries(cv.experience),
+    projects: entries(cv.projects),
+    volunteering: entries(cv.volunteering),
+    education: (cv.education ?? []).map((e) => ({
+      fact: e.factIds[0] ?? "",
+      text: e.text,
+      title: e.title ?? null,
+      details: e.details ?? [],
+    })),
+    skills: (cv.skills ?? []).map((item) => ({ ...sourced(item), category: item.category ?? null })),
+    languages: (cv.languages ?? []).map(sourced),
+    certificates: (cv.certificates ?? []).map(sourced),
+    achievements: (cv.achievements ?? []).map(sourced),
+    message: { subject: null, body: "Assalomu alaykum! Rezyumeimni yuboryapman. Rahmat!" },
   };
 }

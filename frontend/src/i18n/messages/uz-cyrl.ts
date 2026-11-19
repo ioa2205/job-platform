@@ -10,6 +10,7 @@ import { claimErrorsCyrl, claimsCyrl } from "./employer-claims";
 import { employerJobLineCyrl, postingsCyrl } from "./employer-postings";
 import { writingCyrl } from "./employer-writing";
 import { vacancyCyrl } from "./employer-vacancy";
+import { reviewCyrl } from "./employer-review";
 import { cvUzCyrl } from "./cv";
 import { cvUpdateCyrl } from "./cv-update";
 import { refinementCyrl } from "./refinement";
@@ -43,6 +44,7 @@ export const uzCyrl: Messages = {
     vacancies: postingsCyrl,
     writing: writingCyrl,
     vacancy: vacancyCyrl,
+    review: reviewCyrl,
     errors: {
       ...employerCyrl.errors,
       ...postingsCyrl.errors,

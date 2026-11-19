@@ -1404,6 +1404,72 @@ export const submissions = pgTable(
   ],
 );
 
+export type ReviewStatus = "pending" | "ready" | "failed" | "waiting_allowance" | "unavailable";
+export type ReviewBand = "all" | "most" | "some" | "none" | "no_checklist" | "check";
+/** How the assistant answered one checklist line (HIRING_PLAN.md 4.1). */
+export type ReviewResult = "meets" | "partly" | "not_shown" | "interview";
+
+/**
+ * One line of the must-have checklist, answered (HIRING_PLAN.md H3). The text is the line as the employer wrote it
+ * when the review ran, so the page shows what was checked even after the vacancy changes.
+ */
+export type ReviewItem = {
+  /** From the line's text, so editing one line keeps the other lines' ids. */
+  id: string;
+  kind: "must" | "nice";
+  /** Where the line comes from: the employer's lists, or added by code from the experience and languages fields. */
+  source: "must_have" | "nice_to_have" | "experience" | "language";
+  text: string;
+  /** Automatic lines: the years asked for, or the language. */
+  years?: number;
+  language?: string;
+  result: ReviewResult;
+  /** The CV's own words, found by code (`findQuote`). Only for meets and partly. */
+  quote: string | null;
+  /** The model's short note, in the working language; null when code changed the answer. */
+  note: string | null;
+  /** Why code changed the model's answer: the quote was not in the CV, or the dated experience is shorter. */
+  adjusted?: "no_quote" | "years_short";
+};
+
+export type ReviewCounts = { mustTotal: number; mustMet: number; mustPartly: number; niceTotal: number; niceMet: number };
+
+/** An employer's own check of one line ("I checked: has it"), kept across re-checks while the line's text is the same. */
+export type ReviewOverride = { verdict: "meets" | "not_met"; by: string | null; at: string };
+
+/**
+ * The assistant's summary and must-have checklist for one applicant (HIRING_PLAN.md H3, section 4.1). Code, not the
+ * model, sets the counts and the band. Removed with the snapshot (withdrawal, retention purge) and with the row.
+ * `requirementsHash` is the checklist the stored items answer; while it differs from the vacancy's current checklist,
+ * the review is shown as "checked against your earlier must-haves".
+ */
+export const applicantReviews = pgTable(
+  "applicant_reviews",
+  {
+    submissionId: uuid("submission_id")
+      .primaryKey()
+      .references(() => submissions.id, { onDelete: "cascade" }),
+    requirementsHash: text("requirements_hash").notNull(),
+    status: text("status").$type<ReviewStatus>().notNull().default("pending"),
+    summary: text("summary"),
+    items: jsonb("items").$type<ReviewItem[]>().notNull().default([]),
+    counts: jsonb("counts").$type<ReviewCounts | null>(),
+    band: text("band").$type<ReviewBand | null>(),
+    flags: text("flags")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    overrides: jsonb("overrides").$type<Record<string, ReviewOverride>>().notNull().default({}),
+    language: text("language").$type<WorkingLanguage | null>(),
+    model: text("model"),
+    promptVersion: text("prompt_version"),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("applicant_reviews_status_idx").on(t.status, t.createdAt)],
+);
+
 export type InviteStatus = "proposed" | "accepted" | "declined" | "cancelled" | "expired";
 export type InviteDeclineReason = "time" | "not_interested";
 

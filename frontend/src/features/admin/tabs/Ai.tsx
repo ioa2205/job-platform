@@ -128,6 +128,33 @@ export function AiTab({ data, days }: { data: Analytics; days: number }) {
         </Panel>
       )}
 
+      {report && (
+        <Panel title={t("admin.reviewsTitle")} note={t("admin.reviewsBody")}>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm sm:grid-cols-4">
+            {(
+              [
+                [t("admin.calls"), number(report.employerReviews.calls)],
+                [t("admin.failures"), number(report.employerReviews.failures)],
+                [t("admin.cost"), usd(report.employerReviews.estimatedCostUsd)],
+                [t("admin.reviewsDone"), number(report.employerReviews.reviews)],
+                [t("admin.reviewsFlagged"), number(report.employerReviews.flagged)],
+                [t("admin.reviewsWaiting"), number(report.employerReviews.waitingAllowance)],
+                [t("admin.reviewsReported"), number(report.employerReviews.reported)],
+                [
+                  t("admin.reviewsPer100"),
+                  report.employerReviews.reportedPer100 === null ? t("admin.unavailable") : number(report.employerReviews.reportedPer100),
+                ],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label} className="min-w-0">
+                <dt className="text-xs text-ink-3">{label}</dt>
+                <dd className="mt-1 font-semibold tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Panel>
+      )}
+
       {data.costControls && <CostControls data={data.costControls} costs={costsQuery.data} />}
 
       <Panel

@@ -5,6 +5,7 @@ import { Button } from "@/components/Button";
 import { useSaveAssistant } from "@/features/assistant/queries";
 import { useI18n } from "@/i18n";
 import { announce } from "@/lib/announce";
+import { config } from "@/lib/config";
 import { errorMessage } from "@/lib/errorMessage";
 
 const nightField = "h-11 w-full rounded-full bg-night-raised px-4 text-white outline-none focus-visible:shadow-[0_0_0_3px_var(--d09-lime)]";
@@ -179,6 +180,10 @@ export function AutopilotBand({ view, preferences }: { view: AssistantView; pref
               <p className="text-on-night-2">{t("settings.assistant.noneBlocked")}</p>
             )}
             <p>{t("settings.assistant.anyonePay")}</p>
+            {/* legal/in-product-notices.md §2, where Autopilot is explained (HIRING_PLAN.md H3). */}
+            {view.channels.some((c) => c.channel === "platform") && (
+              <p className="text-sm text-on-night-2">{t("applications.platform.autopilotSees", { app: config.appName })}</p>
+            )}
           </div>
           <Link to="/profile/preferences" className="inline-flex min-h-11 items-center font-semibold text-lime">
             {t("settings.assistant.edit")}

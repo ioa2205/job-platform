@@ -30,8 +30,6 @@ export const applicantsEn = {
   noSkills: "The vacancy lists no skills",
   withdrawnName: "Withdrew their application",
   applied: "Applied {day}",
-  sortLabel: "Order",
-  sort: { newest: "Newest first", coverage: "Most skills mentioned" },
   previous: "Previous",
   next: "Next",
   page: "Page {page} of {pages}",
@@ -135,6 +133,11 @@ export const platformEn = {
   evidence: "Sent · delivered on {app}",
   receives: "{company} receives this CV and message in their inbox on {app}. They see nothing else from your profile.",
   receivesPlain: "The employer receives this CV and message in their inbox on {app}. They see nothing else from your profile.",
+  // legal/in-product-notices.md §2 (HIRING_PLAN.md H3).
+  alsoSees: "{company} also sees a short summary of this CV and which of their requirements it shows, written by the assistant.",
+  alsoSeesPlain: "The employer also sees a short summary of this CV and which of their requirements it shows, written by the assistant.",
+  autopilotSees:
+    "Employers on {app} also see a short summary of each CV I send them and which of their requirements it shows, written by the assistant.",
   employerStage: {
     viewed: "Viewed by the employer",
     shortlisted: "Viewed by the employer",
@@ -195,8 +198,6 @@ export const applicantsRu: Applicants = {
   noSkills: "В вакансии нет навыков",
   withdrawnName: "Отозвал(а) отклик",
   applied: "Откликнулся {day}",
-  sortLabel: "Порядок",
-  sort: { newest: "Сначала новые", coverage: "Больше навыков в резюме" },
   previous: "Назад",
   next: "Дальше",
   page: "Страница {page} из {pages}",
@@ -305,6 +306,11 @@ export const platformRu: Platform = {
   evidence: "Отправлено · доставлено в {app}",
   receives: "{company} получит это резюме и сообщение в своём кабинете {app}. Больше ничего из вашего профиля компания не увидит.",
   receivesPlain: "Работодатель получит это резюме и сообщение в своём кабинете {app}. Больше ничего из вашего профиля он не увидит.",
+  alsoSees: "{company} также увидит краткое описание этого резюме и то, какие из их требований в нём видны, — его составляет ассистент.",
+  alsoSeesPlain:
+    "Работодатель также увидит краткое описание этого резюме и то, какие из его требований в нём видны, — его составляет ассистент.",
+  autopilotSees:
+    "Работодатели на {app} также видят краткое описание каждого резюме, которое я им отправляю, и то, какие из их требований в нём видны, — его составляет ассистент.",
   employerStage: {
     viewed: "Работодатель посмотрел",
     shortlisted: "Работодатель посмотрел",
@@ -354,8 +360,6 @@ export const applicantsUz: Applicants = {
   noSkills: "Vakansiyada ko‘nikmalar yo‘q",
   withdrawnName: "Arizani qaytarib oldi",
   applied: "{day} ariza berdi",
-  sortLabel: "Tartib",
-  sort: { newest: "Yangilari birinchi", coverage: "Ko‘nikmasi ko‘proq" },
   previous: "Oldingi",
   next: "Keyingi",
   page: "{pages} sahifadan {page}-sahifa",
@@ -452,6 +456,12 @@ export const platformUz: Platform = {
   evidence: "Yuborildi · {app}da yetkazildi",
   receives: "{company} bu rezyume va xabarni {app}dagi kabinetida oladi. Profilingizdan boshqa hech narsani ko‘rmaydi.",
   receivesPlain: "Ish beruvchi bu rezyume va xabarni {app}dagi kabinetida oladi. Profilingizdan boshqa hech narsani ko‘rmaydi.",
+  alsoSees:
+    "{company} shuningdek ushbu rezyumening qisqacha mazmunini va unda o‘z talablaridan qaysilari ko‘rinishini ko‘radi. Buni yordamchi yozadi.",
+  alsoSeesPlain:
+    "Ish beruvchi shuningdek ushbu rezyumening qisqacha mazmunini va unda o‘z talablaridan qaysilari ko‘rinishini ko‘radi. Buni yordamchi yozadi.",
+  autopilotSees:
+    "{app}dagi ish beruvchilar men yuborgan har bir rezyumening qisqacha mazmunini va unda o‘z talablaridan qaysilari ko‘rinishini ham ko‘radi. Buni yordamchi yozadi.",
   employerStage: {
     viewed: "Ish beruvchi ko‘rdi",
     shortlisted: "Ish beruvchi ko‘rdi",
@@ -501,8 +511,6 @@ export const applicantsCyrl: Applicants = {
   noSkills: "Вакансияда кўникмалар йўқ",
   withdrawnName: "Аризани қайтариб олди",
   applied: "{day} ариза берди",
-  sortLabel: "Тартиб",
-  sort: { newest: "Янгилари биринчи", coverage: "Кўникмаси кўпроқ" },
   previous: "Олдинги",
   next: "Кейинги",
   page: "{pages} саҳифадан {page}-саҳифа",
@@ -599,6 +607,12 @@ export const platformCyrl: Platform = {
   evidence: "Юборилди · {app}да етказилди",
   receives: "{company} бу резюме ва хабарни {app}даги кабинетида олади. Профилингиздан бошқа ҳеч нарсани кўрмайди.",
   receivesPlain: "Иш берувчи бу резюме ва хабарни {app}даги кабинетида олади. Профилингиздан бошқа ҳеч нарсани кўрмайди.",
+  alsoSees:
+    "{company} шунингдек ушбу резюменинг қисқача мазмунини ва унда ўз талабларидан қайсилари кўринишини кўради. Буни ёрдамчи ёзади.",
+  alsoSeesPlain:
+    "Иш берувчи шунингдек ушбу резюменинг қисқача мазмунини ва унда ўз талабларидан қайсилари кўринишини кўради. Буни ёрдамчи ёзади.",
+  autopilotSees:
+    "{app}даги иш берувчилар мен юборган ҳар бир резюменинг қисқача мазмунини ва унда ўз талабларидан қайсилари кўринишини ҳам кўради. Буни ёрдамчи ёзади.",
   employerStage: {
     viewed: "Иш берувчи кўрди",
     shortlisted: "Иш берувчи кўрди",

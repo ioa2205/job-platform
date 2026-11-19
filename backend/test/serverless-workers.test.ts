@@ -36,13 +36,15 @@ describe("worker suspension", () => {
     expect(runtime.stop).toHaveBeenCalledTimes(1);
   });
 
-  it("checks only due sources, pending catalogue refreshes and employer posting expiry on visitor resume", async () => {
+  it("checks only due sources, pending catalogue refreshes, employer posting expiry and waiting reviews on visitor resume", async () => {
     const stop = await startWorkers({ catchUp: true });
     expect(runtime.enqueue.mock.calls).toEqual([
       ["collect-due-sources", {}, { singletonKey: "visitor-resume", singletonSeconds: 60 }],
       ["refresh-catalogues", {}, { singletonKey: "visitor-resume", singletonSeconds: 60 }],
       // A sleeping service misses the 09:00 cron, so expired postings are closed when it wakes (at most hourly).
       ["employer-maintenance", {}, { singletonKey: "visitor-resume", singletonSeconds: 3600 }],
+      // Applicant reviews that waited for the 00:10 UTC allowance are queued again on wake (HIRING_PLAN.md H3).
+      ["retry-reviews", {}, { singletonKey: "visitor-resume", singletonSeconds: 3600 }],
     ]);
     await stop();
   });

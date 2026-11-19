@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { buttonClass } from "@/components/buttonStyles";
 import { Icon } from "@/components/Icon";
@@ -10,6 +10,7 @@ import { announce } from "@/lib/announce";
 import { cn } from "@/lib/cn";
 import { formatDay, formatTime } from "@/lib/dates";
 import { errorMessage } from "@/lib/errorMessage";
+import { ApplicantReview } from "./ApplicantReview";
 import { fieldClass } from "./CompanyForm";
 import { InvitePanel } from "./InvitePanel";
 import { RejectDialog } from "./RejectDialog";
@@ -28,10 +29,12 @@ import {
 
 const dotTone = { apricot: "bg-apricot", forest: "bg-ink", muted: "bg-ink-4" } as const;
 
+/** What the CV mentions of the listed skills: shown until the assistant's checklist answer exists, or without AI. */
 function Coverage({ submission }: { submission: Submission }) {
   const { t } = useI18n();
   const coverage = submission.coverage;
-  if (!coverage) return null;
+  const review = submission.review;
+  if (!coverage || (review && (review.items.length > 0 || review.band === "check"))) return null;
   const group = (label: string, split: { mentioned: string[]; notMentioned: string[] }) => (
     <div>
       <h3 className="text-[0.9375rem] font-semibold text-ink-3">{label}</h3>
@@ -133,6 +136,7 @@ export function ApplicantView({ companyId, submission, suspended }: { companyId:
     );
   };
   const gone = !submission.cv;
+  const cvRef = useRef<HTMLDivElement>(null);
   return (
     <div>
       <Link to="/employer/applicants" className="inline-flex min-h-11 items-center gap-2 font-semibold text-ink-2 hover:text-ink">
@@ -161,111 +165,114 @@ export function ApplicantView({ companyId, submission, suspended }: { companyId:
           {t(submission.stage === "withdrawn" ? "employer.applicants.detail.withdrawn" : "employer.applicants.detail.purged")}
         </p>
       ) : (
-        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start lg:gap-10">
-          <section aria-label={t("employer.applicants.detail.cv")} className="min-w-0">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-xl font-semibold">{t("employer.applicants.detail.cv")}</h2>
-              <DownloadLink href={cvPdfPath(companyId, submission.id)} className={buttonClass({ variant: "secondary" })}>
-                <Icon name="download" size={18} aria-hidden="true" />
-                {t("employer.applicants.detail.downloadCv")}
-              </DownloadLink>
-            </div>
-            <div className="mt-4 overflow-x-auto rounded-card bg-surface p-3 sm:p-5">
-              <CvDocument cv={asTailoredCv(submission.cv!)} language={submission.language ?? undefined} />
-            </div>
-          </section>
-          <div className="min-w-0 space-y-5">
-            {submission.message && (
+        <>
+          <ApplicantReview companyId={companyId} submission={submission} readOnly={suspended} cvRoot={() => cvRef.current} />
+          <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start lg:gap-10">
+            <section aria-label={t("employer.applicants.detail.cv")} className="min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-xl font-semibold">{t("employer.applicants.detail.cv")}</h2>
+                <DownloadLink href={cvPdfPath(companyId, submission.id)} className={buttonClass({ variant: "secondary" })}>
+                  <Icon name="download" size={18} aria-hidden="true" />
+                  {t("employer.applicants.detail.downloadCv")}
+                </DownloadLink>
+              </div>
+              <div ref={cvRef} className="mt-4 overflow-x-auto rounded-card bg-surface p-3 sm:p-5">
+                <CvDocument cv={asTailoredCv(submission.cv!)} language={submission.language ?? undefined} />
+              </div>
+            </section>
+            <div className="min-w-0 space-y-5">
+              {submission.message && (
+                <section className="rounded-card bg-surface p-6">
+                  <h2 className="text-xl font-semibold">{t("employer.applicants.detail.message")}</h2>
+                  {submission.message.subject && <p className="mt-3 font-semibold wrap-break-word">{submission.message.subject}</p>}
+                  <p className="mt-3 leading-relaxed wrap-break-word whitespace-pre-line">{submission.message.body}</p>
+                </section>
+              )}
+              <Coverage submission={submission} />
               <section className="rounded-card bg-surface p-6">
-                <h2 className="text-xl font-semibold">{t("employer.applicants.detail.message")}</h2>
-                {submission.message.subject && <p className="mt-3 font-semibold wrap-break-word">{submission.message.subject}</p>}
-                <p className="mt-3 leading-relaxed wrap-break-word whitespace-pre-line">{submission.message.body}</p>
+                <h2 className="text-xl font-semibold">{t("employer.applicants.detail.contact")}</h2>
+                {contacts.length ? (
+                  <>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {contacts.map((c) => (
+                        <a
+                          key={c.href}
+                          href={c.href}
+                          {...(c.kind === "telegram" ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                          className={cn(buttonClass({ variant: "secondary" }), "max-w-full bg-canvas")}
+                        >
+                          <Icon
+                            name={c.kind === "call" ? "phone" : c.kind === "telegram" ? "telegram" : "mail"}
+                            size={18}
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">
+                            {c.kind === "call"
+                              ? t("employer.applicants.detail.call", { value: c.value })
+                              : t(`employer.applicants.detail.${c.kind}`)}
+                          </span>
+                        </a>
+                      ))}
+                    </div>
+                    <p className="mt-3 text-sm text-ink-3">{t("employer.applicants.detail.contactHint")}</p>
+                  </>
+                ) : (
+                  <p className="mt-3 text-ink-2">{t("employer.applicants.detail.noContacts")}</p>
+                )}
               </section>
-            )}
-            <Coverage submission={submission} />
-            <section className="rounded-card bg-surface p-6">
-              <h2 className="text-xl font-semibold">{t("employer.applicants.detail.contact")}</h2>
-              {contacts.length ? (
-                <>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {contacts.map((c) => (
-                      <a
-                        key={c.href}
-                        href={c.href}
-                        {...(c.kind === "telegram" ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                        className={cn(buttonClass({ variant: "secondary" }), "max-w-full bg-canvas")}
-                      >
-                        <Icon
-                          name={c.kind === "call" ? "phone" : c.kind === "telegram" ? "telegram" : "mail"}
-                          size={18}
-                          aria-hidden="true"
-                        />
-                        <span className="truncate">
-                          {c.kind === "call"
-                            ? t("employer.applicants.detail.call", { value: c.value })
-                            : t(`employer.applicants.detail.${c.kind}`)}
+              <section className="rounded-card bg-surface p-6">
+                <h2 className="text-xl font-semibold">{t("employer.applicants.detail.stage")}</h2>
+                {actions.length ? (
+                  <>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {actions.map((stage) => (
+                        <Button
+                          key={stage}
+                          variant={stage === "shortlisted" ? "primary" : "secondary"}
+                          className={stage === "shortlisted" ? undefined : "bg-canvas"}
+                          busy={change.isPending && change.variables?.stage === stage}
+                          disabled={change.isPending}
+                          onClick={() => move(stage)}
+                        >
+                          {t(`employer.applicants.detail.actions.${stage}`)}
+                        </Button>
+                      ))}
+                    </div>
+                    <p className="mt-3 text-sm text-ink-3">{t("employer.applicants.detail.told")}</p>
+                  </>
+                ) : (
+                  isFinal(submission.stage) && <p className="mt-3 text-ink-2">{t("employer.applicants.detail.final")}</p>
+                )}
+                {change.error && !rejecting && (
+                  <p role="alert" className="mt-3 text-sm text-danger">
+                    {errorMessage(i18n, change.error)}
+                  </p>
+                )}
+              </section>
+              <InvitePanel key={`invite-${submission.id}`} companyId={companyId} submission={submission} readOnly={suspended} />
+              <Notes key={submission.id} companyId={companyId} submission={submission} readOnly={suspended} />
+              <section className="rounded-card bg-surface p-6">
+                <h2 className="text-xl font-semibold">{t("employer.applicants.detail.history")}</h2>
+                <ol className="mt-4 space-y-3">
+                  {submission.history.map((h, index) => (
+                    <li key={`${h.at}-${index}`} className="flex gap-3 text-[0.9375rem]">
+                      <span aria-hidden="true" className={cn("mt-2 size-1.5 shrink-0 rounded-full", dotTone[stageTone(h.to)])} />
+                      <span className="min-w-0">
+                        <span className="font-semibold">
+                          {h.from === null ? t("employer.applicants.detail.historyApplied") : t(`employer.applicants.stage.${h.to}`)}
                         </span>
-                      </a>
-                    ))}
-                  </div>
-                  <p className="mt-3 text-sm text-ink-3">{t("employer.applicants.detail.contactHint")}</p>
-                </>
-              ) : (
-                <p className="mt-3 text-ink-2">{t("employer.applicants.detail.noContacts")}</p>
-              )}
-            </section>
-            <section className="rounded-card bg-surface p-6">
-              <h2 className="text-xl font-semibold">{t("employer.applicants.detail.stage")}</h2>
-              {actions.length ? (
-                <>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {actions.map((stage) => (
-                      <Button
-                        key={stage}
-                        variant={stage === "shortlisted" ? "primary" : "secondary"}
-                        className={stage === "shortlisted" ? undefined : "bg-canvas"}
-                        busy={change.isPending && change.variables?.stage === stage}
-                        disabled={change.isPending}
-                        onClick={() => move(stage)}
-                      >
-                        {t(`employer.applicants.detail.actions.${stage}`)}
-                      </Button>
-                    ))}
-                  </div>
-                  <p className="mt-3 text-sm text-ink-3">{t("employer.applicants.detail.told")}</p>
-                </>
-              ) : (
-                isFinal(submission.stage) && <p className="mt-3 text-ink-2">{t("employer.applicants.detail.final")}</p>
-              )}
-              {change.error && !rejecting && (
-                <p role="alert" className="mt-3 text-sm text-danger">
-                  {errorMessage(i18n, change.error)}
-                </p>
-              )}
-            </section>
-            <InvitePanel key={`invite-${submission.id}`} companyId={companyId} submission={submission} readOnly={suspended} />
-            <Notes key={submission.id} companyId={companyId} submission={submission} readOnly={suspended} />
-            <section className="rounded-card bg-surface p-6">
-              <h2 className="text-xl font-semibold">{t("employer.applicants.detail.history")}</h2>
-              <ol className="mt-4 space-y-3">
-                {submission.history.map((h, index) => (
-                  <li key={`${h.at}-${index}`} className="flex gap-3 text-[0.9375rem]">
-                    <span aria-hidden="true" className={cn("mt-2 size-1.5 shrink-0 rounded-full", dotTone[stageTone(h.to)])} />
-                    <span className="min-w-0">
-                      <span className="font-semibold">
-                        {h.from === null ? t("employer.applicants.detail.historyApplied") : t(`employer.applicants.stage.${h.to}`)}
+                        {h.by && <span className="text-ink-2"> {t("employer.applicants.detail.historyBy", { name: h.by })}</span>}
+                        <span className="block text-sm text-ink-3">
+                          {formatDay(h.at, locale)} {formatTime(h.at, locale)}
+                        </span>
                       </span>
-                      {h.by && <span className="text-ink-2"> {t("employer.applicants.detail.historyBy", { name: h.by })}</span>}
-                      <span className="block text-sm text-ink-3">
-                        {formatDay(h.at, locale)} {formatTime(h.at, locale)}
-                      </span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </section>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            </div>
           </div>
-        </div>
+        </>
       )}
       <RejectDialog
         open={rejecting}
