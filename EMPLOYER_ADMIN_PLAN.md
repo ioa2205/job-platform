@@ -2,6 +2,8 @@
 
 Written 17 November 2026. Status: **M1–M8 built** (M1–M4 on 17 November, M5–M8 on 18 November 2026; the employer side behind `EMPLOYER_SIDE=off` until the owner turns it on, the jobs channel behind an empty `TELEGRAM_JOBS_CHANNEL`). Progress is tracked in the checklist at the end of this file.
 
+> **19 November 2026:** the next round of hiring-side work is planned in [HIRING_PLAN.md](HIRING_PLAN.md). Where the two disagree, HIRING_PLAN.md wins. Its section 4 lists every decision that changed, for example AI-written vacancy drafts, ordering applicants by an evidence checklist, names in Telegram cards, and CVs added by employers.
+
 This plan adds a hiring workspace for employers (HR, recruiters, small-business owners) and the admin tools needed to run it safely. It was written after reading `CLAUDE.md`, `PROGRESS.md`, `PLAN.md`, `track_design.md`, the D09 designs and the current code. It describes the repository as it was on that date; check the code before relying on a file or function named here.
 
 Read first, in order: `CLAUDE.md`, `PROGRESS.md`, `backend/README.md`, `SECURITY.md`, then this file. The standing rules in `CLAUDE.md` apply to every milestone.
