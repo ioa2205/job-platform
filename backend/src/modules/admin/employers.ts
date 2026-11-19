@@ -12,6 +12,7 @@ import { db } from "../../db/client.js";
 import { companies, companyMembers, events, postings, submissions, users, type CompanyVerification } from "../../db/schema.js";
 import { companyClaims } from "../employers/claims.js";
 import { withdrawFromJobsChannel } from "../employers/jobs-channel.js";
+import { defaultLimits, LIMIT_KEYS, limitsFor, LimitOverridesSchema, mergeOverrides, overridesOf } from "../employers/limits.js";
 import { pauseCompanyPostings } from "../employers/publish.js";
 import { ApiError, notFound } from "../../http/errors.js";
 import { currentUser } from "../../http/security.js";
@@ -202,6 +203,22 @@ const invalidTransition = (message: string) => new ApiError(409, "invalid_transi
 
 const BoolParam = z.enum(["true", "false"]).transform((v) => v === "true");
 const IdParams = z.object({ id: z.uuid() });
+
+/** A company's limits (HIRING_PLAN.md H0): what applies, the configured defaults, and the admin's overrides. */
+const LimitsShape = z.object({ livePostings: z.number(), aiDailyUsd: z.number(), addedPerDay: z.number() });
+const CompanyLimitsOut = z.object({ effective: LimitsShape, defaults: LimitsShape, overrides: LimitsShape.partial() });
+const nullable = <T extends z.ZodType>(schema: T) => schema.nullable().optional();
+const LimitsBody = z
+  .object({
+    livePostings: nullable(LimitOverridesSchema.shape.livePostings.unwrap()),
+    aiDailyUsd: nullable(LimitOverridesSchema.shape.aiDailyUsd.unwrap()),
+    addedPerDay: nullable(LimitOverridesSchema.shape.addedPerDay.unwrap()),
+  })
+  .strict();
+
+function limitsView(company: typeof companies.$inferSelect) {
+  return { effective: limitsFor(company), defaults: defaultLimits(company), overrides: overridesOf(company) };
+}
 
 /** Applications answered within this many days count as answered in time on the summary. */
 export const ANSWER_DAYS = 7;
@@ -529,6 +546,65 @@ export const employerAdminRoutes: FastifyPluginAsyncZod = async (app) => {
         data: { suspended, ...(reason ? { reason } : {}) },
       });
       return { company: (await companyRow(updated.id)).row };
+    },
+  );
+  app.get(
+    "/employers/:id/limits",
+    {
+      schema: {
+        tags: ["admin"],
+        description: "A company's limits: what applies now, the configured defaults and the admin's overrides.",
+        params: IdParams,
+        response: { 200: z.object({ limits: CompanyLimitsOut }) },
+      },
+    },
+    async (request) => {
+      const company = await db.query.companies.findFirst({ where: eq(companies.id, request.params.id) });
+      if (!company) throw notFound("Company");
+      return { limits: limitsView(company) };
+    },
+  );
+
+  app.patch(
+    "/employers/:id/limits",
+    {
+      schema: {
+        tags: ["admin"],
+        description:
+          "Changes a company's limits (HIRING_PLAN.md H0): live postings, its daily AI allowance in USD (0 turns its AI " +
+          "features into their fallbacks) and CVs it may add per day. A number sets an override, null returns to the " +
+          "default, a missing key leaves it. Recorded in the audit log.",
+        params: IdParams,
+        body: LimitsBody,
+        response: { 200: z.object({ limits: CompanyLimitsOut }) },
+      },
+    },
+    async (request) => {
+      const result = await db.transaction(async (tx) => {
+        const [current] = await tx.select().from(companies).where(eq(companies.id, request.params.id)).for("update");
+        if (!current) throw notFound("Company");
+        const { overrides, changed } = mergeOverrides(overridesOf(current), request.body);
+        if (!changed.length) return { company: current, changed };
+        const [row] = await tx
+          .update(companies)
+          .set({ limits: overrides, updatedAt: new Date() })
+          .where(eq(companies.id, current.id))
+          .returning();
+        return { company: row!, changed };
+      });
+      if (result.changed.length) {
+        const overrides = overridesOf(result.company);
+        await recordEvent({
+          userId: currentUser(request).id,
+          actor: "admin",
+          type: "company.limits_changed",
+          entityType: "company",
+          entityId: result.company.id,
+          // Numbers and key names only. A key in `fields` without a value went back to its default.
+          data: { fields: result.changed, ...Object.fromEntries(LIMIT_KEYS.filter((k) => k in overrides).map((k) => [k, overrides[k]])) },
+        });
+      }
+      return { limits: limitsView(result.company) };
     },
   );
 };
