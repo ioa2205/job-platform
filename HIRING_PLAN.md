@@ -1220,9 +1220,9 @@ Size: M.
 - Playwright.
 
 **Done when**
-- [ ] The employer sees reach before publishing, and diagnostics with actions while live.
-- [ ] Candidates read vacancies in their language.
-- [ ] Past applicants can be invited only within the limits and opt-outs.
+- [x] The employer sees reach before publishing, and diagnostics with actions while live.
+- [x] Candidates read vacancies in their language.
+- [x] Past applicants can be invited only within the limits and opt-outs.
 
 Size: L.
 
@@ -1597,7 +1597,7 @@ Nothing in this plan waits for the owner except:
 - [x] H7 — Interviews and offers
 - [x] H8 — The hiring day
 - [x] H9 — Screening questions
-- [ ] H10 — Reach and diagnostics
+- [x] H10 — Reach and diagnostics
 - [ ] H11 — Sharing, brand and trust
 - [ ] H12 — Team
 - [ ] H13 — Admin: safety and operations
