@@ -12307,7 +12307,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description What closing would touch, for the close dialog: waiting (new, viewed, shortlisted or contacted), kept (people at interview or offer, never changed automatically; at most 100) and interviews (proposed or accepted invitations that cancelInterviews would cancel). */
+        /** @description What closing would touch, for the close dialog: waiting (new, viewed, shortlisted or contacted), kept (people at interview or offer, never changed automatically; at most 100) and interviews (proposed or accepted invitations that cancelInterviews would cancel). waiting counts platform applicants only; added counts the waiting people the employer added (HIRING_PLAN.md H6), whom tellWaiting moves too, without any message: the employer tells them. */
         get: {
             parameters: {
                 query?: never;
@@ -12328,6 +12328,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             waiting: number;
+                            added: number;
                             kept: {
                                 /** Format: uuid */
                                 id: string;
@@ -12358,7 +12359,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Closes the posting for good; its vacancy leaves the feed. tellWaiting: everyone new, viewed, shortlisted or contacted is told now (Not a fit with position_filled for filled, vacancy_closed otherwise). Without it, they move to closed 14 days later. People at interview or offer are never changed; kept lists them. cancelInterviews: proposed and accepted interview invitations are cancelled and the candidates told. Both default to false. */
+        /** @description Closes the posting for good; its vacancy leaves the feed. tellWaiting: everyone new, viewed, shortlisted or contacted is told now (Not a fit with position_filled for filled, vacancy_closed otherwise). Without it, they move to closed 14 days later. People the employer added move the same way but hear nothing from us. People at interview or offer are never changed; kept lists them. cancelInterviews: proposed and accepted interview invitations are cancelled and the candidates told. Both default to false. */
         post: {
             parameters: {
                 query?: never;
@@ -12870,6 +12871,15 @@ export interface paths {
                                     summary: string | null;
                                     stale: boolean;
                                 } | null;
+                                /** @enum {string} */
+                                source: "platform" | "added";
+                                added: {
+                                    by: string | null;
+                                    /** @enum {string|null} */
+                                    via: "upload" | "telegram" | null;
+                                    /** @enum {string|null} */
+                                    read: "reading" | "read" | "failed" | null;
+                                } | null;
                             }[];
                             /** @enum {string} */
                             sort: "fit" | "newest" | "oldest" | "coverage";
@@ -12992,6 +13002,15 @@ export interface paths {
                                     summary: string | null;
                                     stale: boolean;
                                 } | null;
+                                /** @enum {string} */
+                                source: "platform" | "added";
+                                added: {
+                                    by: string | null;
+                                    /** @enum {string|null} */
+                                    via: "upload" | "telegram" | null;
+                                    /** @enum {string|null} */
+                                    read: "reading" | "read" | "failed" | null;
+                                } | null;
                             }[];
                             /** @enum {string} */
                             sort: "fit" | "newest" | "oldest" | "coverage";
@@ -13094,6 +13113,15 @@ export interface paths {
                                     }[];
                                     reviewedAt: string | null;
                                 } | null;
+                                /** @enum {string} */
+                                source: "platform" | "added";
+                                added: {
+                                    by: string | null;
+                                    /** @enum {string|null} */
+                                    via: "upload" | "telegram" | null;
+                                    /** @enum {string|null} */
+                                    read: "reading" | "read" | "failed" | null;
+                                } | null;
                                 /** @enum {string|null} */
                                 language: "uz" | "uz_cyrl" | "ru" | "en" | null;
                                 cv: {
@@ -13208,6 +13236,18 @@ export interface paths {
                                     to: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                     by: string | null;
                                 }[];
+                                original: {
+                                    mediaType: string;
+                                    bytes: number;
+                                } | null;
+                                seenBefore: {
+                                    postingTitle: string;
+                                    /** @enum {string} */
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
+                                    at: string;
+                                    /** @enum {string} */
+                                    source: "platform" | "added";
+                                }[];
                             };
                         };
                     };
@@ -13216,7 +13256,30 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
+        /** @description Deletes an applicant the employer added: the row, the assistant's review, notes and the stored file. Owners and recruiters only. 409 not_added for platform applicants (only the candidate can withdraw those). */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    submissionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": null;
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -13313,6 +13376,15 @@ export interface paths {
                                     }[];
                                     reviewedAt: string | null;
                                 } | null;
+                                /** @enum {string} */
+                                source: "platform" | "added";
+                                added: {
+                                    by: string | null;
+                                    /** @enum {string|null} */
+                                    via: "upload" | "telegram" | null;
+                                    /** @enum {string|null} */
+                                    read: "reading" | "read" | "failed" | null;
+                                } | null;
                                 /** @enum {string|null} */
                                 language: "uz" | "uz_cyrl" | "ru" | "en" | null;
                                 cv: {
@@ -13426,6 +13498,18 @@ export interface paths {
                                     /** @enum {string} */
                                     to: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                     by: string | null;
+                                }[];
+                                original: {
+                                    mediaType: string;
+                                    bytes: number;
+                                } | null;
+                                seenBefore: {
+                                    postingTitle: string;
+                                    /** @enum {string} */
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
+                                    at: string;
+                                    /** @enum {string} */
+                                    source: "platform" | "added";
                                 }[];
                             };
                         };
@@ -13632,6 +13716,15 @@ export interface paths {
                                     }[];
                                     reviewedAt: string | null;
                                 } | null;
+                                /** @enum {string} */
+                                source: "platform" | "added";
+                                added: {
+                                    by: string | null;
+                                    /** @enum {string|null} */
+                                    via: "upload" | "telegram" | null;
+                                    /** @enum {string|null} */
+                                    read: "reading" | "read" | "failed" | null;
+                                } | null;
                                 /** @enum {string|null} */
                                 language: "uz" | "uz_cyrl" | "ru" | "en" | null;
                                 cv: {
@@ -13745,6 +13838,18 @@ export interface paths {
                                     /** @enum {string} */
                                     to: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                     by: string | null;
+                                }[];
+                                original: {
+                                    mediaType: string;
+                                    bytes: number;
+                                } | null;
+                                seenBefore: {
+                                    postingTitle: string;
+                                    /** @enum {string} */
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
+                                    at: string;
+                                    /** @enum {string} */
+                                    source: "platform" | "added";
                                 }[];
                             };
                         };
@@ -13848,6 +13953,15 @@ export interface paths {
                                     }[];
                                     reviewedAt: string | null;
                                 } | null;
+                                /** @enum {string} */
+                                source: "platform" | "added";
+                                added: {
+                                    by: string | null;
+                                    /** @enum {string|null} */
+                                    via: "upload" | "telegram" | null;
+                                    /** @enum {string|null} */
+                                    read: "reading" | "read" | "failed" | null;
+                                } | null;
                                 /** @enum {string|null} */
                                 language: "uz" | "uz_cyrl" | "ru" | "en" | null;
                                 cv: {
@@ -13962,6 +14076,18 @@ export interface paths {
                                     to: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                     by: string | null;
                                 }[];
+                                original: {
+                                    mediaType: string;
+                                    bytes: number;
+                                } | null;
+                                seenBefore: {
+                                    postingTitle: string;
+                                    /** @enum {string} */
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
+                                    at: string;
+                                    /** @enum {string} */
+                                    source: "platform" | "added";
+                                }[];
                             };
                         };
                     };
@@ -14014,6 +14140,84 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/postings/{postingId}/applicants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Adds applicants who sent their CVs elsewhere (HIRING_PLAN.md H6): multipart with 1-10 `files` (PDF, DOCX, JPG, PNG or WebP by their content, 10 MB each) and the field `confirm=true` (these people sent their CVs for this vacancy; 400 confirm_required otherwise). Each file becomes one applicant at new, read in the background and then checked like a platform applicant. Only for a live or paused vacancy (409 posting_not_open). At most addedPerDay a local day per company (429 added_limit). We never message these people. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ids: string[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/submissions/{submissionId}/original": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The original file of an applicant the employer added, as an attachment (private, no-store). 409 not_added for platform applicants (their CV is cv.pdf); 404 once the file was removed. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    submissionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -14148,6 +14352,15 @@ export interface paths {
                                     niceTotal: number | null;
                                     summary: string | null;
                                     stale: boolean;
+                                } | null;
+                                /** @enum {string} */
+                                source: "platform" | "added";
+                                added: {
+                                    by: string | null;
+                                    /** @enum {string|null} */
+                                    via: "upload" | "telegram" | null;
+                                    /** @enum {string|null} */
+                                    read: "reading" | "read" | "failed" | null;
                                 } | null;
                             }[];
                             nextInterview: {
@@ -15844,6 +16057,7 @@ export interface paths {
                                 suspended: boolean;
                                 membersCount: number;
                                 livePostings: number;
+                                addedApplicants: number;
                                 createdAt: string;
                                 duplicateStir: boolean;
                                 request: {
@@ -15907,6 +16121,7 @@ export interface paths {
                                 suspended: boolean;
                                 membersCount: number;
                                 livePostings: number;
+                                addedApplicants: number;
                                 createdAt: string;
                                 duplicateStir: boolean;
                                 request: {
@@ -16036,6 +16251,7 @@ export interface paths {
                                 suspended: boolean;
                                 membersCount: number;
                                 livePostings: number;
+                                addedApplicants: number;
                                 createdAt: string;
                                 duplicateStir: boolean;
                                 request: {
@@ -16104,6 +16320,7 @@ export interface paths {
                                 suspended: boolean;
                                 membersCount: number;
                                 livePostings: number;
+                                addedApplicants: number;
                                 createdAt: string;
                                 duplicateStir: boolean;
                                 request: {

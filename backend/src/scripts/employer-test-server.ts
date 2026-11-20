@@ -31,6 +31,7 @@ import { enqueue, getQueue, stopQueue } from "../jobs/queue.js";
 import { sendApplication } from "../modules/applications/sending.js";
 import { prepareApplication } from "../modules/applications/service.js";
 import { reviewSubmission } from "../modules/employers/assistant/review.js";
+import { readAddedSubmission } from "../modules/employers/added.js";
 import { matchVacancy } from "../modules/matching/service.js";
 
 const NAME = "jobassistant_employer_e2e";
@@ -82,6 +83,9 @@ await queue.work<{ applicationId: string }>("send-application", { ...one, pollin
 });
 await queue.work<{ submissionId: string }>("review-applicant", { ...one, pollingIntervalSeconds: 1 }, async (jobs) => {
   for (const job of jobs) await reviewSubmission(job.data.submissionId, { lastAttempt: true });
+});
+await queue.work<{ submissionId: string }>("read-added-cv", { ...one, pollingIntervalSeconds: 1 }, async (jobs) => {
+  for (const job of jobs) await readAddedSubmission(job.data.submissionId, { lastAttempt: true });
 });
 const undoSeconds = Number.parseInt(process.env.EMPLOYER_E2E_UNDO_SECONDS ?? "", 10);
 if (Number.isInteger(undoSeconds) && undoSeconds >= 0) {
@@ -161,7 +165,9 @@ function writingFake(): AiProvider {
           ? reviewAnswer(text)
           : req.schemaName === "application_materials"
             ? materialsAnswer(text)
-            : answers[req.schemaName];
+            : req.schemaName === "cv_read"
+              ? cvReadAnswer(text)
+              : answers[req.schemaName];
       if (!answer) throw new Error(`The writing fake has no answer for ${req.schemaName}`);
       return { data: req.schema.parse(answer), model: "fake", usage: { inputTokens: 100, outputTokens: 100 } };
     },
@@ -188,6 +194,27 @@ function reviewAnswer(prompt: string) {
       const at = lower.indexOf(word);
       return { id, result: "meets", quote: cv.slice(at, at + word.length), note: null };
     }),
+  };
+}
+
+/** An added CV read by the fake (H6): the first line is the name, the second the headline, the rest the summary. */
+function cvReadAnswer(prompt: string) {
+  const cv = prompt.split("<cv>\n")[1]?.split("\n</cv>")[0] ?? "";
+  const lines = cv
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  return {
+    language: "uz",
+    fullName: lines[0] ?? null,
+    headline: lines[1] ?? null,
+    location: null,
+    summary: lines.slice(2).join(" ") || null,
+    experience: [],
+    education: [],
+    skills: [],
+    languages: [],
+    certificates: [],
   };
 }
 
