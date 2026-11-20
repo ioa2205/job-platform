@@ -36,7 +36,7 @@ describe("worker suspension", () => {
     expect(runtime.stop).toHaveBeenCalledTimes(1);
   });
 
-  it("checks only due sources, pending catalogue refreshes, employer posting expiry and waiting reviews on visitor resume", async () => {
+  it("checks only due sources, pending catalogue refreshes, employer posting expiry, waiting reviews and morning briefs on visitor resume", async () => {
     const stop = await startWorkers({ catchUp: true });
     expect(runtime.enqueue.mock.calls).toEqual([
       ["collect-due-sources", {}, { singletonKey: "visitor-resume", singletonSeconds: 60 }],
@@ -45,6 +45,8 @@ describe("worker suspension", () => {
       ["employer-maintenance", {}, { singletonKey: "visitor-resume", singletonSeconds: 3600 }],
       // Applicant reviews that waited for the 00:10 UTC allowance are queued again on wake (HIRING_PLAN.md H3).
       ["retry-reviews", {}, { singletonKey: "visitor-resume", singletonSeconds: 3600 }],
+      // Morning briefs missed while asleep are sent within their 3-hour catch-up (HIRING_PLAN.md H5).
+      ["employer-briefs", {}, { singletonKey: "visitor-resume", singletonSeconds: 600 }],
     ]);
     await stop();
   });
