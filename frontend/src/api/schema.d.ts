@@ -14309,6 +14309,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/employer/companies/{companyId}/me/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What the caller hears in Telegram about this company: every new applicant (instant), only the morning brief, or nothing (off); the brief's local hour and days. The in-app inbox always gets everything. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            settings: {
+                                /** @enum {string} */
+                                notify: "instant" | "brief" | "off";
+                                briefTime: string;
+                                /** @enum {string} */
+                                briefDays: "weekdays" | "daily";
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        /** @description Saves the caller's own Telegram settings for this company. Allowed while the company is suspended. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        notify: "instant" | "brief" | "off";
+                        briefTime: string;
+                        /** @enum {string} */
+                        briefDays: "weekdays" | "daily";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            settings: {
+                                /** @enum {string} */
+                                notify: "instant" | "brief" | "off";
+                                briefTime: string;
+                                /** @enum {string} */
+                                briefDays: "weekdays" | "daily";
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/employer/workspace": {
         parameters: {
             query?: never;

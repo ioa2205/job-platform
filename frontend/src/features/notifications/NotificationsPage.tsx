@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Icon, type IconName } from "@/components/Icon";
 import { EmptyState, QueryState, Skeleton } from "@/components/States";
@@ -26,8 +27,8 @@ function iconFor(kind: string): IconName {
   return "bell";
 }
 
-/** The inbox page for one audience: job search or the hiring workspace. */
-export function NotificationsPage({ audience = "candidate" }: { audience?: Audience }) {
+/** The inbox page for one audience: job search or the hiring workspace. `aside` sits beside the list on wide screens. */
+export function NotificationsPage({ audience = "candidate", aside }: { audience?: Audience; aside?: ReactNode }) {
   const i18n = useI18n();
   const { t, locale } = i18n;
   const query = useNotifications(audience);
@@ -54,52 +55,55 @@ export function NotificationsPage({ audience = "candidate" }: { audience?: Audie
           </button>
         )}
       </header>
-      <div className="mt-10">
-        <QueryState
-          query={query}
-          loading={<Skeleton className="h-56" />}
-          isEmpty={(data) => data.pages[0]?.items.length === 0}
-          empty={<EmptyState title={t("notifications.empty")} body={t("notifications.emptyBody")} />}
-        >
-          {() => (
-            <div className="space-y-10">
-              {dayGroups(items, now, i18n).map((group) => (
-                <section key={group.label}>
-                  <h2 className="mb-4 text-[0.9375rem] font-semibold text-ink-3">{group.label}</h2>
-                  <div className="space-y-3">
-                    {group.items.map((item) => (
-                      <div key={item.id} className="flex items-start gap-4 rounded-card bg-surface p-5 sm:p-6">
-                        <span
-                          className={`flex size-11 shrink-0 items-center justify-center rounded-tile ${needsYou.has(item.kind) ? "bg-apricot-soft text-apricot-ink" : "bg-lime-soft text-lime-ink"}`}
-                        >
-                          <Icon name={iconFor(item.kind)} size={20} />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <Link
-                            to={notificationTarget(item) as "/today"}
-                            onClick={() => {
-                              if (!item.readAt) mark.mutate({ ids: [item.id] });
-                            }}
-                            className={`block min-h-11 leading-relaxed hover:underline ${item.readAt ? "text-ink-2" : "font-semibold text-ink"}`}
+      <div className={aside ? "mt-10 grid items-start gap-x-8 gap-y-12 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : "mt-10"}>
+        <div className="min-w-0">
+          <QueryState
+            query={query}
+            loading={<Skeleton className="h-56" />}
+            isEmpty={(data) => data.pages[0]?.items.length === 0}
+            empty={<EmptyState title={t("notifications.empty")} body={t("notifications.emptyBody")} />}
+          >
+            {() => (
+              <div className="space-y-10">
+                {dayGroups(items, now, i18n).map((group) => (
+                  <section key={group.label}>
+                    <h2 className="mb-4 text-[0.9375rem] font-semibold text-ink-3">{group.label}</h2>
+                    <div className="space-y-3">
+                      {group.items.map((item) => (
+                        <div key={item.id} className="flex items-start gap-4 rounded-card bg-surface p-5 sm:p-6">
+                          <span
+                            className={`flex size-11 shrink-0 items-center justify-center rounded-tile ${needsYou.has(item.kind) ? "bg-apricot-soft text-apricot-ink" : "bg-lime-soft text-lime-ink"}`}
                           >
-                            {notificationText(item, i18n)}
-                          </Link>
-                          <p className="mt-1 text-sm text-ink-3">{formatTime(item.createdAt, locale)}</p>
+                            <Icon name={iconFor(item.kind)} size={20} />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <Link
+                              to={notificationTarget(item) as "/today"}
+                              onClick={() => {
+                                if (!item.readAt) mark.mutate({ ids: [item.id] });
+                              }}
+                              className={`block min-h-11 leading-relaxed hover:underline ${item.readAt ? "text-ink-2" : "font-semibold text-ink"}`}
+                            >
+                              {notificationText(item, i18n)}
+                            </Link>
+                            <p className="mt-1 text-sm text-ink-3">{formatTime(item.createdAt, locale)}</p>
+                          </div>
+                          {!item.readAt && <span className="mt-2 size-2.5 shrink-0 rounded-full bg-lime-deep" aria-hidden="true" />}
                         </div>
-                        {!item.readAt && <span className="mt-2 size-2.5 shrink-0 rounded-full bg-lime-deep" aria-hidden="true" />}
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              ))}
-              {query.hasNextPage && (
-                <Button variant="secondary" busy={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
-                  {t("notifications.older")}
-                </Button>
-              )}
-            </div>
-          )}
-        </QueryState>
+                      ))}
+                    </div>
+                  </section>
+                ))}
+                {query.hasNextPage && (
+                  <Button variant="secondary" busy={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
+                    {t("notifications.older")}
+                  </Button>
+                )}
+              </div>
+            )}
+          </QueryState>
+        </div>
+        {aside && <aside className="min-w-0">{aside}</aside>}
       </div>
     </div>
   );
