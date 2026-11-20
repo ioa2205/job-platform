@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { createTranslator } from "@/i18n/catalog";
 import type { PostingCounts, PostingRow } from "./postings";
-import { countsLine, filterOf, isCurrentStep, orderVacancies, percentOf, pipeline, seriesPoints, startFilter } from "./vacancy-page";
+import {
+  countsLine,
+  filterOf,
+  isApartStep,
+  isCurrentStep,
+  orderVacancies,
+  percentOf,
+  pipeline,
+  seriesPoints,
+  startFilter,
+} from "./vacancy-page";
 
 const counts = (over: Partial<PostingCounts> = {}): PostingCounts => ({
   applicants: 0,
@@ -87,6 +97,14 @@ describe("vacancy page", () => {
     expect(isCurrentStep(steps[0]!, { stage: "new", sort: "newest", page: 1 })).toBe(true);
     expect(isCurrentStep(steps[0]!, { stage: "all", sort: "newest", page: 1, exact: "new" })).toBe(false);
     expect(isCurrentStep(steps[2]!, { stage: "all", sort: "newest", page: 1, exact: "contacted" })).toBe(true);
+    expect(isApartStep(steps[6]!)).toBe(true);
+  });
+
+  it("adds Vacancy closed only when someone was closed by the 14-day rule", () => {
+    const steps = pipeline(counts({ byStage: { new: 1, closed: 2 } }));
+    expect(steps.at(-1)).toEqual({ key: "closed", count: 2, state: { stage: "all", exact: "closed" } });
+    expect(isApartStep(steps.at(-1)!)).toBe(true);
+    expect(isApartStep(steps[1]!)).toBe(false);
   });
 
   it("turns the series into chart points without link opens, and shares into whole percentages", () => {

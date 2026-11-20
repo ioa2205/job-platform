@@ -761,9 +761,9 @@ Size: L.
 - Playwright: answering many at once, review mode and the board, on desktop and phone.
 
 **Done when**
-- [ ] Closing a vacancy can answer everyone waiting in one confirmed step.
-- [ ] No applicant stays "new" after their vacancy is gone.
-- [ ] 30 applicants can be answered without opening 30 pages.
+- [x] Closing a vacancy can answer everyone waiting in one confirmed step.
+- [x] No applicant stays "new" after their vacancy is gone.
+- [x] 30 applicants can be answered without opening 30 pages.
 
 Size: L.
 
@@ -1591,7 +1591,7 @@ Nothing in this plan waits for the owner except:
 - [x] H1 — The vacancy page and real numbers
 - [x] H2 — Writing with the assistant
 - [x] H3 — Fit check and summaries
-- [ ] H4 — Answering everyone
+- [x] H4 — Answering everyone
 - [ ] H5 — Hiring from Telegram
 - [ ] H6 — One inbox: applicants you add
 - [ ] H7 — Interviews and offers

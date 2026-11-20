@@ -41,18 +41,27 @@ export const STAGE_TARGETS = [
   "hired",
   "rejected",
 ] as const satisfies readonly SubmissionStage[];
-export const FINAL_STAGES: readonly SubmissionStage[] = ["rejected", "hired", "withdrawn"];
+/** `closed` (H4) is final too: the vacancy closed before a decision about this person. */
+export const FINAL_STAGES: readonly SubmissionStage[] = ["rejected", "hired", "withdrawn", "closed"];
+/** People still waiting for a decision (HIRING_PLAN.md H4): closing a vacancy answers them or, later, closes them. */
+export const WAITING_STAGES = ["new", "viewed", "shortlisted", "contacted"] as const satisfies readonly SubmissionStage[];
+/** Never changed automatically when a vacancy closes; the close response lists them. */
+export const KEPT_STAGES = ["interview", "offer"] as const satisfies readonly SubmissionStage[];
 /**
  * Stages the candidate hears about (HIRING_PLAN.md D19): reaching one sets `answeredAt` once. An interview invitation
  * is an answer too (`createInvite`). Viewing and shortlisting are not: the candidate isn't told.
  */
 export const ANSWER_STAGES: readonly SubmissionStage[] = ["contacted", "interview", "offer", "hired", "rejected"];
+/** Reasons an employer can choose in Not a fit (H4 adds "we couldn't reach you"). */
 export const REJECTION_REASONS = [
   "position_filled",
   "other_candidate",
   "requirements_not_met",
   "not_stated",
+  "unreachable",
 ] as const satisfies readonly SubmissionRejectionReason[];
+/** Every stored reason: `vacancy_closed` (hiring cancelled) is set only by closing the vacancy with "tell them". */
+export const ALL_REJECTION_REASONS = [...REJECTION_REASONS, "vacancy_closed"] as const satisfies readonly SubmissionRejectionReason[];
 
 /**
  * Filters shown as pills in the inbox. Each groups the stages a person thinks of together: "new" is everyone who has
@@ -64,6 +73,7 @@ export const STAGE_FILTERS = {
   interview: ["interview"],
   offer: ["offer", "hired"],
   rejected: ["rejected", "withdrawn"],
+  closed: ["closed"],
 } as const satisfies Record<string, readonly SubmissionStage[]>;
 export type StageFilter = keyof typeof STAGE_FILTERS | "all";
 
@@ -71,7 +81,10 @@ export type StageFilter = keyof typeof STAGE_FILTERS | "all";
  * What the candidate sees for each employer stage (the table in M5 step 8), and whether they are told.
  * `null` leaves the candidate's status as it is.
  */
-export const CANDIDATE_STATUS: Record<SubmissionStage, { status: ApplicationStatus | null; notify: boolean }> = {
+export const CANDIDATE_STATUS: Record<
+  SubmissionStage,
+  { status: ApplicationStatus | null; notify: boolean; from?: readonly ApplicationStatus[] }
+> = {
   new: { status: null, notify: false },
   viewed: { status: "viewed", notify: false },
   shortlisted: { status: "viewed", notify: false },
@@ -81,6 +94,8 @@ export const CANDIDATE_STATUS: Record<SubmissionStage, { status: ApplicationStat
   hired: { status: null, notify: false },
   rejected: { status: "rejected", notify: true },
   withdrawn: { status: null, notify: false },
+  // H4: people who never heard from the employer get "no response"; anyone the employer contacted keeps their status.
+  closed: { status: "no_response", notify: true, from: ["submitted", "viewed"] },
 };
 
 export const submissionNotFound = () => new ApiError(404, "not_found", "Applicant not found");
@@ -110,7 +125,8 @@ export async function syncCandidateStatus(
   const app = await db.query.applications.findFirst({ where: eq(applications.id, submission.applicationId) });
   if (!app) return { changed: false };
   let changed = false;
-  if (rule.status && TRANSITIONS[app.status].includes(rule.status) && app.status !== rule.status) {
+  const allowed = rule.status && (!rule.from || rule.from.includes(app.status)) && TRANSITIONS[app.status].includes(rule.status);
+  if (rule.status && allowed && app.status !== rule.status) {
     const [updated] = await db
       .update(applications)
       .set({ status: rule.status, statusChangedAt: new Date(), updatedAt: new Date() })
@@ -207,12 +223,56 @@ export async function changeStage(
   return updated;
 }
 
+export type BulkCode = "not_found" | "final" | (string & {});
+export type BulkResult = { id: string; ok: boolean; code?: BulkCode };
+
+/**
+ * Answering many at once (HIRING_PLAN.md H4 step 1). Every row goes through `changeStage`, so each gets its own
+ * event and the candidate hears exactly what one change would tell them. An id of another company comes back as
+ * `not_found`, like an id that does not exist; a row whose outcome is final is skipped (`final`).
+ */
+export async function changeStages(
+  companyId: string,
+  ids: readonly string[],
+  stage: (typeof STAGE_TARGETS)[number],
+  rejectionReason: SubmissionRejectionReason | undefined,
+  memberId: string,
+  now = new Date(),
+): Promise<BulkResult[]> {
+  const unique = [...new Set(ids)];
+  const rows = await db
+    .select()
+    .from(submissions)
+    .where(and(eq(submissions.companyId, companyId), inArray(submissions.id, unique)));
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const results: BulkResult[] = [];
+  for (const id of unique) {
+    const row = byId.get(id);
+    if (!row) {
+      results.push({ id, ok: false, code: "not_found" });
+      continue;
+    }
+    if (FINAL_STAGES.includes(row.stage)) {
+      results.push({ id, ok: false, code: "final" });
+      continue;
+    }
+    try {
+      await changeStage(row, stage, rejectionReason, memberId, now);
+      results.push({ id, ok: true });
+    } catch (err) {
+      if (!(err instanceof ApiError)) throw err;
+      results.push({ id, ok: false, code: err.code });
+    }
+  }
+  return results;
+}
+
 /**
  * Proposed interview invitations (M6) end without a word when the applicant's outcome becomes final (rejected,
  * hired, withdrawn): the candidate is told about the outcome itself, and an invitation they can no longer use would
  * only confuse. Accepted ones stay: the interview is the candidate's to keep or cancel.
  */
-async function closeOpenInvites(which: SQL, now: Date): Promise<void> {
+export async function closeOpenInvites(which: SQL, now: Date): Promise<void> {
   await db
     .update(interviewInvites)
     .set({ status: "cancelled", updatedAt: now })

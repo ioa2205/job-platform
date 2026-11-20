@@ -1284,6 +1284,9 @@ export const postings = pgTable(
     vacancyId: uuid("vacancy_id").references(() => vacancies.id, { onDelete: "set null" }),
     reviewReason: text("review_reason"),
     closedReason: text("closed_reason").$type<PostingClosedReason | null>(),
+    // When it last closed, by the employer, an admin or at expiry (HIRING_PLAN.md H4); cleared when an expired
+    // vacancy is extended. Fourteen days later its waiting applicants move to `closed`.
+    closedAt: timestamp("closed_at", { withTimezone: true }),
     publishedAt: timestamp("published_at", { withTimezone: true }),
     expiresAt: timestamp("expires_at", { withTimezone: true }),
     lastConfirmedAt: timestamp("last_confirmed_at", { withTimezone: true }),
@@ -1337,8 +1340,12 @@ export const vacancyReports = pgTable(
   ],
 );
 
-export type SubmissionStage = "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
-export type SubmissionRejectionReason = "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated";
+/** `closed` (HIRING_PLAN.md H4): the vacancy closed before a decision about this person. Final, and not a rejection. */
+export type SubmissionStage =
+  "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
+/** H4: `unreachable` is offered in the Not a fit dialog; `vacancy_closed` (hiring cancelled) is set only by closing. */
+export type SubmissionRejectionReason =
+  "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable" | "vacancy_closed";
 
 /** What the CV mentions of the vacancy's skills and languages. Never a score (EMPLOYER_ADMIN_PLAN.md 3.3). */
 export type Coverage = {

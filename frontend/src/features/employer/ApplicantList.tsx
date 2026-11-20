@@ -1,13 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { EmptyState, QueryState, Skeleton } from "@/components/States";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { formatDay } from "@/lib/dates";
+import { BulkBar } from "./BulkAnswer";
 import {
   BAND_FILTERS,
+  isFinal,
   COMPANY_SORTS,
   POSTING_SORTS,
   reviewChip,
@@ -62,17 +64,37 @@ export function ReviewChip({ chip, stale = false }: { chip: Chip; stale?: boolea
  * One applicant: name and headline, what the CV shows of the must-haves with a two-line summary (H3), the stage and
  * when they applied. Without a checklist answer, what the CV mentions of the listed skills. One action: open.
  */
-export function ApplicantRow({ row, showTitle }: { row: SubmissionRow; showTitle: boolean }) {
+export function ApplicantRow({
+  row,
+  showTitle,
+  select,
+}: {
+  row: SubmissionRow;
+  showTitle: boolean;
+  /** H4: a checkbox for answering many at once; absent when the row can't be changed. */
+  select?: { checked: boolean; onChange: (checked: boolean) => void };
+}) {
   const { t, locale } = useI18n();
   const withdrawn = !row.fullName;
   const chip = reviewChip(row.review);
   const status = reviewStatus(row.review);
   return (
-    <li>
+    <li className={cn(select && "flex items-stretch gap-2")}>
+      {select && (
+        <label className="flex w-11 shrink-0 cursor-pointer items-center justify-center rounded-card bg-surface has-checked:bg-lime-soft">
+          <input
+            type="checkbox"
+            checked={select.checked}
+            onChange={(event) => select.onChange(event.target.checked)}
+            aria-label={t("employer.answering.select.row", { name: row.fullName ?? "" })}
+            className="size-5 cursor-pointer accent-ink"
+          />
+        </label>
+      )}
       <Link
         to="/employer/applicants/$submissionId"
         params={{ submissionId: row.id }}
-        className="flex min-w-0 flex-col gap-3 rounded-card bg-surface p-5 transition-colors hover:bg-lime-soft/40 sm:flex-row sm:items-center sm:gap-6 sm:p-6"
+        className="flex min-w-0 flex-1 flex-col gap-3 rounded-card bg-surface p-5 transition-colors hover:bg-lime-soft/40 sm:flex-row sm:items-center sm:gap-6 sm:p-6"
       >
         <div className="min-w-0 flex-1">
           <p className={cn("text-lg font-semibold wrap-break-word", withdrawn && "text-ink-3")}>
@@ -156,15 +178,39 @@ export function ApplicantList({
   postingId,
   state,
   onChange,
+  writable = false,
 }: {
   companyId: string;
   postingId: string | null;
   state: ListState;
   onChange: (next: ListState) => void;
+  /** H4: members who may change applicants can select rows and answer many at once. */
+  writable?: boolean;
 }) {
   const i18n = useI18n();
   const { t } = i18n;
   const query = useQuery(submissionsQueryOptions(companyId, postingId, state));
+  // The selection belongs to one page of one filter: changing either starts it again.
+  const stateKey = JSON.stringify(state);
+  const [selection, setSelection] = useState<{ key: string; rows: ReadonlyMap<string, SubmissionRow> }>(() => ({
+    key: stateKey,
+    rows: new Map(),
+  }));
+  const [outcome, setOutcome] = useState<string | null>(null);
+  const selected: ReadonlyMap<string, SubmissionRow> = selection.key === stateKey ? selection.rows : new Map();
+  const selectable = (row: SubmissionRow) => writable && !!row.fullName && !isFinal(row.stage);
+  const toggle = (rows: readonly SubmissionRow[], on: boolean) => {
+    const next = new Map(selected);
+    for (const row of rows) {
+      if (on) next.set(row.id, row);
+      else next.delete(row.id);
+    }
+    setSelection({ key: stateKey, rows: next });
+  };
+  const clear = () => setSelection({ key: stateKey, rows: new Map() });
+  const pageRows = (query.data?.items ?? []).filter(selectable);
+  const allOnPage = pageRows.length > 0 && pageRows.every((r) => selected.has(r.id));
+  const selectAllId = useId();
   const counts = query.data?.counts;
   const sortId = useId();
   const bandId = useId();
@@ -241,6 +287,12 @@ export function ApplicantList({
           {postingId && shownSort === "fit" && <p className="w-full text-sm text-ink-3">{t("employer.review.sort.fitNote")}</p>}
         </div>
       )}
+      {outcome && (
+        <p role="status" className="mt-4 flex items-start gap-2 text-[0.9375rem] font-semibold">
+          <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-lime" />
+          {outcome}
+        </p>
+      )}
       <div className="mt-5">
         <QueryState
           query={query}
@@ -261,11 +313,31 @@ export function ApplicantList({
             const pages = Math.max(1, Math.ceil(data.total / data.pageSize));
             return (
               <>
+                {pageRows.length > 0 && (
+                  <div className="mb-3 flex min-h-11 items-center gap-3 px-3">
+                    <input
+                      id={selectAllId}
+                      type="checkbox"
+                      checked={allOnPage}
+                      onChange={(event) => toggle(pageRows, event.target.checked)}
+                      className="size-5 cursor-pointer accent-ink"
+                    />
+                    <label htmlFor={selectAllId} className="cursor-pointer text-[0.9375rem] font-semibold text-ink-2">
+                      {t("employer.answering.select.page")}
+                    </label>
+                  </div>
+                )}
                 <ul className="space-y-3">
                   {data.items.map((row) => (
-                    <ApplicantRow key={row.id} row={row} showTitle={!postingId} />
+                    <ApplicantRow
+                      key={row.id}
+                      row={row}
+                      showTitle={!postingId}
+                      select={selectable(row) ? { checked: selected.has(row.id), onChange: (on) => toggle([row], on) } : undefined}
+                    />
                   ))}
                 </ul>
+                {selected.size > 0 && <BulkBar companyId={companyId} rows={[...selected.values()]} onClear={clear} onDone={setOutcome} />}
                 {pages > 1 && (
                   <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
                     <button

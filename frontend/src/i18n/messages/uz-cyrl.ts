@@ -11,6 +11,7 @@ import { employerJobLineCyrl, postingsCyrl } from "./employer-postings";
 import { writingCyrl } from "./employer-writing";
 import { vacancyCyrl } from "./employer-vacancy";
 import { reviewCyrl } from "./employer-review";
+import { answeringCyrl } from "./employer-answering";
 import { cvUzCyrl } from "./cv";
 import { cvUpdateCyrl } from "./cv-update";
 import { refinementCyrl } from "./refinement";
@@ -45,6 +46,7 @@ export const uzCyrl: Messages = {
     writing: writingCyrl,
     vacancy: vacancyCyrl,
     review: reviewCyrl,
+    answering: answeringCyrl,
     errors: {
       ...employerCyrl.errors,
       ...postingsCyrl.errors,

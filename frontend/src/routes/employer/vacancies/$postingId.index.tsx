@@ -7,12 +7,14 @@ import { Icon } from "@/components/Icon";
 import { EmptyState, QueryState, Skeleton } from "@/components/States";
 import { StackedBars } from "@/features/admin/components";
 import { ApplicantList, ExampleRow } from "@/features/employer/ApplicantList";
+import { readView, VIEW_KEY, type VacancyView } from "@/features/employer/answering";
+import { Board } from "@/features/employer/Board";
 import { CloseDialog } from "@/features/employer/PostingEditor";
 import { shownStatus, statusLine, statusTone } from "@/features/employer/posting-status";
 import { postingPageQueryOptions, usePostingAction, usePublishPosting, type PostingPage } from "@/features/employer/postings";
 import { SharePosting } from "@/features/employer/SharePosting";
 import { csvPath, listSearch, type ListState } from "@/features/employer/submissions";
-import { isCurrentStep, percentOf, pipeline, seriesPoints } from "@/features/employer/vacancy-page";
+import { isApartStep, isCurrentStep, percentOf, pipeline, seriesPoints } from "@/features/employer/vacancy-page";
 import { useWorkspace } from "@/features/employer/workspace";
 import { suggestionText } from "@/features/employer/writing";
 import { DownloadLink } from "@/features/telegram/DownloadLink";
@@ -21,7 +23,9 @@ import { useI18n } from "@/i18n";
 import { announce } from "@/lib/announce";
 import { cn } from "@/lib/cn";
 import { errorMessage } from "@/lib/errorMessage";
+import { readStored, writeStored } from "@/lib/storage";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 
 /**
  * The vacancy page (HIRING_PLAN.md H1): where the vacancy stands, its actions, how it's going (four numbers, the
@@ -177,9 +181,9 @@ function Pipeline({ data, state, onPick }: { data: Data; state: ListState; onPic
           const current = isCurrentStep(step, state);
           return (
             <li key={step.key} className="flex shrink-0 items-center gap-2">
-              {index > 0 && index < steps.length - 1 && <Icon name="chevronRight" size={16} aria-hidden="true" className="text-ink-4" />}
-              {/* Not a fit stands apart from the steps forward. */}
-              {index === steps.length - 1 && <span aria-hidden="true" className="w-3" />}
+              {index > 0 && !isApartStep(step) && <Icon name="chevronRight" size={16} aria-hidden="true" className="text-ink-4" />}
+              {/* Not a fit and Vacancy closed stand apart from the steps forward. */}
+              {isApartStep(step) && <span aria-hidden="true" className="w-3" />}
               <button
                 type="button"
                 aria-pressed={current}
@@ -280,6 +284,15 @@ function Body({ data, company }: { data: Data; company: CompanySummary }) {
   const state = listSearch(Route.useSearch());
   const [closing, setClosing] = useState(false);
   const closer = useRef<HTMLButtonElement | null>(null);
+  // H4: the board is a desktop view (1024 px and wider); phones keep the list.
+  const wide = useMediaQuery("(min-width: 64rem)");
+  const [chosenView, setChosenView] = useState<VacancyView>(() => readView(readStored(VIEW_KEY)));
+  const view: VacancyView = wide ? chosenView : "list";
+  const chooseView = (next: VacancyView) => {
+    setChosenView(next);
+    writeStored(VIEW_KEY, next);
+  };
+  const waitingNew = (data.counts.byStage.new ?? 0) + (data.counts.byStage.viewed ?? 0);
   const p = data.posting;
   const status = shownStatus(p);
   const everPublished = !!p.vacancyId;
@@ -303,8 +316,8 @@ function Body({ data, company }: { data: Data; company: CompanySummary }) {
           <CloseDialog
             posting={p}
             onClose={endClosing}
-            onDone={() => {
-              announce(t("employer.vacancy.done.close"));
+            onDone={(result) => {
+              announce(result.told ? t("employer.answering.close.told", { count: result.told }) : t("employer.vacancy.done.close"));
               setClosing(false);
             }}
           />
@@ -333,13 +346,46 @@ function Body({ data, company }: { data: Data; company: CompanySummary }) {
               </div>
             ) : (
               <div className="mt-4 space-y-5">
-                <Pipeline data={data} state={state} onPick={(next) => void navigate({ search: next, replace: true })} />
-                <ApplicantList
-                  companyId={company.id}
-                  postingId={p.id}
-                  state={state}
-                  onChange={(next) => void navigate({ search: next, replace: true })}
-                />
+                {(waitingNew > 0 || wide) && (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    {waitingNew > 0 && !company.suspended ? (
+                      <Link
+                        to="/employer/vacancies/$postingId/review"
+                        params={{ postingId: p.id }}
+                        className={buttonClass({ variant: "primary" })}
+                      >
+                        {t("employer.answering.review.start")}
+                        <span className="tabular-nums">· {waitingNew}</span>
+                      </Link>
+                    ) : (
+                      <span />
+                    )}
+                    {wide && <ViewSwitch view={view} onChange={chooseView} />}
+                  </div>
+                )}
+                {view === "board" ? (
+                  <Board
+                    companyId={company.id}
+                    postingId={p.id}
+                    counts={data.counts}
+                    readOnly={company.suspended}
+                    onShowList={(next) => {
+                      chooseView("list");
+                      void navigate({ search: next, replace: true });
+                    }}
+                  />
+                ) : (
+                  <>
+                    <Pipeline data={data} state={state} onPick={(next) => void navigate({ search: next, replace: true })} />
+                    <ApplicantList
+                      companyId={company.id}
+                      postingId={p.id}
+                      state={state}
+                      writable={!company.suspended}
+                      onChange={(next) => void navigate({ search: next, replace: true })}
+                    />
+                  </>
+                )}
               </div>
             )}
           </section>
@@ -356,6 +402,29 @@ function Body({ data, company }: { data: Data; company: CompanySummary }) {
         </aside>
       </div>
     </>
+  );
+}
+
+/** List or Board (desktop only), as two pressed buttons in one group. */
+function ViewSwitch({ view, onChange }: { view: VacancyView; onChange: (view: VacancyView) => void }) {
+  const { t } = useI18n();
+  return (
+    <div role="group" aria-label={t("employer.answering.board.view")} className="inline-flex rounded-full bg-surface p-1">
+      {(["list", "board"] as const).map((option) => (
+        <button
+          key={option}
+          type="button"
+          aria-pressed={view === option}
+          onClick={() => onChange(option)}
+          className={cn(
+            "min-h-11 rounded-full px-4 text-[0.9375rem] font-semibold transition-colors",
+            view === option ? "bg-ink text-canvas" : "text-ink-2 hover:text-ink",
+          )}
+        >
+          {t(`employer.answering.board.${option}`)}
+        </button>
+      ))}
+    </div>
   );
 }
 

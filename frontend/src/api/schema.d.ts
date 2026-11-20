@@ -5001,9 +5001,9 @@ export interface paths {
                                 } | null;
                                 employer?: {
                                     /** @enum {string} */
-                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                     /** @enum {string|null} */
-                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable" | "vacancy_closed" | null;
                                     updatedAt: string;
                                 } | null;
                                 invite?: {
@@ -5275,9 +5275,9 @@ export interface paths {
                                 } | null;
                                 employer?: {
                                     /** @enum {string} */
-                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                     /** @enum {string|null} */
-                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable" | "vacancy_closed" | null;
                                     updatedAt: string;
                                 } | null;
                                 invite?: {
@@ -5361,9 +5361,9 @@ export interface paths {
                                 };
                                 employer: {
                                     /** @enum {string} */
-                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                     /** @enum {string|null} */
-                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable" | "vacancy_closed" | null;
                                     updatedAt: string;
                                 } | null;
                             }[];
@@ -5644,9 +5644,9 @@ export interface paths {
                                 } | null;
                                 employer?: {
                                     /** @enum {string} */
-                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                     /** @enum {string|null} */
-                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable" | "vacancy_closed" | null;
                                     updatedAt: string;
                                 } | null;
                                 invite?: {
@@ -6020,9 +6020,9 @@ export interface paths {
                                 } | null;
                                 employer?: {
                                     /** @enum {string} */
-                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                     /** @enum {string|null} */
-                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable" | "vacancy_closed" | null;
                                     updatedAt: string;
                                 } | null;
                                 invite?: {
@@ -6318,9 +6318,9 @@ export interface paths {
                                 } | null;
                                 employer?: {
                                     /** @enum {string} */
-                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                     /** @enum {string|null} */
-                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable" | "vacancy_closed" | null;
                                     updatedAt: string;
                                 } | null;
                                 invite?: {
@@ -6620,9 +6620,9 @@ export interface paths {
                                 } | null;
                                 employer?: {
                                     /** @enum {string} */
-                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                     /** @enum {string|null} */
-                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable" | "vacancy_closed" | null;
                                     updatedAt: string;
                                 } | null;
                                 invite?: {
@@ -6922,9 +6922,9 @@ export interface paths {
                                 } | null;
                                 employer?: {
                                     /** @enum {string} */
-                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                     /** @enum {string|null} */
-                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable" | "vacancy_closed" | null;
                                     updatedAt: string;
                                 } | null;
                                 invite?: {
@@ -7230,9 +7230,9 @@ export interface paths {
                                 } | null;
                                 employer?: {
                                     /** @enum {string} */
-                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                     /** @enum {string|null} */
-                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable" | "vacancy_closed" | null;
                                     updatedAt: string;
                                 } | null;
                                 invite?: {
@@ -7532,9 +7532,9 @@ export interface paths {
                                 } | null;
                                 employer?: {
                                     /** @enum {string} */
-                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                     /** @enum {string|null} */
-                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable" | "vacancy_closed" | null;
                                     updatedAt: string;
                                 } | null;
                                 invite?: {
@@ -7842,9 +7842,9 @@ export interface paths {
                                 } | null;
                                 employer?: {
                                     /** @enum {string} */
-                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                     /** @enum {string|null} */
-                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable" | "vacancy_closed" | null;
                                     updatedAt: string;
                                 } | null;
                                 invite?: {
@@ -8182,9 +8182,9 @@ export interface paths {
                                 } | null;
                                 employer?: {
                                     /** @enum {string} */
-                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                     /** @enum {string|null} */
-                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable" | "vacancy_closed" | null;
                                     updatedAt: string;
                                 } | null;
                                 invite?: {
@@ -12300,6 +12300,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/employer/companies/{companyId}/postings/{postingId}/close-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What closing would touch, for the close dialog: waiting (new, viewed, shortlisted or contacted), kept (people at interview or offer, never changed automatically; at most 100) and interviews (proposed or accepted invitations that cancelInterviews would cancel). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            waiting: number;
+                            kept: {
+                                /** Format: uuid */
+                                id: string;
+                                fullName: string | null;
+                                /** @enum {string} */
+                                stage: "interview" | "offer";
+                            }[];
+                            interviews: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/employer/companies/{companyId}/postings/{postingId}/close": {
         parameters: {
             query?: never;
@@ -12309,7 +12358,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Closes the posting for good. Its vacancy leaves the feed. */
+        /** @description Closes the posting for good; its vacancy leaves the feed. tellWaiting: everyone new, viewed, shortlisted or contacted is told now (Not a fit with position_filled for filled, vacancy_closed otherwise). Without it, they move to closed 14 days later. People at interview or offer are never changed; kept lists them. cancelInterviews: proposed and accepted interview invitations are cancelled and the candidates told. Both default to false. */
         post: {
             parameters: {
                 query?: never;
@@ -12325,6 +12374,10 @@ export interface paths {
                     "application/json": {
                         /** @enum {string} */
                         reason: "filled" | "cancelled" | "other";
+                        /** @default false */
+                        tellWaiting?: boolean;
+                        /** @default false */
+                        cancelInterviews?: boolean;
                     };
                 };
             };
@@ -12422,6 +12475,15 @@ export interface paths {
                                     } | null;
                                 };
                             };
+                            told: number;
+                            kept: {
+                                /** Format: uuid */
+                                id: string;
+                                fullName: string | null;
+                                /** @enum {string} */
+                                stage: "interview" | "offer";
+                            }[];
+                            interviewsCancelled: number;
                         };
                     };
                 };
@@ -12755,12 +12817,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Applicants to one posting. sort: fit (must-haves the CV shows, then partly shown, then nice-to-haves, then who applied first; the default when the vacancy has must-haves), newest (the default otherwise), oldest, or coverage (listed skills mentioned). Sorting never hides anyone. band filters by the assistant's band (unreviewed: no band yet). stage filters by group: new (new and viewed), shortlisted (shortlisted and contacted), interview, offer (offer and hired), rejected (rejected and withdrawn), all. exact filters by one stage instead. counts has every group. */
+        /** @description Applicants to one posting. sort: fit (must-haves the CV shows, then partly shown, then nice-to-haves, then who applied first; the default when the vacancy has must-haves), newest (the default otherwise), oldest, or coverage (listed skills mentioned). Sorting never hides anyone. band filters by the assistant's band (unreviewed: no band yet). stage filters by group: new (new and viewed), shortlisted (shortlisted and contacted), interview, offer (offer and hired), rejected (rejected and withdrawn), closed (the vacancy closed before a decision), all. exact filters by one stage instead. counts has every group. */
         get: {
             parameters: {
                 query?: {
-                    stage?: "new" | "shortlisted" | "interview" | "offer" | "rejected" | "all";
-                    exact?: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                    stage?: "new" | "shortlisted" | "interview" | "offer" | "rejected" | "closed" | "all";
+                    exact?: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                     sort?: "fit" | "newest" | "oldest" | "coverage";
                     band?: "all" | "most" | "some" | "none" | "no_checklist" | "check" | "unreviewed";
                     page?: number;
@@ -12788,7 +12850,7 @@ export interface paths {
                                 postingId: string | null;
                                 title: string;
                                 /** @enum {string} */
-                                stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                 deliveredAt: string;
                                 fullName: string | null;
                                 headline: string | null;
@@ -12830,6 +12892,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/employer/companies/{companyId}/postings/{postingId}/submissions/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Review mode's order: the ids of new and viewed applicants to one posting, those waiting more than three days first (oldest first), then the fit order (must-haves shown, partly shown, nice-to-haves, who applied first). At most 200; total counts them all. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ids: string[];
+                            total: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/employer/companies/{companyId}/submissions": {
         parameters: {
             query?: never;
@@ -12841,7 +12945,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    stage?: "new" | "shortlisted" | "interview" | "offer" | "rejected" | "all";
+                    stage?: "new" | "shortlisted" | "interview" | "offer" | "rejected" | "closed" | "all";
                     sort?: "newest" | "oldest";
                     band?: "all" | "most" | "some" | "none" | "no_checklist" | "check" | "unreviewed";
                     page?: number;
@@ -12868,7 +12972,7 @@ export interface paths {
                                 postingId: string | null;
                                 title: string;
                                 /** @enum {string} */
-                                stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                 deliveredAt: string;
                                 fullName: string | null;
                                 headline: string | null;
@@ -12944,7 +13048,7 @@ export interface paths {
                                 postingId: string | null;
                                 title: string;
                                 /** @enum {string} */
-                                stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                 deliveredAt: string;
                                 fullName: string | null;
                                 headline: string | null;
@@ -13075,7 +13179,7 @@ export interface paths {
                                     label?: string;
                                 }[];
                                 /** @enum {string|null} */
-                                rejectionReason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                rejectionReason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable" | "vacancy_closed" | null;
                                 firstViewedAt: string | null;
                                 stageChangedAt: string;
                                 internalNotes: string | null;
@@ -13099,9 +13203,9 @@ export interface paths {
                                 history: {
                                     at: string;
                                     /** @enum {string|null} */
-                                    from: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | null;
+                                    from: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed" | null;
                                     /** @enum {string} */
-                                    to: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    to: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                     by: string | null;
                                 }[];
                             };
@@ -13127,7 +13231,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Moves an applicant. rejected needs rejectionReason; rejected, hired and withdrawn are final. Contacted, interview, offer and rejected are shown to the candidate and they are told. */
+        /** @description Moves an applicant. rejected needs rejectionReason; rejected, hired, withdrawn and closed are final. Contacted, interview, offer and rejected are shown to the candidate and they are told. */
         post: {
             parameters: {
                 query?: never;
@@ -13144,7 +13248,7 @@ export interface paths {
                         /** @enum {string} */
                         stage: "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected";
                         /** @enum {string} */
-                        rejectionReason?: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated";
+                        rejectionReason?: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable";
                     };
                 };
             };
@@ -13163,7 +13267,7 @@ export interface paths {
                                 postingId: string | null;
                                 title: string;
                                 /** @enum {string} */
-                                stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                 deliveredAt: string;
                                 fullName: string | null;
                                 headline: string | null;
@@ -13294,7 +13398,7 @@ export interface paths {
                                     label?: string;
                                 }[];
                                 /** @enum {string|null} */
-                                rejectionReason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                rejectionReason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable" | "vacancy_closed" | null;
                                 firstViewedAt: string | null;
                                 stageChangedAt: string;
                                 internalNotes: string | null;
@@ -13318,12 +13422,118 @@ export interface paths {
                                 history: {
                                     at: string;
                                     /** @enum {string|null} */
-                                    from: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | null;
+                                    from: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed" | null;
                                     /** @enum {string} */
-                                    to: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    to: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                     by: string | null;
                                 }[];
                             };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/submissions/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Answers many applicants at once (1-100 ids). Every row goes through the same change as one at a time, with its own event and the same message to the candidate. Per id: ok, or a code: not_found (no such applicant in this company, including another company's ids), final (already rejected, hired, withdrawn or closed; skipped), invalid_transition (changed meanwhile). rejected needs rejectionReason. At most 30 calls per hour per company (429 rate_limited). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        ids: string[];
+                        /** @enum {string} */
+                        stage: "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected";
+                        /** @enum {string} */
+                        rejectionReason?: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: {
+                                /** Format: uuid */
+                                id: string;
+                                ok: boolean;
+                                code?: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/submissions/{submissionId}/message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A ready message to the applicant, for the employer to send from their own Telegram or read out on a call. purpose: invite_to_talk, ask_for_document, ask_availability, not_selected, offer_call, after_no_show; details: up to 200 characters of the employer's own words (a document, a time). Written in the language of what the applicant sent, with the company name, the vacancy title and the applicant's name as written. source: ai, or template without AI. Nothing is stored or sent. At most 60 per hour per company (429 rate_limited). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    submissionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        purpose: "invite_to_talk" | "ask_for_document" | "ask_availability" | "not_selected" | "offer_call" | "after_no_show";
+                        details?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            text: string;
+                            /** @enum {string} */
+                            source: "ai" | "template";
                         };
                     };
                 };
@@ -13376,7 +13586,7 @@ export interface paths {
                                 postingId: string | null;
                                 title: string;
                                 /** @enum {string} */
-                                stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                 deliveredAt: string;
                                 fullName: string | null;
                                 headline: string | null;
@@ -13507,7 +13717,7 @@ export interface paths {
                                     label?: string;
                                 }[];
                                 /** @enum {string|null} */
-                                rejectionReason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                rejectionReason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable" | "vacancy_closed" | null;
                                 firstViewedAt: string | null;
                                 stageChangedAt: string;
                                 internalNotes: string | null;
@@ -13531,9 +13741,9 @@ export interface paths {
                                 history: {
                                     at: string;
                                     /** @enum {string|null} */
-                                    from: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | null;
+                                    from: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed" | null;
                                     /** @enum {string} */
-                                    to: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    to: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                     by: string | null;
                                 }[];
                             };
@@ -13592,7 +13802,7 @@ export interface paths {
                                 postingId: string | null;
                                 title: string;
                                 /** @enum {string} */
-                                stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                 deliveredAt: string;
                                 fullName: string | null;
                                 headline: string | null;
@@ -13723,7 +13933,7 @@ export interface paths {
                                     label?: string;
                                 }[];
                                 /** @enum {string|null} */
-                                rejectionReason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | null;
+                                rejectionReason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable" | "vacancy_closed" | null;
                                 firstViewedAt: string | null;
                                 stageChangedAt: string;
                                 internalNotes: string | null;
@@ -13747,9 +13957,9 @@ export interface paths {
                                 history: {
                                     at: string;
                                     /** @enum {string|null} */
-                                    from: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | null;
+                                    from: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed" | null;
                                     /** @enum {string} */
-                                    to: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                    to: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                     by: string | null;
                                 }[];
                             };
@@ -13919,7 +14129,7 @@ export interface paths {
                                 postingId: string | null;
                                 title: string;
                                 /** @enum {string} */
-                                stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+                                stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                                 deliveredAt: string;
                                 fullName: string | null;
                                 headline: string | null;

@@ -28,6 +28,7 @@ function ApplicantsPage() {
           companyId={selected.id}
           postingId={null}
           state={search}
+          writable={!selected.suspended}
           onChange={(next) => void navigate({ search: next, replace: true })}
         />
       </div>

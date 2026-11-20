@@ -39,7 +39,7 @@ export function DetailView({
   const evidence = application.evidence;
   const allowed = manual.filter((next) => application.allowedStatuses.includes(next));
   const onSent = () => sent.mutate(undefined, { onSuccess: () => onAdvance(t("applications.recordedSent")) });
-  const employerLine = employerStatusLine(application.employer ?? null, i18n);
+  const employerLine = employerStatusLine(application.employer ?? null, i18n, company);
   // The platform delivers by itself; there is no path for sending it by hand.
   const canSendYourself = application.channel !== "platform";
   return (

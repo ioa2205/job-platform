@@ -7,7 +7,13 @@ import base from "./playwright.config";
 process.env.EMPLOYER_REAL_API = "1";
 export default defineConfig({
   ...base,
-  testMatch: ["employer-applications.spec.ts", "employer-claims.spec.ts", "employer-writing.spec.ts", "employer-review.spec.ts"],
+  testMatch: [
+    "employer-applications.spec.ts",
+    "employer-claims.spec.ts",
+    "employer-writing.spec.ts",
+    "employer-review.spec.ts",
+    "employer-answering.spec.ts",
+  ],
   use: { ...base.use, baseURL: "http://localhost:5176" },
   webServer: {
     command: "pnpm exec vite --host localhost --port 5176 --strictPort",

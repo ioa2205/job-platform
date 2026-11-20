@@ -36,7 +36,6 @@ import {
 } from "./posting-content.js";
 import { AssistOut, assistFor, assistOut, CheckOut, checkOut, openSuggested, SUGGESTED_FIELDS } from "./posting-assist.js";
 import {
-  closePosting,
   EXTEND_GRACE_DAYS,
   postingProblems,
   extendPosting,
@@ -46,6 +45,7 @@ import {
   type Actor,
   type Posting,
 } from "./publish.js";
+import { closePreview, closeVacancy } from "./closing.js";
 
 export const MAX_DRAFTS = 50;
 
@@ -678,11 +678,55 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
   );
 
   transition("pause", "A live vacancy leaves the feed until it is resumed.", (c, p, a) => pausePosting(c, p, a));
-  transition(
-    "close",
-    "Closes the posting for good. Its vacancy leaves the feed.",
-    (c, p, a, body) => closePosting(c, p, a, body.reason!),
-    z.object({ reason: z.enum(["filled", "cancelled", "other"]) }),
+  const Kept = z.object({ id: z.uuid(), fullName: z.string().nullable(), stage: z.enum(["interview", "offer"]) });
+
+  app.get(
+    "/companies/:companyId/postings/:postingId/close-preview",
+    {
+      schema: {
+        tags: ["employer"],
+        description:
+          "What closing would touch, for the close dialog: waiting (new, viewed, shortlisted or contacted), kept (people at " +
+          "interview or offer, never changed automatically; at most 100) and interviews (proposed or accepted invitations " +
+          "that cancelInterviews would cancel).",
+        params: PostingParams,
+        response: { 200: z.object({ waiting: z.number().int(), kept: z.array(Kept), interviews: z.number().int() }) },
+      },
+    },
+    async (request) => {
+      const { company } = await companyAccess(request, request.params.companyId);
+      return closePreview(company.id, request.params.postingId);
+    },
+  );
+
+  app.post(
+    "/companies/:companyId/postings/:postingId/close",
+    {
+      config: { rateLimit: { max: 120, timeWindow: "1 hour" } },
+      schema: {
+        tags: ["employer"],
+        description:
+          "Closes the posting for good; its vacancy leaves the feed. tellWaiting: everyone new, viewed, shortlisted or " +
+          "contacted is told now (Not a fit with position_filled for filled, vacancy_closed otherwise). Without it, they " +
+          "move to closed 14 days later. People at interview or offer are never changed; kept lists them. " +
+          "cancelInterviews: proposed and accepted interview invitations are cancelled and the candidates told. Both " +
+          "default to false.",
+        params: PostingParams,
+        body: z.object({
+          reason: z.enum(["filled", "cancelled", "other"]),
+          tellWaiting: z.boolean().default(false),
+          cancelInterviews: z.boolean().default(false),
+        }),
+        response: {
+          200: One.extend({ told: z.number().int(), kept: z.array(Kept), interviewsCancelled: z.number().int() }),
+        },
+      },
+    },
+    async (request) => {
+      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const result = await closeVacancy(company.id, request.params.postingId, actorOf(request), request.body);
+      return { ...result, posting: out(result.posting, company) };
+    },
   );
   transition("extend", "Still hiring: 30 more days for a live vacancy, or reopens one that expired in the last 14 days.", (c, p, a) =>
     extendPosting(c, p, a),

@@ -15,6 +15,10 @@
  * word matching (`e2e/employer-review.spec.ts`, HIRING_PLAN.md H3), returns a candidate's CV unchanged as their
  * application materials (so applications still prepare with a model installed) and refuses anything else. No real
  * provider is ever called.
+ *
+ * EMPLOYER_E2E_UNDO_SECONDS=N (harness only) sends approved applications N seconds after approval instead of after the
+ * candidate's undo window (at least 1 minute for real users, unchanged), so specs that need several applicants don't
+ * wait minutes each (`e2e/employer-answering.spec.ts`, HIRING_PLAN.md H4). Product code is not changed by it.
  */
 import postgres from "postgres";
 import { sql } from "drizzle-orm";
@@ -23,7 +27,7 @@ import { db, sqlClient } from "../db/client.js";
 import { runMigrations } from "../db/migrate.js";
 import { buildServer } from "../http/server.js";
 import { setAiProvider, type AiProvider } from "../ai/index.js";
-import { getQueue, stopQueue } from "../jobs/queue.js";
+import { enqueue, getQueue, stopQueue } from "../jobs/queue.js";
 import { sendApplication } from "../modules/applications/sending.js";
 import { prepareApplication } from "../modules/applications/service.js";
 import { reviewSubmission } from "../modules/employers/assistant/review.js";
@@ -79,6 +83,19 @@ await queue.work<{ applicationId: string }>("send-application", { ...one, pollin
 await queue.work<{ submissionId: string }>("review-applicant", { ...one, pollingIntervalSeconds: 1 }, async (jobs) => {
   for (const job of jobs) await reviewSubmission(job.data.submissionId, { lastAttempt: true });
 });
+const undoSeconds = Number.parseInt(process.env.EMPLOYER_E2E_UNDO_SECONDS ?? "", 10);
+if (Number.isInteger(undoSeconds) && undoSeconds >= 0) {
+  // Brings the send time of approved applications forward to N seconds after approval and queues the send; the
+  // original job then finds the application sent and skips it.
+  const shorten = async () => {
+    const due = await db.execute<{ id: string }>(sql`
+      update applications set send_at = now()
+      where status = 'approved' and send_at > now() and status_changed_at <= now() - make_interval(secs => ${undoSeconds})
+      returning id`);
+    for (const row of due) await enqueue("send-application", { applicationId: row.id });
+  };
+  setInterval(() => void shorten().catch((error: unknown) => console.error("undo shortcut failed", error)), 1000).unref();
+}
 await app.listen({ port: config.PORT, host: "127.0.0.1" });
 console.log(`Employer test API ready at http://127.0.0.1:${config.PORT}; local generated database, AI and external HTTP disabled`);
 

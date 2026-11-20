@@ -10,9 +10,12 @@ export type SubmissionList =
 export type SubmissionRow = SubmissionList["items"][number];
 export type Overview = paths["/api/v1/employer/companies/{companyId}/overview"]["get"]["responses"][200]["content"]["application/json"];
 export type Stage = Submission["stage"];
-export type StageFilter = "new" | "shortlisted" | "interview" | "offer" | "rejected" | "all";
+export type StageFilter = "new" | "shortlisted" | "interview" | "offer" | "rejected" | "closed" | "all";
 export type StageTarget = "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected";
-export type RejectionReason = "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated";
+/** Reasons a member can choose (H4 adds `unreachable`). */
+export type RejectionReason = "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable";
+/** Every stored reason: `vacancy_closed` is set only by closing a vacancy with "tell them". */
+export type StoredReason = NonNullable<Submission["rejectionReason"]>;
 /** The assistant's reading on a row and on the applicant's page (HIRING_PLAN.md H3). */
 export type RowReview = NonNullable<SubmissionRow["review"]>;
 export type Review = NonNullable<Submission["review"]>;
@@ -26,10 +29,17 @@ export const COMPANY_SORTS: readonly Sort[] = ["newest", "oldest"];
 export const BAND_FILTERS: readonly BandFilter[] = ["all", "most", "some", "none", "check", "unreviewed", "no_checklist"];
 
 /** The pills over every applicant list, in the order the plan gives (section 6). */
-export const STAGE_FILTERS: readonly StageFilter[] = ["new", "shortlisted", "interview", "offer", "rejected", "all"];
+export const STAGE_FILTERS: readonly StageFilter[] = ["new", "shortlisted", "interview", "offer", "rejected", "closed", "all"];
 export const STAGE_TARGETS: readonly StageTarget[] = ["shortlisted", "contacted", "interview", "offer", "hired", "rejected"];
-export const REJECTION_REASONS: readonly RejectionReason[] = ["position_filled", "other_candidate", "requirements_not_met", "not_stated"];
-const FINAL: readonly Stage[] = ["rejected", "hired", "withdrawn"];
+export const REJECTION_REASONS: readonly RejectionReason[] = [
+  "position_filled",
+  "other_candidate",
+  "requirements_not_met",
+  "unreachable",
+  "not_stated",
+];
+/** H4: `closed` is final too: the vacancy closed before a decision about this person. */
+const FINAL: readonly Stage[] = ["rejected", "hired", "withdrawn", "closed"];
 
 export const isFinal = (stage: Stage) => FINAL.includes(stage);
 
@@ -42,7 +52,7 @@ export function stageActions(stage: Stage): StageTarget[] {
 /** Dot colour per stage: apricot while it needs an answer, forest for the employer's own steps, plain when closed. */
 export function stageTone(stage: Stage): "apricot" | "forest" | "muted" {
   if (stage === "new" || stage === "viewed") return "apricot";
-  if (stage === "rejected" || stage === "withdrawn") return "muted";
+  if (stage === "rejected" || stage === "withdrawn" || stage === "closed") return "muted";
   return "forest";
 }
 
@@ -108,10 +118,14 @@ function useStore(companyId: string) {
   const client = useQueryClient();
   return async (submission: Submission) => {
     client.setQueryData(submissionKeys.one(companyId, submission.id), submission);
-    await client.invalidateQueries({
-      queryKey: submissionKeys.all(companyId),
-      predicate: (query) => query.queryKey[3] !== "one",
-    });
+    await Promise.all([
+      client.invalidateQueries({
+        queryKey: submissionKeys.all(companyId),
+        predicate: (query) => query.queryKey[3] !== "one",
+      }),
+      // The vacancy page's counts (pipeline strip, board columns) change with every decision too.
+      client.invalidateQueries({ queryKey: ["employer", "postings", companyId] }),
+    ]);
   };
 }
 
@@ -137,6 +151,98 @@ export function useChangeStage(companyId: string) {
       ).submission,
     onSuccess: store,
   });
+}
+
+export type BulkResult = { id: string; ok: boolean; code?: string };
+
+/** Answering many at once (HIRING_PLAN.md H4): every id gets its own result; lists and the overview refresh after. */
+export function useBulkChange(companyId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ ids, stage, rejectionReason }: { ids: string[]; stage: StageTarget; rejectionReason?: RejectionReason }) =>
+      (
+        await unwrap(
+          api.POST("/api/v1/employer/companies/{companyId}/submissions/bulk", {
+            params: { path: { companyId } },
+            body: { ids, stage, ...(rejectionReason ? { rejectionReason } : {}) },
+          }),
+        )
+      ).results as BulkResult[],
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: submissionKeys.all(companyId) }),
+        client.invalidateQueries({ queryKey: ["employer", "postings", companyId] }),
+      ]),
+  });
+}
+
+/** How a bulk answer went: done, skipped because the outcome was already final, and anything else that failed. */
+export function bulkOutcome(results: readonly BulkResult[]): { done: number; final: number; failed: number } {
+  const done = results.filter((r) => r.ok).length;
+  const final = results.filter((r) => !r.ok && r.code === "final").length;
+  return { done, final, failed: results.length - done - final };
+}
+
+/** People nobody has opened yet (still `new`): the checklist alone may miss things about them. */
+export const notOpened = (rows: readonly Pick<SubmissionRow, "id" | "stage" | "postingId">[]) => rows.filter((r) => r.stage === "new");
+
+export type MessagePurpose = "invite_to_talk" | "ask_for_document" | "ask_availability" | "not_selected" | "offer_call" | "after_no_show";
+export const MESSAGE_PURPOSES: readonly MessagePurpose[] = [
+  "invite_to_talk",
+  "ask_availability",
+  "ask_for_document",
+  "offer_call",
+  "after_no_show",
+  "not_selected",
+];
+export const MESSAGE_DETAILS_MAX = 200;
+
+/** A ready message for the employer to send themselves (H4 step 6). Nothing is stored or sent by the app. */
+export function useDraftMessage(companyId: string, submissionId: string) {
+  return useMutation({
+    mutationFn: ({ purpose, details }: { purpose: MessagePurpose; details: string }) =>
+      unwrap(
+        api.POST("/api/v1/employer/companies/{companyId}/submissions/{submissionId}/message", {
+          params: { path: { companyId, submissionId } },
+          body: { purpose, ...(details.trim() ? { details: details.trim() } : {}) },
+        }),
+      ),
+  });
+}
+
+/** Review mode's order (H4 step 7): people waiting more than 3 days first, then the fit order. New and viewed only. */
+export const reviewQueueQueryOptions = (companyId: string, postingId: string) =>
+  queryOptions({
+    queryKey: ["employer", "submissions", companyId, "queue", postingId] as const,
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/employer/companies/{companyId}/postings/{postingId}/submissions/queue", {
+          params: { path: { companyId, postingId } },
+        }),
+      ),
+    // The queue is read once per pass, so answering someone does not reshuffle the people still to come.
+    staleTime: Number.POSITIVE_INFINITY,
+    refetchOnWindowFocus: false,
+  });
+
+/**
+ * The people a review pass goes through: the queue's order, limited to `only` when the bulk dialog asked to review
+ * some people first. Ids not in the queue any more (answered meanwhile) are left out.
+ */
+export function reviewOrder(queue: readonly string[], only: readonly string[] | undefined): string[] {
+  if (!only?.length) return [...queue];
+  const wanted = new Set(only);
+  return queue.filter((id) => wanted.has(id));
+}
+
+/** The `only` search parameter of review mode: comma-separated ids, at most 100, anything malformed dropped. */
+export function parseOnly(value: unknown): string[] | undefined {
+  if (typeof value !== "string" || !value) return undefined;
+  const ids = value
+    .split(",")
+    .filter((id) => /^[0-9a-f-]{36}$/i.test(id))
+    .slice(0, 100);
+  return ids.length ? ids : undefined;
 }
 
 /** The employer's own check of one line ("I checked: has it" or "doesn't have it"), or undoing it. */
@@ -215,7 +321,18 @@ export const csvPath = (companyId: string, postingId: string) =>
  */
 export type ListState = { stage: StageFilter; sort?: Sort; band?: BandFilter; page: number; exact?: Stage };
 
-const STAGES: readonly Stage[] = ["new", "viewed", "shortlisted", "contacted", "interview", "offer", "hired", "rejected", "withdrawn"];
+const STAGES: readonly Stage[] = [
+  "new",
+  "viewed",
+  "shortlisted",
+  "contacted",
+  "interview",
+  "offer",
+  "hired",
+  "rejected",
+  "withdrawn",
+  "closed",
+];
 
 /** The inbox filter, order and page from the URL, with safe defaults for anything unexpected. */
 export const listSearch = (search: Record<string, unknown>): ListState => ({

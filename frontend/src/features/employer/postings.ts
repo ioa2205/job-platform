@@ -110,27 +110,62 @@ export function usePublishPosting(companyId: string, postingId: string) {
 export function usePostingAction(companyId: string) {
   const store = useStore(companyId);
   return useMutation({
-    mutationFn: async ({
-      postingId,
-      action,
-      reason,
-    }: {
-      postingId: string;
-      action: "pause" | "extend" | "close";
-      reason?: ClosedReason;
-    }) => {
+    mutationFn: async ({ postingId, action }: { postingId: string; action: "pause" | "extend" }) => {
       const params = { path: { companyId, postingId } };
       const result =
         action === "pause"
           ? await unwrap(api.POST("/api/v1/employer/companies/{companyId}/postings/{postingId}/pause", { params }))
-          : action === "extend"
-            ? await unwrap(api.POST("/api/v1/employer/companies/{companyId}/postings/{postingId}/extend", { params }))
-            : await unwrap(
-                api.POST("/api/v1/employer/companies/{companyId}/postings/{postingId}/close", { params, body: { reason: reason! } }),
-              );
+          : await unwrap(api.POST("/api/v1/employer/companies/{companyId}/postings/{postingId}/extend", { params }));
       return result.posting;
     },
     onSuccess: store,
+  });
+}
+
+export type ClosePreview =
+  paths["/api/v1/employer/companies/{companyId}/postings/{postingId}/close-preview"]["get"]["responses"][200]["content"]["application/json"];
+export type CloseResult =
+  paths["/api/v1/employer/companies/{companyId}/postings/{postingId}/close"]["post"]["responses"][200]["content"]["application/json"];
+
+/** What closing would touch (HIRING_PLAN.md H4): people waiting, people at interview or offer, planned interviews. */
+export const closePreviewQueryOptions = (companyId: string, postingId: string) =>
+  queryOptions({
+    queryKey: [...postingKeys.one(companyId, postingId), "close-preview"] as const,
+    queryFn: (): Promise<ClosePreview> =>
+      unwrap(
+        api.GET("/api/v1/employer/companies/{companyId}/postings/{postingId}/close-preview", {
+          params: { path: { companyId, postingId } },
+        }),
+      ),
+    staleTime: 0,
+  });
+
+/** Closing, with the people waiting told at once (or closed 14 days later) and planned interviews cancelled if asked. */
+export function useCloseVacancy(companyId: string) {
+  const client = useQueryClient();
+  const store = useStore(companyId);
+  return useMutation({
+    mutationFn: ({
+      postingId,
+      reason,
+      tellWaiting,
+      cancelInterviews,
+    }: {
+      postingId: string;
+      reason: ClosedReason;
+      tellWaiting: boolean;
+      cancelInterviews: boolean;
+    }): Promise<CloseResult> =>
+      unwrap(
+        api.POST("/api/v1/employer/companies/{companyId}/postings/{postingId}/close", {
+          params: { path: { companyId, postingId } },
+          body: { reason, tellWaiting, cancelInterviews },
+        }),
+      ),
+    onSuccess: async (result) => {
+      await store(result.posting);
+      await client.invalidateQueries({ queryKey: ["employer", "submissions", companyId] });
+    },
   });
 }
 

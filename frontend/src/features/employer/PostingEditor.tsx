@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { buttonClass } from "@/components/buttonStyles";
 import { Icon } from "@/components/Icon";
+import { Skeleton } from "@/components/States";
 import { placeLine } from "@/features/jobs/format";
 import { JobCardHeader } from "@/features/jobs/JobCardHeader";
 import { useI18n } from "@/i18n";
@@ -40,12 +41,15 @@ import {
 } from "./writing";
 import { shownStatus, statusDot, statusLine } from "./posting-status";
 import {
+  closePreviewQueryOptions,
   postingPageQueryOptions,
+  useCloseVacancy,
   usePostingAction,
   usePublishPosting,
   useSavePosting,
   useDeleteDraft,
   type ClosedReason,
+  type CloseResult,
   type Posting,
   type PublishOutcome,
 } from "./postings";
@@ -407,15 +411,33 @@ function Result({ posting, outcome, company }: { posting: Posting; outcome: Publ
   );
 }
 
-/** Closing asks why; the reason is a code the employer picks, never free text. Focus moves to the reason. */
-export function CloseDialog({ posting, onClose, onDone }: { posting: Posting; onClose: () => void; onDone: () => void }) {
+/**
+ * Closing a vacancy asks why: a code the employer picks, never free text; focus moves to the reason (H4): the reason, "Tell the N people still waiting" (on by default), the people at
+ * interview or offer (never changed automatically, listed with links) and "Cancel the N planned interviews". Turning
+ * "tell them" off says what happens instead: they are marked "vacancy closed" 14 days later.
+ */
+export function CloseDialog({
+  posting,
+  onClose,
+  onDone,
+}: {
+  posting: Posting;
+  onClose: () => void;
+  onDone: (result: CloseResult) => void;
+}) {
   const i18n = useI18n();
   const { t } = i18n;
-  const action = usePostingAction(posting.companyId);
+  const close = useCloseVacancy(posting.companyId);
+  const preview = useQuery(closePreviewQueryOptions(posting.companyId, posting.id));
   const [reason, setReason] = useState<ClosedReason | "">("");
+  const [tell, setTell] = useState(true);
+  const [cancelInterviews, setCancelInterviews] = useState(false);
   const id = useId();
   const first = useRef<HTMLSelectElement>(null);
   useEffect(() => first.current?.focus(), []);
+  const waiting = preview.data?.waiting ?? 0;
+  const interviews = preview.data?.interviews ?? 0;
+  const kept = preview.data?.kept ?? [];
   return (
     <div role="dialog" aria-modal="false" aria-labelledby={`${id}-title`} className="rounded-card bg-surface p-5 sm:p-7">
       <h2 id={`${id}-title`} className="text-lg font-semibold wrap-break-word">
@@ -439,16 +461,93 @@ export function CloseDialog({ posting, onClose, onDone }: { posting: Posting; on
         <option value="cancelled">{t("employer.vacancies.closedReasons.cancelled")}</option>
         <option value="other">{t("employer.vacancies.closedOther")}</option>
       </select>
-      {action.error && (
+      {preview.isPending ? (
+        <Skeleton className="mt-5 h-20" />
+      ) : preview.isError ? (
+        <p role="alert" className="mt-4 text-[0.9375rem] text-danger">
+          {errorMessage(i18n, preview.error)}
+        </p>
+      ) : (
+        <div className="mt-5 space-y-4">
+          {waiting > 0 ? (
+            <div>
+              <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-panel bg-canvas px-4 py-3 has-checked:bg-lime-soft">
+                <input
+                  type="checkbox"
+                  checked={tell}
+                  onChange={(e) => setTell(e.target.checked)}
+                  className="mt-0.5 size-4 shrink-0 accent-ink"
+                />
+                <span className="font-semibold">{t("employer.answering.close.tell", { count: waiting })}</span>
+              </label>
+              <p className="mt-2 text-sm leading-relaxed text-ink-2" aria-live="polite">
+                {!tell
+                  ? t("employer.answering.close.tellOff")
+                  : reason === "filled"
+                    ? t("employer.answering.close.tellFilled")
+                    : reason
+                      ? t("employer.answering.close.tellCancelled")
+                      : null}
+              </p>
+            </div>
+          ) : (
+            <p className="text-sm text-ink-2">{t("employer.answering.close.nobodyWaiting")}</p>
+          )}
+          {kept.length > 0 && (
+            <div className="rounded-panel bg-apricot-soft px-4 py-3 text-apricot-ink">
+              <p className="text-sm font-semibold">{t("employer.answering.close.kept")}</p>
+              <ul className="mt-2 space-y-1">
+                {kept.map((person) => (
+                  <li key={person.id}>
+                    <Link
+                      to="/employer/applicants/$submissionId"
+                      params={{ submissionId: person.id }}
+                      className="inline-flex min-h-11 items-center gap-2 text-[0.9375rem] font-semibold wrap-anywhere underline underline-offset-4"
+                    >
+                      {person.fullName ?? t("employer.applicants.withdrawnName")}
+                      <span className="font-normal no-underline">· {t(`employer.applicants.stage.${person.stage}`)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {interviews > 0 && (
+            <div>
+              <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-panel bg-canvas px-4 py-3 has-checked:bg-lime-soft">
+                <input
+                  type="checkbox"
+                  checked={cancelInterviews}
+                  onChange={(e) => setCancelInterviews(e.target.checked)}
+                  className="mt-0.5 size-4 shrink-0 accent-ink"
+                />
+                <span className="font-semibold">{t("employer.answering.close.cancelInterviews", { count: interviews })}</span>
+              </label>
+              <p className="mt-2 text-sm text-ink-2">{t("employer.answering.close.cancelHow")}</p>
+            </div>
+          )}
+        </div>
+      )}
+      {close.error && (
         <p role="alert" className="mt-3 text-[0.9375rem] text-danger">
-          {errorMessage(i18n, action.error)}
+          {errorMessage(i18n, close.error)}
         </p>
       )}
       <div className="mt-5 flex flex-wrap gap-3">
         <Button
-          busy={action.isPending}
-          disabled={!reason}
-          onClick={() => action.mutate({ postingId: posting.id, action: "close", reason: reason as ClosedReason }, { onSuccess: onDone })}
+          busy={close.isPending}
+          disabled={!reason || preview.isPending}
+          onClick={() =>
+            close.mutate(
+              {
+                postingId: posting.id,
+                reason: reason as ClosedReason,
+                tellWaiting: waiting > 0 && tell,
+                cancelInterviews: interviews > 0 && cancelInterviews,
+              },
+              { onSuccess: onDone },
+            )
+          }
         >
           {t("employer.vacancies.close.confirm")}
         </Button>

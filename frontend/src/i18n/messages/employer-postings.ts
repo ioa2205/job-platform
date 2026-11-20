@@ -171,6 +171,8 @@ export const postingsEn = {
     restored: "A moderator put “{title}” back in the feed.",
     unclaimed: "A moderator undid your claim of “{title}”. Applications you received stay with you.",
     expiring: "“{title}” leaves the feed on {date}. Extend it if you’re still hiring.",
+    expiringWaiting:
+      "Still waiting for an answer: {count}. If it closes, they’re told it closed 14 days later; you can answer them before that.",
   },
   errors: {
     posting_limit: "This company already has as many live vacancies as it can. Close one first, or verify the company to have more.",
@@ -353,6 +355,7 @@ export const postingsRu: PostingsMessages = {
     restored: "Модератор вернул «{title}» в ленту.",
     unclaimed: "Модератор отменил привязку «{title}» к вашей компании. Полученные отклики остаются у вас.",
     expiring: "«{title}» будет снята с публикации {date}. Продлите её, если ещё ищете сотрудника.",
+    expiringWaiting: "Ждут ответа: {count}. Если вакансия закроется, через 14 дней им сообщат об этом; до этого можно ответить самим.",
   },
   errors: {
     posting_limit: "У компании уже максимум опубликованных вакансий. Закройте одну или подтвердите компанию, чтобы размещать больше.",
@@ -534,6 +537,8 @@ export const postingsUz: PostingsMessages = {
     restored: "Moderator «{title}» vakansiyasini lentaga qaytardi.",
     unclaimed: "Moderator «{title}» vakansiyasini kompaniyangizdan ajratdi. Kelgan arizalar sizda qoladi.",
     expiring: "«{title}» {date} kuni e’londan olinadi. Hali qidirayotgan bo‘lsangiz, uzaytiring.",
+    expiringWaiting:
+      "Javob kutayotganlar: {count}. Vakansiya yopilsa, 14 kundan keyin ularga aytiladi; undan oldin o‘zingiz javob berishingiz mumkin.",
   },
   errors: {
     posting_limit:
@@ -715,6 +720,8 @@ export const postingsCyrl: PostingsMessages = {
     restored: "Модератор «{title}» вакансиясини лентага қайтарди.",
     unclaimed: "Модератор «{title}» вакансиясини компаниянгиздан ажратди. Келган аризалар сизда қолади.",
     expiring: "«{title}» {date} куни эълондан олинади. Ҳали қидираётган бўлсангиз, узайтиринг.",
+    expiringWaiting:
+      "Жавоб кутаётганлар: {count}. Вакансия ёпилса, 14 кундан кейин уларга айтилади; ундан олдин ўзингиз жавоб беришингиз мумкин.",
   },
   errors: {
     posting_limit:
