@@ -15,6 +15,7 @@ import { answeringEn } from "./employer-answering";
 import { hiringTelegramEn } from "./employer-telegram";
 import { addedEn, addedErrorsEn } from "./employer-added";
 import { employerOfferEn, interviewingEn, interviewingErrorsEn, inviteSlotsEn } from "./employer-interviews";
+import { dayEn } from "./employer-day";
 import { cvEn } from "./cv";
 import { feedRefreshEn } from "./feed-refresh";
 import { cvUpdateEn } from "./cv-update";
@@ -56,6 +57,7 @@ export const en = {
     telegram: hiringTelegramEn,
     added: addedEn,
     interviewing: interviewingEn,
+    day: dayEn,
     errors: {
       ...employerEn.errors,
       ...postingsEn.errors,

@@ -65,6 +65,8 @@ import { Route as AuthLoginTelegramRouteImport } from './routes/_auth/login_.tel
 import { Route as AuthSignupEmailRouteImport } from './routes/_auth/signup_.email'
 import { Route as EmployerApplicantsIndexRouteImport } from './routes/employer/applicants/index'
 import { Route as EmployerApplicantsSubmissionIdRouteImport } from './routes/employer/applicants/$submissionId'
+import { Route as EmployerReportsIndexRouteImport } from './routes/employer/reports/index'
+import { Route as EmployerReportsWeekRouteImport } from './routes/employer/reports/$week'
 import { Route as EmployerVacanciesIndexRouteImport } from './routes/employer/vacancies/index'
 import { Route as EmployerVacanciesNewRouteImport } from './routes/employer/vacancies/new'
 import { Route as EmployerVacanciesPostingIdIndexRouteImport } from './routes/employer/vacancies/$postingId.index'
@@ -353,6 +355,16 @@ const EmployerApplicantsSubmissionIdRoute =
     path: '/applicants/$submissionId',
     getParentRoute: () => EmployerRoute,
   } as any)
+const EmployerReportsIndexRoute = EmployerReportsIndexRouteImport.update({
+  id: '/reports/',
+  path: '/reports/',
+  getParentRoute: () => EmployerRoute,
+} as any)
+const EmployerReportsWeekRoute = EmployerReportsWeekRouteImport.update({
+  id: '/reports/$week',
+  path: '/reports/$week',
+  getParentRoute: () => EmployerRoute,
+} as any)
 const EmployerVacanciesIndexRoute = EmployerVacanciesIndexRouteImport.update({
   id: '/vacancies/',
   path: '/vacancies/',
@@ -442,8 +454,10 @@ export interface FileRoutesByFullPath {
   '/login/telegram': typeof AuthLoginTelegramRoute
   '/signup/email': typeof AuthSignupEmailRoute
   '/employer/applicants/$submissionId': typeof EmployerApplicantsSubmissionIdRoute
+  '/employer/reports/$week': typeof EmployerReportsWeekRoute
   '/employer/vacancies/new': typeof EmployerVacanciesNewRoute
   '/employer/applicants/': typeof EmployerApplicantsIndexRoute
+  '/employer/reports/': typeof EmployerReportsIndexRoute
   '/employer/vacancies/': typeof EmployerVacanciesIndexRoute
   '/employer/vacancies/$postingId/applicants': typeof EmployerVacanciesPostingIdApplicantsRoute
   '/employer/vacancies/$postingId/edit': typeof EmployerVacanciesPostingIdEditRoute
@@ -502,8 +516,10 @@ export interface FileRoutesByTo {
   '/login/telegram': typeof AuthLoginTelegramRoute
   '/signup/email': typeof AuthSignupEmailRoute
   '/employer/applicants/$submissionId': typeof EmployerApplicantsSubmissionIdRoute
+  '/employer/reports/$week': typeof EmployerReportsWeekRoute
   '/employer/vacancies/new': typeof EmployerVacanciesNewRoute
   '/employer/applicants': typeof EmployerApplicantsIndexRoute
+  '/employer/reports': typeof EmployerReportsIndexRoute
   '/employer/vacancies': typeof EmployerVacanciesIndexRoute
   '/employer/vacancies/$postingId/applicants': typeof EmployerVacanciesPostingIdApplicantsRoute
   '/employer/vacancies/$postingId/edit': typeof EmployerVacanciesPostingIdEditRoute
@@ -567,8 +583,10 @@ export interface FileRoutesById {
   '/_auth/login_/telegram': typeof AuthLoginTelegramRoute
   '/_auth/signup_/email': typeof AuthSignupEmailRoute
   '/employer/applicants/$submissionId': typeof EmployerApplicantsSubmissionIdRoute
+  '/employer/reports/$week': typeof EmployerReportsWeekRoute
   '/employer/vacancies/new': typeof EmployerVacanciesNewRoute
   '/employer/applicants/': typeof EmployerApplicantsIndexRoute
+  '/employer/reports/': typeof EmployerReportsIndexRoute
   '/employer/vacancies/': typeof EmployerVacanciesIndexRoute
   '/employer/vacancies/$postingId/applicants': typeof EmployerVacanciesPostingIdApplicantsRoute
   '/employer/vacancies/$postingId/edit': typeof EmployerVacanciesPostingIdEditRoute
@@ -631,8 +649,10 @@ export interface FileRouteTypes {
     | '/login/telegram'
     | '/signup/email'
     | '/employer/applicants/$submissionId'
+    | '/employer/reports/$week'
     | '/employer/vacancies/new'
     | '/employer/applicants/'
+    | '/employer/reports/'
     | '/employer/vacancies/'
     | '/employer/vacancies/$postingId/applicants'
     | '/employer/vacancies/$postingId/edit'
@@ -691,8 +711,10 @@ export interface FileRouteTypes {
     | '/login/telegram'
     | '/signup/email'
     | '/employer/applicants/$submissionId'
+    | '/employer/reports/$week'
     | '/employer/vacancies/new'
     | '/employer/applicants'
+    | '/employer/reports'
     | '/employer/vacancies'
     | '/employer/vacancies/$postingId/applicants'
     | '/employer/vacancies/$postingId/edit'
@@ -755,8 +777,10 @@ export interface FileRouteTypes {
     | '/_auth/login_/telegram'
     | '/_auth/signup_/email'
     | '/employer/applicants/$submissionId'
+    | '/employer/reports/$week'
     | '/employer/vacancies/new'
     | '/employer/applicants/'
+    | '/employer/reports/'
     | '/employer/vacancies/'
     | '/employer/vacancies/$postingId/applicants'
     | '/employer/vacancies/$postingId/edit'
@@ -1173,6 +1197,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EmployerApplicantsSubmissionIdRouteImport
       parentRoute: typeof EmployerRoute
     }
+    '/employer/reports/': {
+      id: '/employer/reports/'
+      path: '/reports'
+      fullPath: '/employer/reports/'
+      preLoaderRoute: typeof EmployerReportsIndexRouteImport
+      parentRoute: typeof EmployerRoute
+    }
+    '/employer/reports/$week': {
+      id: '/employer/reports/$week'
+      path: '/reports/$week'
+      fullPath: '/employer/reports/$week'
+      preLoaderRoute: typeof EmployerReportsWeekRouteImport
+      parentRoute: typeof EmployerRoute
+    }
     '/employer/vacancies/': {
       id: '/employer/vacancies/'
       path: '/vacancies'
@@ -1297,8 +1335,10 @@ interface EmployerRouteChildren {
   EmployerWelcomeRoute: typeof EmployerWelcomeRoute
   EmployerIndexRoute: typeof EmployerIndexRoute
   EmployerApplicantsSubmissionIdRoute: typeof EmployerApplicantsSubmissionIdRoute
+  EmployerReportsWeekRoute: typeof EmployerReportsWeekRoute
   EmployerVacanciesNewRoute: typeof EmployerVacanciesNewRoute
   EmployerApplicantsIndexRoute: typeof EmployerApplicantsIndexRoute
+  EmployerReportsIndexRoute: typeof EmployerReportsIndexRoute
   EmployerVacanciesIndexRoute: typeof EmployerVacanciesIndexRoute
   EmployerVacanciesPostingIdApplicantsRoute: typeof EmployerVacanciesPostingIdApplicantsRoute
   EmployerVacanciesPostingIdEditRoute: typeof EmployerVacanciesPostingIdEditRoute
@@ -1315,8 +1355,10 @@ const EmployerRouteChildren: EmployerRouteChildren = {
   EmployerWelcomeRoute: EmployerWelcomeRoute,
   EmployerIndexRoute: EmployerIndexRoute,
   EmployerApplicantsSubmissionIdRoute: EmployerApplicantsSubmissionIdRoute,
+  EmployerReportsWeekRoute: EmployerReportsWeekRoute,
   EmployerVacanciesNewRoute: EmployerVacanciesNewRoute,
   EmployerApplicantsIndexRoute: EmployerApplicantsIndexRoute,
+  EmployerReportsIndexRoute: EmployerReportsIndexRoute,
   EmployerVacanciesIndexRoute: EmployerVacanciesIndexRoute,
   EmployerVacanciesPostingIdApplicantsRoute:
     EmployerVacanciesPostingIdApplicantsRoute,

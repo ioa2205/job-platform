@@ -1725,3 +1725,54 @@ export const vacancyLinkOpens = pgTable(
   },
   (t) => [primaryKey({ columns: [t.vacancyId, t.day] })],
 );
+
+/** One vacancy's numbers for one week of the employer's weekly report (HIRING_PLAN.md H8). Numbers only. */
+export type ReportNumbers = {
+  // People whose feed suggested the vacancy that week; null below 10, rounded down (principle 7).
+  suggestedTo: number | null;
+  opened: number;
+  applied: number;
+  answered: number;
+  // Median whole days from applying to hearing back, of those answered that week; null below 5 answered.
+  medianAnswerDays: number | null;
+  interviews: number;
+  offers: number;
+  hires: number;
+};
+
+export type ReportSuggestion = {
+  code: "pay_below_market" | "no_applicants" | "slow_answers";
+  postingId: string | null;
+  days: number | null;
+};
+
+/** What a weekly report stores: ids, dates and numbers, never a name or a text (HIRING_PLAN.md H8). */
+export type EmployerReportData = {
+  version: 1;
+  // The week reported on: [from, to), local Monday 00:00 to the next Monday 00:00. `previous` is the week before.
+  from: string;
+  to: string;
+  vacancies: Array<{ postingId: string; current: ReportNumbers; previous: ReportNumbers }>;
+  // The answer rate (share of the last 90 days' platform applicants who heard back) and the median reply time (D19).
+  company: { answerRate: number | null; replyDays: number | null };
+  suggestions: ReportSuggestion[];
+};
+
+/**
+ * The employer's weekly report (HIRING_PLAN.md H8): one row per company and week, made on Monday at 10:00 (local) for
+ * companies with a live vacancy or one closed in the last 7 days. Numbers only. Removed after 400 days.
+ */
+export const employerReports = pgTable(
+  "employer_reports",
+  {
+    id: id(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    // The local Monday the reported week starts on (YYYY-MM-DD).
+    week: date("week", { mode: "string" }).notNull(),
+    data: jsonb("data").$type<EmployerReportData>().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("employer_reports_company_week_idx").on(t.companyId, t.week)],
+);

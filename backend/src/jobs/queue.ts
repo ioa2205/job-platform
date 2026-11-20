@@ -30,6 +30,7 @@ export type JobPayloads = {
   "retry-reviews": Record<string, never>;
   "employer-applicant-notice": { submissionId: string };
   "employer-briefs": Record<string, never>;
+  "employer-weekly-reports": Record<string, never>;
   "read-added-cv": { submissionId: string };
 };
 
@@ -66,6 +67,7 @@ export const QUEUES: Record<JobName, { retryLimit: number; retryDelay: number; e
   "employer-applicant-notice": { retryLimit: 2, retryDelay: 30, expireInSeconds: 120 },
   // Hourly: the morning briefs that are due (H5).
   "employer-briefs": { retryLimit: 1, retryDelay: 120, expireInSeconds: 1800 },
+  "employer-weekly-reports": { retryLimit: 1, retryDelay: 300, expireInSeconds: 1800 },
   // An added CV (HIRING_PLAN.md H6): read, then reviewed. Temporary AI failures retry; the last attempt uses the rules.
   "read-added-cv": { retryLimit: 3, retryDelay: 30, expireInSeconds: 300 },
 };

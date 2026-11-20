@@ -135,6 +135,9 @@ export function notificationText(item: NotificationItem, i18n: Translator): stri
         ? i18n.t("applications.employerOffer.inbox.withdrawn", { title: job })
         : i18n.t("applications.employerOffer.inbox.sent", { title: job, day });
     }
+    // H8: the weekly report is ready; numbers stay on its page.
+    case "employer_weekly_report":
+      return i18n.t("employer.day.inbox.weekly", { company: string(data, "companyName") });
     case "admin_review_needed":
       return i18n.tCode("employer.inbox.review", string(data, "queue")) ?? i18n.t("notifications.kind.unknown");
     default:
@@ -157,6 +160,7 @@ export function notificationTarget(item: NotificationItem): string {
   if (item.kind === "employer_new_applicant" && string(item.data, "submissionId")) return `/employer/applicants/${id("submissionId")}`;
   if (item.kind === "employer_applicants_waiting") return "/employer/applicants";
   if (item.kind === "employer_brief") return "/employer";
+  if (item.kind === "employer_weekly_report") return `/employer/reports/${string(item.data, "week") ? id("week") : "latest"}`;
   if (item.kind === "employer_update" && string(item.data, "applicationId")) return `/applications/${id("applicationId")}`;
   if ((item.kind === "interview_invite" || item.kind === "interview_invite_cancelled") && string(item.data, "applicationId"))
     return `/applications/${id("applicationId")}`;

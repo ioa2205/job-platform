@@ -15,6 +15,7 @@ import { answeringRu } from "./employer-answering";
 import { hiringTelegramRu } from "./employer-telegram";
 import { addedRu, addedErrorsRu } from "./employer-added";
 import { employerOfferRu, interviewingRu, interviewingErrorsRu, inviteSlotsRu } from "./employer-interviews";
+import { dayRu } from "./employer-day";
 import { cvRu } from "./cv";
 import { cvUpdateRu } from "./cv-update";
 import { refinementRu } from "./refinement";
@@ -53,6 +54,7 @@ export const ru: Messages = {
     telegram: hiringTelegramRu,
     added: addedRu,
     interviewing: interviewingRu,
+    day: dayRu,
     errors: {
       ...employerRu.errors,
       ...postingsRu.errors,

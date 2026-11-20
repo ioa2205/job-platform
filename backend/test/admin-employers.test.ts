@@ -522,6 +522,8 @@ describe("notification kinds", () => {
       // M3
       "employer_posting_expiring",
       "employer_posting_reviewed",
+      // H8
+      "employer_weekly_report",
     ]);
     for (const kind of WORKSPACE_KINDS) expect(ESSENTIAL_KINDS.has(kind)).toBe(false);
     expect(bypassesPause({ kind: "employer_company_reviewed" })).toBe(true);
