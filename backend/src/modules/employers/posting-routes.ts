@@ -354,7 +354,13 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
         postingSeries(company.id, posting),
         employerAiAvailable(company) ? reviewedOpenCount(company.id, posting.id) : 0,
       ]);
-      return { posting: out(posting, company), counts: counts.get(posting.id)!, series, reviewable, diagnostics: shownDiagnostics(posting) };
+      return {
+        posting: out(posting, company),
+        counts: counts.get(posting.id)!,
+        series,
+        reviewable,
+        diagnostics: shownDiagnostics(posting),
+      };
     },
   );
 

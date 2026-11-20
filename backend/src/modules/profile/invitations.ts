@@ -35,7 +35,12 @@ async function settingsOf(userId: string) {
 export async function invitationsForExport(userId: string) {
   const [received, optedOut] = await Promise.all([
     db
-      .select({ id: vacancyInvitations.id, company: companies.name, postingId: vacancyInvitations.postingId, createdAt: vacancyInvitations.createdAt })
+      .select({
+        id: vacancyInvitations.id,
+        company: companies.name,
+        postingId: vacancyInvitations.postingId,
+        createdAt: vacancyInvitations.createdAt,
+      })
       .from(vacancyInvitations)
       .innerJoin(companies, eq(companies.id, vacancyInvitations.companyId))
       .where(eq(vacancyInvitations.userId, userId)),
@@ -53,7 +58,13 @@ export const invitationRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.get(
     "/invitations/settings",
-    { schema: { tags: ["profile"], description: "Whether employers you applied to may invite you, and the companies you stopped.", response: { 200: Settings } } },
+    {
+      schema: {
+        tags: ["profile"],
+        description: "Whether employers you applied to may invite you, and the companies you stopped.",
+        response: { 200: Settings },
+      },
+    },
     async (request) => settingsOf(currentUser(request).id),
   );
 
@@ -99,7 +110,12 @@ export const invitationRoutes: FastifyPluginAsyncZod = async (app) => {
         .where(and(eq(vacancyInvitations.id, request.params.id), eq(vacancyInvitations.userId, user.id)));
       if (!invitation) throw new ApiError(404, "not_found", "Invitation not found");
       await db.insert(invitationOptOuts).values({ userId: user.id, companyId: invitation.companyId }).onConflictDoNothing();
-      await recordEvent({ userId: user.id, actor: "candidate", type: "invitations.company_stopped", data: { companyId: invitation.companyId } });
+      await recordEvent({
+        userId: user.id,
+        actor: "candidate",
+        type: "invitations.company_stopped",
+        data: { companyId: invitation.companyId },
+      });
       return settingsOf(user.id);
     },
   );

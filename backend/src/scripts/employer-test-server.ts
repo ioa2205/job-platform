@@ -26,6 +26,9 @@
  * With the fake model, published vacancies are also translated (`translate-posting`, H10): each text is marked "RU: " or
  * "UZ: ", so `e2e/employer-reach.spec.ts` can tell the translation apart.
  *
+ * EMPLOYER_E2E_DIAGNOSTICS=1 (harness only) runs the daily diagnostics every 2 seconds as if four days had passed
+ * (`refreshDiagnostics` with a later clock; nothing is backdated), so `e2e/employer-reach.spec.ts` can show the cards.
+ *
  * EMPLOYER_E2E_WEEKLY_REPORTS=1 (harness only) makes this week's report, once, for each company that has marked
  * someone hired, with the same code as the Monday job (`reportCompany`), so `e2e/employer-day.spec.ts` (HIRING_PLAN.md
  * H8) can open a report without waiting for Monday 10:00.
@@ -45,6 +48,7 @@ import { translatePosting } from "../modules/employers/translation.js";
 import { readAddedSubmission } from "../modules/employers/added.js";
 import { localDay } from "../modules/employers/activity.js";
 import { localMonday, reportCompany } from "../modules/employers/reports.js";
+import { refreshDiagnostics } from "../modules/employers/diagnostics.js";
 import { matchVacancy } from "../modules/matching/service.js";
 
 const BASE = "jobassistant_employer_e2e";
@@ -130,6 +134,11 @@ if (process.env.EMPLOYER_E2E_WEEKLY_REPORTS === "1") {
   };
   setInterval(() => void report().catch((error: unknown) => console.error("weekly report shortcut failed", error)), 2000).unref();
 }
+if (process.env.EMPLOYER_E2E_DIAGNOSTICS === "1") {
+  // The daily diagnostics as if four days had passed, with the same code as the daily job (`refreshDiagnostics`).
+  const diagnoseSoon = () => refreshDiagnostics(new Date(Date.now() + 4 * 86_400_000));
+  setInterval(() => void diagnoseSoon().catch((error: unknown) => console.error("diagnostics shortcut failed", error)), 2000).unref();
+}
 await app.listen({ port: config.PORT, host: "127.0.0.1" });
 console.log(`Employer test API ready at http://127.0.0.1:${config.PORT}; local generated database, AI and external HTTP disabled`);
 
@@ -212,7 +221,13 @@ function writingFake(): AiProvider {
  */
 function translationAnswer(prompt: string, system: string) {
   const json = prompt.split("<vacancy>\n")[1]?.split("\n</vacancy>")[0] ?? "{}";
-  const v = JSON.parse(json) as { title: string; description: string; responsibilities: string[]; requirements: string[]; benefits: string[] };
+  const v = JSON.parse(json) as {
+    title: string;
+    description: string;
+    responsibilities: string[];
+    requirements: string[];
+    benefits: string[];
+  };
   const mark = system.includes("Russian") ? "RU" : "UZ";
   const tr = (s: string) => `${mark}: ${s}`;
   return {

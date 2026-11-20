@@ -130,7 +130,14 @@ async function candidates(
   ids.forEach((userId, i) => {
     const fits = i < fit;
     const title = fits ? "Buxgalter" : "Haydovchi";
-    factRows.push({ userId, kind: "experience", text: title, data: { title, start: "2020-01", current: true }, source: "candidate", status: "confirmed" });
+    factRows.push({
+      userId,
+      kind: "experience",
+      text: title,
+      data: { title, start: "2020-01", current: true },
+      source: "candidate",
+      status: "confirmed",
+    });
     if (fits) {
       factRows.push({ userId, kind: "skill", text: "1C", data: { name: "1C" }, source: "candidate", status: "confirmed" });
       factRows.push({ userId, kind: "skill", text: "Excel", data: { name: "Excel" }, source: "candidate", status: "confirmed" });
@@ -189,13 +196,7 @@ describe("reach estimate", () => {
     const emp = await employer(CONTENT, false);
     const ids = await candidates(REACH_MIN_PROFILES + 20, 40, {
       prefs: (i) =>
-        i < 5
-          ? { dealBreakers: ["hisobotlar"] }
-          : i < 10
-            ? { blockedCompanies: ["Oila Market"] }
-            : i < 15
-              ? { salaryMin: 20_000_000 }
-              : {},
+        i < 5 ? { dealBreakers: ["hisobotlar"] } : i < 10 ? { blockedCompanies: ["Oila Market"] } : i < 15 ? { salaryMin: 20_000_000 } : {},
     });
     await db.update(users).set({ paused: true }).where(eq(users.id, ids[15]!));
     await db.update(users).set({ role: "admin" }).where(eq(users.id, ids[16]!));
@@ -203,10 +204,7 @@ describe("reach estimate", () => {
     const res = await emp.client.req("POST", `${emp.base}/postings/${emp.postingId}/reach`);
     // 40 − 15 excluded − 3 not counted = 22 → 20.
     expect(res.body.fits).toBe(20);
-    const reach = await postingReach(
-      { id: randomUUID(), content: CONTENT as PostingContent },
-      { name: "Oila Market", market: "uz" },
-    );
+    const reach = await postingReach({ id: randomUUID(), content: CONTENT as PostingContent }, { name: "Oila Market", market: "uz" });
     expect(reach.pool?.fits).toBe(22);
   });
 
@@ -225,7 +223,11 @@ describe("reach estimate", () => {
     await emp.client.req("PATCH", `${emp.base}/postings/${emp.postingId}`, { content: CONTENT });
     expect((await emp.client.req("POST", `${emp.base}/postings/${emp.postingId}/reach`)).body.fits).toBe(30);
     // The 3-second budget: a deadline already passed answers null and is not cached.
-    const late = await postingReach({ id: emp.postingId, content: { ...CONTENT, title: "Kassir" } as PostingContent }, { name: "x", market: "uz" }, { deadline: Date.now() - 1 });
+    const late = await postingReach(
+      { id: emp.postingId, content: { ...CONTENT, title: "Kassir" } as PostingContent },
+      { name: "x", market: "uz" },
+      { deadline: Date.now() - 1 },
+    );
     expect(late).toMatchObject({ status: "timeout", fits: null, activeThisWeek: null });
   });
 
@@ -269,7 +271,11 @@ describe("diagnostics", () => {
     expect(codes(base({ pool: null }))).toEqual([]);
     // pay_below_market: the top of the range under the market's 25th percentile.
     const market = { scope: "city" as const, sample: 12, p25: 9_500_000, median: 11_000_000, p75: 13_000_000 };
-    expect(diagnose(base({ market }))[0]).toEqual({ code: "pay_below_market", field: "salary", params: { median: 11_000_000, sample: 12 } });
+    expect(diagnose(base({ market }))[0]).toEqual({
+      code: "pay_below_market",
+      field: "salary",
+      params: { median: 11_000_000, sample: 12 },
+    });
     expect(codes(base({ market: { ...market, p25: 9_000_000 } }))).toEqual([]);
     // pay_missing.
     expect(codes(base({ content: { ...CONTENT, salaryMin: null, salaryMax: null } as PostingContent }))).toEqual(["pay_missing"]);
@@ -302,7 +308,12 @@ describe("diagnostics", () => {
   it("keeps the plan's order", () => {
     const all = codes(
       base({
-        content: { ...CONTENT, salaryMin: null, salaryMax: null, mustHaves: Array.from({ length: 8 }, (_, i) => `T${i}`) } as PostingContent,
+        content: {
+          ...CONTENT,
+          salaryMin: null,
+          salaryMax: null,
+          mustHaves: Array.from({ length: 8 }, (_, i) => `T${i}`),
+        } as PostingContent,
         pool: pool({ fits: 3, languagePool: 30, languageListed: { Russian: 1 } }),
         suggested: 400,
         opened: 30,
@@ -310,7 +321,15 @@ describe("diagnostics", () => {
         medianAnswerDays: 9,
       }),
     );
-    expect(all).toEqual(["few_fit", "pay_missing", "low_open_rate", "low_apply_rate", "language_gate", "too_many_must_haves", "slow_answers"]);
+    expect(all).toEqual([
+      "few_fit",
+      "pay_missing",
+      "low_open_rate",
+      "low_apply_rate",
+      "language_gate",
+      "too_many_must_haves",
+      "slow_answers",
+    ]);
     expect(THRESHOLDS.fewFit).toBe(10);
   });
 
@@ -318,8 +337,14 @@ describe("diagnostics", () => {
     const noPay = { ...CONTENT, salaryMin: null, salaryMax: null, salaryNegotiable: true };
     const emp = await employer({ ...noPay, mustHaves: Array.from({ length: 7 }, (_, i) => `Talab ${i}`) });
     const fresh = await employer(noPay);
-    await db.update(postings).set({ publishedAt: new Date(Date.now() - 4 * DAY) }).where(eq(postings.id, emp.postingId));
-    await db.update(postings).set({ publishedAt: new Date(Date.now() - 2 * DAY) }).where(eq(postings.id, fresh.postingId));
+    await db
+      .update(postings)
+      .set({ publishedAt: new Date(Date.now() - 4 * DAY) })
+      .where(eq(postings.id, emp.postingId));
+    await db
+      .update(postings)
+      .set({ publishedAt: new Date(Date.now() - 2 * DAY) })
+      .where(eq(postings.id, fresh.postingId));
     expect(await refreshDiagnostics()).toBe(1);
     const page = await emp.client.req("GET", `${emp.base}/postings/${emp.postingId}`);
     // A small platform: no reach rules. Pay missing, too many must-haves.
@@ -403,7 +428,11 @@ describe("translation", () => {
     expect(calls.sort()).toEqual(["RU", "UZ"]);
     const t = await en.client.req("GET", `${en.base}/postings/${en.postingId}/translation`);
     expect(t.body).toMatchObject({ original: "en", targets: ["uz_latn", "ru"], aiAvailable: true });
-    const ru = await employer({ ...CONTENT, title: "Бухгалтер", description: "Требуется опытный бухгалтер со знанием 1С и Excel в сеть магазинов." });
+    const ru = await employer({
+      ...CONTENT,
+      title: "Бухгалтер",
+      description: "Требуется опытный бухгалтер со знанием 1С и Excel в сеть магазинов.",
+    });
     expect((await ru.client.req("GET", `${ru.base}/postings/${ru.postingId}/translation`)).body.targets).toEqual(["uz_latn"]);
   });
 
@@ -421,10 +450,12 @@ describe("translation", () => {
     };
     // Lists must pair with the original's lines; warning signs are refused.
     expect((await emp.client.req("PUT", url, { ...edit, benefits: [] })).body.error.code).toBe("translation_mismatch");
-    expect((await emp.client.req("PUT", url, { ...edit, description: "Необходимо внести предоплату за обучение 500 000 сум." })).body.error.code).toBe(
-      "translation_flagged",
+    expect(
+      (await emp.client.req("PUT", url, { ...edit, description: "Необходимо внести предоплату за обучение 500 000 сум." })).body.error.code,
+    ).toBe("translation_flagged");
+    expect((await emp.client.req("PUT", `${emp.base}/postings/${emp.postingId}/translation/uz_latn`, edit)).body.error.code).toBe(
+      "translation_language",
     );
-    expect((await emp.client.req("PUT", `${emp.base}/postings/${emp.postingId}/translation/uz_latn`, edit)).body.error.code).toBe("translation_language");
     const saved = await emp.client.req("PUT", url, edit);
     expect(saved.status, JSON.stringify(saved.body)).toBe(200);
     expect(saved.body.entries[0]).toMatchObject({ language: "ru", source: "edited", outdated: false, title: "Бухгалтер" });
@@ -473,7 +504,13 @@ describe("translation", () => {
 /** A platform applicant of `emp` (directly inserted), applied to the posting's vacancy. */
 async function pastApplicant(emp: Employer, opts: { stage?: SubmissionStage; userId?: string; summary?: string; name?: string } = {}) {
   const userId =
-    opts.userId ?? (await db.insert(users).values({ email: `${randomUUID()}@example.com`, onboardingStep: "done" }).returning())[0]!.id;
+    opts.userId ??
+    (
+      await db
+        .insert(users)
+        .values({ email: `${randomUUID()}@example.com`, onboardingStep: "done" })
+        .returning()
+    )[0]!.id;
   const [a] = await db
     .insert(applications)
     .values({ userId, vacancyId: emp.vacancyId, channel: "platform", target: "", language: "uz", status: "submitted" })
@@ -491,7 +528,16 @@ async function pastApplicant(emp: Employer, opts: { stage?: SubmissionStage; use
         fullName: opts.name ?? "Dilnoza Karimova",
         headline: "Buxgalter",
         language: "uz",
-        cv: { fullName: "Dilnoza Karimova", headline: "Buxgalter", contacts: [], experience: [], education: [], skills: [], languages: [], certificates: [] },
+        cv: {
+          fullName: "Dilnoza Karimova",
+          headline: "Buxgalter",
+          contacts: [],
+          experience: [],
+          education: [],
+          skills: [],
+          languages: [],
+          certificates: [],
+        },
         message: null,
         coverage: { skills: { mentioned: [], notMentioned: [] }, languages: { mentioned: [], notMentioned: [] } },
       } as never,
@@ -537,7 +583,16 @@ describe("past applicants", () => {
     await db.insert(preferences).values({ userId: globalOff.userId, employerInvitations: false });
     const second = await secondVacancy(emp);
     const appliedAlready = await pastApplicant(emp);
-    await db.insert(applications).values({ userId: appliedAlready.userId, vacancyId: second.vacancyId, channel: "platform", target: "", language: "uz", status: "prepared" });
+    await db
+      .insert(applications)
+      .values({
+        userId: appliedAlready.userId,
+        vacancyId: second.vacancyId,
+        channel: "platform",
+        target: "",
+        language: "uz",
+        status: "prepared",
+      });
 
     const list = await emp.client.req("GET", `${emp.base}/postings/${second.postingId}/past-applicants`);
     expect(list.status).toBe(200);
@@ -571,7 +626,7 @@ describe("past applicants", () => {
     const [n] = await db.select().from(notifications).where(eq(notifications.userId, one.userId));
     expect(n).toMatchObject({ kind: "employer_invitation" });
     expect(n!.data).toMatchObject({ vacancyId: second.vacancyId, title: "Bosh buxgalter", company: "Oila Market" });
-    expect(renderText("en", { kind: "employer_invitation", ...(n!.data as never) })?.text).toBe(
+    expect(renderText("en", { kind: "employer_invitation", ...(n!.data as object) } as never)?.text).toBe(
       "Oila Market, where you applied before, invites you to apply: Bosh buxgalter. Open it in the app.",
     );
     // Again for the same vacancy, or for a third vacancy within 14 days: skipped.
@@ -581,10 +636,22 @@ describe("past applicants", () => {
     });
     const third = await secondVacancy(emp, "Buxgalter yordamchisi");
     expect((await emp.client.req("GET", `${emp.base}/postings/${third.postingId}/past-applicants`)).body.items).toEqual([]);
-    expect((await emp.client.req("POST", `${emp.base}/postings/${third.postingId}/past-applicants/invite`, { submissionIds: [one.submissionId] })).body.invited).toBe(0);
+    expect(
+      (
+        await emp.client.req("POST", `${emp.base}/postings/${third.postingId}/past-applicants/invite`, {
+          submissionIds: [one.submissionId],
+        })
+      ).body.invited,
+    ).toBe(0);
     // After 14 days the company may invite again, to another vacancy.
     await db.update(vacancyInvitations).set({ createdAt: new Date(Date.now() - 15 * DAY) });
-    expect((await emp.client.req("POST", `${emp.base}/postings/${third.postingId}/past-applicants/invite`, { submissionIds: [one.submissionId] })).body.invited).toBe(1);
+    expect(
+      (
+        await emp.client.req("POST", `${emp.base}/postings/${third.postingId}/past-applicants/invite`, {
+          submissionIds: [one.submissionId],
+        })
+      ).body.invited,
+    ).toBe(1);
     // Another company's applicant id is just not eligible; another company's posting is 404.
     const other = await employer();
     const theirs = await pastApplicant(other);
@@ -593,9 +660,13 @@ describe("past applicants", () => {
     // More than 20 ids are refused; a draft cannot invite.
     expect((await emp.client.req("POST", url, { submissionIds: Array.from({ length: 21 }, () => randomUUID()) })).status).toBe(400);
     const draft = await emp.client.req("POST", `${emp.base}/postings`, { content: CONTENT });
-    expect((await emp.client.req("POST", `${emp.base}/postings/${draft.body.posting.id}/past-applicants/invite`, { submissionIds: [one.submissionId] })).body.error.code).toBe(
-      "invalid_transition",
-    );
+    expect(
+      (
+        await emp.client.req("POST", `${emp.base}/postings/${draft.body.posting.id}/past-applicants/invite`, {
+          submissionIds: [one.submissionId],
+        })
+      ).body.error.code,
+    ).toBe("invalid_transition");
     // Invitation records are purged after 400 days.
     await db.update(vacancyInvitations).set({ createdAt: new Date(Date.now() - (INVITATIONS_KEEP_DAYS + 1) * DAY) });
     expect((await runApplicantMaintenance()).invitationsPurged).toBe(2);
@@ -606,7 +677,9 @@ describe("past applicants", () => {
     const candidate = await account("Dilnoza");
     const applicant = await pastApplicant(emp, { userId: candidate.user.id });
     const second = await secondVacancy(emp);
-    await emp.client.req("POST", `${emp.base}/postings/${second.postingId}/past-applicants/invite`, { submissionIds: [applicant.submissionId] });
+    await emp.client.req("POST", `${emp.base}/postings/${second.postingId}/past-applicants/invite`, {
+      submissionIds: [applicant.submissionId],
+    });
     const [invitation] = await db.select().from(vacancyInvitations);
     expect((await candidate.client.req("GET", "/api/v1/invitations/settings")).body).toEqual({ allowed: true, optedOut: [] });
     // Someone else's invitation is 404.
@@ -628,7 +701,10 @@ describe("past applicants", () => {
     const exported = await candidate.client.req("GET", "/api/v1/auth/me/export");
     expect(exported.body.invitations.optedOut).toEqual([]);
     expect(exported.body.preferences.employerInvitations).toBe(false);
-    const [p] = await db.select().from(preferences).where(and(eq(preferences.userId, candidate.user.id)));
+    const [p] = await db
+      .select()
+      .from(preferences)
+      .where(and(eq(preferences.userId, candidate.user.id)));
     expect(p!.employerInvitations).toBe(false);
   });
 });

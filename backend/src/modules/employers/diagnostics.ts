@@ -88,7 +88,8 @@ export function diagnose(input: DiagnoseInput): PostingDiagnostic[] {
     }
   }
   const must = c.mustHaves?.length ?? 0;
-  if (must > MUST_HAVES_ADVISED) out.push({ code: "too_many_must_haves", field: "mustHaves", params: { count: must, advised: MUST_HAVES_ADVISED } });
+  if (must > MUST_HAVES_ADVISED)
+    out.push({ code: "too_many_must_haves", field: "mustHaves", params: { count: must, advised: MUST_HAVES_ADVISED } });
   if (input.medianAnswerDays !== null && input.medianAnswerDays > t.slowAnswerDays) {
     out.push({ code: "slow_answers", field: null, params: { days: input.medianAnswerDays } });
   }
@@ -129,7 +130,10 @@ export async function refreshDiagnostics(now = new Date()): Promise<number> {
     const ps = list.map((r) => r.posting);
     const [counts, suggested, applied] = await Promise.all([
       postingCounts(companyId, ps, now),
-      suggestedRaw(companyId, ps.flatMap((p) => (p.vacancyId ? [p.vacancyId] : []))),
+      suggestedRaw(
+        companyId,
+        ps.flatMap((p) => (p.vacancyId ? [p.vacancyId] : [])),
+      ),
       platformApplied(ps.map((p) => p.id)),
     ]);
     for (const { posting, company } of list) {

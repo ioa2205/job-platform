@@ -13,7 +13,14 @@
  */
 import { and, eq } from "drizzle-orm";
 import { db } from "../../db/client.js";
-import { companies, postings, vacancies, type TranslationLanguage, type VacancyTranslation, type VacancyTranslations } from "../../db/schema.js";
+import {
+  companies,
+  postings,
+  vacancies,
+  type TranslationLanguage,
+  type VacancyTranslation,
+  type VacancyTranslations,
+} from "../../db/schema.js";
 import { ApiError } from "../../http/errors.js";
 import { enqueue } from "../../jobs/queue.js";
 import { logger } from "../../logger.js";
@@ -203,7 +210,8 @@ export async function saveTranslation(
     }
   }
   const risk = riskOf({ ...posting.content, ...text, mustHaves: [], niceToHaves: [] }, company.name);
-  if (risk.needsReview) throw new ApiError(422, "translation_flagged", "This text shows warning signs. Remove payments, cards or documents.");
+  if (risk.needsReview)
+    throw new ApiError(422, "translation_flagged", "This text shows warning signs. Remove payments, cards or documents.");
   const entry: VacancyTranslation = {
     ...text,
     source: "edited",

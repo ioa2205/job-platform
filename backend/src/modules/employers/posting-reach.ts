@@ -58,7 +58,11 @@ export type ReachEstimate = { status: ReachStatus; fits: number | null; activeTh
 export function vacancyForReach(content: PostingContent, companyName: string): VacancyForMatch | null {
   const title = content.title?.trim();
   if (!title) return null;
-  const { vacancy, rawText } = toVacancy({ ...content, title, description: content.description ?? "" }, "00000000-0000-0000-0000-000000000000", companyName);
+  const { vacancy, rawText } = toVacancy(
+    { ...content, title, description: content.description ?? "" },
+    "00000000-0000-0000-0000-000000000000",
+    companyName,
+  );
   return { ...vacancyValues(vacancy, { postedAt: null, rawText, extractedBy: "employer" }), description: content.description ?? "" };
 }
 
@@ -170,4 +174,3 @@ export async function postingReach(
   if (cache.size > 2000) cache.delete(cache.keys().next().value!);
   return value;
 }
-

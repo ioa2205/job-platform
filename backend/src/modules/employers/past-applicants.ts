@@ -65,7 +65,12 @@ type Row = {
 async function eligible(company: Company, posting: Posting, only?: string[]): Promise<Row[]> {
   const title = posting.content.title?.trim() ?? "";
   if (!title || !posting.vacancyId) return [];
-  const ids = only ? sql`and s.id in (${sql.join(only.map((id) => sql`${id}::uuid`), sql`, `)})` : sql``;
+  const ids = only
+    ? sql`and s.id in (${sql.join(
+        only.map((id) => sql`${id}::uuid`),
+        sql`, `,
+      )})`
+    : sql``;
   const rows = await db.execute<Row>(sql`
     select distinct on (s.candidate_user_id)
       s.id as submission_id, s.candidate_user_id as user_id,
@@ -193,8 +198,9 @@ export async function invitePastApplicants(
 export async function purgeInvitations(now = new Date()): Promise<number> {
   const removed = await db
     .delete(vacancyInvitations)
-    .where(sql`${vacancyInvitations.createdAt} < ${new Date(now.getTime() - INVITATIONS_KEEP_DAYS * 86_400_000).toISOString()}::timestamptz`)
+    .where(
+      sql`${vacancyInvitations.createdAt} < ${new Date(now.getTime() - INVITATIONS_KEEP_DAYS * 86_400_000).toISOString()}::timestamptz`,
+    )
     .returning({ id: vacancyInvitations.id });
   return removed.length;
 }
-
