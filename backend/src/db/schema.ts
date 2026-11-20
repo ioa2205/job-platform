@@ -1533,11 +1533,21 @@ export const applicantReviews = pgTable(
 
 export type InviteStatus = "proposed" | "accepted" | "declined" | "cancelled" | "expired";
 export type InviteDeclineReason = "time" | "not_interested";
+/** One time an employer offers (HIRING_PLAN.md H7). An invitation has 1–3, at least 30 minutes apart. */
+export type InviteSlot = { startsAt: string; durationMinutes: number };
+/**
+ * `invite`: a platform applicant answers it. `scheduled` (H7): an interview with someone the employer added, arranged
+ * outside the platform; accepted when created, and nobody outside the team hears about it.
+ */
+export type InviteKind = "invite" | "scheduled";
+/** What happened at the interview, from "How did it go?" (H7). `no_show` stays with the company. */
+export type InterviewOutcome = "next_round" | "offer" | "not_fit" | "no_show";
 
 /**
  * An employer's interview invitation to one applicant (EMPLOYER_ADMIN_PLAN.md M6). Accepting it creates an ordinary
  * row in `interviews` for the candidate, so the calendar file, brief and reminders work as for one typed by hand.
  * At most one `proposed` invitation per applicant (partial unique index).
+ * H7: `startsAt`/`durationMinutes` are the earliest slot while proposed and the chosen slot once accepted.
  */
 export const interviewInvites = pgTable(
   "interview_invites",
@@ -1547,8 +1557,12 @@ export const interviewInvites = pgTable(
       .notNull()
       .references(() => submissions.id, { onDelete: "cascade" }),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    kind: text("kind").$type<InviteKind>().notNull().default("invite"),
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
     durationMinutes: integer("duration_minutes").notNull().default(60),
+    // H7: the times offered, earliest first; `chosenSlot` is the index the candidate picked.
+    slots: jsonb("slots").$type<InviteSlot[]>().notNull().default([]),
+    chosenSlot: integer("chosen_slot"),
     format: text("format").$type<"online" | "in_person" | "phone">().notNull(),
     location: text("location"),
     meetingUrl: text("meeting_url"),
@@ -1557,6 +1571,14 @@ export const interviewInvites = pgTable(
     declineReason: text("decline_reason").$type<InviteDeclineReason | null>(),
     respondedAt: timestamp("responded_at", { withTimezone: true }),
     interviewId: uuid("interview_id").references(() => interviews.id, { onDelete: "set null" }),
+    // H7: the employer's reminders already sent (`soon`, `outcome`), each claimed once; and "How did it go?".
+    remindersSent: text("reminders_sent")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    outcome: text("outcome").$type<InterviewOutcome | null>(),
+    outcomeAt: timestamp("outcome_at", { withTimezone: true }),
+    outcomeBy: uuid("outcome_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -1566,6 +1588,109 @@ export const interviewInvites = pgTable(
       .on(t.submissionId)
       .where(sql`${t.status} = 'proposed'`),
     index("interview_invites_status_idx").on(t.status, t.startsAt),
+  ],
+);
+
+/** One question of an interview kit (HIRING_PLAN.md H7). `itemId` is the checklist line it asks about, if any. */
+export type KitQuestion = { id: string; text: string; goodAnswer: string | null; itemId: string | null };
+
+/**
+ * An interview kit for one applicant (HIRING_PLAN.md H7): the role part (one question per must-have first, cached per
+ * posting and checklist) and the person part (from the review's open lines, cached per applicant). Removed with the
+ * snapshot, like the review.
+ */
+export const interviewKits = pgTable(
+  "interview_kits",
+  {
+    submissionId: uuid("submission_id")
+      .primaryKey()
+      .references(() => submissions.id, { onDelete: "cascade" }),
+    postingId: uuid("posting_id").references(() => postings.id, { onDelete: "set null" }),
+    checklistHash: text("checklist_hash").notNull(),
+    // Which review answers the person part was built from, so a new review builds it again.
+    reviewHash: text("review_hash").notNull(),
+    language: text("language").$type<WorkingLanguage>().notNull(),
+    role: jsonb("role").$type<KitQuestion[]>().notNull(),
+    person: jsonb("person").$type<KitQuestion[]>().notNull(),
+    roleSource: text("role_source").$type<"ai" | "template">().notNull(),
+    personSource: text("person_source").$type<"ai" | "template">().notNull(),
+    model: text("model"),
+    promptVersion: text("prompt_version"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("interview_kits_posting_idx").on(t.postingId, t.checklistHash, t.language)],
+);
+
+export type FeedbackRating = "strong" | "ok" | "weak" | "not_covered";
+export type FeedbackOverall = "yes" | "maybe" | "no";
+
+/**
+ * One interviewer's feedback on one interview (HIRING_PLAN.md H7, D8): a rating per checklist line, an overall answer
+ * and notes. Colleagues' feedback is shown to deciders always and to others only after their own. Removed at
+ * withdrawal and at the retention purge.
+ */
+export const interviewFeedback = pgTable(
+  "interview_feedback",
+  {
+    id: id(),
+    inviteId: uuid("invite_id")
+      .notNull()
+      .references(() => interviewInvites.id, { onDelete: "cascade" }),
+    submissionId: uuid("submission_id")
+      .notNull()
+      .references(() => submissions.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    ratings: jsonb("ratings").$type<Record<string, FeedbackRating>>().notNull().default({}),
+    overall: text("overall").$type<FeedbackOverall>().notNull(),
+    notes: text("notes"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("interview_feedback_author_idx").on(t.inviteId, t.authorId),
+    index("interview_feedback_submission_idx").on(t.submissionId),
+  ],
+);
+
+export type OfferStatus = "sent" | "accepted" | "discuss" | "declined" | "withdrawn" | "expired";
+
+/**
+ * A job offer to one platform applicant (HIRING_PLAN.md H7). At most one open (`sent` or `discuss`) per applicant.
+ * Kept with the row; the note is cleared at the retention purge. `answerBy` is a local date (`TIMEZONE`).
+ */
+export const offers = pgTable(
+  "offers",
+  {
+    id: id(),
+    submissionId: uuid("submission_id")
+      .notNull()
+      .references(() => submissions.id, { onDelete: "cascade" }),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    amount: integer("amount").notNull(),
+    currency: text("currency").$type<Currency>().notNull(),
+    period: text("period").$type<SalaryPeriod>().notNull(),
+    gross: boolean("gross"),
+    startDate: date("start_date", { mode: "string" }),
+    answerBy: date("answer_by", { mode: "string" }).notNull(),
+    note: text("note"),
+    status: text("status").$type<OfferStatus>().notNull().default("sent"),
+    respondedAt: timestamp("responded_at", { withTimezone: true }),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("offers_submission_idx").on(t.submissionId, t.createdAt),
+    uniqueIndex("offers_one_open_idx")
+      .on(t.submissionId)
+      .where(sql`${t.status} in ('sent', 'discuss')`),
+    index("offers_status_idx").on(t.status, t.answerBy),
   ],
 );
 
