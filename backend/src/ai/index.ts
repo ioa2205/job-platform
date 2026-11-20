@@ -115,6 +115,9 @@ export async function generateObject<T>(ctx: CallContext, req: GenerateObjectReq
   if (req.parts.some((x) => x.type === "pdf") && !p.supportsPdf) {
     throw new AiError("unsupported_input", `${p.name} provider cannot read PDF files directly`);
   }
+  if (req.parts.some((x) => x.type === "audio") && !p.supportsAudio) {
+    throw new AiError("unsupported_input", `${p.name} provider cannot listen to audio`);
+  }
   const context = { ...ctx, operationId: ctx.operationId ?? randomUUID() };
   let lastError: unknown;
   const attempts = req.attempts ?? 2;

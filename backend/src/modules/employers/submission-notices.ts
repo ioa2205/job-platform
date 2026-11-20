@@ -1,11 +1,12 @@
 /**
  * Telling employers about applicants (EMPLOYER_ADMIN_PLAN.md M5 step 11). New applicants are announced one by one up
  * to `NEW_APPLICANT_DAILY_CAP` per company per local day; the next one sends a single "applicants waiting" summary and
- * the rest of the day stays quiet. Telegram texts never carry the candidate's name.
+ * the rest of the day stays quiet. The stored notifications never carry the candidate's name; since H5 the Telegram
+ * card does (decision D3), and only `instant` members get cards (`applicant-cards.ts`).
  */
 import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { db } from "../../db/client.js";
-import { companyMembers, submissions } from "../../db/schema.js";
+import { companyMembers, submissions, type MemberNotify } from "../../db/schema.js";
 import { startOfLocalDay } from "../assistant/service.js";
 import { notify } from "../notifications/service.js";
 
@@ -13,8 +14,12 @@ export const NEW_APPLICANT_DAILY_CAP = 10;
 /** An applicant is "waiting" after this many days at `new` or `viewed`. */
 export const WAITING_AFTER_DAYS = 3;
 
-export async function memberIds(companyId: string): Promise<string[]> {
-  const rows = await db.select({ userId: companyMembers.userId }).from(companyMembers).where(eq(companyMembers.companyId, companyId));
+/** The company's members, or only those whose Telegram setting is one of `notify`. */
+export async function memberIds(companyId: string, notify?: MemberNotify[]): Promise<string[]> {
+  const rows = await db
+    .select({ userId: companyMembers.userId })
+    .from(companyMembers)
+    .where(and(eq(companyMembers.companyId, companyId), notify ? inArray(companyMembers.notify, notify) : undefined));
   return rows.map((r) => r.userId);
 }
 

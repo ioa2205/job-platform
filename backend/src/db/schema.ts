@@ -1063,6 +1063,11 @@ export type CompanyKind = "company" | "agency" | "individual";
 export type CompanySize = "1-10" | "11-50" | "51-200" | "201-1000" | "1000+";
 export type CompanyVerification = "unverified" | "pending" | "verified" | "rejected";
 export type CompanyRole = "owner" | "recruiter";
+/** A member's Telegram setting (HIRING_PLAN.md H5). The in-app inbox always gets everything. */
+export const MEMBER_NOTIFY = ["instant", "brief", "off"] as const;
+export type MemberNotify = (typeof MEMBER_NOTIFY)[number];
+export const BRIEF_DAYS = ["weekdays", "daily"] as const;
+export type BriefDays = (typeof BRIEF_DAYS)[number];
 /** The language and script the assistant writes in for a company's team (HIRING_PLAN.md D10). */
 export const WORKING_LANGUAGES = ["uz_latn", "uz_cyrl", "ru", "en"] as const;
 export type WorkingLanguage = (typeof WORKING_LANGUAGES)[number];
@@ -1123,6 +1128,12 @@ export const companyMembers = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     role: text("role").$type<CompanyRole>().notNull(),
+    // What this member hears in Telegram (HIRING_PLAN.md H5): every new applicant, only the morning brief, or nothing.
+    notify: text("notify").$type<MemberNotify>().notNull().default("instant"),
+    // The brief's local hour in `config.TIMEZONE`, "HH:00", and on which days it comes.
+    briefTime: text("brief_time").notNull().default("09:00"),
+    briefDays: text("brief_days").$type<BriefDays>().notNull().default("weekdays"),
+    lastBriefAt: timestamp("last_brief_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("company_members_company_user_idx").on(t.companyId, t.userId), index("company_members_user_idx").on(t.userId)],
@@ -1363,6 +1374,9 @@ export type SubmissionSnapshot = {
   coverage: Coverage;
 };
 
+/** One applicant card sent to one member in Telegram (HIRING_PLAN.md H5). Ids only. */
+export type TelegramCard = { userId: string; chatId: number; messageId: number };
+
 /**
  * An application delivered on the platform: the employer's inbox row (EMPLOYER_ADMIN_PLAN.md 4.3, 4.4 and M5).
  * The snapshot is cleared when the candidate withdraws and purged after the posting closed; the row goes with the
@@ -1401,6 +1415,10 @@ export const submissions = pgTable(
     rejectionReason: text("rejection_reason").$type<SubmissionRejectionReason | null>(),
     internalNotes: text("internal_notes"),
     purgedAt: timestamp("purged_at", { withTimezone: true }),
+    // HIRING_PLAN.md H5: when the members were told about this applicant (once), and the Telegram cards sent, so a
+    // card can be edited after a decision or a withdrawal.
+    noticeSentAt: timestamp("notice_sent_at", { withTimezone: true }),
+    telegramCards: jsonb("telegram_cards").$type<TelegramCard[]>().notNull().default([]),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

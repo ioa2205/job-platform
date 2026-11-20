@@ -30,6 +30,7 @@ import {
 import { enqueue } from "../../../jobs/queue.js";
 import { logger } from "../../../logger.js";
 import type { Company } from "../access.js";
+import { sendApplicantNotice } from "../applicant-cards.js";
 import { employerAiAvailable, generateForCompany } from "./ai.js";
 import { blindText, nameTokens, PLACEHOLDERS } from "./blind.js";
 import { bandOf, buildChecklist, countsOf, yearsIn, type Checklist, type ChecklistLine } from "./checklist.js";
@@ -418,6 +419,17 @@ async function store(
  * applicant without a review row (delivered before H3) is never reviewed.
  */
 export async function reviewSubmission(submissionId: string, opts: { lastAttempt?: boolean; now?: Date } = {}): Promise<ReviewRun> {
+  const run = await runReview(submissionId, opts);
+  // H5: the applicant card goes out as soon as the review has an outcome (once; the delayed job covers a late one).
+  if (run !== "skipped" && run !== "cached") {
+    await sendApplicantNotice(submissionId, opts.now).catch((err: unknown) =>
+      logger.warn({ err: err instanceof Error ? err.message : err, submissionId }, "New applicant notice failed"),
+    );
+  }
+  return run;
+}
+
+async function runReview(submissionId: string, opts: { lastAttempt?: boolean; now?: Date }): Promise<ReviewRun> {
   const now = opts.now ?? new Date();
   const [row] = await db
     .select({ submission: submissions, review: applicantReviews, content: postings.content, company: companies })

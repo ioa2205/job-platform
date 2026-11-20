@@ -12,6 +12,8 @@ import { purgePhoneCodes } from "../modules/auth/phone.js";
 import { runApplicantMaintenance, runEmployerMaintenance } from "../modules/employers/maintenance.js";
 import { precheckPosting } from "../modules/employers/assistant/check.js";
 import { retryWaitingReviews, reviewSubmission } from "../modules/employers/assistant/review.js";
+import { sendApplicantNotice } from "../modules/employers/applicant-cards.js";
+import { sendBriefs } from "../modules/employers/brief.js";
 import { purgeOldTraffic } from "../modules/admin/traffic.js";
 import { purgeExpired } from "../modules/auth/service.js";
 import { purgeLoginRequests } from "../modules/auth/telegram-confirm.js";
@@ -96,6 +98,12 @@ const handlers: { [N in JobName]: Handler<N> } = {
   "retry-reviews": async () => {
     await retryWaitingReviews();
   },
+  "employer-applicant-notice": async ({ submissionId }) => {
+    await sendApplicantNotice(submissionId);
+  },
+  "employer-briefs": async () => {
+    await sendBriefs();
+  },
   "process-document": async ({ documentId }) => {
     await processDocument(documentId);
   },
@@ -171,12 +179,15 @@ export async function startWorkers(options: { catchUp?: boolean } = {}): Promise
     await boss.schedule("employer-maintenance", "0 9 * * *", {}, { tz: config.TIMEZONE });
     // The AI budget's day is the UTC day, so reviews waiting for allowance are retried just after it starts.
     await boss.schedule("retry-reviews", "10 0 * * *", {}, { tz: "UTC" });
+    // Morning briefs at each member's chosen hour (local time); a brief missed while asleep comes within 3 hours.
+    await boss.schedule("employer-briefs", "0 * * * *", {}, { tz: config.TIMEZONE });
     if (options.catchUp) {
       await enqueue("collect-due-sources", {}, { singletonKey: "visitor-resume", singletonSeconds: 60 });
       await enqueue("refresh-catalogues", {}, { singletonKey: "visitor-resume", singletonSeconds: 60 });
       // A missed 09:00 run is caught up when the service wakes; the job only acts on stored times.
       await enqueue("employer-maintenance", {}, { singletonKey: "visitor-resume", singletonSeconds: 3600 });
       await enqueue("retry-reviews", {}, { singletonKey: "visitor-resume", singletonSeconds: 3600 });
+      await enqueue("employer-briefs", {}, { singletonKey: "visitor-resume", singletonSeconds: 600 });
     }
     logger.info("Workers started");
     return stop;

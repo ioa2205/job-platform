@@ -12,10 +12,9 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "../../db/client.js";
 import { companies, postings, submissions, vacancies } from "../../db/schema.js";
-import { logger } from "../../logger.js";
 import { queueReviewAtDelivery } from "../employers/assistant/review.js";
 import { coverageOf } from "../employers/coverage.js";
-import { notifyNewApplicant } from "../employers/submission-notices.js";
+import { announceAtDelivery } from "../employers/applicant-cards.js";
 import type { ChannelSender } from "./senders.js";
 
 export const platformEvidence = (submissionId: string) => ({ kind: "platform" as const, details: `submission:${submissionId}` });
@@ -72,15 +71,8 @@ export const platformSender: ChannelSender = {
     if (delivered.fresh) {
       // The summary and checklist (HIRING_PLAN.md H3), after the transaction; it never fails the delivery.
       await queueReviewAtDelivery(delivered.id);
-      // Telling the employer must never undo a delivery that already happened.
-      await notifyNewApplicant({
-        companyId: delivered.row.company.id,
-        postingId: delivered.row.posting.id,
-        submissionId: delivered.id,
-        title: delivered.row.vacancy.title,
-      }).catch((err: unknown) =>
-        logger.warn({ err: err instanceof Error ? err.message : err, submissionId: delivered.id }, "New applicant notice failed"),
-      );
+      // Telling the employer (H5: the card waits up to 180 s for the review) never undoes a delivery; it never throws.
+      await announceAtDelivery(delivered.id);
     }
     return { ok: true, evidence: platformEvidence(delivered.id) };
   },

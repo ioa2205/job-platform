@@ -19,6 +19,8 @@ function toContent(parts: AiPart[]): Anthropic.Beta.BetaContentBlockParam[] {
     if (part.type === "text") text.push({ type: "text", text: part.text });
     else if (part.type === "image") {
       media.push({ type: "image", source: { type: "base64", media_type: part.mediaType, data: part.data } });
+    } else if (part.type === "audio") {
+      throw new AiError("unsupported_input", "Anthropic provider cannot listen to audio");
     } else {
       media.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: part.data } });
     }
@@ -30,6 +32,7 @@ export class AnthropicProvider implements AiProvider {
   readonly name = "anthropic" as const;
   readonly supportsImages = true;
   readonly supportsPdf = true;
+  readonly supportsAudio = false;
   private readonly client: Anthropic;
 
   constructor(

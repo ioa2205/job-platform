@@ -22,6 +22,7 @@ function toContent(parts: AiPart[]): OpenAI.Chat.ChatCompletionContentPart[] {
   return parts.map((part): OpenAI.Chat.ChatCompletionContentPart => {
     if (part.type === "text") return { type: "text", text: part.text };
     if (part.type === "image") return { type: "image_url", image_url: { url: `data:${part.mediaType};base64,${part.data}` } };
+    if (part.type === "audio") throw new AiError("unsupported_input", "This provider cannot listen to audio");
     return { type: "file", file: { filename: "document.pdf", file_data: `data:application/pdf;base64,${part.data}` } };
   });
 }
@@ -30,6 +31,7 @@ export class OpenAiCompatibleProvider implements AiProvider {
   readonly name: "openai" | "custom";
   readonly supportsImages = true;
   readonly supportsPdf: boolean;
+  readonly supportsAudio = false;
   private readonly client: OpenAI;
 
   constructor(private readonly opts: Options) {

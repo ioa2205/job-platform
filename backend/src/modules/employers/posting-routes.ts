@@ -3,7 +3,7 @@
  * Registered inside `employerRoutes`, so the EMPLOYER_SIDE flag and sign-in come first; every route then checks
  * membership with `companyAccess` and looks the posting up by its id and the company id together.
  */
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import type { FastifyRequest } from "fastify";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
@@ -15,17 +15,16 @@ import { config } from "../../config.js";
 import { ApiError, badRequest } from "../../http/errors.js";
 import { sniffFileType } from "../../lib/storage.js";
 import { currentUser } from "../../http/security.js";
-import { logger } from "../../logger.js";
 import { recordEvent } from "../events/service.js";
-import { deterministicExtract, extractVacancies, type ExtractionResult } from "../vacancies/extract.js";
 import { companyAccess, type Company } from "./access.js";
 import { PostingCounts, postingCounts, postingSeries, SeriesDay } from "./activity.js";
-import { employerAiAvailable, employerScope } from "./assistant/ai.js";
+import { employerAiAvailable } from "./assistant/ai.js";
 import { dismissSuggestion, runCheck } from "./assistant/check.js";
 import { draftFromNotes, MAX_PHOTOS, NOTES_MAX, NOTES_MIN, PHOTO_MAX_BYTES } from "./assistant/draft.js";
 import { payHint } from "./assistant/pay-hint.js";
 import { recheckAfterChange, reviewedOpenCount } from "./assistant/review.js";
 import { takeCompanyQuota } from "./company-rate.js";
+import { readPost, refuseTooManyDrafts } from "./drafts.js";
 import {
   cleanContent,
   contentFromExtracted,
@@ -46,8 +45,6 @@ import {
   type Posting,
 } from "./publish.js";
 import { closePreview, closeVacancy } from "./closing.js";
-
-export const MAX_DRAFTS = 50;
 
 const Status = z.enum(["draft", "pending_review", "published", "paused", "closed", "rejected"]);
 
@@ -145,37 +142,8 @@ async function findPosting(companyId: string, postingId: string): Promise<Postin
 
 const notEditable = () => new ApiError(409, "invalid_transition", "A closed or refused posting cannot be changed");
 
-/**
- * Reads a pasted post: the rule parser first, a model only when that finds nothing (zero or one AI call). No model
- * configured, an exhausted allowance or a model error all mean "fill the form yourself", never an error.
- */
-/**
- * Rules first; at most one AI call, in the employer budget (the company's cap and the global employer allowance,
- * never the member's own candidate allowance). With `EMPLOYER_AI=off` only the rules run.
- */
-async function readPost(text: string, company: Company, userId: string): Promise<ExtractionResult | null> {
-  const input = { text, images: [], url: null };
-  const rules = deterministicExtract(input);
-  if (rules) return rules;
-  if (!employerAiAvailable(company)) return null;
-  try {
-    return await extractVacancies(input, userId, { reason: "employer_posting", ...employerScope(company) });
-  } catch (err) {
-    logger.info({ err: err instanceof Error ? err.message : err }, "Pasted post could not be read");
-    return null;
-  }
-}
-
 /** Per-company hourly limits of the writing assistant (HIRING_PLAN.md H2). */
 export const ASSIST_LIMITS = { draft: 20, check: 30, payHint: 60 } as const;
-
-async function refuseTooManyDrafts(companyId: string) {
-  const [drafts] = await db
-    .select({ n: sql<number>`count(*)::int` })
-    .from(postings)
-    .where(and(eq(postings.companyId, companyId), eq(postings.status, "draft")));
-  if ((drafts?.n ?? 0) >= MAX_DRAFTS) throw new ApiError(409, "too_many_drafts", "Finish or delete some drafts first");
-}
 
 type Photo = Extract<AiPart, { type: "image" }>;
 const NotesSchema = z

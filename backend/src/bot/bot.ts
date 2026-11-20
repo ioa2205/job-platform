@@ -48,6 +48,7 @@ import { assessmentText } from "../modules/matching/copy.js";
 import { telegramClientOptions } from "./transport.js";
 import { employerSideEnabled } from "../modules/employers/flag.js";
 import { companiesFor } from "../modules/employers/service.js";
+import { offerHiringChoice, registerHiring } from "./hiring.js";
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const DECISION_RE = new RegExp(`^m:(${UUID}):(apply|save|skip)$`);
@@ -241,6 +242,49 @@ async function imageFromMessage(ctx: Context, msg: Message): Promise<{ type: "im
     maxBytes: 10 * 1024 * 1024,
   });
   return res.status === 200 ? { type: "image", mediaType: "image/jpeg", data: res.body.toString("base64") } : null;
+}
+
+/** Checks a forwarded or pasted vacancy for the person as a candidate: a card with Apply, Save and Skip. */
+async function checkVacancy(ctx: Context, user: User, message: Message): Promise<unknown> {
+  const chatId = ctx.chat!.id;
+  const text = message.text ?? message.caption ?? "";
+  const image = await imageFromMessage(ctx, message).catch(() => null);
+  if (!text.trim() && !image) return ctx.reply(t(user.locale, "not_a_vacancy"));
+
+  const status = await ctx.reply(t(user.locale, "processing_vacancy"));
+  const forward = message.forward_origin;
+  const forwardUrl =
+    forward?.type === "channel" && forward.chat.username ? `https://t.me/${forward.chat.username}/${forward.message_id}` : undefined;
+  try {
+    const result = await addVacancyFromCandidate(user.id, {
+      text,
+      url: forwardUrl,
+      images: image ? [image] : [],
+    });
+    await ctx.api.deleteMessage(chatId, status.message_id).catch(() => undefined);
+    if (result.status === "not_vacancy") return ctx.reply(t(user.locale, "not_a_vacancy"));
+    if (result.status === "unreadable") return ctx.reply(t(user.locale, "link_unreadable"));
+    const row = await ownedMatch(user.id, result.matchId);
+    if (!row) return;
+    const excluded = config.CANDIDATE_ASSESSMENT_MODE === "enabled" ? row.match.assessment?.conflicts[0] : row.match.excludedBy;
+    if (excluded) {
+      await ctx.reply(
+        t(user.locale, "vacancy_hidden", {
+          reason:
+            config.CANDIDATE_ASSESSMENT_MODE === "enabled" ? assessmentText(user.locale, excluded) : noteText(user.locale, excluded),
+        }),
+      );
+    }
+    await ctx.reply(vacancyCard(user.locale, row.vacancy, row.match), {
+      parse_mode: "HTML",
+      reply_markup: matchKeyboard(user.locale, row.match.id, row.vacancy.id, forwardUrl ?? (await sourceUrl(row.vacancy.id))),
+      link_preview_options: { is_disabled: true },
+    });
+    if (user.onboardingStep !== "done") await ctx.reply(t(user.locale, "onboarding_needed"), { reply_markup: appButton(user.locale) });
+  } catch (err) {
+    logger.error({ err }, "Vacancy check from Telegram failed");
+    await ctx.api.editMessageText(chatId, status.message_id, t(user.locale, "error")).catch(() => undefined);
+  }
 }
 
 export function createBot(options: { apiRoot?: string } = {}): Bot {
@@ -523,50 +567,18 @@ ${url}`);
     await ctx.editMessageReplyMarkup({ reply_markup: undefined });
   });
 
-  // Any other message: treat it as a vacancy to check (forwarded post, pasted text, link, or screenshot).
+  // Applicant cards, forwarded posts and voice notes from company members, /hire (HIRING_PLAN.md H5).
+  registerHiring(bot, { account, checkAsCandidate: checkVacancy, allowCheck });
+
+  // Any other message: treat it as a vacancy to check (forwarded post, pasted text, link, or screenshot). A company
+  // member is first asked whether they are hiring or looking for work (H5).
   bot.on(["message:text", "message:photo", "message:caption"], async (ctx) => {
     const user = await account(ctx);
     if (!user || !ctx.message) return;
     if (ctx.message.text?.startsWith("/")) return;
     if (!allowCheck(ctx.from!.id)) return;
-    const text = ctx.message.text ?? ctx.message.caption ?? "";
-    const image = await imageFromMessage(ctx, ctx.message).catch(() => null);
-    if (!text.trim() && !image) return ctx.reply(t(user.locale, "not_a_vacancy"));
-
-    const status = await ctx.reply(t(user.locale, "processing_vacancy"));
-    const forward = ctx.message.forward_origin;
-    const forwardUrl =
-      forward?.type === "channel" && forward.chat.username ? `https://t.me/${forward.chat.username}/${forward.message_id}` : undefined;
-    try {
-      const result = await addVacancyFromCandidate(user.id, {
-        text,
-        url: forwardUrl,
-        images: image ? [image] : [],
-      });
-      await ctx.api.deleteMessage(ctx.chat.id, status.message_id).catch(() => undefined);
-      if (result.status === "not_vacancy") return ctx.reply(t(user.locale, "not_a_vacancy"));
-      if (result.status === "unreadable") return ctx.reply(t(user.locale, "link_unreadable"));
-      const row = await ownedMatch(user.id, result.matchId);
-      if (!row) return;
-      const excluded = config.CANDIDATE_ASSESSMENT_MODE === "enabled" ? row.match.assessment?.conflicts[0] : row.match.excludedBy;
-      if (excluded) {
-        await ctx.reply(
-          t(user.locale, "vacancy_hidden", {
-            reason:
-              config.CANDIDATE_ASSESSMENT_MODE === "enabled" ? assessmentText(user.locale, excluded) : noteText(user.locale, excluded),
-          }),
-        );
-      }
-      await ctx.reply(vacancyCard(user.locale, row.vacancy, row.match), {
-        parse_mode: "HTML",
-        reply_markup: matchKeyboard(user.locale, row.match.id, row.vacancy.id, forwardUrl ?? (await sourceUrl(row.vacancy.id))),
-        link_preview_options: { is_disabled: true },
-      });
-      if (user.onboardingStep !== "done") await ctx.reply(t(user.locale, "onboarding_needed"), { reply_markup: appButton(user.locale) });
-    } catch (err) {
-      logger.error({ err }, "Vacancy check from Telegram failed");
-      await ctx.api.editMessageText(ctx.chat.id, status.message_id, t(user.locale, "error")).catch(() => undefined);
-    }
+    if (await offerHiringChoice(ctx, user, ctx.message)) return;
+    await checkVacancy(ctx, user, ctx.message);
   });
 
   bot.catch((err) => logger.error({ err: err.error, update: err.ctx.update.update_id }, "Bot error"));
@@ -581,6 +593,7 @@ export async function startBot(): Promise<Bot | null> {
   const bot = createBot();
   await bot.api.setMyCommands([
     { command: "feed", description: "Best matching jobs / Лучшие вакансии / Mos vakansiyalar" },
+    { command: "hire", description: "Your live vacancies / Ваши вакансии / Vakansiyalaringiz" },
     { command: "pause", description: "Pause the assistant" },
     { command: "resume", description: "Resume the assistant" },
     { command: "login", description: "Sign-in link for the web app" },
