@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "@/components/Button";
 import { buttonClass } from "@/components/buttonStyles";
+import { rowName } from "@/features/employer/added";
 import { Icon } from "@/components/Icon";
 import { EmptyState, QueryState, Skeleton } from "@/components/States";
 import { RejectDialog } from "@/features/employer/RejectDialog";
@@ -38,7 +39,7 @@ function Stack({ companyId, rows, readOnly }: { companyId: string; rows: Submiss
           <p className="text-sm wrap-break-word text-ink-3">
             {top.title} · {t("employer.applicants.applied", { day: formatDay(top.deliveredAt, locale) })}
           </p>
-          <h3 className="mt-2 text-2xl font-semibold wrap-anywhere">{top.fullName ?? t("employer.applicants.withdrawnName")}</h3>
+          <h3 className="mt-2 text-2xl font-semibold wrap-anywhere">{rowName(top, i18n)}</h3>
           {top.headline && <p className="mt-1 wrap-break-word text-ink-2">{top.headline}</p>}
           <p className="mt-4 flex items-center gap-2 text-[0.9375rem] text-ink-2">
             <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-lime" />

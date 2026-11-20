@@ -7,6 +7,7 @@ import { announce } from "@/lib/announce";
 import { formatDay } from "@/lib/dates";
 import { errorMessage } from "@/lib/errorMessage";
 import { ReviewChip } from "./ApplicantList";
+import { rowName } from "./added";
 import { BOARD_COLUMNS, columnCount, columnState, type BoardColumn } from "./answering";
 import type { PostingCounts } from "./postings";
 import { RejectDialog } from "./RejectDialog";
@@ -163,7 +164,7 @@ function Card({ companyId, row, readOnly }: { companyId: string; row: Submission
         params={{ submissionId: row.id }}
         className="block font-semibold wrap-anywhere underline-offset-4 hover:underline"
       >
-        {row.fullName ?? t("employer.applicants.withdrawnName")}
+        {rowName(row, i18n)}
       </Link>
       {chip && (
         <div className="mt-2">

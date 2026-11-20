@@ -7,7 +7,7 @@ import { REJECTION_REASONS, type RejectionReason } from "./submissions";
 
 /**
  * "Not a fit" is a confirmed, final action (EMPLOYER_ADMIN_PLAN.md M5 frontend 2): the dialog says the candidate will be
- * told, with the chosen reason, and that it cannot be undone.
+ * told, with the chosen reason, and that it cannot be undone. For people the employer added, that we don't tell them.
  */
 export function RejectDialog({
   open,
@@ -16,6 +16,7 @@ export function RejectDialog({
   busy,
   error,
   onConfirm,
+  added = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -23,6 +24,8 @@ export function RejectDialog({
   busy: boolean;
   error: unknown;
   onConfirm: (reason: RejectionReason) => void;
+  /** H6: someone the employer added hears nothing from us, so the dialog says to tell them. */
+  added?: boolean;
 }) {
   const i18n = useI18n();
   const { t } = i18n;
@@ -35,7 +38,9 @@ export function RejectDialog({
         <AlertDialog.Content className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-card bg-surface p-6 shadow-menu sm:p-7">
           <AlertDialog.Title className="text-xl font-semibold">{t("employer.applicants.detail.rejectTitle")}</AlertDialog.Title>
           <AlertDialog.Description className="mt-2 leading-relaxed text-ink-2">
-            {t("employer.applicants.detail.rejectBody", { name: name || t("employer.applicants.detail.rejectSomeone") })}
+            {t(added ? "employer.added.page.rejectBody" : "employer.applicants.detail.rejectBody", {
+              name: name || t("employer.applicants.detail.rejectSomeone"),
+            })}
           </AlertDialog.Description>
           <fieldset className="mt-5">
             <legend className="text-[0.9375rem] font-semibold">{t("employer.applicants.detail.rejectReason")}</legend>
