@@ -25,6 +25,8 @@ import {
 } from "@/features/jobs/search";
 import { ReportVacancy } from "@/features/jobs/ReportVacancy";
 import { SkipMenu } from "@/features/jobs/SkipMenu";
+import { TranslationNote } from "@/features/jobs/TranslationNote";
+import { useTranslatedVacancy } from "@/features/jobs/translation";
 import { useI18n } from "@/i18n";
 import { formatAgo, formatDate, formatDay } from "@/lib/dates";
 import { errorMessage } from "@/lib/errorMessage";
@@ -76,7 +78,9 @@ function Page() {
   );
 }
 
-function Detail({ data: { vacancy: v, match }, backSearch }: { data: VacancyView; backSearch: JobSearch }) {
+function Detail({ data: { vacancy, match }, backSearch }: { data: VacancyView; backSearch: JobSearch }) {
+  // HIRING_PLAN.md H10: an employer's vacancy in the reader's language, with "Show original".
+  const { shown: v, translation, original, toggle } = useTranslatedVacancy(vacancy);
   const i18n = useI18n();
   const { t, locale } = i18n;
   const salary = formatSalary(v, i18n);
@@ -92,6 +96,7 @@ function Detail({ data: { vacancy: v, match }, backSearch }: { data: VacancyView
           </div>
         </div>
         <h1 className="mt-6 font-display text-display-md font-medium wrap-break-word lg:text-display-lg">{v.title}</h1>
+        <TranslationNote translation={translation} original={original} onToggle={toggle} className="mt-2" />
         <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-2">
           {salary && <p className="font-display text-display-sm font-medium tabular-nums">{salary.amount}</p>}
           <p className={salary ? "text-ink-3" : "text-apricot-ink"}>{salaryBasis(v, t)}</p>

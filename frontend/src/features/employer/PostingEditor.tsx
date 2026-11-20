@@ -53,6 +53,9 @@ import {
   type Posting,
   type PublishOutcome,
 } from "./postings";
+import { PostingTranslation, TranslationTabs, type TranslationTab } from "./PostingTranslation";
+import { useTranslationTabs } from "./reach";
+import { ReachLine } from "./ReachPanels";
 import { QuestionsEditor } from "./ScreeningQuestions";
 import { SharePosting } from "./SharePosting";
 import type { CompanySummary } from "./types";
@@ -61,17 +64,22 @@ const AUTOSAVE_MS = 800;
 const selectClass = cn(fieldClass, "cursor-pointer appearance-none");
 const areaClass = cn(fieldClass, "h-auto py-3 leading-relaxed");
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+function Group({ title, anchor, children }: { title: string; anchor?: string; children: ReactNode }) {
   return (
-    <section className="min-w-0 rounded-card bg-surface p-5 sm:p-7">
+    // H10: a diagnostic's action opens the editor at its section (`#posting-pay`, …).
+    <section
+      id={anchor}
+      tabIndex={anchor ? -1 : undefined}
+      className="min-w-0 scroll-mt-24 rounded-card bg-surface p-5 outline-none sm:p-7"
+    >
       <h2 className="mb-5 text-lg font-semibold">{title}</h2>
       <div className="grid min-w-0 gap-5 sm:grid-cols-2">{children}</div>
     </section>
   );
 }
 
-/** "What candidates will see": the real job card header, then the start of the description. */
-function Preview({ form, company }: { form: PostingForm; company: CompanySummary }) {
+/** "What candidates will see": the real job card header, the start of the description and (H10) who it reaches. */
+function Preview({ form, company, posting, dirty }: { form: PostingForm; company: CompanySummary; posting: Posting; dirty: boolean }) {
   const { t } = useI18n();
   const c = contentOf(form);
   return (
@@ -100,6 +108,11 @@ function Preview({ form, company }: { form: PostingForm; company: CompanySummary
       />
       {c.description && (
         <p className="mt-4 line-clamp-6 text-[0.9375rem] leading-relaxed wrap-break-word whitespace-pre-line text-ink-2">{c.description}</p>
+      )}
+      {posting.status !== "closed" && posting.status !== "rejected" && (
+        <div className="mt-5">
+          <ReachLine companyId={company.id} posting={posting} dirty={dirty} />
+        </div>
       )}
     </section>
   );
@@ -144,7 +157,7 @@ function Fields({ form, set, readOnly, companyId, suggested, onKeep, deciding }:
   });
   return (
     <fieldset disabled={readOnly} className="min-w-0 space-y-6">
-      <Group title={t("employer.vacancies.form.role")}>
+      <Group title={t("employer.vacancies.form.role")} anchor="posting-role">
         <div className="sm:col-span-2">
           <Field id={`${id}-title`} label={t("employer.vacancies.form.title")} help={t("employer.vacancies.form.titleHelp")}>
             <input {...text("title")} maxLength={120} />
@@ -161,7 +174,7 @@ function Fields({ form, set, readOnly, companyId, suggested, onKeep, deciding }:
         </div>
       </Group>
 
-      <Group title={t("employer.vacancies.form.pay")}>
+      <Group title={t("employer.vacancies.form.pay")} anchor="posting-pay">
         <Field id={`${id}-salaryMin`} label={t("employer.vacancies.form.salaryMin")}>
           <input {...text("salaryMin")} inputMode="numeric" maxLength={20} disabled={readOnly || form.salaryNegotiable} />
         </Field>
@@ -275,7 +288,7 @@ function Fields({ form, set, readOnly, companyId, suggested, onKeep, deciding }:
         </div>
       </Group>
 
-      <Group title={t("employer.vacancies.form.need")}>
+      <Group title={t("employer.vacancies.form.need")} anchor="posting-need">
         <ListEditor
           {...list("mustHaves")}
           label={t("employer.writing.form.mustHaves")}
@@ -594,6 +607,9 @@ export function PostingEditor({ posting, company }: { posting: Posting; company:
   const [applied, setApplied] = useState<ReadonlySet<string>>(new Set());
   const [notice, setNotice] = useState<string | null>(null);
   const panel = useRef<HTMLHeadingElement>(null);
+  // H10: the original and each language version, as tabs once the vacancy has been live.
+  const languages = useTranslationTabs(posting);
+  const [tab, setTab] = useState<TranslationTab>("original");
   const draft = posting.status === "draft";
   const readOnly = posting.status === "closed" || posting.status === "rejected" || company.suspended;
   const dirty = !sameContent(form, baseline);
@@ -662,6 +678,15 @@ export function PostingEditor({ posting, company }: { posting: Posting; company:
     setApplied((ids) => new Set([...ids, s.id]));
     announce(t("employer.writing.check.applied"));
   };
+
+  // H10: opened from a diagnostic card at one section (`#posting-pay`): bring it into view once.
+  useEffect(() => {
+    const target = window.location.hash.slice(1);
+    if (!target.startsWith("posting-")) return;
+    const section = document.getElementById(target);
+    section?.scrollIntoView({ block: "start" });
+    section?.focus({ preventScroll: true });
+  }, []);
 
   // Drafts save themselves shortly after each change.
   // `mutate` keeps its identity across renders (TanStack Query), so the timer restarts only when the form changes.
@@ -738,15 +763,20 @@ export function PostingEditor({ posting, company }: { posting: Posting; company:
             {t("employer.writing.suggested.lead")}
           </p>
         )}
-        <Fields
-          form={form}
-          set={set}
-          readOnly={readOnly}
-          companyId={company.id}
-          suggested={suggested}
-          onKeep={draft ? (field, text) => void keepSuggested(field, text).catch(() => undefined) : undefined}
-          deciding={assist.isPending || save.isPending}
-        />
+        {languages.length > 0 && <TranslationTabs tabs={languages} current={tab} onChange={setTab} />}
+        {tab !== "original" && languages.includes(tab) ? (
+          <PostingTranslation posting={posting} language={tab} readOnly={readOnly} />
+        ) : (
+          <Fields
+            form={form}
+            set={set}
+            readOnly={readOnly}
+            companyId={company.id}
+            suggested={suggested}
+            onKeep={draft ? (field, text) => void keepSuggested(field, text).catch(() => undefined) : undefined}
+            deciding={assist.isPending || save.isPending}
+          />
+        )}
       </div>
 
       <aside className="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
@@ -866,7 +896,7 @@ export function PostingEditor({ posting, company }: { posting: Posting; company:
         {shownStatus(posting) === "published" && posting.vacancyId && (
           <SharePosting vacancyId={posting.vacancyId} title={posting.content.title ?? ""} />
         )}
-        <Preview form={form} company={company} />
+        <Preview form={form} company={company} posting={posting} dirty={dirty} />
         <AssistantPanel
           ref={panel}
           check={posting.assist.check}

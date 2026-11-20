@@ -1,3 +1,4 @@
+import { invitationKindRu, reachRu, reachErrorsRu } from "./reach";
 import { cvExportsRu } from "./cv-exports";
 import { answersNeededRu, screeningRu, screeningErrorsRu } from "./screening";
 import { publicJobsRu } from "./public-jobs";
@@ -954,8 +955,9 @@ export const ru: Messages = {
     lock: { ...settingsRu.lock, direct: platformRu.lockDirect },
     channelLine: { ...settingsRu.channelLine, platform: platformRu.channelLine },
   },
-  notifications: { ...notificationsRu, kind: { ...notificationsRu.kind, answersNeeded: answersNeededRu } },
+  notifications: { ...notificationsRu, kind: { ...notificationsRu.kind, answersNeeded: answersNeededRu, invitation: invitationKindRu } },
   screening: screeningRu,
+  reach: reachRu,
   legal: {
     privacy: "Политика конфиденциальности",
     terms: "Условия использования",
@@ -977,6 +979,7 @@ export const ru: Messages = {
   },
   errors: {
     ...screeningErrorsRu,
+    ...reachErrorsRu,
     level_not_available: "Этот уровень пока недоступен для данного канала.",
     autopilot_locked: "Автопилот откроется после того, как вы сами проверите несколько откликов.",
     last_method: "Это единственный способ войти. Сначала добавьте другой.",

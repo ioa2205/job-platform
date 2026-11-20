@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Icon, type IconName } from "@/components/Icon";
 import { EmptyState, QueryState, Skeleton } from "@/components/States";
+import { InvitationActions } from "./InvitationActions";
 import { dayGroups, notificationTarget, notificationText } from "./notifications";
 import { useMarkRead, useNotifications, type Audience } from "./queries";
 import { useI18n } from "@/i18n";
@@ -21,7 +22,7 @@ const needsYou = new Set([
   "channel_degraded",
 ]);
 function iconFor(kind: string): IconName {
-  if (kind === "match" || kind === "digest") return "jobs";
+  if (kind === "match" || kind === "digest" || kind === "employer_invitation") return "jobs";
   if (kind === "employer_new_applicant" || kind === "employer_applicants_waiting") return "applications";
   if (kind === "interview_reminder") return "interviews";
   if (kind.startsWith("application_") || kind === "follow_up_due") return "applications";
@@ -88,6 +89,7 @@ export function NotificationsPage({ audience = "candidate", aside }: { audience?
                               {notificationText(item, i18n)}
                             </Link>
                             <p className="mt-1 text-sm text-ink-3">{formatTime(item.createdAt, locale)}</p>
+                            {item.kind === "employer_invitation" && <InvitationActions item={item} />}
                           </div>
                           {!item.readAt && <span className="mt-2 size-2.5 shrink-0 rounded-full bg-lime-deep" aria-hidden="true" />}
                         </div>

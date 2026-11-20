@@ -138,6 +138,9 @@ export function notificationText(item: NotificationItem, i18n: Translator): stri
         ? i18n.t("applications.employerOffer.inbox.withdrawn", { title: job })
         : i18n.t("applications.employerOffer.inbox.sent", { title: job, day });
     }
+    // H10: a company the person applied to invites them to a new vacancy.
+    case "employer_invitation":
+      return i18n.t("notifications.kind.invitation", { company, title: job });
     // H8: the weekly report is ready; numbers stay on its page.
     case "employer_weekly_report":
       return i18n.t("employer.day.inbox.weekly", { company: string(data, "companyName") });
@@ -150,7 +153,7 @@ export function notificationText(item: NotificationItem, i18n: Translator): stri
 
 export function notificationTarget(item: NotificationItem): string {
   const id = (key: string) => encodeURIComponent(string(item.data, key));
-  if (item.kind === "match" && string(item.data, "vacancyId")) return `/jobs/${id("vacancyId")}`;
+  if ((item.kind === "match" || item.kind === "employer_invitation") && string(item.data, "vacancyId")) return `/jobs/${id("vacancyId")}`;
   if ((item.kind.startsWith("application_") || item.kind === "follow_up_due") && string(item.data, "applicationId"))
     return `/applications/${id("applicationId")}`;
   if (item.kind === "interview_reminder" && string(item.data, "interviewId")) return `/interviews/${id("interviewId")}`;
