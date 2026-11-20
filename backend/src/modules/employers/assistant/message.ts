@@ -52,7 +52,8 @@ const TEMPLATES: Record<MaterialLanguage, Template> = {
       not_selected:
         "Thank you for applying for {title} at {company} and for your time. This time we decided to continue with other candidates. We wish you success.",
       offer_call: "Good news about {title} at {company}: we would like to discuss an offer with you. When can we call you?",
-      after_no_show: "We expected you for the interview for {title} at {company} but couldn't meet. Is everything all right? Would you like another time?",
+      after_no_show:
+        "We expected you for the interview for {title} at {company} but couldn't meet. Is everything all right? Would you like another time?",
     },
     bye: "Best regards, {company}",
   },
@@ -66,7 +67,8 @@ const TEMPLATES: Record<MaterialLanguage, Template> = {
       not_selected:
         "Спасибо за отклик на вакансию «{title}» в {company} и за ваше время. В этот раз мы решили продолжить с другими кандидатами. Желаем вам успехов.",
       offer_call: "Хорошие новости по вакансии «{title}» в {company}: мы хотим обсудить с вами предложение. Когда вам можно позвонить?",
-      after_no_show: "Мы ждали вас на собеседование по вакансии «{title}» в {company}, но встреча не состоялась. Всё в порядке? Подобрать другое время?",
+      after_no_show:
+        "Мы ждали вас на собеседование по вакансии «{title}» в {company}, но встреча не состоялась. Всё в порядке? Подобрать другое время?",
     },
     bye: "С уважением, {company}",
   },
@@ -74,8 +76,10 @@ const TEMPLATES: Record<MaterialLanguage, Template> = {
     hello: "Assalomu alaykum!",
     helloNamed: "Assalomu alaykum, {name}!",
     body: {
-      invite_to_talk: "{company} kompaniyasidagi «{title}» vakansiyasiga ariza berganingiz uchun rahmat. Siz bilan gaplashmoqchimiz. Qachon qo‘ng‘iroq qilsak bo‘ladi?",
-      ask_for_document: "{company} kompaniyasidagi «{title}» vakansiyasiga ariza berganingiz uchun rahmat. Iltimos, quyidagi hujjatni yuboring.",
+      invite_to_talk:
+        "{company} kompaniyasidagi «{title}» vakansiyasiga ariza berganingiz uchun rahmat. Siz bilan gaplashmoqchimiz. Qachon qo‘ng‘iroq qilsak bo‘ladi?",
+      ask_for_document:
+        "{company} kompaniyasidagi «{title}» vakansiyasiga ariza berganingiz uchun rahmat. Iltimos, quyidagi hujjatni yuboring.",
       ask_availability:
         "{company} kompaniyasidagi «{title}» vakansiyasiga ariza berganingiz uchun rahmat. Qachondan ish boshlay olasiz va qaysi kun va soatlar sizga qulay?",
       not_selected:
@@ -90,8 +94,10 @@ const TEMPLATES: Record<MaterialLanguage, Template> = {
     hello: "Ассалому алайкум!",
     helloNamed: "Ассалому алайкум, {name}!",
     body: {
-      invite_to_talk: "{company} компаниясидаги «{title}» вакансиясига ариза берганингиз учун раҳмат. Сиз билан гаплашмоқчимиз. Қачон қўнғироқ қилсак бўлади?",
-      ask_for_document: "{company} компаниясидаги «{title}» вакансиясига ариза берганингиз учун раҳмат. Илтимос, қуйидаги ҳужжатни юборинг.",
+      invite_to_talk:
+        "{company} компаниясидаги «{title}» вакансиясига ариза берганингиз учун раҳмат. Сиз билан гаплашмоқчимиз. Қачон қўнғироқ қилсак бўлади?",
+      ask_for_document:
+        "{company} компаниясидаги «{title}» вакансиясига ариза берганингиз учун раҳмат. Илтимос, қуйидаги ҳужжатни юборинг.",
       ask_availability:
         "{company} компаниясидаги «{title}» вакансиясига ариза берганингиз учун раҳмат. Қачондан иш бошлай оласиз ва қайси кун ва соатлар сизга қулай?",
       not_selected:
@@ -132,7 +138,8 @@ const PURPOSE_NAMES: Record<MessagePurpose, string> = {
   ask_availability: "ask when the applicant could start and which days and times suit them",
   not_selected: "tell the applicant kindly that they were not selected this time, and thank them",
   offer_call: "say the employer would like to discuss an offer and ask when to call",
-  after_no_show: "the applicant did not come to the interview: ask kindly whether everything is all right and whether they want another time",
+  after_no_show:
+    "the applicant did not come to the interview: ask kindly whether everything is all right and whether they want another time",
 };
 
 export const MessageOutput = z.object({ text: z.string().max(1500) });

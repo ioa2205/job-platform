@@ -68,7 +68,9 @@ async function waitingCount(companyId: string, postingId: string): Promise<numbe
   const [row] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(submissions)
-    .where(and(eq(submissions.companyId, companyId), eq(submissions.postingId, postingId), inArray(submissions.stage, [...WAITING_STAGES])));
+    .where(
+      and(eq(submissions.companyId, companyId), eq(submissions.postingId, postingId), inArray(submissions.stage, [...WAITING_STAGES])),
+    );
   return row?.n ?? 0;
 }
 
@@ -100,7 +102,9 @@ export async function closeVacancy(companyId: string, postingId: string, actor: 
     const waiting = await db
       .select()
       .from(submissions)
-      .where(and(eq(submissions.companyId, companyId), eq(submissions.postingId, postingId), inArray(submissions.stage, [...WAITING_STAGES])))
+      .where(
+        and(eq(submissions.companyId, companyId), eq(submissions.postingId, postingId), inArray(submissions.stage, [...WAITING_STAGES])),
+      )
       .orderBy(asc(submissions.deliveredAt), asc(submissions.id));
     for (const row of waiting) {
       try {

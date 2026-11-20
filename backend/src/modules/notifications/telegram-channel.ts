@@ -131,7 +131,9 @@ export function renderText(locale: Locale, n: Notification): Send | null {
       return {
         text: t(
           locale,
-          ["contacted", "interview", "offer", "rejected", "closed"].includes(n.stage) ? `employer_update_${n.stage}_note` : "employer_update_note",
+          ["contacted", "interview", "offer", "rejected", "closed"].includes(n.stage)
+            ? `employer_update_${n.stage}_note`
+            : "employer_update_note",
           {
             job: jobLabel(n.title, n.company),
             reason: t(locale, `employer_reason.${n.reason ?? "not_stated"}`),

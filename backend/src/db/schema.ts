@@ -1342,24 +1342,10 @@ export const vacancyReports = pgTable(
 
 /** `closed` (HIRING_PLAN.md H4): the vacancy closed before a decision about this person. Final, and not a rejection. */
 export type SubmissionStage =
-  | "new"
-  | "viewed"
-  | "shortlisted"
-  | "contacted"
-  | "interview"
-  | "offer"
-  | "hired"
-  | "rejected"
-  | "withdrawn"
-  | "closed";
+  "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
 /** H4: `unreachable` is offered in the Not a fit dialog; `vacancy_closed` (hiring cancelled) is set only by closing. */
 export type SubmissionRejectionReason =
-  | "position_filled"
-  | "other_candidate"
-  | "requirements_not_met"
-  | "not_stated"
-  | "unreachable"
-  | "vacancy_closed";
+  "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable" | "vacancy_closed";
 
 /** What the CV mentions of the vacancy's skills and languages. Never a score (EMPLOYER_ADMIN_PLAN.md 3.3). */
 export type Coverage = {

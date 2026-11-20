@@ -221,7 +221,7 @@ describe("answering many at once", () => {
     await db.insert(events).values(
       Array.from({ length: 30 }, () => ({
         userId: null,
-        actor: "employer",
+        actor: "employer" as const,
         type: "employer.bulk_answered",
         entityType: "company",
         entityId: emp.companyId,
@@ -351,14 +351,20 @@ describe("closing a vacancy", () => {
   it("waits out the extension window of an expired vacancy, and an extension starts over", async () => {
     const emp = await employer();
     const fresh = await applicant(emp);
-    await db.update(postings).set({ expiresAt: new Date(Date.now() - 60_000) }).where(eq(postings.id, emp.postingId));
+    await db
+      .update(postings)
+      .set({ expiresAt: new Date(Date.now() - 60_000) })
+      .where(eq(postings.id, emp.postingId));
     expect((await runEmployerMaintenance()).closed).toBe(1);
     const closed = await db.query.postings.findFirst({ where: eq(postings.id, emp.postingId) });
     expect(closed!.closedAt).not.toBeNull();
     expect(CLOSE_WAITING_AFTER_DAYS).toBe(EXTEND_GRACE_DAYS);
 
     // Day 13: still inside the window, nobody is closed.
-    await db.update(postings).set({ closedAt: new Date(Date.now() - 13 * DAY) }).where(eq(postings.id, emp.postingId));
+    await db
+      .update(postings)
+      .set({ closedAt: new Date(Date.now() - 13 * DAY) })
+      .where(eq(postings.id, emp.postingId));
     expect(await closeWaitingApplicants()).toBe(0);
     // Extended: published again and the close time is cleared.
     const ext = await emp.client.req("POST", `${emp.base}/postings/${emp.postingId}/extend`);
@@ -379,7 +385,10 @@ describe("closing a vacancy", () => {
       .set({ expiresAt: new Date(Date.now() + 2 * DAY) })
       .where(eq(postings.id, emp.postingId));
     expect((await runEmployerMaintenance()).warned).toBe(1);
-    const [warning] = await db.select({ data: notifications.data }).from(notifications).where(eq(notifications.kind, "employer_posting_expiring"));
+    const [warning] = await db
+      .select({ data: notifications.data })
+      .from(notifications)
+      .where(eq(notifications.kind, "employer_posting_expiring"));
     expect(warning!.data.waiting).toBe(2);
   });
 
@@ -387,9 +396,9 @@ describe("closing a vacancy", () => {
     const emp = await employer();
     const other = await employer("Boshqa MChJ");
     expect((await other.client.req("GET", `${other.base}/postings/${emp.postingId}/close-preview`)).status).toBe(404);
-    expect((await other.client.req("POST", `${other.base}/postings/${emp.postingId}/close`, { reason: "filled", tellWaiting: true })).status).toBe(
-      404,
-    );
+    expect(
+      (await other.client.req("POST", `${other.base}/postings/${emp.postingId}/close`, { reason: "filled", tellWaiting: true })).status,
+    ).toBe(404);
     expect((await other.client.req("GET", `${emp.base}/postings/${emp.postingId}/close-preview`)).status).toBe(404);
   });
 });
@@ -412,13 +421,20 @@ describe("ready messages", () => {
     expect(event!.data).toEqual({ submissionId: ru.id, purpose: "ask_for_document" });
 
     for (const language of ["uz", "uz_cyrl", "en"] as const) {
-      const text = templateMessage({ purpose: "not_selected", details: null, language, name: null, company: "Oila Market", title: "Buxgalter" });
+      const text = templateMessage({
+        purpose: "not_selected",
+        details: null,
+        language,
+        name: null,
+        company: "Oila Market",
+        title: "Buxgalter",
+      });
       expect(text).toContain("Oila Market");
       expect(text).not.toContain("{");
     }
-    expect(templateMessage({ purpose: "invite_to_talk", details: null, language: "uz_cyrl", name: "Азиз", company: "X", title: "Y" })).toMatch(
-      /^Ассалому алайкум, Азиз!/,
-    );
+    expect(
+      templateMessage({ purpose: "invite_to_talk", details: null, language: "uz_cyrl", name: "Азиз", company: "X", title: "Y" }),
+    ).toMatch(/^Ассалому алайкум, Азиз!/);
   });
 
   it("asks the fast model with only the name, the company, the title and the details, and checks what comes back", async () => {
@@ -470,7 +486,7 @@ describe("ready messages", () => {
     await db.insert(events).values(
       Array.from({ length: 60 }, () => ({
         userId: null,
-        actor: "employer",
+        actor: "employer" as const,
         type: "employer.message_drafted",
         entityType: "company",
         entityId: emp.companyId,

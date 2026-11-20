@@ -421,7 +421,14 @@ async function refuseOverCompanyLimit(companyId: string, type: string, max: numb
   const [row] = await db
     .select({ n: count() })
     .from(events)
-    .where(and(eq(events.type, type), eq(events.entityType, "company"), eq(events.entityId, companyId), gte(events.createdAt, new Date(now.getTime() - 3_600_000))));
+    .where(
+      and(
+        eq(events.type, type),
+        eq(events.entityType, "company"),
+        eq(events.entityId, companyId),
+        gte(events.createdAt, new Date(now.getTime() - 3_600_000)),
+      ),
+    );
   if ((row?.n ?? 0) >= max) throw new ApiError(429, "rate_limited", "Too many requests. Please wait a moment.");
 }
 
