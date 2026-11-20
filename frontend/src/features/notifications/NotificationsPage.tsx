@@ -13,6 +13,7 @@ import { useNow } from "@/lib/useNow";
 const needsYou = new Set([
   "employer_applicants_waiting",
   "application_needs_you",
+  "application_answers_needed",
   "application_failed",
   "follow_up_due",
   "interview_reminder",

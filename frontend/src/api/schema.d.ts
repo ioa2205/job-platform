@@ -3333,6 +3333,15 @@ export interface paths {
                                     since: string;
                                     replyDays: number | null;
                                 } | null;
+                                questions: {
+                                    id: string;
+                                    /** @enum {string} */
+                                    type: "standard" | "yes_no" | "text";
+                                    /** @enum {string|null} */
+                                    key: "salary_expectation" | "start_date" | "notice_period" | "relocation" | "business_travel" | "work_format" | "portfolio" | null;
+                                    text: string;
+                                    mustBeYes: boolean;
+                                }[];
                             };
                             match: {
                                 /** Format: uuid */
@@ -3823,6 +3832,15 @@ export interface paths {
                                     since: string;
                                     replyDays: number | null;
                                 };
+                                questions: {
+                                    id: string;
+                                    /** @enum {string} */
+                                    type: "standard" | "yes_no" | "text";
+                                    /** @enum {string|null} */
+                                    key: "salary_expectation" | "start_date" | "notice_period" | "relocation" | "business_travel" | "work_format" | "portfolio" | null;
+                                    text: string;
+                                    mustBeYes: boolean;
+                                }[];
                             };
                         };
                     };
@@ -4864,6 +4882,16 @@ export interface paths {
                                         answer: string;
                                         answerId: string | null;
                                     }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        key: string | null;
+                                        text: string;
+                                        mustBeYes: boolean;
+                                        answer: string | null;
+                                        fromSaved: boolean;
+                                    }[];
                                     editedByCandidate: boolean;
                                     profileRevision?: string;
                                     currentCv?: {
@@ -5165,6 +5193,16 @@ export interface paths {
                                         question: string;
                                         answer: string;
                                         answerId: string | null;
+                                    }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        key: string | null;
+                                        text: string;
+                                        mustBeYes: boolean;
+                                        answer: string | null;
+                                        fromSaved: boolean;
                                     }[];
                                     editedByCandidate: boolean;
                                     profileRevision?: string;
@@ -5562,6 +5600,16 @@ export interface paths {
                                         question: string;
                                         answer: string;
                                         answerId: string | null;
+                                    }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        key: string | null;
+                                        text: string;
+                                        mustBeYes: boolean;
+                                        answer: string | null;
+                                        fromSaved: boolean;
                                     }[];
                                     editedByCandidate: boolean;
                                     profileRevision?: string;
@@ -5967,6 +6015,16 @@ export interface paths {
                                         answer: string;
                                         answerId: string | null;
                                     }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        key: string | null;
+                                        text: string;
+                                        mustBeYes: boolean;
+                                        answer: string | null;
+                                        fromSaved: boolean;
+                                    }[];
                                     editedByCandidate: boolean;
                                     profileRevision?: string;
                                     currentCv?: {
@@ -6292,6 +6350,16 @@ export interface paths {
                                         question: string;
                                         answer: string;
                                         answerId: string | null;
+                                    }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        key: string | null;
+                                        text: string;
+                                        mustBeYes: boolean;
+                                        answer: string | null;
+                                        fromSaved: boolean;
                                     }[];
                                     editedByCandidate: boolean;
                                     profileRevision?: string;
@@ -6623,6 +6691,16 @@ export interface paths {
                                         answer: string;
                                         answerId: string | null;
                                     }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        key: string | null;
+                                        text: string;
+                                        mustBeYes: boolean;
+                                        answer: string | null;
+                                        fromSaved: boolean;
+                                    }[];
                                     editedByCandidate: boolean;
                                     profileRevision?: string;
                                     currentCv?: {
@@ -6953,6 +7031,16 @@ export interface paths {
                                         answer: string;
                                         answerId: string | null;
                                     }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        key: string | null;
+                                        text: string;
+                                        mustBeYes: boolean;
+                                        answer: string | null;
+                                        fromSaved: boolean;
+                                    }[];
                                     editedByCandidate: boolean;
                                     profileRevision?: string;
                                     currentCv?: {
@@ -7156,6 +7244,356 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/applications/{id}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Answers the employer's questions (HIRING_PLAN.md H9) while the application is prepared. Yes/no questions take "yes" or "no"; an empty answer clears one. With save, the answer is also kept in the saved answers for next time. Sending is refused (answers_missing) until every question has an answer. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        answers: {
+                            id: string;
+                            answer: string;
+                            save?: boolean;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            application: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                vacancyId: string;
+                                /** Format: uuid */
+                                matchId: string | null;
+                                /** @enum {string} */
+                                channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                target: string;
+                                /** @enum {string} */
+                                status: "preparing" | "prepared" | "approved" | "sending" | "failed" | "submitted" | "submission_unconfirmed" | "test_recorded" | "viewed" | "responded" | "interview" | "offer" | "rejected" | "no_response" | "withdrawn";
+                                /** @enum {string} */
+                                language: "uz" | "uz_cyrl" | "ru" | "en";
+                                materials: {
+                                    cv: {
+                                        fullName: string | null;
+                                        headline: string | null;
+                                        contacts: {
+                                            type: string;
+                                            value: string;
+                                            label?: string;
+                                        }[];
+                                        location?: string | null;
+                                        summary: {
+                                            text: string;
+                                            factIds: string[];
+                                        } | null;
+                                        experience: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        education: {
+                                            text: string;
+                                            factIds: string[];
+                                            title?: string;
+                                            institution?: string | null;
+                                            period?: string | null;
+                                            details?: string[];
+                                        }[];
+                                        projects?: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        volunteering?: {
+                                            factId: string;
+                                            title: string;
+                                            company: string | null;
+                                            period: string | null;
+                                            location?: string | null;
+                                            url?: string | null;
+                                            bullets: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        }[];
+                                        achievements?: {
+                                            text: string;
+                                            factIds: string[];
+                                        }[];
+                                        skills: {
+                                            text: string;
+                                            factIds: string[];
+                                            category?: string;
+                                        }[];
+                                        languages: {
+                                            text: string;
+                                            factIds: string[];
+                                        }[];
+                                        certificates: {
+                                            text: string;
+                                            factIds: string[];
+                                        }[];
+                                    };
+                                    message: {
+                                        subject: string | null;
+                                        body: string;
+                                    };
+                                    answers: {
+                                        question: string;
+                                        answer: string;
+                                        answerId: string | null;
+                                    }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        key: string | null;
+                                        text: string;
+                                        mustBeYes: boolean;
+                                        answer: string | null;
+                                        fromSaved: boolean;
+                                    }[];
+                                    editedByCandidate: boolean;
+                                    profileRevision?: string;
+                                    currentCv?: {
+                                        /** Format: uuid */
+                                        requestId: string;
+                                        /** @enum {string} */
+                                        status: "preparing" | "ready" | "failed";
+                                        profileRevision: string;
+                                        requestedAt: string;
+                                        completedAt?: string;
+                                        cv?: {
+                                            fullName: string | null;
+                                            headline: string | null;
+                                            contacts: {
+                                                type: string;
+                                                value: string;
+                                                label?: string;
+                                            }[];
+                                            location?: string | null;
+                                            summary: {
+                                                text: string;
+                                                factIds: string[];
+                                            } | null;
+                                            experience: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            education: {
+                                                text: string;
+                                                factIds: string[];
+                                                title?: string;
+                                                institution?: string | null;
+                                                period?: string | null;
+                                                details?: string[];
+                                            }[];
+                                            projects?: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            volunteering?: {
+                                                factId: string;
+                                                title: string;
+                                                company: string | null;
+                                                period: string | null;
+                                                location?: string | null;
+                                                url?: string | null;
+                                                bullets: {
+                                                    text: string;
+                                                    factIds: string[];
+                                                }[];
+                                            }[];
+                                            achievements?: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                            skills: {
+                                                text: string;
+                                                factIds: string[];
+                                                category?: string;
+                                            }[];
+                                            languages: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                            certificates: {
+                                                text: string;
+                                                factIds: string[];
+                                            }[];
+                                        };
+                                        error?: string;
+                                    };
+                                } | null;
+                                check: {
+                                    removed: {
+                                        section: string;
+                                        text: string;
+                                        reason: string;
+                                    }[];
+                                    checkedAt: string;
+                                } | null;
+                                generatedBy: string | null;
+                                evidence: {
+                                    kind: string;
+                                    at: string;
+                                    details?: string;
+                                } | null;
+                                error: string | null;
+                                /** @enum {string} */
+                                origin: "candidate" | "autopilot";
+                                sendAt: string | null;
+                                submittedAt: string | null;
+                                statusChangedAt: string;
+                                createdAt: string;
+                                instructions: {
+                                    /** @enum {string} */
+                                    channel: "platform" | "telegram" | "email" | "phone" | "url" | "form" | "hh";
+                                    target: string;
+                                    link: string | null;
+                                };
+                                allowedStatuses: ("preparing" | "prepared" | "approved" | "sending" | "failed" | "submitted" | "submission_unconfirmed" | "test_recorded" | "viewed" | "responded" | "interview" | "offer" | "rejected" | "no_response" | "withdrawn")[];
+                                automatic?: {
+                                    available: boolean;
+                                    reason: string | null;
+                                };
+                                needsCandidate?: string[];
+                                profileChanged?: boolean;
+                                currentCvChanged?: boolean;
+                                changes?: {
+                                    summaryTailored: boolean;
+                                    experienceIncluded: number;
+                                    experienceLeftOut: {
+                                        factId: string;
+                                        title: string;
+                                    }[];
+                                    bulletsRewritten: number;
+                                    skillsShown: number;
+                                    skillsLeftOut: string[];
+                                    removedClaims: number;
+                                } | null;
+                                employer?: {
+                                    /** @enum {string} */
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
+                                    /** @enum {string|null} */
+                                    reason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable" | "vacancy_closed" | null;
+                                    updatedAt: string;
+                                } | null;
+                                invite?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    company: string;
+                                    startsAt: string;
+                                    durationMinutes: number;
+                                    /** @enum {string} */
+                                    format: "online" | "in_person" | "phone";
+                                    location: string | null;
+                                    meetingUrl: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+                                    /** @enum {string|null} */
+                                    declineReason: "time" | "not_interested" | null;
+                                    respondedAt: string | null;
+                                    /** Format: uuid */
+                                    interviewId: string | null;
+                                    slots: {
+                                        startsAt: string;
+                                        durationMinutes: number;
+                                    }[];
+                                    chosenSlot: number | null;
+                                } | null;
+                                employerOffer?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    /** Format: uuid */
+                                    vacancyId: string;
+                                    title: string;
+                                    company: string;
+                                    amount: number;
+                                    /** @enum {string} */
+                                    currency: "UZS" | "USD" | "EUR" | "RUB";
+                                    /** @enum {string} */
+                                    period: "month" | "hour" | "day" | "week" | "year" | "project";
+                                    gross: boolean | null;
+                                    startDate: string | null;
+                                    answerBy: string;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "sent" | "accepted" | "discuss" | "declined" | "withdrawn" | "expired";
+                                    respondedAt: string | null;
+                                    createdAt: string;
+                                } | null;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/applications/{id}/regenerate": {
         parameters: {
             query?: never;
@@ -7288,6 +7726,16 @@ export interface paths {
                                         question: string;
                                         answer: string;
                                         answerId: string | null;
+                                    }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        key: string | null;
+                                        text: string;
+                                        mustBeYes: boolean;
+                                        answer: string | null;
+                                        fromSaved: boolean;
                                     }[];
                                     editedByCandidate: boolean;
                                     profileRevision?: string;
@@ -7618,6 +8066,16 @@ export interface paths {
                                         question: string;
                                         answer: string;
                                         answerId: string | null;
+                                    }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        key: string | null;
+                                        text: string;
+                                        mustBeYes: boolean;
+                                        answer: string | null;
+                                        fromSaved: boolean;
                                     }[];
                                     editedByCandidate: boolean;
                                     profileRevision?: string;
@@ -7956,6 +8414,16 @@ export interface paths {
                                         question: string;
                                         answer: string;
                                         answerId: string | null;
+                                    }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        key: string | null;
+                                        text: string;
+                                        mustBeYes: boolean;
+                                        answer: string | null;
+                                        fromSaved: boolean;
                                     }[];
                                     editedByCandidate: boolean;
                                     profileRevision?: string;
@@ -8324,6 +8792,16 @@ export interface paths {
                                         question: string;
                                         answer: string;
                                         answerId: string | null;
+                                    }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        key: string | null;
+                                        text: string;
+                                        mustBeYes: boolean;
+                                        answer: string | null;
+                                        fromSaved: boolean;
                                     }[];
                                     editedByCandidate: boolean;
                                     profileRevision?: string;
@@ -11199,6 +11677,15 @@ export interface paths {
                                     type: "phone" | "telegram";
                                     value: string;
                                 }[];
+                                questions?: {
+                                    id: string;
+                                    /** @enum {string} */
+                                    type: "standard" | "yes_no" | "text";
+                                    /** @enum {string} */
+                                    key?: "salary_expectation" | "start_date" | "notice_period" | "relocation" | "business_travel" | "work_format" | "portfolio";
+                                    text?: string;
+                                    mustBeYes?: boolean;
+                                }[];
                             } | null;
                             more: number;
                         };
@@ -11279,6 +11766,15 @@ export interface paths {
                                         /** @enum {string} */
                                         type: "phone" | "telegram";
                                         value: string;
+                                    }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        /** @enum {string} */
+                                        key?: "salary_expectation" | "start_date" | "notice_period" | "relocation" | "business_travel" | "work_format" | "portfolio";
+                                        text?: string;
+                                        mustBeYes?: boolean;
                                     }[];
                                 };
                                 /** Format: uuid */
@@ -11389,6 +11885,15 @@ export interface paths {
                                 type: "phone" | "telegram";
                                 value: string;
                             }[];
+                            questions?: {
+                                id?: string;
+                                /** @enum {string} */
+                                type: "standard" | "yes_no" | "text";
+                                /** @enum {string} */
+                                key?: "salary_expectation" | "start_date" | "notice_period" | "relocation" | "business_travel" | "work_format" | "portfolio";
+                                text?: string;
+                                mustBeYes?: boolean;
+                            }[];
                         };
                         sourceText?: string | null;
                     };
@@ -11441,6 +11946,15 @@ export interface paths {
                                         /** @enum {string} */
                                         type: "phone" | "telegram";
                                         value: string;
+                                    }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        /** @enum {string} */
+                                        key?: "salary_expectation" | "start_date" | "notice_period" | "relocation" | "business_travel" | "work_format" | "portfolio";
+                                        text?: string;
+                                        mustBeYes?: boolean;
                                     }[];
                                 };
                                 /** Format: uuid */
@@ -11565,6 +12079,15 @@ export interface paths {
                                         /** @enum {string} */
                                         type: "phone" | "telegram";
                                         value: string;
+                                    }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        /** @enum {string} */
+                                        key?: "salary_expectation" | "start_date" | "notice_period" | "relocation" | "business_travel" | "work_format" | "portfolio";
+                                        text?: string;
+                                        mustBeYes?: boolean;
                                     }[];
                                 };
                                 /** Format: uuid */
@@ -11708,6 +12231,15 @@ export interface paths {
                                 type: "phone" | "telegram";
                                 value: string;
                             }[];
+                            questions?: {
+                                id?: string;
+                                /** @enum {string} */
+                                type: "standard" | "yes_no" | "text";
+                                /** @enum {string} */
+                                key?: "salary_expectation" | "start_date" | "notice_period" | "relocation" | "business_travel" | "work_format" | "portfolio";
+                                text?: string;
+                                mustBeYes?: boolean;
+                            }[];
                         };
                     };
                 };
@@ -11759,6 +12291,15 @@ export interface paths {
                                         /** @enum {string} */
                                         type: "phone" | "telegram";
                                         value: string;
+                                    }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        /** @enum {string} */
+                                        key?: "salary_expectation" | "start_date" | "notice_period" | "relocation" | "business_travel" | "work_format" | "portfolio";
+                                        text?: string;
+                                        mustBeYes?: boolean;
                                     }[];
                                 };
                                 /** Format: uuid */
@@ -11882,6 +12423,15 @@ export interface paths {
                                         /** @enum {string} */
                                         type: "phone" | "telegram";
                                         value: string;
+                                    }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        /** @enum {string} */
+                                        key?: "salary_expectation" | "start_date" | "notice_period" | "relocation" | "business_travel" | "work_format" | "portfolio";
+                                        text?: string;
+                                        mustBeYes?: boolean;
                                     }[];
                                 };
                                 /** Format: uuid */
@@ -12011,6 +12561,15 @@ export interface paths {
                                         type: "phone" | "telegram";
                                         value: string;
                                     }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        /** @enum {string} */
+                                        key?: "salary_expectation" | "start_date" | "notice_period" | "relocation" | "business_travel" | "work_format" | "portfolio";
+                                        text?: string;
+                                        mustBeYes?: boolean;
+                                    }[];
                                 };
                                 /** Format: uuid */
                                 vacancyId: string | null;
@@ -12137,6 +12696,15 @@ export interface paths {
                                         /** @enum {string} */
                                         type: "phone" | "telegram";
                                         value: string;
+                                    }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        /** @enum {string} */
+                                        key?: "salary_expectation" | "start_date" | "notice_period" | "relocation" | "business_travel" | "work_format" | "portfolio";
+                                        text?: string;
+                                        mustBeYes?: boolean;
                                     }[];
                                 };
                                 /** Format: uuid */
@@ -12450,6 +13018,15 @@ export interface paths {
                                         type: "phone" | "telegram";
                                         value: string;
                                     }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        /** @enum {string} */
+                                        key?: "salary_expectation" | "start_date" | "notice_period" | "relocation" | "business_travel" | "work_format" | "portfolio";
+                                        text?: string;
+                                        mustBeYes?: boolean;
+                                    }[];
                                 };
                                 /** Format: uuid */
                                 vacancyId: string | null;
@@ -12576,6 +13153,15 @@ export interface paths {
                                         type: "phone" | "telegram";
                                         value: string;
                                     }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        /** @enum {string} */
+                                        key?: "salary_expectation" | "start_date" | "notice_period" | "relocation" | "business_travel" | "work_format" | "portfolio";
+                                        text?: string;
+                                        mustBeYes?: boolean;
+                                    }[];
                                 };
                                 /** Format: uuid */
                                 vacancyId: string | null;
@@ -12701,6 +13287,15 @@ export interface paths {
                                         /** @enum {string} */
                                         type: "phone" | "telegram";
                                         value: string;
+                                    }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        /** @enum {string} */
+                                        key?: "salary_expectation" | "start_date" | "notice_period" | "relocation" | "business_travel" | "work_format" | "portfolio";
+                                        text?: string;
+                                        mustBeYes?: boolean;
                                     }[];
                                 };
                                 /** Format: uuid */
@@ -12889,6 +13484,15 @@ export interface paths {
                                         type: "phone" | "telegram";
                                         value: string;
                                     }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        /** @enum {string} */
+                                        key?: "salary_expectation" | "start_date" | "notice_period" | "relocation" | "business_travel" | "work_format" | "portfolio";
+                                        text?: string;
+                                        mustBeYes?: boolean;
+                                    }[];
                                 };
                                 /** Format: uuid */
                                 vacancyId: string | null;
@@ -13023,6 +13627,15 @@ export interface paths {
                                         /** @enum {string} */
                                         type: "phone" | "telegram";
                                         value: string;
+                                    }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        /** @enum {string} */
+                                        key?: "salary_expectation" | "start_date" | "notice_period" | "relocation" | "business_travel" | "work_format" | "portfolio";
+                                        text?: string;
+                                        mustBeYes?: boolean;
                                     }[];
                                 };
                                 /** Format: uuid */
@@ -13213,6 +13826,15 @@ export interface paths {
                                         type: "phone" | "telegram";
                                         value: string;
                                     }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        /** @enum {string} */
+                                        key?: "salary_expectation" | "start_date" | "notice_period" | "relocation" | "business_travel" | "work_format" | "portfolio";
+                                        text?: string;
+                                        mustBeYes?: boolean;
+                                    }[];
                                 };
                                 /** Format: uuid */
                                 vacancyId: string | null;
@@ -13285,6 +13907,7 @@ export interface paths {
                     exact?: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
                     sort?: "fit" | "newest" | "oldest" | "coverage";
                     band?: "all" | "most" | "some" | "none" | "no_checklist" | "check" | "unreviewed";
+                    answer?: string;
                     page?: number;
                 };
                 header?: never;
@@ -13339,6 +13962,15 @@ export interface paths {
                                     /** @enum {string|null} */
                                     read: "reading" | "read" | "failed" | null;
                                 } | null;
+                                screening: {
+                                    id: string;
+                                    /** @enum {string} */
+                                    type: "standard" | "yes_no" | "text";
+                                    key: string | null;
+                                    text: string;
+                                    mustBeYes: boolean;
+                                    answer: string;
+                                }[];
                             }[];
                             /** @enum {string} */
                             sort: "fit" | "newest" | "oldest" | "coverage";
@@ -13417,6 +14049,7 @@ export interface paths {
                     stage?: "new" | "shortlisted" | "interview" | "offer" | "rejected" | "closed" | "all";
                     sort?: "newest" | "oldest";
                     band?: "all" | "most" | "some" | "none" | "no_checklist" | "check" | "unreviewed";
+                    answer?: string;
                     page?: number;
                 };
                 header?: never;
@@ -13470,6 +14103,15 @@ export interface paths {
                                     /** @enum {string|null} */
                                     read: "reading" | "read" | "failed" | null;
                                 } | null;
+                                screening: {
+                                    id: string;
+                                    /** @enum {string} */
+                                    type: "standard" | "yes_no" | "text";
+                                    key: string | null;
+                                    text: string;
+                                    mustBeYes: boolean;
+                                    answer: string;
+                                }[];
                             }[];
                             /** @enum {string} */
                             sort: "fit" | "newest" | "oldest" | "coverage";
@@ -13551,8 +14193,9 @@ export interface paths {
                                         /** @enum {string} */
                                         kind: "must" | "nice";
                                         /** @enum {string} */
-                                        source: "must_have" | "nice_to_have" | "experience" | "language";
+                                        source: "must_have" | "nice_to_have" | "experience" | "language" | "question";
                                         text: string;
+                                        questionId?: string;
                                         years?: number;
                                         language?: string;
                                         /** @enum {string} */
@@ -13562,7 +14205,7 @@ export interface paths {
                                         quote: string | null;
                                         note: string | null;
                                         /** @enum {string} */
-                                        adjusted?: "no_quote" | "years_short";
+                                        adjusted?: "no_quote" | "years_short" | "answered_no" | "not_asked";
                                         checkedBy: {
                                             /** @enum {string} */
                                             verdict: "meets" | "not_met";
@@ -13581,6 +14224,15 @@ export interface paths {
                                     /** @enum {string|null} */
                                     read: "reading" | "read" | "failed" | null;
                                 } | null;
+                                screening: {
+                                    id: string;
+                                    /** @enum {string} */
+                                    type: "standard" | "yes_no" | "text";
+                                    key: string | null;
+                                    text: string;
+                                    mustBeYes: boolean;
+                                    answer: string;
+                                }[];
                                 /** @enum {string|null} */
                                 language: "uz" | "uz_cyrl" | "ru" | "en" | null;
                                 cv: {
@@ -13824,8 +14476,9 @@ export interface paths {
                                         /** @enum {string} */
                                         kind: "must" | "nice";
                                         /** @enum {string} */
-                                        source: "must_have" | "nice_to_have" | "experience" | "language";
+                                        source: "must_have" | "nice_to_have" | "experience" | "language" | "question";
                                         text: string;
+                                        questionId?: string;
                                         years?: number;
                                         language?: string;
                                         /** @enum {string} */
@@ -13835,7 +14488,7 @@ export interface paths {
                                         quote: string | null;
                                         note: string | null;
                                         /** @enum {string} */
-                                        adjusted?: "no_quote" | "years_short";
+                                        adjusted?: "no_quote" | "years_short" | "answered_no" | "not_asked";
                                         checkedBy: {
                                             /** @enum {string} */
                                             verdict: "meets" | "not_met";
@@ -13854,6 +14507,15 @@ export interface paths {
                                     /** @enum {string|null} */
                                     read: "reading" | "read" | "failed" | null;
                                 } | null;
+                                screening: {
+                                    id: string;
+                                    /** @enum {string} */
+                                    type: "standard" | "yes_no" | "text";
+                                    key: string | null;
+                                    text: string;
+                                    mustBeYes: boolean;
+                                    answer: string;
+                                }[];
                                 /** @enum {string|null} */
                                 language: "uz" | "uz_cyrl" | "ru" | "en" | null;
                                 cv: {
@@ -14174,8 +14836,9 @@ export interface paths {
                                         /** @enum {string} */
                                         kind: "must" | "nice";
                                         /** @enum {string} */
-                                        source: "must_have" | "nice_to_have" | "experience" | "language";
+                                        source: "must_have" | "nice_to_have" | "experience" | "language" | "question";
                                         text: string;
+                                        questionId?: string;
                                         years?: number;
                                         language?: string;
                                         /** @enum {string} */
@@ -14185,7 +14848,7 @@ export interface paths {
                                         quote: string | null;
                                         note: string | null;
                                         /** @enum {string} */
-                                        adjusted?: "no_quote" | "years_short";
+                                        adjusted?: "no_quote" | "years_short" | "answered_no" | "not_asked";
                                         checkedBy: {
                                             /** @enum {string} */
                                             verdict: "meets" | "not_met";
@@ -14204,6 +14867,15 @@ export interface paths {
                                     /** @enum {string|null} */
                                     read: "reading" | "read" | "failed" | null;
                                 } | null;
+                                screening: {
+                                    id: string;
+                                    /** @enum {string} */
+                                    type: "standard" | "yes_no" | "text";
+                                    key: string | null;
+                                    text: string;
+                                    mustBeYes: boolean;
+                                    answer: string;
+                                }[];
                                 /** @enum {string|null} */
                                 language: "uz" | "uz_cyrl" | "ru" | "en" | null;
                                 cv: {
@@ -14421,8 +15093,9 @@ export interface paths {
                                         /** @enum {string} */
                                         kind: "must" | "nice";
                                         /** @enum {string} */
-                                        source: "must_have" | "nice_to_have" | "experience" | "language";
+                                        source: "must_have" | "nice_to_have" | "experience" | "language" | "question";
                                         text: string;
+                                        questionId?: string;
                                         years?: number;
                                         language?: string;
                                         /** @enum {string} */
@@ -14432,7 +15105,7 @@ export interface paths {
                                         quote: string | null;
                                         note: string | null;
                                         /** @enum {string} */
-                                        adjusted?: "no_quote" | "years_short";
+                                        adjusted?: "no_quote" | "years_short" | "answered_no" | "not_asked";
                                         checkedBy: {
                                             /** @enum {string} */
                                             verdict: "meets" | "not_met";
@@ -14451,6 +15124,15 @@ export interface paths {
                                     /** @enum {string|null} */
                                     read: "reading" | "read" | "failed" | null;
                                 } | null;
+                                screening: {
+                                    id: string;
+                                    /** @enum {string} */
+                                    type: "standard" | "yes_no" | "text";
+                                    key: string | null;
+                                    text: string;
+                                    mustBeYes: boolean;
+                                    answer: string;
+                                }[];
                                 /** @enum {string|null} */
                                 language: "uz" | "uz_cyrl" | "ru" | "en" | null;
                                 cv: {
@@ -14767,7 +15449,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A posting's applicants as CSV: name, phone, email, Telegram, stage, applied date, must-haves shown (for example 4/5, empty when not read) and source. Formula-safe. */
+        /** @description A posting's applicants as CSV: name, phone, email, Telegram, stage, applied date, must-haves shown (for example 4/5, empty when not read), source, and one column per screening question with each answer. Formula-safe. */
         get: {
             parameters: {
                 query?: never;
@@ -14861,6 +15543,15 @@ export interface paths {
                                     /** @enum {string|null} */
                                     read: "reading" | "read" | "failed" | null;
                                 } | null;
+                                screening: {
+                                    id: string;
+                                    /** @enum {string} */
+                                    type: "standard" | "yes_no" | "text";
+                                    key: string | null;
+                                    text: string;
+                                    mustBeYes: boolean;
+                                    answer: string;
+                                }[];
                             }[];
                             nextInterview: {
                                 /** Format: uuid */
@@ -15761,6 +16452,15 @@ export interface paths {
                                         /** @enum {string|null} */
                                         read: "reading" | "read" | "failed" | null;
                                     } | null;
+                                    screening: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        key: string | null;
+                                        text: string;
+                                        mustBeYes: boolean;
+                                        answer: string;
+                                    }[];
                                 }[];
                                 /** Format: uuid */
                                 reviewPostingId: string | null;
@@ -17942,6 +18642,15 @@ export interface paths {
                                         type: "phone" | "telegram";
                                         value: string;
                                     }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        /** @enum {string} */
+                                        key?: "salary_expectation" | "start_date" | "notice_period" | "relocation" | "business_travel" | "work_format" | "portfolio";
+                                        text?: string;
+                                        mustBeYes?: boolean;
+                                    }[];
                                 };
                                 flags: {
                                     code: string;
@@ -18071,6 +18780,15 @@ export interface paths {
                                         /** @enum {string} */
                                         type: "phone" | "telegram";
                                         value: string;
+                                    }[];
+                                    questions?: {
+                                        id: string;
+                                        /** @enum {string} */
+                                        type: "standard" | "yes_no" | "text";
+                                        /** @enum {string} */
+                                        key?: "salary_expectation" | "start_date" | "notice_period" | "relocation" | "business_travel" | "work_format" | "portfolio";
+                                        text?: string;
+                                        mustBeYes?: boolean;
                                     }[];
                                 };
                                 flags: {

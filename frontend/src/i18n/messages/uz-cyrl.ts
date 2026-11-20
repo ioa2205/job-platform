@@ -1,4 +1,5 @@
 import { cvExportsUzCyrl } from "./cv-exports";
+import { answersNeededCyrl, screeningCyrl, screeningErrorsCyrl } from "./screening";
 import { publicJobsCyrl } from "./public-jobs";
 import { vacancyReportsCyrl } from "./vacancy-reports";
 import { employerCyrl } from "./employer";
@@ -911,7 +912,8 @@ export const uzCyrl: Messages = {
     lock: { ...settingsUzCyrl.lock, direct: platformCyrl.lockDirect },
     channelLine: { ...settingsUzCyrl.channelLine, platform: platformCyrl.channelLine },
   },
-  notifications: notificationsUzCyrl,
+  notifications: { ...notificationsUzCyrl, kind: { ...notificationsUzCyrl.kind, answersNeeded: answersNeededCyrl } },
+  screening: screeningCyrl,
   legal: {
     privacy: "Махфийлик сиёсати",
     terms: "Фойдаланиш шартлари",
@@ -932,6 +934,7 @@ export const uzCyrl: Messages = {
     comingSoon: "Бу саҳифа тайёрланмоқда.",
   },
   errors: {
+    ...screeningErrorsCyrl,
     level_not_available: "Бу даража ҳозирча ушбу канал учун мавжуд эмас.",
     autopilot_locked: "Автопилот бир нечта аризани ўзингиз кўриб чиққач очилади.",
     last_method: "Бу ҳисобга киришнинг ягона йўли. Аввал бошқасини қўшинг.",

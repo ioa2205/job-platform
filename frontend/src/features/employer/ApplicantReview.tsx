@@ -105,16 +105,28 @@ function Line({
           <>
             {item.note && <p className="mt-1 text-sm leading-relaxed wrap-break-word text-ink-2">{item.note}</p>}
             {item.adjusted === "no_quote" && <p className="mt-1 text-sm text-ink-3">{t("employer.review.page.noQuote")}</p>}
+            {/* H9: a question where only a yes fits is decided by the candidate's answer, not by the CV. */}
+            {item.source === "question" && (
+              <p className="mt-1 text-sm text-ink-2">
+                {t(
+                  item.adjusted === "answered_no"
+                    ? "screening.review.answeredNo"
+                    : item.adjusted === "not_asked"
+                      ? "screening.review.notAsked"
+                      : "screening.review.answeredYes",
+                )}
+              </p>
+            )}
             {item.adjusted === "years_short" && <p className="mt-1 text-sm text-ink-3">{t("employer.review.page.yearsShort")}</p>}
           </>
         )}
-        {quoteShown && item.quote && (
+        {quoteShown && item.quote && item.source !== "question" && (
           <blockquote className="mt-2 rounded-xl bg-canvas px-3 py-2 text-sm leading-relaxed wrap-break-word text-ink-2">
             “{item.quote}”{inMessage && <span className="mt-1 block text-ink-3">{t("employer.review.page.inMessage")}</span>}
           </blockquote>
         )}
         <div className="mt-1 -ml-3 flex flex-wrap items-center">
-          {item.quote && (
+          {item.quote && item.source !== "question" && (
             <button type="button" className={lineButton} aria-pressed={quoteShown} onClick={toggleQuote}>
               <Icon name="search" size={14} aria-hidden="true" />
               {quoteShown ? t("employer.review.page.hideQuote") : t("employer.review.page.showQuote")}

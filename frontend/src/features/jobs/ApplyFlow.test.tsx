@@ -50,6 +50,7 @@ const vacancy: VacancyDetail = {
   description: "Vacancy",
   extractedBy: null,
   sources: [{ url: "https://example.uz/vacancy", sourceTitle: null, kind: "hh", postedAt: stamp }],
+  questions: [],
 };
 const match: Match = {
   id: "match",

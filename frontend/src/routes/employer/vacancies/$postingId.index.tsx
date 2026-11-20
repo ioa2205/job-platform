@@ -385,6 +385,7 @@ function Body({ data, company }: { data: Data; company: CompanySummary }) {
                       postingId={p.id}
                       state={state}
                       writable={!company.suspended}
+                      questions={p.content.questions}
                       onChange={(next) => void navigate({ search: next, replace: true })}
                     />
                   </>

@@ -35,6 +35,9 @@ export function notificationText(item: NotificationItem, i18n: Translator): stri
         : [];
       return i18n.t("notifications.kind.needsYou", { title: job, reasons: reasons.join(", ") });
     }
+    case "application_answers_needed":
+      // HIRING_PLAN.md H9: Autopilot prepared it, and the employer's questions wait for the candidate.
+      return i18n.t("notifications.kind.answersNeeded", { title: job, count: Math.max(1, number(data, "count")) });
     case "channel_degraded":
       return i18n.t("notifications.kind.degraded", {
         channel:

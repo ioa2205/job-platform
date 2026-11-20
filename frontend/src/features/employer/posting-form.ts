@@ -1,3 +1,4 @@
+import type { StandardKey } from "@/features/screening/questions";
 import { commasToList, linesToList, type PostingContent, type PostingInput } from "./postings";
 
 export const CURRENCIES = ["UZS", "USD", "EUR", "RUB"] as const;
@@ -6,6 +7,15 @@ export const FORMATS = ["office", "remote", "hybrid"] as const;
 export const SCHEDULES = ["full_time", "part_time", "shift", "flexible"] as const;
 
 export type ContactRow = { type: "phone" | "telegram"; value: string };
+
+export type QuestionKey = StandardKey;
+export const MAX_QUESTIONS = 3;
+export const QUESTION_CHARS = 200;
+
+/** A screening question while it is edited. `id` comes from the server once saved and is kept across edits. */
+export type QuestionRow =
+  | { id?: string; type: "standard"; key: QuestionKey }
+  | { id?: string; type: "yes_no" | "text"; text: string; mustBeYes: boolean };
 
 /** What the form holds while someone types: plain strings, so nothing is reformatted under the cursor. */
 export type PostingForm = {
@@ -31,9 +41,57 @@ export type PostingForm = {
   experience: string;
   deadline: string;
   contacts: ContactRow[];
+  questions: QuestionRow[];
 };
 
-export function formOf(c: PostingContent): PostingForm {
+function questionRowsOf(questions: PostingInput["questions"]): QuestionRow[] {
+  return (questions ?? []).flatMap((q): QuestionRow[] => {
+    const id = q.id ? { id: q.id } : {};
+    if (q.type === "standard") return q.key ? [{ ...id, type: "standard", key: q.key }] : [];
+    return [{ ...id, type: q.type, text: q.text ?? "", mustBeYes: q.type === "yes_no" && !!q.mustBeYes }];
+  });
+}
+
+/** Folded words, so "Can you drive?" and "can you  drive" count as one question (as on the server). */
+export const foldQuestion = (text: string) => text.trim().toLowerCase().replace(/\s+/gu, " ");
+
+/**
+ * The questions sent to the API: at most 3, standard ones once, custom ones of at least 3 characters and not asked
+ * twice. A half-written question stays in the form only, so a draft still saves.
+ */
+export function questionsOf(rows: readonly QuestionRow[]): NonNullable<PostingInput["questions"]> {
+  const keys = new Set<string>();
+  const texts = new Set<string>();
+  const out: NonNullable<PostingInput["questions"]> = [];
+  for (const row of rows) {
+    if (out.length >= MAX_QUESTIONS) break;
+    const id = row.id ? { id: row.id } : {};
+    if (row.type === "standard") {
+      if (keys.has(row.key)) continue;
+      keys.add(row.key);
+      out.push({ ...id, type: "standard", key: row.key });
+      continue;
+    }
+    const text = row.text.trim().slice(0, QUESTION_CHARS);
+    const folded = foldQuestion(text);
+    if (text.length < 3 || texts.has(folded)) continue;
+    texts.add(folded);
+    out.push({ ...id, type: row.type, text, ...(row.type === "yes_no" && row.mustBeYes ? { mustBeYes: true } : {}) });
+  }
+  return out;
+}
+
+/** Why a custom question would not be sent: too short, or the same as one above it. */
+export function questionProblem(rows: readonly QuestionRow[], index: number): "tooShort" | "duplicate" | null {
+  const row = rows[index];
+  if (!row || row.type === "standard") return null;
+  const text = row.text.trim();
+  if (text.length < 3) return text ? "tooShort" : null;
+  const folded = foldQuestion(text);
+  return rows.slice(0, index).some((r) => r.type !== "standard" && foldQuestion(r.text) === folded) ? "duplicate" : null;
+}
+
+export function formOf(c: PostingInput | PostingContent): PostingForm {
   return {
     title: c.title ?? "",
     description: c.description ?? "",
@@ -56,6 +114,7 @@ export function formOf(c: PostingContent): PostingForm {
     experience: c.experienceYearsMin == null ? "" : String(c.experienceYearsMin),
     deadline: c.deadline ?? "",
     contacts: (c.extraContacts ?? []).map((m) => ({ type: m.type, value: m.value })),
+    questions: questionRowsOf(c.questions),
   };
 }
 
@@ -114,6 +173,7 @@ export function contentOf(f: PostingForm): PostingInput {
     experienceYearsMin: experience !== null && Number.isFinite(experience) && experience >= 0 && experience <= 50 ? experience : null,
     deadline: /^\d{4}-\d{2}-\d{2}$/.test(f.deadline) ? f.deadline : null,
     extraContacts: f.contacts.filter(contactLooksValid).map((c) => ({ type: c.type, value: c.value.trim() })),
+    questions: questionsOf(f.questions),
   };
 }
 
@@ -124,14 +184,22 @@ export function sameContent(a: PostingForm, b: PostingForm): boolean {
 
 /**
  * Whether the lines the assistant checks applicants against would change (HIRING_PLAN.md H3): must-haves,
- * nice-to-haves, minimum years or languages. Order and letter case do not count, like the backend's checklist hash.
+ * nice-to-haves, minimum years, languages or a yes/no question where only a yes fits (H9). Order and letter case do
+ * not count, like the backend's checklist hash.
  */
 export function sameChecklist(a: PostingForm, b: PostingForm): boolean {
   const key = (f: PostingForm) => {
     const c = contentOf(f);
     const set = (list: readonly string[] | null | undefined) =>
       [...new Set((list ?? []).map((s) => s.trim().toLowerCase().replace(/\s+/gu, " ")))].sort();
-    return JSON.stringify([set(c.mustHaves), set(c.niceToHaves), set(c.languagesRequired), c.experienceYearsMin ?? null]);
+    const mustBeYes = (c.questions ?? []).flatMap((q) => (q.type === "yes_no" && q.mustBeYes && q.text ? [q.text] : []));
+    return JSON.stringify([
+      set(c.mustHaves),
+      set(c.niceToHaves),
+      set(c.languagesRequired),
+      c.experienceYearsMin ?? null,
+      set(mustBeYes),
+    ]);
   };
   return key(a) === key(b);
 }
