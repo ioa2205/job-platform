@@ -103,10 +103,18 @@ export function nextFollowUpDate(submittedAt: string): string {
  * employer", "Says they contacted you", "Not selected — position filled". Null for every other application, and for
  * stages the candidate does not need to hear about (new, withdrawn).
  */
-export function employerStatusLine(employer: Application["employer"] | null | undefined, i18n: Translator): string | null {
+export function employerStatusLine(
+  employer: Application["employer"] | null | undefined,
+  i18n: Translator,
+  company?: string | null,
+): string | null {
   if (!employer || employer.stage === "new" || employer.stage === "withdrawn") return null;
   const reason =
     i18n.tCode("applications.platform.employerReason", employer.reason ?? "not_stated") ??
     i18n.t("applications.platform.employerReason.not_stated");
-  return i18n.tCode("applications.platform.employerStage", employer.stage, { reason });
+  // H4: "{company} closed this vacancy", with "The employer" when the vacancy names no company.
+  return i18n.tCode("applications.platform.employerStage", employer.stage, {
+    reason,
+    company: company || i18n.t("applications.platform.theEmployer"),
+  });
 }

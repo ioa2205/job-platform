@@ -74,10 +74,13 @@ export function notificationText(item: NotificationItem, i18n: Translator): stri
     }
     case "employer_posting_expiring": {
       const at = string(data, "expiresAt");
-      return i18n.t("employer.vacancies.inbox.expiring", {
+      const line = i18n.t("employer.vacancies.inbox.expiring", {
         title: string(data, "title") || i18n.t("employer.vacancies.untitled"),
         date: at ? formatDate(at, i18n.locale, { day: "numeric", month: "long" }) : i18n.t("notifications.timeUnknown"),
       });
+      // H4: how many still wait, and what happens to them if it closes.
+      const waiting = number(data, "waiting");
+      return waiting > 0 ? `${line} ${i18n.t("employer.vacancies.inbox.expiringWaiting", { count: waiting })}` : line;
     }
     case "employer_new_applicant":
       return i18n.t("employer.applicants.inbox.newApplicant", { title: job });

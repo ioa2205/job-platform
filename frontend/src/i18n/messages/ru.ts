@@ -11,6 +11,7 @@ import { employerJobLineRu, postingsRu } from "./employer-postings";
 import { writingRu } from "./employer-writing";
 import { vacancyRu } from "./employer-vacancy";
 import { reviewRu } from "./employer-review";
+import { answeringRu } from "./employer-answering";
 import { cvRu } from "./cv";
 import { cvUpdateRu } from "./cv-update";
 import { refinementRu } from "./refinement";
@@ -45,6 +46,7 @@ export const ru: Messages = {
     writing: writingRu,
     vacancy: vacancyRu,
     review: reviewRu,
+    answering: answeringRu,
     errors: { ...employerRu.errors, ...postingsRu.errors, photo_too_large: writingRu.photoTooLarge, ...inviteErrorsRu, ...claimErrorsRu },
   },
   feedRefresh: feedRefreshRu,

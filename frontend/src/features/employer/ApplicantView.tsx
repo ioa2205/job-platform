@@ -13,6 +13,7 @@ import { errorMessage } from "@/lib/errorMessage";
 import { ApplicantReview } from "./ApplicantReview";
 import { fieldClass } from "./CompanyForm";
 import { InvitePanel } from "./InvitePanel";
+import { MessagePanel } from "./MessagePanel";
 import { RejectDialog } from "./RejectDialog";
 import {
   asTailoredCv,
@@ -220,6 +221,7 @@ export function ApplicantView({ companyId, submission, suspended }: { companyId:
                   <p className="mt-3 text-ink-2">{t("employer.applicants.detail.noContacts")}</p>
                 )}
               </section>
+              {!suspended && <MessagePanel key={`message-${submission.id}`} companyId={companyId} submission={submission} />}
               <section className="rounded-card bg-surface p-6">
                 <h2 className="text-xl font-semibold">{t("employer.applicants.detail.stage")}</h2>
                 {actions.length ? (

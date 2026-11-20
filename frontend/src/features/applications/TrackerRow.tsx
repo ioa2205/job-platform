@@ -12,7 +12,7 @@ export function TrackerRow({ item, now, undoMinutes }: { item: ApplicationListIt
   const i18n = useI18n();
   const { t, locale } = i18n;
   const row = trackerRow(item, now);
-  const employerLine = employerStatusLine(item.employer, i18n);
+  const employerLine = employerStatusLine(item.employer, i18n, item.vacancy.company);
   const detail =
     row.detail === "prepared"
       ? t("applications.tracker.prepared", { ago: formatAgo(item.statusChangedAt, now, locale) })

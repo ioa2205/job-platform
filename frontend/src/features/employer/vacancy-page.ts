@@ -59,13 +59,16 @@ export function countsLine(posting: Posting, counts: PostingCounts, { t }: Pick<
 }
 
 export type PipelineStep = {
-  key: "new" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected";
+  key: "new" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "closed";
   count: number;
   /** The applicant list's filter when this step is chosen. */
   state: Pick<ListState, "stage" | "exact">;
 };
 
-/** New → Shortlisted → Contacted → Interview → Offer → Hired, plus Not a fit. New means not answered yet (new or viewed). */
+/**
+ * New → Shortlisted → Contacted → Interview → Offer → Hired, plus Not a fit, and Vacancy closed once anyone was closed
+ * by the 14-day rule (H4). New means not answered yet (new or viewed).
+ */
 export function pipeline(counts: PostingCounts): PipelineStep[] {
   const by = (stage: Stage) => counts.byStage[stage] ?? 0;
   const exact = (stage: Stage) => ({ stage: "all" as const, exact: stage });
@@ -77,8 +80,12 @@ export function pipeline(counts: PostingCounts): PipelineStep[] {
     { key: "offer", count: by("offer"), state: exact("offer") },
     { key: "hired", count: by("hired"), state: exact("hired") },
     { key: "rejected", count: by("rejected"), state: exact("rejected") },
+    ...(by("closed") ? [{ key: "closed" as const, count: by("closed"), state: exact("closed") }] : []),
   ];
 }
+
+/** Not a fit and Vacancy closed stand apart from the steps forward. */
+export const isApartStep = (step: PipelineStep) => step.key === "rejected" || step.key === "closed";
 
 /** Whether a step is the list's current filter. */
 export const isCurrentStep = (step: PipelineStep, state: ListState) =>
