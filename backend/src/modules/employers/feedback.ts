@@ -19,8 +19,8 @@ import {
 } from "../../db/schema.js";
 import { ApiError } from "../../http/errors.js";
 import { recordEvent } from "../events/service.js";
+import { DECIDING_ROLES } from "./access.js";
 import { buildChecklist } from "./assistant/checklist.js";
-import { DECIDING_ROLES } from "./drafts.js";
 import { applicantRemoved, type Submission } from "./submissions.js";
 
 export const FEEDBACK_NOTES_MAX = 4000;

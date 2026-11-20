@@ -19,7 +19,7 @@ import { ApiError } from "../../http/errors.js";
 import { logger } from "../../logger.js";
 import { recordEvent } from "../events/service.js";
 import { deterministicExtract, extractVacancies, type ExtractionResult } from "../vacancies/extract.js";
-import type { Company } from "./access.js";
+import { DECIDING_ROLES, type Company } from "./access.js";
 import { employerAiAvailable, employerScope } from "./assistant/ai.js";
 import { draftFromNotes, draftFromVoice } from "./assistant/draft.js";
 import { takeCompanyQuota } from "./company-rate.js";
@@ -30,8 +30,8 @@ export const MAX_DRAFTS = 50;
 /** Per-company hourly limits from Telegram. A voice draft counts against the web's draft limit (the same H2 draft). */
 export const TELEGRAM_LIMITS = { post: 20, voiceDraft: 20 } as const;
 
-/** Roles that may decide about applicants and write drafts. H12 adds an interviewer, who may do neither. */
-export const DECIDING_ROLES: readonly CompanyRole[] = ["owner", "recruiter"];
+// Defined with the access checks, so modules that only need the roles don't load the drafting code.
+export { DECIDING_ROLES };
 
 /**
  * Rules first; at most one AI call, in the employer budget (the company's cap and the global employer allowance,

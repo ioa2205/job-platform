@@ -17,6 +17,9 @@ export { employerSideEnabled, requireEmployerSide, routeNotFound } from "./flag.
 export type Company = typeof companies.$inferSelect;
 export type CompanyAccess = { company: Company; role: CompanyRole };
 
+/** Roles that may decide about applicants and write drafts. H12 adds an interviewer, who may do neither. */
+export const DECIDING_ROLES: readonly CompanyRole[] = ["owner", "recruiter"];
+
 export const companyNotFound = () => new ApiError(404, "not_found", "Company not found");
 
 /** The caller's company and role, looked up by company id and membership in one query. */
