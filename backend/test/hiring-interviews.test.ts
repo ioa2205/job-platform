@@ -508,8 +508,9 @@ describe("offers", () => {
     const emp = await employer();
     const cand = await delivered(emp);
     const url = `${emp.base}/submissions/${cand.submissionId}/offers`;
-    expect((await emp.client.req("POST", url, offerBody({ answerBy: day(-1) }))).body.error.code).toBe("answer_by_out_of_range");
-    expect((await emp.client.req("POST", url, offerBody({ answerBy: day(90) }))).body.error.code).toBe("answer_by_out_of_range");
+    expect((await emp.client.req("POST", url, offerBody({ answerBy: day(0) }))).body.error.code).toBe("answer_by_out_of_range");
+    expect((await emp.client.req("POST", url, offerBody({ answerBy: day(16) }))).body.error.code).toBe("answer_by_out_of_range");
+    expect((await emp.client.req("POST", url, offerBody({ note: "x".repeat(1001) }))).status).toBe(400);
     const sent = await emp.client.req("POST", url, offerBody());
     expect(sent.status, JSON.stringify(sent.body)).toBe(201);
     const offerId = sent.body.offer.id as string;
@@ -577,7 +578,7 @@ describe("offers", () => {
     expect((await emp.client.req("POST", `${url}/${first.body.offer.id}/withdraw`)).body.error.code).toBe("offer_closed");
     expect((await cand.client.req("GET", "/api/v1/applications/offers")).body.items).toEqual([]);
 
-    const second = await emp.client.req("POST", url, offerBody({ answerBy: day(1) }));
+    const second = await emp.client.req("POST", url, offerBody({ answerBy: day(2) }));
     expect(second.status).toBe(201);
     expect((await runApplicantMaintenance()).offersExpired).toBe(0);
     await db.update(offers).set({ answerBy: day(-1) }).where(eq(offers.id, second.body.offer.id));

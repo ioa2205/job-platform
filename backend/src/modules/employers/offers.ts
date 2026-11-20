@@ -28,9 +28,9 @@ import { notify } from "../notifications/service.js";
 import { recipients } from "./interviews.js";
 import { applicantRemoved, changeStage, FINAL_STAGES, withdrawSubmission, type Submission } from "./submissions.js";
 
-export const OFFER_NOTE_MAX = 2000;
-/** The answer-by date may be at most this many days ahead. */
-export const OFFER_ANSWER_MAX_DAYS = 60;
+export const OFFER_NOTE_MAX = 1000;
+/** The answer-by date is 1 to this many days ahead (HIRING_PLAN.md H7). */
+export const OFFER_ANSWER_MAX_DAYS = 14;
 export const OPEN_OFFER: readonly Offer["status"][] = ["sent", "discuss"];
 /** Candidate statuses an offer moves to Offer (not rejected, withdrawn or not yet sent). */
 const OFFER_FROM: readonly ApplicationStatus[] = ["submitted", "viewed", "responded", "interview", "no_response"];
@@ -94,8 +94,8 @@ export async function sendOffer(submission: Submission, input: OfferInput, membe
   if (FINAL_STAGES.includes(submission.stage)) throw new ApiError(409, "invalid_transition", "This applicant's outcome is final");
   if (!Number.isInteger(input.amount) || input.amount <= 0) throw new ApiError(400, "invalid_amount", "Enter the pay");
   const today = localDay(now);
-  if (input.answerBy < today || input.answerBy > addDays(today, OFFER_ANSWER_MAX_DAYS)) {
-    throw new ApiError(400, "answer_by_out_of_range", `The answer-by date must be today or within ${OFFER_ANSWER_MAX_DAYS} days`);
+  if (input.answerBy <= today || input.answerBy > addDays(today, OFFER_ANSWER_MAX_DAYS)) {
+    throw new ApiError(400, "answer_by_out_of_range", `The answer-by date must be 1 to ${OFFER_ANSWER_MAX_DAYS} days ahead`);
   }
   if (input.startDate && input.startDate < today) throw new ApiError(400, "start_date_passed", "The start date has passed");
   const note = input.note?.trim() || null;

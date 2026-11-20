@@ -294,7 +294,7 @@ export const interviewRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags: ["employer"],
         description:
-          "Sends a job offer to a platform applicant: pay, start date, the date to answer by (today to 60 days) and a " +
+          "Sends a job offer to a platform applicant: pay, start date, the date to answer by (1 to 14 days ahead) and a " +
           "note. Moves them to Offer, puts it in the candidate's Offers and tells them. One open offer at a time " +
           "(offer_open). People the team added get none (not_platform): move them to Offer instead.",
         params: SubmissionParams,
