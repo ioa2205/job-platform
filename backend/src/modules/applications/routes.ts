@@ -14,6 +14,8 @@ import { describeChanges } from "./changes.js";
 import { confirmedFacts, currentProfileRevision } from "./materials.js";
 import { Cv, CvTemplate } from "./cv-schema.js";
 import { requestCurrentCv } from "./current-cv.js";
+import { answerQuestions, currentQuestions } from "./questions.js";
+import { ANSWER_MAX, MAX_QUESTIONS, QuestionId } from "../employers/questions.js";
 import { renderCvPdf } from "./pdf.js";
 import { restoreSourceProjectLinks } from "../profile/cv-source-links.js";
 import { ALL_REJECTION_REASONS } from "../employers/submissions.js";
@@ -55,6 +57,21 @@ const Materials = z.object({
   cv: Cv,
   message: Message,
   answers: z.array(z.object({ question: z.string(), answer: z.string(), answerId: z.string().nullable() })),
+  // HIRING_PLAN.md H9: the employer's questions (platform applications), in the candidate's language, with their
+  // answers ("yes"/"no" for yes/no questions; null while unanswered). Nothing is sent while one is unanswered.
+  questions: z
+    .array(
+      z.object({
+        id: z.string(),
+        type: z.enum(["standard", "yes_no", "text"]),
+        key: z.string().nullable(),
+        text: z.string(),
+        mustBeYes: z.boolean(),
+        answer: z.string().nullable(),
+        fromSaved: z.boolean(),
+      }),
+    )
+    .optional(),
   editedByCandidate: z.boolean(),
   profileRevision: z.string().optional(),
   currentCv: z
@@ -191,7 +208,7 @@ function fail(err: unknown): never {
 
 /** Detail view: adds whether automatic sending is possible and the always-ask items. */
 async function detailed(a: ApplicationRow) {
-  const [state, vacancy, confirmed, revision, employer, invite, offers] = await Promise.all([
+  const [state, vacancy, confirmed, revision, employer, invite, offers, asked] = await Promise.all([
     channelState(a.userId, a.channel),
     db.query.vacancies.findFirst({ where: eq(vacancies.id, a.vacancyId) }),
     a.materials ? confirmedFacts(a.userId) : Promise.resolve([]),
@@ -199,10 +216,15 @@ async function detailed(a: ApplicationRow) {
     employerStatuses([a.id]),
     a.channel === "platform" ? latestInvite(a.userId, a.id) : Promise.resolve(null),
     a.channel === "platform" ? candidateOffers(a.userId, { applicationId: a.id }) : Promise.resolve([]),
+    // H9: the posting's questions as they are now (shown, not stored; answering or sending stores them).
+    a.materials && a.status === "prepared" ? currentQuestions(a) : Promise.resolve(null),
   ]);
+  const questions = asked?.questions.length ? { questions: asked.questions } : {};
   return {
     ...out(a),
-    ...(a.materials ? { materials: { ...a.materials, cv: await restoreSourceProjectLinks(a.userId, a.materials.cv) } } : {}),
+    ...(a.materials
+      ? { materials: { ...a.materials, ...questions, cv: await restoreSourceProjectLinks(a.userId, a.materials.cv) } }
+      : {}),
     automatic: { available: state.effective >= 2, reason: state.effective >= 2 ? null : (state.lock ?? "level") },
     needsCandidate: vacancy ? needsCandidate(vacancy) : [],
     changes: a.materials ? describeChanges(a.materials, confirmed, a.check) : null,
@@ -396,6 +418,39 @@ export const applicationRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => ({ application: out(await updateMaterials(currentUser(request).id, request.params.id, request.body).catch(fail)) }),
+  );
+
+  app.put(
+    "/applications/:id/answers",
+    {
+      config: { rateLimit: { max: 120, timeWindow: "1 hour" } },
+      schema: {
+        tags: ["applications"],
+        description:
+          "Answers the employer's questions (HIRING_PLAN.md H9) while the application is prepared. Yes/no questions take " +
+          '"yes" or "no"; an empty answer clears one. With save, the answer is also kept in the saved answers for next ' +
+          "time. Sending is refused (answers_missing) until every question has an answer.",
+        params: z.object({ id: z.uuid() }),
+        body: z.object({
+          answers: z
+            .array(
+              z.object({
+                id: QuestionId,
+                answer: z.string().max(ANSWER_MAX).refine((v) => !v.includes(" "), "Invalid text"),
+                save: z.boolean().optional(),
+              }),
+            )
+            .min(1)
+            .max(MAX_QUESTIONS),
+        }),
+        response: { 200: z.object({ application: ApplicationOut }) },
+      },
+    },
+    async (request) => {
+      const user = currentUser(request);
+      const updated = await answerQuestions(user.id, request.params.id, request.body.answers).catch(fail);
+      return { application: await detailed(updated) };
+    },
   );
 
   app.post(

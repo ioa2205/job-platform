@@ -442,6 +442,8 @@ describe("the employer's inbox", () => {
         "rejectionReason",
         // H3: the assistant's reading (unavailable here: no AI in this test).
         "review",
+        // H9: the answers to the employer's screening questions.
+        "screening",
         "skillsListed",
         "skillsMentioned",
         "stage",

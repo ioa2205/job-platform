@@ -5,7 +5,8 @@ import { config } from "../../config.js";
 import { db } from "../../db/client.js";
 import { recordView } from "../employers/activity.js";
 import { CompanyCard, companyCard } from "../employers/company-card.js";
-import { companies, events, listings, matches, postings, sources, vacancies, vacancyListings } from "../../db/schema.js";
+import { PublicQuestion, publicQuestions } from "../employers/questions.js";
+import { companies, events, listings, matches, postings, sources, vacancies, vacancyListings, type PostingQuestion } from "../../db/schema.js";
 import { ApiError, notFound } from "../../http/errors.js";
 import { currentUser, requireUser } from "../../http/security.js";
 import { enqueue } from "../../jobs/queue.js";
@@ -91,6 +92,8 @@ const VacancyDetail = VacancySummary.extend({
   // Who is behind a vacancy the employer posted on the platform (EMPLOYER_ADMIN_PLAN.md M7); null for collected ones.
   // Named companyCard because `company` is already the vacancy's company text.
   companyCard: CompanyCard.nullable(),
+  // HIRING_PLAN.md H9: the employer's screening questions, so candidates know them before applying; empty otherwise.
+  questions: z.array(PublicQuestion),
 });
 
 type VacancyRow = typeof vacancies.$inferSelect;
@@ -324,7 +327,7 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
         );
       const [posted] = v.companyId
         ? await db
-            .select({ company: companies, publishedAt: postings.publishedAt })
+            .select({ company: companies, publishedAt: postings.publishedAt, questions: sql<PostingQuestion[] | null>`${postings.content}->'questions'` })
             .from(companies)
             .leftJoin(postings, and(eq(postings.vacancyId, v.id), eq(postings.companyId, companies.id)))
             .where(eq(companies.id, v.companyId))
@@ -363,6 +366,7 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
             })),
           ],
           companyCard: posted ? await companyCard(posted.company) : null,
+          questions: publicQuestions(posted?.questions ?? undefined, user.locale),
         },
         match: matchOut(m!),
       };

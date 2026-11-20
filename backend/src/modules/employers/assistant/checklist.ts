@@ -3,19 +3,28 @@
  *
  * - **Items.** One per must-have and per nice-to-have line, plus "N+ years of experience" when the vacancy asks for
  *   years and no must-have already mentions years, and one per required language that no must-have already mentions.
- *   The automatic items count as must-haves.
+ *   The automatic items count as must-haves. H9: one more must-have per yes/no question that must be answered yes,
+ *   decided by rule from the applicant's answer, never by the model (`answerResult`).
  * - **Ids** come from the line's text, so editing one line keeps the other lines' ids (and the employer's own checks
  *   of them). `requirementsHash` is the hash of the list.
  * - **Counts and band** are computed by code from the answers, never by the model. "Ask in the interview" answers do
  *   not count. An employer's own check replaces the model's answer.
  */
 import { createHash } from "node:crypto";
-import type { PostingContent, ReviewBand, ReviewCounts, ReviewItem, ReviewOverride, ReviewResult } from "../../../db/schema.js";
+import type {
+  PostingContent,
+  ReviewBand,
+  ReviewCounts,
+  ReviewItem,
+  ReviewOverride,
+  ReviewResult,
+  SnapshotAnswer,
+} from "../../../db/schema.js";
 import { canonicalSkill, findSkills, SPOKEN_LANGUAGES } from "../../../lib/skills.js";
 import { normalize } from "../../../lib/text.js";
 import { fold } from "./fold.js";
 
-export type ChecklistLine = Pick<ReviewItem, "id" | "kind" | "source" | "text" | "years" | "language">;
+export type ChecklistLine = Pick<ReviewItem, "id" | "kind" | "source" | "text" | "years" | "language" | "questionId">;
 export type Checklist = { items: ChecklistLine[]; hash: string };
 
 const idOf = (key: string) => createHash("sha256").update(key).digest("hex").slice(0, 12);
@@ -40,7 +49,7 @@ function mentionsLanguage(line: string, language: string): boolean {
 
 /** The checklist for a vacancy's content. Duplicates (by folded text) keep their first, must-have place. */
 export function buildChecklist(
-  content: Pick<PostingContent, "mustHaves" | "niceToHaves" | "experienceYearsMin" | "languagesRequired">,
+  content: Pick<PostingContent, "mustHaves" | "niceToHaves" | "experienceYearsMin" | "languagesRequired" | "questions">,
 ): Checklist {
   const items: ChecklistLine[] = [];
   const seen = new Set<string>();
@@ -63,6 +72,11 @@ export function buildChecklist(
     const key = SPOKEN_LANGUAGES.has(canonicalSkill(language)) ? canonicalSkill(language) : normalize(language);
     add({ id: idOf(`lang:${key}`), kind: "must", source: "language", text: `Knows ${language}`, language });
   }
+  for (const q of content.questions ?? []) {
+    if (q.type === "yes_no" && q.mustBeYes && q.text?.trim()) {
+      add({ id: idOf(`question:${q.id}:${fold(q.text).text.trim()}`), kind: "must", source: "question", text: q.text.trim(), questionId: q.id });
+    }
+  }
   for (const raw of content.niceToHaves ?? []) {
     const text = raw.trim();
     if (text) add({ id: lineId(text), kind: "nice", source: "nice_to_have", text });
@@ -78,6 +92,24 @@ export function buildChecklist(
     .digest("hex")
     .slice(0, 32);
   return { items, hash };
+}
+
+/** Lines the model answers: everything except the screening questions, which are decided by rule. */
+export const modelLines = (items: readonly ChecklistLine[]) => items.filter((i) => i.source !== "question");
+
+/**
+ * A screening-question line (H9 step 4), by rule: "yes" shows it, with the answer as the quote; "no" is not shown,
+ * labelled "answered no"; without an answer (applied before the question, or added by the employer) it is for the
+ * interview and doesn't count.
+ */
+export function answerResult(
+  line: Pick<ChecklistLine, "questionId">,
+  answers: readonly Pick<SnapshotAnswer, "id" | "answer">[] | undefined,
+): Pick<ReviewItem, "result" | "quote" | "note" | "adjusted"> {
+  const answer = answers?.find((a) => a.id === line.questionId)?.answer;
+  if (answer === "yes") return { result: "meets", quote: "yes", note: null };
+  if (answer === "no") return { result: "not_shown", quote: null, note: null, adjusted: "answered_no" };
+  return { result: "interview", quote: null, note: null, adjusted: "not_asked" };
 }
 
 /** The answer that counts: the employer's own check when there is one, else the assistant's. */

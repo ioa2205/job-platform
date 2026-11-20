@@ -6,6 +6,7 @@
  *   the posting row is locked, so a pause, close or suspension at the same moment cannot let one through.
  * - The submission holds an immutable snapshot of exactly what was sent (section 4.4). The CV PDF is not stored:
  *   employers download it rendered from the snapshot.
+ * - Every question the posting asks at that moment needs an answer (HIRING_PLAN.md H9); the snapshot keeps them.
  * - The insert is unique per application, so a repeated job can never deliver twice.
  * - Only available while EMPLOYER_SIDE is on (`senderFor` in senders.ts).
  */
@@ -16,6 +17,7 @@ import { queueReviewAtDelivery } from "../employers/assistant/review.js";
 import { contactKeys } from "../employers/added.js";
 import { coverageOf } from "../employers/coverage.js";
 import { announceAtDelivery } from "../employers/applicant-cards.js";
+import { snapshotAnswers } from "../employers/questions.js";
 import type { ChannelSender } from "./senders.js";
 
 export const platformEvidence = (submissionId: string) => ({ kind: "platform" as const, details: `submission:${submissionId}` });
@@ -41,6 +43,9 @@ export const platformSender: ChannelSender = {
         .limit(1)
         .for("share", { of: postings });
       if (!row || row.company.suspendedAt || row.posting.status !== "published" || row.vacancy.status !== "active") return null;
+      // HIRING_PLAN.md H9: an answer to every question the posting asks now, read under the same lock.
+      const answers = snapshotAnswers(row.posting.content.questions ?? [], materials.questions);
+      if (!answers) return "answers_missing" as const;
 
       const [created] = await tx
         .insert(submissions)
@@ -57,6 +62,7 @@ export const platformSender: ChannelSender = {
             cv: materials.cv,
             message: materials.message,
             coverage: coverageOf(row.vacancy, materials.cv),
+            ...(answers.length ? { answers } : {}),
           },
           // H6: "seen before" within this company, from the contacts the candidate sent.
           contactKeys: contactKeys(materials.cv.contacts),
@@ -70,6 +76,9 @@ export const platformSender: ChannelSender = {
 
     if (!delivered) {
       return { ok: false, code: "vacancy_closed", message: "The vacancy is no longer accepting applications", channelFault: false };
+    }
+    if (delivered === "answers_missing") {
+      return { ok: false, code: "answers_missing", message: "An employer's question has no answer", channelFault: false };
     }
     if (delivered.fresh) {
       // The summary and checklist (HIRING_PLAN.md H3), after the transaction; it never fails the delivery.

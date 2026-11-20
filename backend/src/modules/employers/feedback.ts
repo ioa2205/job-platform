@@ -38,7 +38,8 @@ async function checklistIds(submission: Submission): Promise<Set<string>> {
     where: and(eq(postings.id, submission.postingId), eq(postings.companyId, submission.companyId)),
     columns: { content: true },
   });
-  return new Set(buildChecklist(posting?.content ?? {}).items.map((i) => i.id));
+  // H9: screening questions were answered by the applicant; interviewers rate the must-haves only.
+  return new Set(buildChecklist({ ...posting?.content, questions: undefined }).items.map((i) => i.id));
 }
 
 /** Saves (or replaces) the member's own feedback on one agreed interview of this applicant. */

@@ -42,6 +42,27 @@ export const STANDARD_QUESTIONS: Record<string, Record<Locale, string>> = {
   },
 };
 
+/** Saved answers per account. */
+export const SAVED_ANSWERS_MAX = 100;
+
+/** Saves or replaces one answer (also used when a candidate keeps an employer's question's answer, HIRING_PLAN.md H9). */
+export async function upsertSavedAnswer(userId: string, key: string, question: string, answer: string) {
+  const existing = await db.query.answers.findFirst({
+    where: and(eq(answers.userId, userId), eq(answers.questionKey, key)),
+    columns: { id: true },
+  });
+  if (!existing && (await db.$count(answers, eq(answers.userId, userId))) >= SAVED_ANSWERS_MAX) {
+    throw badRequest("Too many saved answers", "too_many_answers");
+  }
+  const [row] = await db
+    .insert(answers)
+    .values({ userId, questionKey: key, question, answer })
+    .onConflictDoUpdate({ target: [answers.userId, answers.questionKey], set: { question, answer, updatedAt: new Date() } })
+    .returning();
+  await recordEvent({ userId, actor: "candidate", type: "answer.saved", data: { key } });
+  return row!;
+}
+
 const Key = z.string().regex(/^[a-z][a-z0-9_]{1,49}$/, "Use lowercase letters, digits and underscores");
 
 const AnswerOut = z.object({ id: z.uuid(), key: z.string(), question: z.string(), answer: z.string(), updatedAt: z.string() });
@@ -94,17 +115,7 @@ export const answersRoutes: FastifyPluginAsyncZod = async (app) => {
       const { key } = request.params;
       const question = request.body.question ?? STANDARD_QUESTIONS[key]?.[user.locale];
       if (!question) throw badRequest("Custom questions need the question text");
-      const count = await db.$count(answers, eq(answers.userId, user.id));
-      if (count >= 100) throw badRequest("Too many saved answers");
-      const [row] = await db
-        .insert(answers)
-        .values({ userId: user.id, questionKey: key, question, answer: request.body.answer })
-        .onConflictDoUpdate({
-          target: [answers.userId, answers.questionKey],
-          set: { question, answer: request.body.answer, updatedAt: new Date() },
-        })
-        .returning();
-      await recordEvent({ userId: user.id, actor: "candidate", type: "answer.saved", data: { key } });
+      const row = await upsertSavedAnswer(user.id, key, question, request.body.answer);
       return {
         answer: {
           id: row!.id,

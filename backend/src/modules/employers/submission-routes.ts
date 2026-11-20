@@ -20,6 +20,7 @@ import {
   vacancies,
   type PostingContent,
   type ReviewBand,
+  type SnapshotAnswer,
   type SubmissionStage,
 } from "../../db/schema.js";
 import { ApiError } from "../../http/errors.js";
@@ -39,6 +40,7 @@ import { coarse } from "./reach.js";
 import { InviteOut, inviteOut } from "./invite-routes.js";
 import { invitesFor, nextInterview, withLiveInvite } from "./invites.js";
 import { postingNotFound } from "./publish.js";
+import { questionText } from "./questions.js";
 import {
   ADDED_MAX_BYTES,
   ADDED_MAX_FILES,
@@ -137,8 +139,10 @@ export const ReviewRowOut = z.object({
 const ReviewItemOut = z.object({
   id: z.string(),
   kind: z.enum(["must", "nice"]),
-  source: z.enum(["must_have", "nice_to_have", "experience", "language"]),
+  source: z.enum(["must_have", "nice_to_have", "experience", "language", "question"]),
   text: z.string(),
+  // H9: the screening question a `question` line comes from (decided by the answer, not by the assistant).
+  questionId: z.string().optional(),
   years: z.number().optional(),
   language: z.string().optional(),
   // The assistant's answer, and the one that counts (the employer's own check when there is one).
@@ -146,8 +150,18 @@ const ReviewItemOut = z.object({
   effective: Result,
   quote: z.string().nullable(),
   note: z.string().nullable(),
-  adjusted: z.enum(["no_quote", "years_short"]).optional(),
+  adjusted: z.enum(["no_quote", "years_short", "answered_no", "not_asked"]).optional(),
   checkedBy: z.object({ verdict: z.enum(["meets", "not_met"]), name: z.string().nullable(), at: z.string() }).nullable(),
+});
+
+/** H9: one screening question as the applicant read it, and their answer ("yes"/"no" for yes/no questions). */
+export const ScreeningAnswerOut = z.object({
+  id: z.string(),
+  type: z.enum(["standard", "yes_no", "text"]),
+  key: z.string().nullable(),
+  text: z.string(),
+  mustBeYes: z.boolean(),
+  answer: z.string(),
 });
 
 /** The full review on an applicant's page: the summary, every line with its quote, and who checked which line. */
@@ -180,6 +194,9 @@ export const SubmissionRowOut = z.object({
       read: z.enum(["reading", "read", "failed"]).nullable(),
     })
     .nullable(),
+  // H9: answers to the vacancy's screening questions (text answers shortened on rows); empty when none were asked.
+  // Named screening so it is never confused with a candidate's saved answers, which employers never see.
+  screening: z.array(ScreeningAnswerOut),
 });
 
 export const SubmissionOut = SubmissionRowOut.extend({
@@ -225,6 +242,12 @@ const ListQuery = z.object({
   sort: Sort.optional(),
   // One band; unreviewed is everyone without a band yet (not read yet, applied before H3, AI off).
   band: BandFilter.optional(),
+  // H9: answers to screening questions: `<questionId>:yes` or `<questionId>:no`, or `no` for everyone who answered no
+  // to a question that must be answered yes.
+  answer: z
+    .string()
+    .regex(/^(no|[a-z0-9]{4,16}:(yes|no))$/)
+    .optional(),
   page: z.coerce.number().int().min(1).max(1000).default(1),
 });
 const CompanyListQuery = ListQuery.omit({ exact: true }).extend({ sort: z.enum(["newest", "oldest"]).optional() });
@@ -233,7 +256,7 @@ const ItemParams = SubmissionParams.extend({ itemId: z.string().regex(/^[0-9a-f]
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
 const reviewItemNotFound = () => new ApiError(404, "not_found", "This line is not in the applicant's checklist");
 
-type ChecklistContent = Pick<PostingContent, "mustHaves" | "niceToHaves" | "experienceYearsMin" | "languagesRequired">;
+type ChecklistContent = Pick<PostingContent, "mustHaves" | "niceToHaves" | "experienceYearsMin" | "languagesRequired" | "questions">;
 
 const addedByName = sql<string | null>`(select u.display_name from users u where u.id = ${submissions.addedBy})`;
 
@@ -243,7 +266,7 @@ export const rowColumns = {
   addedBy: addedByName,
   review: applicantReviews,
   // The parts of the vacancy the checklist is built from, to tell a review made against earlier must-haves.
-  checklist: sql<ChecklistContent | null>`case when ${postings.id} is null then null else jsonb_build_object('mustHaves', ${postings.content}->'mustHaves', 'niceToHaves', ${postings.content}->'niceToHaves', 'experienceYearsMin', ${postings.content}->'experienceYearsMin', 'languagesRequired', ${postings.content}->'languagesRequired') end`,
+  checklist: sql<ChecklistContent | null>`case when ${postings.id} is null then null else jsonb_build_object('mustHaves', ${postings.content}->'mustHaves', 'niceToHaves', ${postings.content}->'niceToHaves', 'experienceYearsMin', ${postings.content}->'experienceYearsMin', 'languagesRequired', ${postings.content}->'languagesRequired', 'questions', ${postings.content}->'questions') end`,
   mentioned: sql<number>`coalesce(jsonb_array_length(${submissions.snapshot}->'coverage'->'skills'->'mentioned'), 0)::int`,
   listed: sql<number>`(coalesce(jsonb_array_length(${submissions.snapshot}->'coverage'->'skills'->'mentioned'), 0) + coalesce(jsonb_array_length(${submissions.snapshot}->'coverage'->'skills'->'notMentioned'), 0))::int`,
 };
@@ -276,7 +299,7 @@ function reviewRowOut(review: Review | null, checklist: ChecklistContent | null,
   };
 }
 
-export function rowOut(r: Row, invited: Set<string>) {
+export function rowOut(r: Row, invited: Set<string>, full = false) {
   const s = r.submission;
   return {
     id: s.id,
@@ -297,7 +320,21 @@ export function rowOut(r: Row, invited: Set<string>) {
       s.source === "added"
         ? { by: r.addedBy?.trim() || null, via: s.addedVia, read: s.snapshot ? (s.document?.status ?? null) : null }
         : null,
+    screening: screeningOut(s.snapshot?.answers, full),
   };
+}
+
+/** Row answers are short: a text answer is cut to one line; the applicant's page has every word. */
+export const ROW_ANSWER_MAX = 120;
+function screeningOut(answers: SnapshotAnswer[] | undefined, full: boolean) {
+  return (answers ?? []).map((a) => ({
+    id: a.id,
+    type: a.type,
+    key: a.key,
+    text: a.text,
+    mustBeYes: a.mustBeYes,
+    answer: full || a.answer.length <= ROW_ANSWER_MAX ? a.answer : `${a.answer.slice(0, ROW_ANSWER_MAX - 1).trimEnd()}…`,
+  }));
 }
 
 export const joinReview = eq(applicantReviews.submissionId, submissions.id);
@@ -324,6 +361,16 @@ function orderFor(sort: Sort): SQL[] {
   return [desc(submissions.deliveredAt), desc(submissions.id)];
 }
 
+/** H9: one question's answer, or anyone who answered no to a must-be-yes question. Withdrawn people have no answers. */
+function answerWhere(answer: string | undefined): SQL | undefined {
+  if (!answer) return undefined;
+  if (answer === "no") {
+    return sql`exists (select 1 from jsonb_array_elements(coalesce(${submissions.snapshot}->'answers', '[]'::jsonb)) a where (a->>'mustBeYes')::boolean and a->>'answer' = 'no')`;
+  }
+  const [id, value] = answer.split(":");
+  return sql`exists (select 1 from jsonb_array_elements(coalesce(${submissions.snapshot}->'answers', '[]'::jsonb)) a where a->>'id' = ${id} and a->>'type' = 'yes_no' and a->>'answer' = ${value})`;
+}
+
 function bandWhere(band: z.infer<typeof BandFilter> | undefined): SQL | undefined {
   if (!band) return undefined;
   return band === "unreviewed" ? isNull(applicantReviews.band) : eq(applicantReviews.band, band as ReviewBand);
@@ -338,7 +385,7 @@ async function list(where: SQL | undefined, companyId: string, query: ListParams
       ? undefined
       : inArray(submissions.stage, [...STAGE_FILTERS[query.stage as Exclude<StageFilter, "all">]]);
   const base = and(eq(submissions.companyId, companyId), where);
-  const filtered = and(base, stageWhere, bandWhere(query.band));
+  const filtered = and(base, stageWhere, bandWhere(query.band), answerWhere(query.answer));
   const [rows, [total], counts] = await Promise.all([
     db
       .select(rowColumns)
@@ -390,6 +437,7 @@ async function reviewDetail(row: Row) {
         text: item.text,
         ...(item.years !== undefined ? { years: item.years } : {}),
         ...(item.language !== undefined ? { language: item.language } : {}),
+        ...(item.questionId !== undefined ? { questionId: item.questionId } : {}),
         result: item.result,
         effective: effectiveResult(item, review.overrides),
         quote: item.quote,
@@ -425,7 +473,7 @@ async function detail(submission: Submission) {
   const s = row!.submission;
   const snap = s.snapshot;
   return {
-    ...rowOut(row!, invited),
+    ...rowOut(row!, invited, true),
     language: snap?.language ?? null,
     cv: snap?.cv ?? null,
     message: snap?.message ?? null,
@@ -947,7 +995,7 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
         tags: ["employer"],
         description:
           "A posting's applicants as CSV: name, phone, email, Telegram, stage, applied date, must-haves shown (for example " +
-          "4/5, empty when not read) and source. Formula-safe.",
+          "4/5, empty when not read), source, and one column per screening question with each answer. Formula-safe.",
         params: PostingParams,
       },
     },
@@ -955,16 +1003,28 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
       const { company } = await companyAccess(request, request.params.companyId);
       const posting = await db.query.postings.findFirst({
         where: and(eq(postings.id, request.params.postingId), eq(postings.companyId, company.id)),
-        columns: { id: true },
+        columns: { id: true, content: true },
       });
       if (!posting) throw postingNotFound();
+      // H9: the vacancy's current questions, in English like the other headers (custom ones as the employer wrote them).
+      const questions = posting.content.questions ?? [];
       const rows = await db
         .select({ s: submissions, counts: applicantReviews.counts, band: applicantReviews.band })
         .from(submissions)
         .leftJoin(applicantReviews, joinReview)
         .where(and(eq(submissions.companyId, company.id), eq(submissions.postingId, posting.id)))
         .orderBy(desc(submissions.deliveredAt));
-      const header = ["Name", "Phone", "Email", "Telegram", "Stage", "Applied", "Must-haves shown", "Source"];
+      const header = [
+        "Name",
+        "Phone",
+        "Email",
+        "Telegram",
+        "Stage",
+        "Applied",
+        "Must-haves shown",
+        "Source",
+        ...questions.map((q) => questionText(q, "en")),
+      ].map(escapeCsvCell);
       const lines = rows.map(({ s, counts, band }) =>
         [
           s.snapshot?.fullName ?? "",
@@ -976,6 +1036,7 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
           s.snapshot && counts && band !== "check" && counts.mustTotal > 0 ? `${counts.mustMet}/${counts.mustTotal}` : "",
           // H6: applied on the platform, or added by a member.
           s.source,
+          ...questions.map((q) => s.snapshot?.answers?.find((a) => a.id === q.id)?.answer ?? ""),
         ]
           .map(escapeCsvCell)
           .join(","),
