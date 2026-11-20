@@ -78,7 +78,9 @@ test("an employer creates a company, edits it, invites a recruiter, and switches
 
   // Overview: no candidate setup banner in the hiring workspace.
   await page.goto("/employer");
-  await expect(page.getByRole("heading", { level: 1, name: "No new applicants right now." })).toBeVisible();
+  // H8: a company that never published sees its setup steps first.
+  await expect(page.getByRole("heading", { level: 1, name: "Let’s get your first vacancy out." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your first steps" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Oila Market: Not verified" })).toBeVisible();
   await expect(page.getByText(/Finish setting up|finish setup/i)).toHaveCount(0);
   await noHorizontalOverflow(page);
@@ -129,7 +131,7 @@ test("an employer creates a company, edits it, invites a recruiter, and switches
     await colleague.goto(new URL(link).pathname + new URL(link).search);
     await colleague.getByRole("button", { name: "Join the company" }).click();
     await expect(colleague).toHaveURL(/\/employer$/);
-    await expect(colleague.getByRole("heading", { level: 1, name: "No new applicants right now." })).toBeVisible();
+    await expect(colleague.getByRole("heading", { level: 1, name: "Let’s get your first vacancy out." })).toBeVisible();
     await colleague.getByRole("link", { name: /Oila Market: Being checked/ }).click();
     await expect(colleague.getByText("Only an owner can change the profile.")).toBeVisible();
     await expect(colleague.getByText("Being checked by a person on our team.")).toBeVisible();

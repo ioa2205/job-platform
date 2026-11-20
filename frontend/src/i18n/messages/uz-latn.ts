@@ -15,6 +15,7 @@ import { answeringUz } from "./employer-answering";
 import { hiringTelegramUz } from "./employer-telegram";
 import { addedUz, addedErrorsUz } from "./employer-added";
 import { employerOfferUz, interviewingUz, interviewingErrorsUz, inviteSlotsUz } from "./employer-interviews";
+import { dayUz } from "./employer-day";
 import { cvUzLatn } from "./cv";
 import { cvUpdateUz } from "./cv-update";
 import { refinementUz } from "./refinement";
@@ -53,6 +54,7 @@ export const uzLatn: Messages = {
     telegram: hiringTelegramUz,
     added: addedUz,
     interviewing: interviewingUz,
+    day: dayUz,
     errors: {
       ...employerUz.errors,
       ...postingsUz.errors,

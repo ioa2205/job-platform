@@ -15,6 +15,7 @@ import { answeringCyrl } from "./employer-answering";
 import { hiringTelegramCyrl } from "./employer-telegram";
 import { addedCyrl, addedErrorsCyrl } from "./employer-added";
 import { employerOfferCyrl, interviewingCyrl, interviewingErrorsCyrl, inviteSlotsCyrl } from "./employer-interviews";
+import { dayCyrl } from "./employer-day";
 import { cvUzCyrl } from "./cv";
 import { cvUpdateCyrl } from "./cv-update";
 import { refinementCyrl } from "./refinement";
@@ -53,6 +54,7 @@ export const uzCyrl: Messages = {
     telegram: hiringTelegramCyrl,
     added: addedCyrl,
     interviewing: interviewingCyrl,
+    day: dayCyrl,
     errors: {
       ...employerCyrl.errors,
       ...postingsCyrl.errors,

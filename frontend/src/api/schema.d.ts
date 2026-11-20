@@ -15690,6 +15690,357 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/employer/companies/{companyId}/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What needs the member now (HIRING_PLAN.md H8): new applicants (count and the first 5 in the Overview order), people waiting more than 3 days (count and the oldest), interviews today and tomorrow, agreed interviews that ended without feedback, offers waiting and answered, vacancies closing within 3 days, drafts untouched for 2 days, the setup state, live vacancies with counts, the last 7 days against the 7 before, and team activity for owners and recruiters once there are 2 members. `line` is the assistant's one sentence (the first rule that applies) and `cards` the order of the cards, the line's card first. Never calls a model. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            line: {
+                                /** @enum {string} */
+                                code: "best_waiting" | "interviews_today" | "offers_answered" | "new_applicants" | "closing_soon" | "drafts" | "feedback" | "all_clear";
+                                count: number;
+                            };
+                            cards: ("review_new" | "waiting" | "interviews" | "feedback" | "offers" | "closing" | "drafts")[];
+                            newApplicants: {
+                                count: number;
+                                best: number;
+                                first: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    postingId: string | null;
+                                    title: string;
+                                    /** @enum {string} */
+                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
+                                    deliveredAt: string;
+                                    fullName: string | null;
+                                    headline: string | null;
+                                    skillsMentioned: number;
+                                    skillsListed: number;
+                                    hasInvite: boolean;
+                                    review: {
+                                        /** @enum {string} */
+                                        status: "pending" | "ready" | "failed" | "waiting_allowance" | "unavailable";
+                                        /** @enum {string|null} */
+                                        band: "all" | "most" | "some" | "none" | "no_checklist" | "check" | null;
+                                        mustMet: number | null;
+                                        mustPartly: number | null;
+                                        mustTotal: number | null;
+                                        niceMet: number | null;
+                                        niceTotal: number | null;
+                                        summary: string | null;
+                                        stale: boolean;
+                                    } | null;
+                                    /** @enum {string} */
+                                    source: "platform" | "added";
+                                    added: {
+                                        by: string | null;
+                                        /** @enum {string|null} */
+                                        via: "upload" | "telegram" | null;
+                                        /** @enum {string|null} */
+                                        read: "reading" | "read" | "failed" | null;
+                                    } | null;
+                                }[];
+                                /** Format: uuid */
+                                reviewPostingId: string | null;
+                            };
+                            waiting: {
+                                count: number;
+                                oldest: {
+                                    /** Format: uuid */
+                                    submissionId: string;
+                                    fullName: string | null;
+                                    title: string;
+                                    /** @enum {string} */
+                                    source: "platform" | "added";
+                                    days: number;
+                                } | null;
+                            };
+                            interviews: {
+                                /** Format: uuid */
+                                inviteId: string;
+                                /** Format: uuid */
+                                submissionId: string;
+                                fullName: string | null;
+                                title: string;
+                                startsAt: string;
+                                durationMinutes: number;
+                                /** @enum {string} */
+                                format: "online" | "in_person" | "phone";
+                                location: string | null;
+                                meetingUrl: string | null;
+                                /** @enum {string} */
+                                day: "today" | "tomorrow";
+                            }[];
+                            nextInterview: {
+                                /** Format: uuid */
+                                submissionId: string;
+                                startsAt: string;
+                                fullName: string | null;
+                            } | null;
+                            feedback: {
+                                count: number;
+                                items: {
+                                    /** Format: uuid */
+                                    inviteId: string;
+                                    /** Format: uuid */
+                                    submissionId: string;
+                                    fullName: string | null;
+                                    title: string;
+                                    startsAt: string;
+                                }[];
+                            };
+                            offers: {
+                                waiting: number;
+                                answeredCount: number;
+                                answered: {
+                                    /** Format: uuid */
+                                    offerId: string;
+                                    /** Format: uuid */
+                                    submissionId: string;
+                                    fullName: string | null;
+                                    title: string;
+                                    /** @enum {string} */
+                                    status: "accepted" | "discuss";
+                                    respondedAt: string | null;
+                                }[];
+                            };
+                            closingSoon: {
+                                /** Format: uuid */
+                                postingId: string;
+                                title: string | null;
+                                expiresAt: string;
+                                waiting: number;
+                            }[];
+                            drafts: {
+                                count: number;
+                                items: {
+                                    /** Format: uuid */
+                                    postingId: string;
+                                    title: string | null;
+                                    updatedAt: string;
+                                }[];
+                            };
+                            setup: {
+                                /** @enum {string} */
+                                verification: "unverified" | "pending" | "verified" | "rejected";
+                                verificationAsked: boolean;
+                                firstVacancy: boolean;
+                            };
+                            vacancies: {
+                                /** Format: uuid */
+                                postingId: string;
+                                title: string | null;
+                                applicants: number;
+                                new: number;
+                                waiting: number;
+                                daysLeft: number | null;
+                            }[];
+                            week: {
+                                current: {
+                                    opened: number;
+                                    applied: number;
+                                    answered: number;
+                                    interviews: number;
+                                    offers: number;
+                                    hires: number;
+                                };
+                                previous: {
+                                    opened: number;
+                                    applied: number;
+                                    answered: number;
+                                    interviews: number;
+                                    offers: number;
+                                    hires: number;
+                                };
+                            };
+                            team: {
+                                /** Format: uuid */
+                                userId: string;
+                                name: string | null;
+                                /** @enum {string} */
+                                role: "owner" | "recruiter";
+                                shortlisted: number;
+                                rejected: number;
+                                invited: number;
+                                offered: number;
+                            }[] | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The company's weekly reports, newest first (the week's Monday and when it was made), at most 26. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                week: string;
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/reports/{week}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One weekly report (`latest` for the newest): per vacancy, this week and the week before (suggested to, opened, applied, answered, median days to answer, interviews, offers, hires), the company's answer rate and reply time over 90 days, and up to 3 suggestions. Numbers only. 404 `no_report` when there is none. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    week: "latest" | string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            week: string;
+                            createdAt: string;
+                            from: string;
+                            to: string;
+                            company: {
+                                answerRate: number | null;
+                                replyDays: number | null;
+                            };
+                            vacancies: {
+                                /** Format: uuid */
+                                postingId: string;
+                                title: string | null;
+                                current: {
+                                    opened: number;
+                                    applied: number;
+                                    answered: number;
+                                    interviews: number;
+                                    offers: number;
+                                    hires: number;
+                                    suggestedTo: number | null;
+                                    medianAnswerDays: number | null;
+                                };
+                                previous: {
+                                    opened: number;
+                                    applied: number;
+                                    answered: number;
+                                    interviews: number;
+                                    offers: number;
+                                    hires: number;
+                                    suggestedTo: number | null;
+                                    medianAnswerDays: number | null;
+                                };
+                            }[];
+                            totals: {
+                                current: {
+                                    opened: number;
+                                    applied: number;
+                                    answered: number;
+                                    interviews: number;
+                                    offers: number;
+                                    hires: number;
+                                };
+                                previous: {
+                                    opened: number;
+                                    applied: number;
+                                    answered: number;
+                                    interviews: number;
+                                    offers: number;
+                                    hires: number;
+                                };
+                            };
+                            suggestions: {
+                                /** @enum {string} */
+                                code: "pay_below_market" | "no_applicants" | "slow_answers";
+                                /** Format: uuid */
+                                postingId: string | null;
+                                title: string | null;
+                                days: number | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/employer/workspace": {
         parameters: {
             query?: never;
