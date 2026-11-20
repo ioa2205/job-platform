@@ -346,7 +346,7 @@ export function ApplicantView({ companyId, submission, suspended }: { companyId:
                         </a>
                       ))}
                     </div>
-                    <p className="mt-3 text-sm text-ink-3">{t("employer.applicants.detail.contactHint")}</p>
+                    {!added && <p className="mt-3 text-sm text-ink-3">{t("employer.applicants.detail.contactHint")}</p>}
                   </>
                 ) : (
                   <p className="mt-3 text-ink-2">{t("employer.applicants.detail.noContacts")}</p>
@@ -396,7 +396,9 @@ export function ApplicantView({ companyId, submission, suspended }: { companyId:
                       <span aria-hidden="true" className={cn("mt-2 size-1.5 shrink-0 rounded-full", dotTone[stageTone(h.to)])} />
                       <span className="min-w-0">
                         <span className="font-semibold">
-                          {h.from === null ? t("employer.applicants.detail.historyApplied") : t(`employer.applicants.stage.${h.to}`)}
+                          {h.from === null
+                            ? t(added ? "employer.added.row.anonymous" : "employer.applicants.detail.historyApplied")
+                            : t(`employer.applicants.stage.${h.to}`)}
                         </span>
                         {h.by && <span className="text-ink-2"> {t("employer.applicants.detail.historyBy", { name: h.by })}</span>}
                         <span className="block text-sm text-ink-3">
