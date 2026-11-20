@@ -45,6 +45,7 @@ import { interviewRoutes } from "../modules/interviews/routes.js";
 import { notificationRoutes } from "../modules/notifications/routes.js";
 import { answersRoutes } from "../modules/profile/answers.js";
 import { profileRoutes } from "../modules/profile/routes.js";
+import { invitationRoutes } from "../modules/profile/invitations.js";
 import { trackingRoutes } from "../modules/tracking/routes.js";
 import { ApiError } from "./errors.js";
 import { metricsPlugin } from "./metrics.js";
@@ -214,6 +215,7 @@ export async function buildServer(
   await app.register(secondStepRoutes, { prefix: `${API_V1}/auth` });
   await app.register(profileRoutes, { prefix: API_V1 });
   await app.register(answersRoutes, { prefix: API_V1 });
+  await app.register(invitationRoutes, { prefix: API_V1 });
   await app.register(feedRoutes, { prefix: API_V1 });
   await app.register(reportRoutes, { prefix: API_V1 });
   await app.register(publicJobRoutes, { prefix: API_V1 });

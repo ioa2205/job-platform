@@ -13,6 +13,8 @@ import { expireOffers } from "./offers.js";
 import { markJobsChannelClosed } from "./jobs-channel.js";
 import { purgeActivity } from "./activity.js";
 import { purgeReports } from "./reports.js";
+import { refreshDiagnostics } from "./diagnostics.js";
+import { purgeInvitations } from "./past-applicants.js";
 import { closeWaitingApplicants } from "./closing.js";
 import { purgeSnapshots, remindWaiting, WAITING_STAGES } from "./submissions.js";
 
@@ -93,6 +95,8 @@ export async function runApplicantMaintenance(now = new Date()): Promise<{
   offersExpired: number;
   activityPurged: { views: number; linkOpens: number };
   reportsPurged: number;
+  invitationsPurged: number;
+  diagnosed: number;
 }> {
   const closedWaiting = await closeWaitingApplicants(now);
   return {
@@ -104,5 +108,8 @@ export async function runApplicantMaintenance(now = new Date()): Promise<{
     activityPurged: await purgeActivity(now),
     // H8: weekly reports are numbers only and kept 400 days.
     reportsPurged: await purgeReports(now),
+    // H10: invitation records are kept 400 days; live vacancies get their diagnoses again.
+    invitationsPurged: await purgeInvitations(now),
+    diagnosed: await refreshDiagnostics(now),
   };
 }

@@ -25,7 +25,7 @@ export const notificationRoutes: FastifyPluginAsyncZod = async (app) => {
         querystring: z.object({
           limit: z.coerce.number().int().min(1).max(100).default(30),
           before: z.iso.datetime().optional(),
-          // employer: the hiring workspace's kinds (employer_*, except employer_update and employer_offer); candidate: everything else;
+          // employer: the hiring workspace's kinds (employer_*, except employer_update, employer_offer and employer_invitation); candidate: everything else;
           // absent: every kind (unchanged for clients that predate the two inboxes).
           audience: z.enum(["candidate", "employer"]).optional(),
         }),

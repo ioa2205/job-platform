@@ -86,6 +86,8 @@ export type Notification =
     } & VacancyRef)
   // H7: to the candidate when an employer sends a job offer, or withdraws it. Essential.
   | ({ kind: "employer_offer"; applicationId: string; offerId: string; event: "sent" | "withdrawn"; answerBy: string } & VacancyRef)
+  // H10: to a past applicant when the company invites them to a new vacancy. Not essential: it waits while paused.
+  | ({ kind: "employer_invitation"; invitationId: string; companyId: string } & VacancyRef)
   | ({ kind: "interview_invite_cancelled"; applicationId: string; inviteId: string; startsAt: string; accepted: boolean } & VacancyRef)
   // M6: to every member when the candidate accepted or declined. No candidate name (it may reach Telegram).
   | {
@@ -159,7 +161,7 @@ export const WORKSPACE_KINDS = new Set<NotificationKind>([
 ]);
 
 /** Kinds named `employer_…` that go to the candidate: what an employer did about their application. */
-export const CANDIDATE_EMPLOYER_KINDS: readonly string[] = ["employer_update", "employer_offer"];
+export const CANDIDATE_EMPLOYER_KINDS: readonly string[] = ["employer_update", "employer_offer", "employer_invitation"];
 
 /** Kinds shown in the hiring workspace's inbox (`audience=employer`); every other kind belongs to job search. */
 export function isEmployerKind(kind: string): boolean {

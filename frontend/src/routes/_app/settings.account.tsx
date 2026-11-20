@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { QueryState, Skeleton } from "@/components/States";
 import { profileQueryOptions } from "@/features/onboarding/queries";
 import { Connections } from "@/features/settings/account/Connections";
+import { Invitations } from "@/features/settings/account/Invitations";
 import { LoginMethods } from "@/features/settings/account/LoginMethods";
 import { Messages } from "@/features/settings/account/Messages";
 import { Sessions } from "@/features/settings/account/Sessions";
@@ -81,6 +82,8 @@ function Page() {
           <QueryState query={profile} loading={<Skeleton className="h-40" />}>
             {(data) => <Messages user={user} preferences={data.preferences} />}
           </QueryState>
+          {/* HIRING_PLAN.md H10: invitations from employers the person applied to. */}
+          <Invitations />
           <Connections />
           <YourData user={user} />
         </div>

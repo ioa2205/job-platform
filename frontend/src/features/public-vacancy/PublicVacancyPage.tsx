@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { isApiError } from "@/api/errors";
 import type { PublicVacancy } from "@/api/types";
@@ -8,6 +9,8 @@ import { QueryState, Skeleton } from "@/components/States";
 import { Wordmark } from "@/components/Wordmark";
 import { CompanyCard } from "@/features/jobs/CompanyCard";
 import { QuestionList } from "@/features/screening/QuestionList";
+import { translated, translationFor } from "@/features/jobs/translation";
+import { TranslationNote } from "@/features/jobs/TranslationNote";
 import { formatSalary, salaryBasis, workFormat, workSchedule } from "@/features/jobs/format";
 import { LandingFooter } from "@/features/landing/Closing";
 import { LanguageSwitch } from "@/features/landing/shared";
@@ -28,6 +31,14 @@ export function PublicVacancyPage({ vacancyId }: { vacancyId: string }) {
   const { t } = useI18n();
   const signedIn = !!useMe().data;
   const query = useQuery(publicVacancyQueryOptions(vacancyId));
+  // HIRING_PLAN.md H10: the vacancy in the reader's language, with "Show original" under the title.
+  const { locale } = useI18n();
+  const [original, setOriginal] = useState(false);
+  const translation = query.data ? translationFor(query.data.vacancy, locale) : null;
+  const vacancy = query.data && !original ? translated(query.data.vacancy, translation) : query.data?.vacancy;
+  const note = (
+    <TranslationNote tone="night" translation={translation} original={original} onToggle={() => setOriginal((o) => !o)} className="mt-3" />
+  );
   useDocumentTitle(query.data?.vacancy.title ?? t("trust.publicPage.eyebrow", { app: config.appName }));
   const missing = isApiError(query.error) && (query.error.status === 404 || query.error.status === 410);
   return (
@@ -57,7 +68,7 @@ export function PublicVacancyPage({ vacancyId }: { vacancyId: string }) {
         </header>
         <div className={cn("mx-auto max-w-[90rem] pt-6 pb-12 lg:pt-12 lg:pb-16", pageGutter)}>
           {query.data ? (
-            <Headline vacancy={query.data.vacancy} />
+            <Headline vacancy={vacancy!} note={note} />
           ) : (
             <p className="text-sm font-semibold text-apricot">{t("trust.publicPage.eyebrow", { app: config.appName })}</p>
           )}
@@ -76,7 +87,7 @@ export function PublicVacancyPage({ vacancyId }: { vacancyId: string }) {
               </div>
             }
           >
-            {(data) => <Body vacancy={data.vacancy} signedIn={signedIn} />}
+            {() => <Body vacancy={vacancy!} signedIn={signedIn} />}
           </QueryState>
         )}
       </main>
@@ -85,7 +96,7 @@ export function PublicVacancyPage({ vacancyId }: { vacancyId: string }) {
   );
 }
 
-function Headline({ vacancy: v }: { vacancy: PublicVacancy }) {
+function Headline({ vacancy: v, note }: { vacancy: PublicVacancy; note: ReactNode }) {
   const i18n = useI18n();
   const { t } = i18n;
   const salary = formatSalary(v, i18n);
@@ -105,6 +116,7 @@ function Headline({ vacancy: v }: { vacancy: PublicVacancy }) {
       <h1 className="mt-3 font-display text-[clamp(1.75rem,8vw,2.5rem)] leading-[1.08] font-medium tracking-[-0.03em] wrap-break-word sm:text-[3rem] lg:text-[3.5rem]">
         {v.title}
       </h1>
+      {note}
       <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-2">
         {salary && <p className="font-display text-display-sm font-medium tabular-nums">{salary.amount}</p>}
         <p className={salary ? "text-on-night-2" : "text-apricot"}>{salaryBasis({ ...v, salaryText: null }, t)}</p>

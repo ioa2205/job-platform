@@ -13,6 +13,7 @@ import { Board } from "@/features/employer/Board";
 import { CloseDialog } from "@/features/employer/PostingEditor";
 import { shownStatus, statusLine, statusTone } from "@/features/employer/posting-status";
 import { postingPageQueryOptions, usePostingAction, usePublishPosting, type PostingPage } from "@/features/employer/postings";
+import { DiagnosticCards, PastApplicants, ReachLine } from "@/features/employer/ReachPanels";
 import { SharePosting } from "@/features/employer/SharePosting";
 import { csvPath, listSearch, type ListState } from "@/features/employer/submissions";
 import { isApartStep, isCurrentStep, percentOf, pipeline, seriesPoints } from "@/features/employer/vacancy-page";
@@ -393,8 +394,13 @@ function Body({ data, company }: { data: Data; company: CompanySummary }) {
               </div>
             )}
           </section>
+          {/* H10: people who applied here before for a similar vacancy. */}
+          {status === "published" && p.vacancyId && !company.suspended && <PastApplicants company={company} posting={p} />}
         </div>
         <aside className="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
+          {/* H10: who it reaches, and up to two things that may help while it is live. */}
+          {status !== "closed" && status !== "rejected" && <ReachLine companyId={company.id} posting={p} />}
+          {status === "published" && <DiagnosticCards data={data} writable={!company.suspended} />}
           {status === "published" && p.vacancyId && (
             <div id="share" className="scroll-mt-24 space-y-2">
               <SharePosting vacancyId={p.vacancyId} title={p.content.title ?? ""} />

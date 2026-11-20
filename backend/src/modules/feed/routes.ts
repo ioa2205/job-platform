@@ -6,6 +6,8 @@ import { db } from "../../db/client.js";
 import { recordView } from "../employers/activity.js";
 import { CompanyCard, companyCard } from "../employers/company-card.js";
 import { PublicQuestion, publicQuestions } from "../employers/questions.js";
+import { candidateTranslations } from "../employers/translation.js";
+import { Translations } from "../vacancies/public.js";
 import {
   companies,
   events,
@@ -104,6 +106,9 @@ const VacancyDetail = VacancySummary.extend({
   companyCard: CompanyCard.nullable(),
   // HIRING_PLAN.md H9: the employer's screening questions, so candidates know them before applying; empty otherwise.
   questions: z.array(PublicQuestion),
+  // H10: the employer's vacancy in a second language (uz_latn, ru), only while it matches the current text. The client
+  // shows the reader's language with "Show original".
+  translations: Translations,
 });
 
 type VacancyRow = typeof vacancies.$inferSelect;
@@ -381,6 +386,7 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
           ],
           companyCard: posted ? await companyCard(posted.company) : null,
           questions: publicQuestions(posted?.questions ?? undefined, user.locale),
+          translations: v.companyId ? candidateTranslations(v) : {},
         },
         match: matchOut(m!),
       };

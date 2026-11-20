@@ -45,6 +45,7 @@ import {
   companyOwnerError,
   deleteAccountWithCompanies,
 } from "../employers/service.js";
+import { invitationsForExport } from "../profile/invitations.js";
 
 const Email = z.email().max(254);
 
@@ -381,6 +382,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
         planSettings,
         planChoices,
         companyRows,
+        invitationRows,
       ] = await Promise.all([
         db.query.preferences.findFirst({ where: eq(preferences.userId, user.id) }),
         db.select().from(facts).where(eq(facts.userId, user.id)),
@@ -398,6 +400,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
         db.query.dailyPlanSettings.findFirst({ where: eq(dailyPlanSettings.userId, user.id) }),
         db.select().from(dailyPlanChoices).where(eq(dailyPlanChoices.userId, user.id)),
         companiesForExport(user.id),
+        invitationsForExport(user.id),
       ]);
       await recordEvent({ userId: user.id, actor: "candidate", type: "account.exported" });
       reply.header("content-disposition", `attachment; filename="${config.APP_NAME.toLowerCase()}-export.json"`);
@@ -414,6 +417,8 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
         dailyPlan: { settings: planSettings ?? null, choices: planChoices },
         discoveryDraft: user.discoveryDraft,
         companies: companyRows,
+        // HIRING_PLAN.md H10: invitations from employers you applied to, and the companies you stopped.
+        invitations: invitationRows,
         sessions: sessionRows.map((s) => ({ ...s, userAgent: undefined, device: describeDevice(s.userAgent) })),
         history: eventRows,
         connectedAccounts: connectionRows.map((c) => ({

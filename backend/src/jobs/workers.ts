@@ -14,6 +14,7 @@ import { precheckPosting } from "../modules/employers/assistant/check.js";
 import { retryWaitingReviews, reviewSubmission } from "../modules/employers/assistant/review.js";
 import { sendApplicantNotice } from "../modules/employers/applicant-cards.js";
 import { readAddedSubmission } from "../modules/employers/added.js";
+import { translatePosting } from "../modules/employers/translation.js";
 import { sendBriefs } from "../modules/employers/brief.js";
 import { sendWeeklyReports as sendEmployerWeeklyReports } from "../modules/employers/reports.js";
 import { purgeOldTraffic } from "../modules/admin/traffic.js";
@@ -114,6 +115,9 @@ const handlers: { [N in JobName]: Handler<N> } = {
   },
   "read-added-cv": async ({ submissionId }, meta) => {
     await readAddedSubmission(submissionId, { lastAttempt: meta.lastAttempt });
+  },
+  "translate-posting": async ({ postingId }) => {
+    await translatePosting(postingId);
   },
   "process-document": async ({ documentId }) => {
     await processDocument(documentId);

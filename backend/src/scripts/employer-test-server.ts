@@ -23,6 +23,12 @@
  * candidate's undo window (at least 1 minute for real users, unchanged), so specs that need several applicants don't
  * wait minutes each (`e2e/employer-answering.spec.ts`, HIRING_PLAN.md H4). Product code is not changed by it.
  *
+ * With the fake model, published vacancies are also translated (`translate-posting`, H10): each text is marked "RU: " or
+ * "UZ: ", so `e2e/employer-reach.spec.ts` can tell the translation apart.
+ *
+ * EMPLOYER_E2E_DIAGNOSTICS=1 (harness only) runs the daily diagnostics every 2 seconds as if four days had passed
+ * (`refreshDiagnostics` with a later clock; nothing is backdated), so `e2e/employer-reach.spec.ts` can show the cards.
+ *
  * EMPLOYER_E2E_WEEKLY_REPORTS=1 (harness only) makes this week's report, once, for each company that has marked
  * someone hired, with the same code as the Monday job (`reportCompany`), so `e2e/employer-day.spec.ts` (HIRING_PLAN.md
  * H8) can open a report without waiting for Monday 10:00.
@@ -38,9 +44,11 @@ import { enqueue, getQueue, stopQueue } from "../jobs/queue.js";
 import { sendApplication } from "../modules/applications/sending.js";
 import { prepareApplication } from "../modules/applications/service.js";
 import { reviewSubmission } from "../modules/employers/assistant/review.js";
+import { translatePosting } from "../modules/employers/translation.js";
 import { readAddedSubmission } from "../modules/employers/added.js";
 import { localDay } from "../modules/employers/activity.js";
 import { localMonday, reportCompany } from "../modules/employers/reports.js";
+import { refreshDiagnostics } from "../modules/employers/diagnostics.js";
 import { matchVacancy } from "../modules/matching/service.js";
 
 const BASE = "jobassistant_employer_e2e";
@@ -99,6 +107,9 @@ await queue.work<{ submissionId: string }>("review-applicant", { ...one, polling
 await queue.work<{ submissionId: string }>("read-added-cv", { ...one, pollingIntervalSeconds: 1 }, async (jobs) => {
   for (const job of jobs) await readAddedSubmission(job.data.submissionId, { lastAttempt: true });
 });
+await queue.work<{ postingId: string }>("translate-posting", { ...one, pollingIntervalSeconds: 1 }, async (jobs) => {
+  for (const job of jobs) await translatePosting(job.data.postingId);
+});
 const undoSeconds = Number.parseInt(process.env.EMPLOYER_E2E_UNDO_SECONDS ?? "", 10);
 if (Number.isInteger(undoSeconds) && undoSeconds >= 0) {
   // Brings the send time of approved applications forward to N seconds after approval and queues the send; the
@@ -122,6 +133,11 @@ if (process.env.EMPLOYER_E2E_WEEKLY_REPORTS === "1") {
     for (const company of due) await reportCompany(company, week);
   };
   setInterval(() => void report().catch((error: unknown) => console.error("weekly report shortcut failed", error)), 2000).unref();
+}
+if (process.env.EMPLOYER_E2E_DIAGNOSTICS === "1") {
+  // The daily diagnostics as if four days had passed, with the same code as the daily job (`refreshDiagnostics`).
+  const diagnoseSoon = () => refreshDiagnostics(new Date(Date.now() + 4 * 86_400_000));
+  setInterval(() => void diagnoseSoon().catch((error: unknown) => console.error("diagnostics shortcut failed", error)), 2000).unref();
 }
 await app.listen({ port: config.PORT, host: "127.0.0.1" });
 console.log(`Employer test API ready at http://127.0.0.1:${config.PORT}; local generated database, AI and external HTTP disabled`);
@@ -190,10 +206,36 @@ function writingFake(): AiProvider {
             ? materialsAnswer(text)
             : req.schemaName === "cv_read"
               ? cvReadAnswer(text)
-              : answers[req.schemaName];
+              : req.schemaName === "vacancy_translation"
+                ? translationAnswer(text, req.system ?? "")
+                : answers[req.schemaName];
       if (!answer) throw new Error(`The writing fake has no answer for ${req.schemaName}`);
       return { data: req.schema.parse(answer), model: "fake", usage: { inputTokens: 100, outputTokens: 100 } };
     },
+  };
+}
+
+/**
+ * The translation fake (HIRING_PLAN.md H10): every text marked with the target language, lists kept the same length, so
+ * `e2e/employer-reach.spec.ts` can tell the translation from the original.
+ */
+function translationAnswer(prompt: string, system: string) {
+  const json = prompt.split("<vacancy>\n")[1]?.split("\n</vacancy>")[0] ?? "{}";
+  const v = JSON.parse(json) as {
+    title: string;
+    description: string;
+    responsibilities: string[];
+    requirements: string[];
+    benefits: string[];
+  };
+  const mark = system.includes("Russian") ? "RU" : "UZ";
+  const tr = (s: string) => `${mark}: ${s}`;
+  return {
+    title: tr(v.title),
+    description: v.description ? tr(v.description) : "",
+    responsibilities: v.responsibilities.map(tr),
+    requirements: v.requirements.map(tr),
+    benefits: v.benefits.map(tr),
   };
 }
 
