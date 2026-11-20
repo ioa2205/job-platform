@@ -39,7 +39,8 @@ export const doorsEn = {
       checkBody:
         "A person reads vacancies from companies that are not verified yet, and any text with warning signs, before job seekers see it.",
       arriveTitle: "Applications arrive",
-      arriveBody: "Each applicant comes with a clean CV and a message, in one inbox. No more CVs as photos in private chats.",
+      arriveBody:
+        "Each applicant comes with a clean CV and a message, in one inbox. CVs people send you elsewhere join the same inbox and are checked the same way.",
       inviteTitle: "Invite to interviews",
       inviteBody: "Shortlist, decline with a reason, or invite at a time you choose. The applicant gets every answer.",
     },
@@ -70,7 +71,7 @@ export const doorsEn = {
       teamA: "Yes. Invite them with a link; owners decide who can change the company.",
       telegramQ: "Does it work in Telegram?",
       telegramA:
-        "Yes. Each new applicant arrives as a card with Shortlist and Not a fit buttons, or only a morning brief if you prefer. Forward a vacancy post or send a voice note to make a draft. Full CVs and publishing stay on the web.",
+        "Yes. Each new applicant arrives as a card with Shortlist and Not a fit buttons, or only a morning brief if you prefer. Forward a vacancy post or send a voice note to make a draft, or send a CV someone gave you to add them as an applicant. Full CVs and publishing stay on the web.",
     },
     closingTitle: "Your next hire is already looking.",
   },
@@ -121,7 +122,8 @@ export const doorsRu: Doors = {
       checkTitle: "Мы проверяем",
       checkBody: "Вакансии ещё не проверенных компаний и тексты с тревожными признаками человек читает до того, как их увидят соискатели.",
       arriveTitle: "Приходят отклики",
-      arriveBody: "Каждый соискатель приходит с аккуратным резюме и сообщением, всё в одном списке. Больше никаких фото резюме в личке.",
+      arriveBody:
+        "Каждый соискатель приходит с аккуратным резюме и сообщением, всё в одном списке. Резюме, которые вам прислали в другом месте, попадают туда же и проверяются так же.",
       inviteTitle: "Приглашайте на собеседования",
       inviteBody: "Отберите, откажите с причиной или пригласите на удобное время. Соискатель получает каждый ваш ответ.",
     },
@@ -152,7 +154,7 @@ export const doorsRu: Doors = {
       teamA: "Да. Пригласите их по ссылке; владельцы решают, кто может менять данные компании.",
       telegramQ: "Это работает в Telegram?",
       telegramA:
-        "Да. Каждый новый кандидат приходит карточкой с кнопками «В избранное» и «Не подходит» — или только утренняя сводка, если так удобнее. Перешлите пост с вакансией или отправьте голосовое, и получится черновик. Полные резюме и публикация — на сайте.",
+        "Да. Каждый новый кандидат приходит карточкой с кнопками «В избранное» и «Не подходит» — или только утренняя сводка, если так удобнее. Перешлите пост с вакансией или отправьте голосовое, и получится черновик, а присланное вам резюме добавит кандидата. Полные резюме и публикация — на сайте.",
     },
     closingTitle: "Ваш будущий сотрудник уже ищет работу.",
   },
@@ -203,7 +205,8 @@ export const doorsUz: Doors = {
       checkBody:
         "Hali tasdiqlanmagan kompaniyalarning vakansiyalarini va shubhali belgilari bor matnlarni ish izlovchilar ko‘rishidan oldin odam o‘qib chiqadi.",
       arriveTitle: "Arizalar keladi",
-      arriveBody: "Har bir nomzod toza rezyume va xabar bilan, hammasi bitta ro‘yxatda. Shaxsiy chatda rezyume rasmlari endi yo‘q.",
+      arriveBody:
+        "Har bir nomzod toza rezyume va xabar bilan, hammasi bitta ro‘yxatda. Boshqa joyda yuborilgan rezyumelar ham shu ro‘yxatga tushadi va xuddi shunday tekshiriladi.",
       inviteTitle: "Suhbatga taklif qiling",
       inviteBody: "Saralang, sababini aytib rad eting yoki qulay vaqtga taklif qiling. Nomzod har bir javobingizni oladi.",
     },
@@ -236,7 +239,7 @@ export const doorsUz: Doors = {
       teamA: "Ha. Ularni havola orqali taklif qiling; kompaniyani kim o‘zgartira olishini egalari hal qiladi.",
       telegramQ: "Telegramda ishlaydimi?",
       telegramA:
-        "Ha. Har bir yangi nomzod «Saralash» va «Mos emas» tugmalari bor kartochka bo‘lib keladi, xohlasangiz faqat ertalabki xulosa. Vakansiya postini uzating yoki ovozli xabar yuboring, qoralama tayyor bo‘ladi. To‘liq rezyume va e’lon qilish saytda.",
+        "Ha. Har bir yangi nomzod «Saralash» va «Mos emas» tugmalari bor kartochka bo‘lib keladi, xohlasangiz faqat ertalabki xulosa. Vakansiya postini uzating yoki ovozli xabar yuboring, qoralama tayyor bo‘ladi; sizga yuborilgan rezyumeni jo‘natsangiz, nomzod qo‘shiladi. To‘liq rezyume va e’lon qilish saytda.",
     },
     closingTitle: "Kelajakdagi xodimingiz allaqachon ish izlayapti.",
   },
@@ -287,7 +290,8 @@ export const doorsCyrl: Doors = {
       checkBody:
         "Ҳали тасдиқланмаган компанияларнинг вакансияларини ва шубҳали белгилари бор матнларни иш изловчилар кўришидан олдин одам ўқиб чиқади.",
       arriveTitle: "Аризалар келади",
-      arriveBody: "Ҳар бир номзод тоза резюме ва хабар билан, ҳаммаси битта рўйхатда. Шахсий чатда резюме расмлари энди йўқ.",
+      arriveBody:
+        "Ҳар бир номзод тоза резюме ва хабар билан, ҳаммаси битта рўйхатда. Бошқа жойда юборилган резюмелар ҳам шу рўйхатга тушади ва худди шундай текширилади.",
       inviteTitle: "Суҳбатга таклиф қилинг",
       inviteBody: "Сараланг, сабабини айтиб рад этинг ёки қулай вақтга таклиф қилинг. Номзод ҳар бир жавобингизни олади.",
     },
@@ -320,7 +324,7 @@ export const doorsCyrl: Doors = {
       teamA: "Ҳа. Уларни ҳавола орқали таклиф қилинг; компанияни ким ўзгартира олишини эгалари ҳал қилади.",
       telegramQ: "Telegramда ишлайдими?",
       telegramA:
-        "Ҳа. Ҳар бир янги номзод «Саралаш» ва «Мос эмас» тугмалари бор карточка бўлиб келади, хоҳласангиз фақат эрталабки хулоса. Вакансия постини узатинг ёки овозли хабар юборинг, қоралама тайёр бўлади. Тўлиқ резюме ва эълон қилиш сайтда.",
+        "Ҳа. Ҳар бир янги номзод «Саралаш» ва «Мос эмас» тугмалари бор карточка бўлиб келади, хоҳласангиз фақат эрталабки хулоса. Вакансия постини узатинг ёки овозли хабар юборинг, қоралама тайёр бўлади; сизга юборилган резюмени жўнатсангиз, номзод қўшилади. Тўлиқ резюме ва эълон қилиш сайтда.",
     },
     closingTitle: "Келажакдаги ходимингиз аллақачон иш излаяпти.",
   },

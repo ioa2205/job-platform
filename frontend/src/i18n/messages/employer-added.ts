@@ -220,7 +220,7 @@ export const addedCyrl: CatalogOf<typeof addedEn> = {
   drop: "Резюме файлларини шу ерга ташланг",
   choose: "Файл танлаш",
   photo: "Суратга олиш",
-  types: "PDF, Word (.docx), JPG, PNG ёки WEBP, ҳар бири 10 MB гача, бир мартада 10 тагача. Битта файл — битта одам.",
+  types: "PDF, Word (.docx), JPG, PNG ёки WEBP, ҳар бири 10 МБ гача, бир мартада 10 тагача. Битта файл — битта одам.",
   confirm: "Бу одамлар резюмесини шу вакансия учун ўзлари юборган.",
   add: { one: "{count} та номзод қўшиш", other: "{count} та номзод қўшиш" },
   remove: "{name} ни олиб ташлаш",
