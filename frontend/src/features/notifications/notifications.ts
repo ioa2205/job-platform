@@ -119,6 +119,20 @@ export function notificationText(item: NotificationItem, i18n: Translator): stri
         ? i18n.t("employer.invites.inbox.accepted", params)
         : i18n.t("employer.invites.inbox.declined", params);
     }
+    // H7: the team's interview reminder and "How did it go?", the candidate's answer to an offer, and the offer itself.
+    case "employer_interview_reminder":
+      return i18n.t("employer.interviewing.inbox.reminder", { title: job, time: time(string(data, "startsAt")) });
+    case "employer_interview_outcome":
+      return i18n.t("employer.interviewing.inbox.outcome", { title: job });
+    case "employer_offer_answered":
+      return i18n.tCode("employer.interviewing.inbox.offer", string(data, "answer"), { title: job }) ?? i18n.t("notifications.kind.unknown");
+    case "employer_offer": {
+      const by = string(data, "answerBy");
+      const day = by ? formatDay(`${by}T12:00:00`, i18n.locale) : i18n.t("notifications.timeUnknown");
+      return string(data, "event") === "withdrawn"
+        ? i18n.t("applications.employerOffer.inbox.withdrawn", { title: job })
+        : i18n.t("applications.employerOffer.inbox.sent", { title: job, day });
+    }
     case "admin_review_needed":
       return i18n.tCode("employer.inbox.review", string(data, "queue")) ?? i18n.t("notifications.kind.unknown");
     default:
@@ -144,7 +158,15 @@ export function notificationTarget(item: NotificationItem): string {
   if (item.kind === "employer_update" && string(item.data, "applicationId")) return `/applications/${id("applicationId")}`;
   if ((item.kind === "interview_invite" || item.kind === "interview_invite_cancelled") && string(item.data, "applicationId"))
     return `/applications/${id("applicationId")}`;
-  if (item.kind === "employer_invite_answered" && string(item.data, "submissionId")) return `/employer/applicants/${id("submissionId")}`;
+  if (
+    (item.kind === "employer_invite_answered" ||
+      item.kind === "employer_interview_reminder" ||
+      item.kind === "employer_interview_outcome" ||
+      item.kind === "employer_offer_answered") &&
+    string(item.data, "submissionId")
+  )
+    return `/employer/applicants/${id("submissionId")}`;
+  if (item.kind === "employer_offer" && string(item.data, "applicationId")) return `/applications/${id("applicationId")}`;
   if (item.kind === "admin_review_needed") return "/admin";
   return "/jobs";
 }
