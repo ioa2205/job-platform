@@ -13,6 +13,7 @@ export default defineConfig({
     "employer-writing.spec.ts",
     "employer-review.spec.ts",
     "employer-answering.spec.ts",
+    "employer-added.spec.ts",
   ],
   use: { ...base.use, baseURL: "http://localhost:5176" },
   webServer: {

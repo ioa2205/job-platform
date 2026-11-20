@@ -656,9 +656,12 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
         description:
           "What closing would touch, for the close dialog: waiting (new, viewed, shortlisted or contacted), kept (people at " +
           "interview or offer, never changed automatically; at most 100) and interviews (proposed or accepted invitations " +
-          "that cancelInterviews would cancel).",
+          "that cancelInterviews would cancel). waiting counts platform applicants only; added counts the waiting people the " +
+          "employer added (HIRING_PLAN.md H6), whom tellWaiting moves too, without any message: the employer tells them.",
         params: PostingParams,
-        response: { 200: z.object({ waiting: z.number().int(), kept: z.array(Kept), interviews: z.number().int() }) },
+        response: {
+          200: z.object({ waiting: z.number().int(), added: z.number().int(), kept: z.array(Kept), interviews: z.number().int() }),
+        },
       },
     },
     async (request) => {
@@ -676,7 +679,8 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
         description:
           "Closes the posting for good; its vacancy leaves the feed. tellWaiting: everyone new, viewed, shortlisted or " +
           "contacted is told now (Not a fit with position_filled for filled, vacancy_closed otherwise). Without it, they " +
-          "move to closed 14 days later. People at interview or offer are never changed; kept lists them. " +
+          "move to closed 14 days later. People the employer added move the same way but hear nothing from us. People at " +
+          "interview or offer are never changed; kept lists them. " +
           "cancelInterviews: proposed and accepted interview invitations are cancelled and the candidates told. Both " +
           "default to false.",
         params: PostingParams,

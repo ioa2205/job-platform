@@ -38,6 +38,9 @@ export function BulkRejectDialog({
   const [reason, setReason] = useState<RejectionReason>("position_filled");
   const group = useId();
   const unopened = notOpened(rows);
+  // H6: people the employer added hear nothing from us; the dialog counts them apart.
+  const added = rows.filter((r) => r.source === "added").length;
+  const told = rows.length - added;
   // Review mode works inside one vacancy, so the shortcut is offered when the unopened people share one.
   const postings = new Set(unopened.map((r) => r.postingId));
   const reviewPosting = postings.size === 1 ? [...postings][0] : null;
@@ -48,10 +51,13 @@ export function BulkRejectDialog({
         <AlertDialog.Content className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-card bg-surface p-6 shadow-menu sm:p-7">
           <AlertDialog.Title className="text-xl font-semibold">{t("employer.answering.bulkReject.title")}</AlertDialog.Title>
           <AlertDialog.Description className="mt-2 leading-relaxed text-ink-2">
-            {t("employer.answering.bulkReject.body", {
-              count: rows.length,
-              reason: t(`applications.platform.employerReason.${reason}`),
-            })}
+            {told > 0 &&
+              t("employer.answering.bulkReject.body", {
+                count: told,
+                reason: t(`applications.platform.employerReason.${reason}`),
+              })}
+            {told > 0 && added > 0 && " "}
+            {added > 0 && t("employer.added.closeAdded", { count: added })}
           </AlertDialog.Description>
           {unopened.length > 0 && (
             <div className="mt-4 rounded-panel bg-apricot-soft px-4 py-3 text-[0.9375rem] text-apricot-ink">

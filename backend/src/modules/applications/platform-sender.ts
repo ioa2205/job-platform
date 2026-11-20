@@ -13,6 +13,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "../../db/client.js";
 import { companies, postings, submissions, vacancies } from "../../db/schema.js";
 import { queueReviewAtDelivery } from "../employers/assistant/review.js";
+import { contactKeys } from "../employers/added.js";
 import { coverageOf } from "../employers/coverage.js";
 import { announceAtDelivery } from "../employers/applicant-cards.js";
 import type { ChannelSender } from "./senders.js";
@@ -57,6 +58,8 @@ export const platformSender: ChannelSender = {
             message: materials.message,
             coverage: coverageOf(row.vacancy, materials.cv),
           },
+          // H6: "seen before" within this company, from the contacts the candidate sent.
+          contactKeys: contactKeys(materials.cv.contacts),
         })
         .onConflictDoNothing({ target: submissions.applicationId })
         .returning({ id: submissions.id });

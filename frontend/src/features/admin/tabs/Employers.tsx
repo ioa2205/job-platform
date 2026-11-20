@@ -635,6 +635,7 @@ export function EmployersTab({ timezone = "Asia/Tashkent", days = 30 }: { timezo
                     t("admin.empCity"),
                     t("admin.empMembers"),
                     t("admin.empLivePostings"),
+                    t("admin.empAdded"),
                     t("admin.empCreated"),
                   ]}
                 >
@@ -657,6 +658,7 @@ export function EmployersTab({ timezone = "Asia/Tashkent", days = 30 }: { timezo
                       <td>{c.city ?? t("admin.none")}</td>
                       <td className="tabular-nums">{number(c.membersCount)}</td>
                       <td className="tabular-nums">{number(c.livePostings)}</td>
+                      <td className="tabular-nums">{number(c.addedApplicants)}</td>
                       <td className="whitespace-nowrap">{date(c.createdAt)}</td>
                     </tr>
                   ))}

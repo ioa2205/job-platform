@@ -849,6 +849,7 @@ function companyRow(id: string, name: string, extra: Partial<AdminCompany> = {})
     verification: "pending",
     suspended: false,
     membersCount: 2,
+    addedApplicants: 0,
     livePostings: 0,
     createdAt: "2026-09-20T08:00:00Z",
     duplicateStir: false,

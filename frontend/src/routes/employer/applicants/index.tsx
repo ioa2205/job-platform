@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { AddApplicants } from "@/features/employer/AddApplicants";
 import { ApplicantList } from "@/features/employer/ApplicantList";
 import { listSearch, type ListState } from "@/features/employer/submissions";
 import { useWorkspace } from "@/features/employer/workspace";
@@ -20,7 +21,11 @@ function ApplicantsPage() {
   if (!selected) return null;
   return (
     <div className="pt-2 lg:pt-6">
-      <h1 className="font-display text-display-md font-medium lg:text-display-lg">{t("employer.applicants.title")}</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h1 className="font-display text-display-md font-medium lg:text-display-lg">{t("employer.applicants.title")}</h1>
+        {/* H6: CVs that reached the employer elsewhere, added to one of their live or paused vacancies. */}
+        {!selected.suspended && <AddApplicants key={selected.id} companyId={selected.id} />}
+      </div>
       <p className="mt-4 max-w-2xl text-lg text-ink-2">{t("employer.applicants.lead")}</p>
       <div className="mt-8">
         <ApplicantList

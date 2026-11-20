@@ -11,6 +11,7 @@
  * with a role that may write, a company that is not suspended, the draft limit and the per-company hourly quota.
  */
 import { and, eq, sql } from "drizzle-orm";
+import { aiProvider } from "../../ai/index.js";
 import type { AiPart } from "../../ai/types.js";
 import { db } from "../../db/client.js";
 import { companies, companyMembers, postings, users, type CompanyRole } from "../../db/schema.js";
@@ -20,7 +21,7 @@ import { recordEvent } from "../events/service.js";
 import { deterministicExtract, extractVacancies, type ExtractionResult } from "../vacancies/extract.js";
 import type { Company } from "./access.js";
 import { employerAiAvailable, employerScope } from "./assistant/ai.js";
-import { draftFromVoice } from "./assistant/draft.js";
+import { draftFromNotes, draftFromVoice } from "./assistant/draft.js";
 import { takeCompanyQuota } from "./company-rate.js";
 import { employerSideEnabled } from "./flag.js";
 import { cleanContent, contentFromExtracted } from "./posting-content.js";
@@ -99,7 +100,13 @@ async function guarded(run: () => Promise<TelegramDraft>): Promise<TelegramDraft
   }
 }
 
-async function created(userId: string, companyId: string, postingId: string, via: "telegram_post" | "telegram_voice", read: boolean) {
+async function created(
+  userId: string,
+  companyId: string,
+  postingId: string,
+  via: "telegram_post" | "telegram_voice" | "telegram_photo",
+  read: boolean,
+) {
   await recordEvent({
     userId,
     actor: "employer",
@@ -157,6 +164,42 @@ export async function draftFromTelegramVoice(
       })
       .returning({ id: postings.id });
     await created(userId, company.id, row!.id, "telegram_voice", true);
+    return { ok: true, postingId: row!.id, read: true };
+  });
+}
+
+/**
+ * A photo of a vacancy notice sent to the bot (HIRING_PLAN.md H6 step 8: "A vacancy I'm hiring for"): the H2 draft
+ * from a photo, with the caption as the notes. The text read from the photo is the source the fact checks accept.
+ * Without a model that reads images, or without AI, there is no draft ("send it as text").
+ */
+export async function draftFromTelegramPhoto(
+  userId: string,
+  companyId: string,
+  photo: Extract<AiPart, { type: "image" }>,
+  caption: string,
+): Promise<TelegramDraft> {
+  return guarded(async () => {
+    const access = await telegramMember(userId, companyId);
+    if (!access) return { ok: false, code: "no_access" };
+    const { company } = access;
+    if (!aiProvider()?.supportsImages) return { ok: false, code: "not_drafted" };
+    await refuseTooManyDrafts(company.id);
+    takeCompanyQuota(company.id, "draft", TELEGRAM_LIMITS.voiceDraft);
+    const notes = caption.trim().slice(0, 2000);
+    const result = await draftFromNotes(company, userId, notes, [photo]);
+    if (!result.ok) return { ok: false, code: "not_drafted" };
+    const [row] = await db
+      .insert(postings)
+      .values({
+        companyId: company.id,
+        createdBy: userId,
+        content: result.content,
+        sourceText: [notes, result.transcript].filter(Boolean).join("\n\n").slice(0, 20000) || null,
+        assist: result.assist.suggested.length || result.assist.leftOut.length ? result.assist : null,
+      })
+      .returning({ id: postings.id });
+    await created(userId, company.id, row!.id, "telegram_photo", true);
     return { ok: true, postingId: row!.id, read: true };
   });
 }

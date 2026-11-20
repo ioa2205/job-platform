@@ -250,6 +250,8 @@ describe("closing a vacancy", () => {
     const preview = await emp.client.req("GET", `${emp.base}/postings/${emp.postingId}/close-preview`);
     expect(preview.body).toEqual({
       waiting: 3,
+      // H6: added applicants are counted apart (there are none here).
+      added: 0,
       kept: [
         { id: interview.id, fullName: "Aziz Rahimov", stage: "interview" },
         { id: offer.id, fullName: "Bobur Aliyev", stage: "offer" },

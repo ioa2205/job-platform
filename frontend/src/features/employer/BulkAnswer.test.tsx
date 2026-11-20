@@ -44,6 +44,13 @@ describe("telling many people at once", () => {
     });
   });
 
+  it("counts people the employer added apart: we don't tell them", () => {
+    mount([row("a", "viewed"), { ...row("b", "viewed"), source: "added" }, { ...row("c", "shortlisted"), source: "added" }]);
+    expect(
+      screen.getByText("1 person will be told: position filled. This can’t be undone. 2 people you added: tell them yourself."),
+    ).toBeInTheDocument();
+  });
+
   it("offers no review shortcut when the unopened people are spread over several vacancies", () => {
     mount([row("a", "new", "p1"), row("b", "new", "p2")]);
     expect(screen.getByText(/2 of them haven’t been opened yet/)).toBeInTheDocument();

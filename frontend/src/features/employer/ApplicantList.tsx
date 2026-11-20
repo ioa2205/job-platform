@@ -6,6 +6,7 @@ import { EmptyState, QueryState, Skeleton } from "@/components/States";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { formatDay } from "@/lib/dates";
+import { addedLine, readState, rowName } from "./added";
 import { BulkBar } from "./BulkAnswer";
 import {
   BAND_FILTERS,
@@ -74,10 +75,15 @@ export function ApplicantRow({
   /** H4: a checkbox for answering many at once; absent when the row can't be changed. */
   select?: { checked: boolean; onChange: (checked: boolean) => void };
 }) {
-  const { t, locale } = useI18n();
-  const withdrawn = !row.fullName;
+  const i18n = useI18n();
+  const { t, locale } = i18n;
+  const withdrawn = !row.fullName && row.source === "platform";
   const chip = reviewChip(row.review);
   const status = reviewStatus(row.review);
+  // H6: people the employer added say who added them and how; while their CV is read the row says so instead.
+  const from = addedLine(row, i18n);
+  const reading = readState(row);
+  const name = rowName(row, i18n);
   return (
     <li className={cn(select && "flex items-stretch gap-2")}>
       {select && (
@@ -86,7 +92,7 @@ export function ApplicantRow({
             type="checkbox"
             checked={select.checked}
             onChange={(event) => select.onChange(event.target.checked)}
-            aria-label={t("employer.answering.select.row", { name: row.fullName ?? "" })}
+            aria-label={t("employer.answering.select.row", { name })}
             className="size-5 cursor-pointer accent-ink"
           />
         </label>
@@ -97,32 +103,38 @@ export function ApplicantRow({
         className="flex min-w-0 flex-1 flex-col gap-3 rounded-card bg-surface p-5 transition-colors hover:bg-lime-soft/40 sm:flex-row sm:items-center sm:gap-6 sm:p-6"
       >
         <div className="min-w-0 flex-1">
-          <p className={cn("text-lg font-semibold wrap-break-word", withdrawn && "text-ink-3")}>
-            {row.fullName ?? t("employer.applicants.withdrawnName")}
-          </p>
+          <p className={cn("text-lg font-semibold wrap-break-word", !row.fullName && "text-ink-3")}>{name}</p>
           <p className="mt-1 text-[0.9375rem] wrap-break-word text-ink-2">
             {[showTitle ? row.title : null, row.headline].filter(Boolean).join(" · ")}
           </p>
-          {!withdrawn && (
-            <div className="mt-3 space-y-2">
-              {chip ? (
-                <ReviewChip chip={chip} stale={row.review?.stale} />
-              ) : (
-                status !== "pending" && (
-                  <p className="flex items-center gap-2 text-sm text-ink-2">
-                    <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-lime" />
-                    {row.skillsListed
-                      ? t("employer.applicants.mentions", { mentioned: row.skillsMentioned, listed: row.skillsListed })
-                      : t("employer.applicants.noSkills")}
-                  </p>
-                )
-              )}
-              {status && <p className="text-sm text-ink-3">{t(`employer.review.status.${status}`)}</p>}
-              {row.review?.summary && (
-                <p className="line-clamp-2 text-[0.9375rem] leading-relaxed wrap-break-word text-ink-2">{row.review.summary}</p>
-              )}
-            </div>
+          {reading ? (
+            <p className={cn("mt-3 text-sm", reading === "failed" ? "text-apricot-ink" : "text-ink-3")}>
+              {t(`employer.added.row.${reading}`)}
+            </p>
+          ) : (
+            !withdrawn &&
+            row.fullName && (
+              <div className="mt-3 space-y-2">
+                {chip ? (
+                  <ReviewChip chip={chip} stale={row.review?.stale} />
+                ) : (
+                  status !== "pending" && (
+                    <p className="flex items-center gap-2 text-sm text-ink-2">
+                      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-lime" />
+                      {row.skillsListed
+                        ? t("employer.applicants.mentions", { mentioned: row.skillsMentioned, listed: row.skillsListed })
+                        : t("employer.applicants.noSkills")}
+                    </p>
+                  )
+                )}
+                {status && <p className="text-sm text-ink-3">{t(`employer.review.status.${status}`)}</p>}
+                {row.review?.summary && (
+                  <p className="line-clamp-2 text-[0.9375rem] leading-relaxed wrap-break-word text-ink-2">{row.review.summary}</p>
+                )}
+              </div>
+            )
           )}
+          {from && <p className="mt-2 text-sm text-ink-3">{from}</p>}
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 sm:flex-col sm:items-end">
           <span className="inline-flex items-center gap-2 text-[0.9375rem] font-semibold">
@@ -135,7 +147,11 @@ export function ApplicantRow({
               {t("employer.invites.listTag")}
             </span>
           )}
-          <span className="text-sm text-ink-3">{t("employer.applicants.applied", { day: formatDay(row.deliveredAt, locale) })}</span>
+          <span className="text-sm text-ink-3">
+            {t(row.source === "added" ? "employer.added.page.addedOn" : "employer.applicants.applied", {
+              day: formatDay(row.deliveredAt, locale),
+            })}
+          </span>
         </div>
         <Icon name="chevronRight" size={18} className="hidden shrink-0 text-ink-3 sm:block" aria-hidden="true" />
       </Link>
@@ -198,7 +214,8 @@ export function ApplicantList({
   }));
   const [outcome, setOutcome] = useState<string | null>(null);
   const selected: ReadonlyMap<string, SubmissionRow> = selection.key === stateKey ? selection.rows : new Map();
-  const selectable = (row: SubmissionRow) => writable && !!row.fullName && !isFinal(row.stage);
+  // Added people can be answered while their CV is read; withdrawn ones can't.
+  const selectable = (row: SubmissionRow) => writable && (!!row.fullName || row.source === "added") && !isFinal(row.stage);
   const toggle = (rows: readonly SubmissionRow[], on: boolean) => {
     const next = new Map(selected);
     for (const row of rows) {

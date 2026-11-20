@@ -930,9 +930,9 @@ Size: M–L.
 - Response shapes.
 
 **Done when**
-- [ ] A CV forwarded to the bot appears in the inbox with a summary and checklist.
-- [ ] People the employer added never receive anything from the platform.
-- [ ] Files leave storage together with their row.
+- [x] A CV forwarded to the bot appears in the inbox with a summary and checklist.
+- [x] People the employer added never receive anything from the platform.
+- [x] Files leave storage together with their row.
 
 Size: L.
 
@@ -1593,7 +1593,7 @@ Nothing in this plan waits for the owner except:
 - [x] H3 — Fit check and summaries
 - [x] H4 — Answering everyone
 - [x] H5 — Hiring from Telegram
-- [ ] H6 — One inbox: applicants you add
+- [x] H6 — One inbox: applicants you add
 - [ ] H7 — Interviews and offers
 - [ ] H8 — The hiring day
 - [ ] H9 — Screening questions

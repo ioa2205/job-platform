@@ -390,12 +390,21 @@ describe("the employer's inbox", () => {
         // H5: Telegram card ids stay on the server.
         "telegramCards",
         "chatId",
+        // H6: who added a person and where their file is stay on the server.
+        "addedBy",
+        "storageKey",
+        "contactKeys",
       ]) {
         expect(text, secret).not.toContain(secret);
       }
     }
     expect(Object.keys(responses[2]!.body.submission).sort()).toEqual(
       [
+        // H6: where the person came from, their original file and earlier rows in this company.
+        "added",
+        "original",
+        "seenBefore",
+        "source",
         "contacts",
         "coverage",
         "cv",

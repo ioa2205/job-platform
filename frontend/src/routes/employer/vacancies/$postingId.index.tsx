@@ -8,6 +8,7 @@ import { EmptyState, QueryState, Skeleton } from "@/components/States";
 import { StackedBars } from "@/features/admin/components";
 import { ApplicantList, ExampleRow } from "@/features/employer/ApplicantList";
 import { readView, VIEW_KEY, type VacancyView } from "@/features/employer/answering";
+import { AddApplicants } from "@/features/employer/AddApplicants";
 import { Board } from "@/features/employer/Board";
 import { CloseDialog } from "@/features/employer/PostingEditor";
 import { shownStatus, statusLine, statusTone } from "@/features/employer/posting-status";
@@ -86,6 +87,8 @@ function Header({ data, company, onClosing }: { data: Data; company: CompanySumm
               {t("employer.vacancies.actions.resume")}
             </Button>
           )}
+          {/* H6: CVs that reached the employer elsewhere join this vacancy's applicants. */}
+          {(p.status === "published" || p.status === "paused") && p.vacancyId && <AddApplicants companyId={company.id} postingId={p.id} />}
           {p.canExtend && (
             <Button variant="secondary" busy={action.isPending} onClick={() => run("extend")}>
               {t("employer.vacancies.actions.extend")}

@@ -48,6 +48,7 @@ import { assessmentText } from "../modules/matching/copy.js";
 import { telegramClientOptions } from "./transport.js";
 import { employerSideEnabled } from "../modules/employers/flag.js";
 import { companiesFor } from "../modules/employers/service.js";
+import { registerAdded } from "./added.js";
 import { offerHiringChoice, registerHiring } from "./hiring.js";
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
@@ -568,6 +569,8 @@ ${url}`);
 
   // Applicant cards, forwarded posts and voice notes from company members, /hire (HIRING_PLAN.md H5).
   registerHiring(bot, { account, checkAsCandidate: checkVacancy, allowCheck });
+  // CVs and photos from company members: add them as applicants, or make a vacancy draft (HIRING_PLAN.md H6).
+  registerAdded(bot, { account, checkAsCandidate: checkVacancy, allowCheck });
 
   // Any other message: treat it as a vacancy to check (forwarded post, pasted text, link, or screenshot). A company
   // member is first asked whether they are hiring or looking for work (H5).

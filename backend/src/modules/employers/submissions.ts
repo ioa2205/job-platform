@@ -24,6 +24,7 @@ import { ApiError } from "../../http/errors.js";
 import { TRANSITIONS } from "../applications/service.js";
 import { startOfLocalDay } from "../assistant/service.js";
 import { recordEvent } from "../events/service.js";
+import { removeFiles } from "./added.js";
 import { refreshCardsSoon } from "./applicant-cards.js";
 import { deleteReviews } from "./assistant/review.js";
 import { notify } from "../notifications/service.js";
@@ -117,11 +118,14 @@ export async function findSubmission(companyId: string, submissionId: string): P
  * candidate's history, and tells them when the table says so.
  */
 export async function syncCandidateStatus(
-  submission: Pick<Submission, "applicationId" | "candidateUserId" | "vacancyId">,
+  submission: Pick<Submission, "applicationId" | "candidateUserId" | "vacancyId" | "source">,
   stage: SubmissionStage,
   reason: SubmissionRejectionReason | null = null,
   options: { notify?: boolean } = {},
 ): Promise<{ changed: boolean }> {
+  // People the employer added (HIRING_PLAN.md H6) have no application or account here: nothing to sync, nobody to tell.
+  if (submission.source !== "platform" || !submission.applicationId || !submission.candidateUserId) return { changed: false };
+  const candidateUserId = submission.candidateUserId;
   const rule = CANDIDATE_STATUS[stage];
   const app = await db.query.applications.findFirst({ where: eq(applications.id, submission.applicationId) });
   if (!app) return { changed: false };
@@ -136,7 +140,7 @@ export async function syncCandidateStatus(
     changed = !!updated;
   }
   await recordEvent({
-    userId: submission.candidateUserId,
+    userId: candidateUserId,
     actor: "employer",
     type: "application.employer_update",
     entityType: "application",
@@ -145,7 +149,7 @@ export async function syncCandidateStatus(
   });
   if (rule.notify && options.notify !== false) {
     const vacancy = await db.query.vacancies.findFirst({ where: eq(vacancies.id, submission.vacancyId) });
-    await notify(submission.candidateUserId, {
+    await notify(candidateUserId, {
       kind: "employer_update",
       applicationId: app.id,
       stage,
@@ -200,7 +204,8 @@ export async function changeStage(
       decidedBy: memberId,
       firstViewedAt: submission.firstViewedAt ?? now,
       firstActionAt: submission.firstActionAt ?? now,
-      answeredAt: submission.answeredAt ?? (ANSWER_STAGES.includes(stage) ? now : null),
+      // Only platform applicants hear from us (H6), so only they count as answered.
+      answeredAt: submission.answeredAt ?? (ANSWER_STAGES.includes(stage) && submission.source === "platform" ? now : null),
       rejectionReason: stage === "rejected" ? rejectionReason! : null,
     })
     .where(and(eq(submissions.id, submission.id), eq(submissions.stage, submission.stage)))
@@ -289,7 +294,7 @@ export async function closeOpenInvites(which: SQL, now: Date): Promise<void> {
 export async function withdrawSubmission(applicationId: string, now = new Date()): Promise<void> {
   const rows = await db
     .update(submissions)
-    .set({ stage: "withdrawn", snapshot: null, internalNotes: null, stageChangedAt: now, updatedAt: now })
+    .set({ stage: "withdrawn", snapshot: null, internalNotes: null, contactKeys: [], stageChangedAt: now, updatedAt: now })
     .where(eq(submissions.applicationId, applicationId))
     .returning({ id: submissions.id, cards: submissions.telegramCards });
   await deleteReviews(rows.map((r) => r.id));
@@ -308,9 +313,9 @@ export async function withdrawSubmission(applicationId: string, now = new Date()
  */
 export async function purgeSnapshots(now = new Date()): Promise<number> {
   const cutoff = new Date(now.getTime() - config.EMPLOYER_SNAPSHOT_RETENTION_DAYS * 86_400_000);
-  const rows = await db
-    .update(submissions)
-    .set({ snapshot: null, internalNotes: null, purgedAt: now, updatedAt: now })
+  const due = await db
+    .select({ id: submissions.id, document: submissions.document })
+    .from(submissions)
     .where(
       and(
         isNotNull(submissions.snapshot),
@@ -319,9 +324,25 @@ export async function purgeSnapshots(now = new Date()): Promise<number> {
         sql`(exists (select 1 from postings p where p.id = ${submissions.postingId} and p.status in ('closed', 'rejected', 'paused') and p.updated_at <= ${cutoff.toISOString()}::timestamptz)
           or (${submissions.postingId} is null and ${submissions.deliveredAt} <= ${cutoff.toISOString()}::timestamptz))`,
       ),
+    );
+  if (!due.length) return 0;
+  // H6: an added applicant's original file and contact keys go with the snapshot; the row stays as "removed".
+  const rows = await db
+    .update(submissions)
+    .set({ snapshot: null, internalNotes: null, contactKeys: [], document: null, purgedAt: now, updatedAt: now })
+    .where(
+      and(
+        inArray(
+          submissions.id,
+          due.map((d) => d.id),
+        ),
+        isNull(submissions.purgedAt),
+      ),
     )
     .returning({ id: submissions.id });
-  await deleteReviews(rows.map((r) => r.id));
+  const purged = new Set(rows.map((r) => r.id));
+  await deleteReviews([...purged]);
+  await removeFiles(due.filter((d) => purged.has(d.id) && d.document).map((d) => d.document!.storageKey));
   return rows.length;
 }
 

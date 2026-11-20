@@ -13,6 +13,7 @@ import { runApplicantMaintenance, runEmployerMaintenance } from "../modules/empl
 import { precheckPosting } from "../modules/employers/assistant/check.js";
 import { retryWaitingReviews, reviewSubmission } from "../modules/employers/assistant/review.js";
 import { sendApplicantNotice } from "../modules/employers/applicant-cards.js";
+import { readAddedSubmission } from "../modules/employers/added.js";
 import { sendBriefs } from "../modules/employers/brief.js";
 import { purgeOldTraffic } from "../modules/admin/traffic.js";
 import { purgeExpired } from "../modules/auth/service.js";
@@ -103,6 +104,9 @@ const handlers: { [N in JobName]: Handler<N> } = {
   },
   "employer-briefs": async () => {
     await sendBriefs();
+  },
+  "read-added-cv": async ({ submissionId }, meta) => {
+    await readAddedSubmission(submissionId, { lastAttempt: meta.lastAttempt });
   },
   "process-document": async ({ documentId }) => {
     await processDocument(documentId);

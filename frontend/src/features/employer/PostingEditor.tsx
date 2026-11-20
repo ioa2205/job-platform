@@ -436,6 +436,8 @@ export function CloseDialog({
   const first = useRef<HTMLSelectElement>(null);
   useEffect(() => first.current?.focus(), []);
   const waiting = preview.data?.waiting ?? 0;
+  // H6: people the employer added move with "tell them" too, but hear nothing from us.
+  const added = preview.data?.added ?? 0;
   const interviews = preview.data?.interviews ?? 0;
   const kept = preview.data?.kept ?? [];
   return (
@@ -469,7 +471,7 @@ export function CloseDialog({
         </p>
       ) : (
         <div className="mt-5 space-y-4">
-          {waiting > 0 ? (
+          {waiting > 0 || added > 0 ? (
             <div>
               <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-panel bg-canvas px-4 py-3 has-checked:bg-lime-soft">
                 <input
@@ -478,16 +480,23 @@ export function CloseDialog({
                   onChange={(e) => setTell(e.target.checked)}
                   className="mt-0.5 size-4 shrink-0 accent-ink"
                 />
-                <span className="font-semibold">{t("employer.answering.close.tell", { count: waiting })}</span>
+                <span className="font-semibold">
+                  {waiting > 0 ? t("employer.answering.close.tell", { count: waiting }) : t("employer.added.closeMove")}
+                </span>
               </label>
+              {added > 0 && (
+                <p className="mt-2 text-sm font-semibold text-apricot-ink">{t("employer.added.closeAdded", { count: added })}</p>
+              )}
               <p className="mt-2 text-sm leading-relaxed text-ink-2" aria-live="polite">
                 {!tell
                   ? t("employer.answering.close.tellOff")
-                  : reason === "filled"
-                    ? t("employer.answering.close.tellFilled")
-                    : reason
-                      ? t("employer.answering.close.tellCancelled")
-                      : null}
+                  : waiting === 0
+                    ? null
+                    : reason === "filled"
+                      ? t("employer.answering.close.tellFilled")
+                      : reason
+                        ? t("employer.answering.close.tellCancelled")
+                        : null}
               </p>
             </div>
           ) : (
@@ -542,7 +551,7 @@ export function CloseDialog({
               {
                 postingId: posting.id,
                 reason: reason as ClosedReason,
-                tellWaiting: waiting > 0 && tell,
+                tellWaiting: waiting + added > 0 && tell,
                 cancelInterviews: interviews > 0 && cancelInterviews,
               },
               { onSuccess: onDone },

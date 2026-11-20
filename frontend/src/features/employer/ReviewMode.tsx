@@ -11,6 +11,7 @@ import { announce } from "@/lib/announce";
 import { formatDay } from "@/lib/dates";
 import { errorMessage } from "@/lib/errorMessage";
 import { reviewKey, type ReviewKey } from "./answering";
+import { rowName } from "./added";
 import { ApplicantReview } from "./ApplicantReview";
 import { RejectDialog } from "./RejectDialog";
 import {
@@ -198,9 +199,7 @@ function ReviewCard({
         className="mt-3 rounded-card bg-surface p-5 outline-offset-4 focus-visible:outline-2 focus-visible:outline-ink sm:p-7"
       >
         <p className="wrap-break-word text-ink-3">{t("employer.applicants.applied", { day: formatDay(data.deliveredAt, locale) })}</p>
-        <h2 className="mt-1 font-display text-display-sm font-medium wrap-anywhere">
-          {data.fullName ?? t("employer.applicants.withdrawnName")}
-        </h2>
+        <h2 className="mt-1 font-display text-display-sm font-medium wrap-anywhere">{rowName(data, i18n)}</h2>
         {data.headline && <p className="mt-1 text-lg wrap-break-word text-ink-2">{data.headline}</p>}
         {actions.length === 0 && <p className="mt-3 font-semibold">{t(`employer.applicants.stage.${data.stage}`)}</p>}
         <div className="mt-5 flex flex-wrap gap-2">

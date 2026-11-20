@@ -13,6 +13,7 @@ import { vacancyEn } from "./employer-vacancy";
 import { reviewEn } from "./employer-review";
 import { answeringEn } from "./employer-answering";
 import { hiringTelegramEn } from "./employer-telegram";
+import { addedEn, addedErrorsEn } from "./employer-added";
 import { cvEn } from "./cv";
 import { feedRefreshEn } from "./feed-refresh";
 import { cvUpdateEn } from "./cv-update";
@@ -52,7 +53,15 @@ export const en = {
     review: reviewEn,
     answering: answeringEn,
     telegram: hiringTelegramEn,
-    errors: { ...employerEn.errors, ...postingsEn.errors, photo_too_large: writingEn.photoTooLarge, ...inviteErrorsEn, ...claimErrorsEn },
+    added: addedEn,
+    errors: {
+      ...employerEn.errors,
+      ...postingsEn.errors,
+      photo_too_large: writingEn.photoTooLarge,
+      ...inviteErrorsEn,
+      ...claimErrorsEn,
+      ...addedErrorsEn,
+    },
   },
   feedRefresh: feedRefreshEn,
   cvExports: cvExportsEn,

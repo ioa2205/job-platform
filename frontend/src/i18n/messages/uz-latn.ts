@@ -13,6 +13,7 @@ import { vacancyUz } from "./employer-vacancy";
 import { reviewUz } from "./employer-review";
 import { answeringUz } from "./employer-answering";
 import { hiringTelegramUz } from "./employer-telegram";
+import { addedUz, addedErrorsUz } from "./employer-added";
 import { cvUzLatn } from "./cv";
 import { cvUpdateUz } from "./cv-update";
 import { refinementUz } from "./refinement";
@@ -49,7 +50,15 @@ export const uzLatn: Messages = {
     review: reviewUz,
     answering: answeringUz,
     telegram: hiringTelegramUz,
-    errors: { ...employerUz.errors, ...postingsUz.errors, photo_too_large: writingUz.photoTooLarge, ...inviteErrorsUz, ...claimErrorsUz },
+    added: addedUz,
+    errors: {
+      ...employerUz.errors,
+      ...postingsUz.errors,
+      photo_too_large: writingUz.photoTooLarge,
+      ...inviteErrorsUz,
+      ...claimErrorsUz,
+      ...addedErrorsUz,
+    },
   },
   feedRefresh: feedRefreshUz,
   cvExports: cvExportsUzLatn,
