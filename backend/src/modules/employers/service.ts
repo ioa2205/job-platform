@@ -4,6 +4,7 @@
  * Employer code only reads companies, company_members, company_invites and the members' display names. Member
  * lists never include sign-in details (email, phone, Telegram) of colleagues.
  */
+import { companyFiles, removeFiles } from "./added.js";
 import { and, asc, count, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
 import { config } from "../../config.js";
 import { db } from "../../db/client.js";
@@ -518,18 +519,24 @@ export const companyOwnerError = (blocked: string[]) =>
  * Deletes the account and the companies it was the only member of, in one transaction that holds the company
  * locks while it re-checks ownership. Returns the deleted user's photo reference for file cleanup.
  */
-export async function deleteAccountWithCompanies(userId: string): Promise<{ avatar: User["avatar"] } | null> {
-  return db.transaction(async (tx) => {
+export async function deleteAccountWithCompanies(userId: string): Promise<{ avatar: User["avatar"]; files: string[] } | null> {
+  const result = await db.transaction(async (tx) => {
     const { blocked, soleMember } = await companiesBlockingDeletion(userId, tx);
     if (blocked.length) throw companyOwnerError(blocked);
+    let files: string[] = [];
     if (soleMember.length) {
+      // H6: the CVs the company added leave storage with it; their keys are read before the rows go.
+      files = await companyFiles(soleMember, tx);
       // Deleting a company would leave its vacancies without one, which reads as a collected vacancy: remove them first.
       await tx.update(vacancies).set({ status: "removed" }).where(inArray(vacancies.companyId, soleMember));
       await tx.delete(companies).where(inArray(companies.id, soleMember));
     }
     const [deleted] = await tx.delete(users).where(eq(users.id, userId)).returning({ avatar: users.avatar });
-    return deleted ?? null;
+    return deleted ? { avatar: deleted.avatar, files } : null;
   });
+  // After the commit: a file is never removed for a deletion that was rolled back.
+  if (result?.files.length) await removeFiles(result.files);
+  return result;
 }
 
 /** The caller's companies (profile and role) for the account export. */

@@ -50,6 +50,8 @@ export const AdminCompanyRow = z.object({
   suspended: z.boolean(),
   membersCount: nonNeg,
   livePostings: nonNeg,
+  // HIRING_PLAN.md H6: applicants the company added from elsewhere (a count, never who).
+  addedApplicants: nonNeg,
   createdAt: z.string(),
   duplicateStir: z.boolean(),
   // The owner's request, for the "Waiting for verification" queue. `requestedBy` stays out of every response.
@@ -118,7 +120,10 @@ type CompanyRecord = typeof companies.$inferSelect;
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
 
-function rowOut(c: CompanyRecord, extra: { membersCount: number; duplicateStir: boolean; livePostings: number }): Row {
+function rowOut(
+  c: CompanyRecord,
+  extra: { membersCount: number; duplicateStir: boolean; livePostings: number; addedApplicants: number },
+): Row {
   return {
     id: c.id,
     name: c.name,
@@ -128,6 +133,7 @@ function rowOut(c: CompanyRecord, extra: { membersCount: number; duplicateStir: 
     suspended: !!c.suspendedAt,
     membersCount: extra.membersCount,
     livePostings: extra.livePostings,
+    addedApplicants: extra.addedApplicants,
     createdAt: c.createdAt.toISOString(),
     duplicateStir: extra.duplicateStir,
     request: c.verificationRequest
@@ -145,6 +151,8 @@ function rowOut(c: CompanyRecord, extra: { membersCount: number; duplicateStir: 
 const membersCount = sql<number>`(select count(*)::int from company_members m where m.company_id = "companies"."id")`.mapWith(Number);
 const livePostings = sql<number>`(select count(*)::int from postings p
   where p.company_id = "companies"."id" and p.status = 'published')`.mapWith(Number);
+const addedApplicants = sql<number>`(select count(*)::int from submissions s
+  where s.company_id = "companies"."id" and s.source = 'added')`.mapWith(Number);
 // The same STIR on another company is shown, not refused: a group of companies or a re-registration can share it.
 const duplicateStir = sql<boolean>`("companies"."stir" is not null and exists (
   select 1 from companies other where other.stir = "companies"."stir" and other.id <> "companies"."id"
@@ -152,7 +160,7 @@ const duplicateStir = sql<boolean>`("companies"."stir" is not null and exists (
 
 async function companyRows(where: SQL | undefined, order: SQL[], limit: number, offset = 0) {
   const rows = await db
-    .select({ company: companies, membersCount, duplicateStir, livePostings })
+    .select({ company: companies, membersCount, duplicateStir, livePostings, addedApplicants })
     .from(companies)
     .where(where)
     .orderBy(...order)
@@ -262,7 +270,7 @@ export async function employerSummary(days: number, now = new Date()): Promise<z
       })
       .from(submissions)
       .where(
-        sql`${submissions.deliveredAt} > ${from.toISOString()}::timestamptz and ${submissions.deliveredAt} <= ${now.toISOString()}::timestamptz`,
+        sql`${submissions.source} = 'platform' and ${submissions.deliveredAt} > ${from.toISOString()}::timestamptz and ${submissions.deliveredAt} <= ${now.toISOString()}::timestamptz`,
       ),
   ]);
   const count = (v: CompanyVerification) => byVerification.find((r) => r.verification === v)?.n ?? 0;

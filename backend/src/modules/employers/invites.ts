@@ -84,7 +84,12 @@ export async function withLiveInvite(submissionIds: string[]): Promise<Set<strin
   return new Set(rows.map((r) => r.id));
 }
 
+/** Invitations reach a candidate's account; people the employer added have none (HIRING_PLAN.md H6). */
+export const notPlatform = () =>
+  new ApiError(409, "not_platform", "We don't message people you add. Arrange the interview with them yourself.");
+
 export async function createInvite(submission: Submission, input: InviteInput, memberId: string, now = new Date()): Promise<Invite> {
+  if (submission.source !== "platform" || !submission.candidateUserId || !submission.applicationId) throw notPlatform();
   if (FINAL_STAGES.includes(submission.stage) || !submission.snapshot) {
     throw new ApiError(409, "invalid_transition", "This applicant's outcome is final");
   }
@@ -150,6 +155,8 @@ export async function cancelInvite(submission: Submission, inviteId: string, mem
   });
   if (!current) throw inviteNotFound();
   if (!LIVE.includes(current.status)) throw notOpen();
+  // Only platform applicants ever get an invitation (`createInvite`).
+  if (!submission.candidateUserId || !submission.applicationId) throw notPlatform();
   const updated = await db.transaction(async (tx) => {
     const [row] = await tx
       .update(interviewInvites)
@@ -241,7 +248,8 @@ export async function candidateInvites(userId: string, opts: { applicationId?: s
     )
     .orderBy(opts.proposedOnly ? asc(interviewInvites.startsAt) : desc(interviewInvites.createdAt), desc(interviewInvites.id))
     .limit(50);
-  return rows.map((r) => ({ ...r.invite, company: r.company, applicationId: r.applicationId, vacancyId: r.vacancyId, title: r.title }));
+  // The inner join on applications keeps platform rows only, so the application id is always there.
+  return rows.map((r) => ({ ...r.invite, company: r.company, applicationId: r.applicationId!, vacancyId: r.vacancyId, title: r.title }));
 }
 
 /** The invitation the application detail shows: the newest one. */

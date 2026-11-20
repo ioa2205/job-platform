@@ -154,13 +154,20 @@ export async function postingCounts(companyId: string, rows: PostingRef[], now =
       ? db
           .select({
             postingId: sql<string>`${submissions.postingId}`,
+            platform: sql<number>`count(*)::int`,
             answered: sql<number>`count(*) filter (where ${submissions.answeredAt} is not null)::int`,
             median: sql<number | null>`percentile_disc(0.5) within group (order by floor(extract(epoch from
               (${submissions.answeredAt} - ${submissions.deliveredAt})) / 86400)) filter (where ${submissions.answeredAt} is not null)`,
           })
           .from(submissions)
           .where(
-            and(eq(submissions.companyId, companyId), inArray(submissions.postingId, postingIds), sql`${submissions.stage} <> 'withdrawn'`),
+            // H6: reply time is a promise to platform applicants; people the employer added hear from the employer directly.
+            and(
+              eq(submissions.companyId, companyId),
+              inArray(submissions.postingId, postingIds),
+              sql`${submissions.stage} <> 'withdrawn'`,
+              eq(submissions.source, "platform"),
+            ),
           )
           .groupBy(submissions.postingId)
       : none,
@@ -212,7 +219,8 @@ export async function postingCounts(companyId: string, rows: PostingRef[], now =
       suggestedTo: coarse((vid && suggested.find((s) => s.vacancyId === vid)?.n) || 0, SUGGESTED_MIN),
       openedBy: (vid && opened.find((o) => o.vacancyId === vid)?.n) || 0,
       linkOpens: (vid && links.find((l) => l.vacancyId === vid)?.n) || 0,
-      answeredShare: applicants >= ANSWER_SHARE_MIN ? answered / applicants : null,
+      // Of the platform applicants (H6): added people are answered by the employer outside the platform.
+      answeredShare: (answer?.platform ?? 0) >= ANSWER_SHARE_MIN ? answered / answer!.platform : null,
       medianAnswerDays:
         answered >= ANSWER_DAYS_MIN && answer?.median !== null && answer?.median !== undefined ? Math.max(0, Number(answer.median)) : null,
       daysLeft: live && p.expiresAt ? Math.max(0, Math.ceil((p.expiresAt.getTime() - now.getTime()) / DAY)) : null,
@@ -245,7 +253,15 @@ export async function postingSeries(companyId: string, posting: PostingRef, now 
     db
       .select({ day: localDate(submissions.deliveredAt), n: sql<number>`count(*)::int` })
       .from(submissions)
-      .where(and(eq(submissions.companyId, companyId), eq(submissions.postingId, posting.id), gte(submissions.deliveredAt, since)))
+      // Applications on the platform only (H6): added people did not come through the vacancy.
+      .where(
+        and(
+          eq(submissions.companyId, companyId),
+          eq(submissions.postingId, posting.id),
+          gte(submissions.deliveredAt, since),
+          eq(submissions.source, "platform"),
+        ),
+      )
       .groupBy(sql`1`),
   ]);
   const at = (list: { day: string; n: number }[], day: string) => list.find((r) => r.day === day)?.n ?? 0;

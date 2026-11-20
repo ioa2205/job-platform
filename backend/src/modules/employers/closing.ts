@@ -10,7 +10,7 @@
  *   heard from the employer see "no response".
  *
  * Every change goes through `changeStage` or the same steps (event, invitations, `syncCandidateStatus`), so each
- * person gets one event and at most one notification.
+ * person gets one event and at most one notification. People the employer added (H6) move the same way and get none.
  */
 import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
 import { db } from "../../db/client.js";
@@ -64,14 +64,18 @@ async function liveInvites(companyId: string, postingId: string) {
     .orderBy(asc(interviewInvites.startsAt));
 }
 
-async function waitingCount(companyId: string, postingId: string): Promise<number> {
+/** People still waiting: platform applicants (told when "tell them" is on) and people the employer added (never told). */
+async function waitingCounts(companyId: string, postingId: string): Promise<{ waiting: number; added: number }> {
   const [row] = await db
-    .select({ n: sql<number>`count(*)::int` })
+    .select({
+      waiting: sql<number>`count(*) filter (where ${submissions.source} = 'platform')::int`,
+      added: sql<number>`count(*) filter (where ${submissions.source} = 'added')::int`,
+    })
     .from(submissions)
     .where(
       and(eq(submissions.companyId, companyId), eq(submissions.postingId, postingId), inArray(submissions.stage, [...WAITING_STAGES])),
     );
-  return row?.n ?? 0;
+  return { waiting: row?.waiting ?? 0, added: row?.added ?? 0 };
 }
 
 /** What the close dialog says before anything happens: how many are waiting, who is kept, how many interviews. */
@@ -81,12 +85,12 @@ export async function closePreview(companyId: string, postingId: string) {
     columns: { id: true },
   });
   if (!posting) throw postingNotFound();
-  const [waiting, kept, invites] = await Promise.all([
-    waitingCount(companyId, postingId),
+  const [counts, kept, invites] = await Promise.all([
+    waitingCounts(companyId, postingId),
     keptApplicants(companyId, postingId),
     liveInvites(companyId, postingId),
   ]);
-  return { waiting, kept, interviews: invites.length };
+  return { ...counts, kept, interviews: invites.length };
 }
 
 /**

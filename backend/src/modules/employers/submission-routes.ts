@@ -30,6 +30,7 @@ import { cvFileName } from "../applications/sending.js";
 import { recordEvent } from "../events/service.js";
 import { feedRules } from "../feed/shortlist.js";
 import { companyAccess } from "./access.js";
+import { DECIDING_ROLES } from "./drafts.js";
 import { buildChecklist, effectiveResult } from "./assistant/checklist.js";
 import { rowSummary, setOverride } from "./assistant/review.js";
 import { DETAILS_MAX, draftMessage, MESSAGE_PURPOSES } from "./assistant/message.js";
@@ -38,6 +39,18 @@ import { coarse } from "./reach.js";
 import { InviteOut, inviteOut } from "./invite-routes.js";
 import { invitesFor, nextInterview, withLiveInvite } from "./invites.js";
 import { postingNotFound } from "./publish.js";
+import {
+  ADDED_MAX_BYTES,
+  ADDED_MAX_FILES,
+  addApplicants,
+  confirmRequired,
+  deleteAdded,
+  FILE_EXTENSIONS,
+  fileTooLarge,
+  originalFile,
+  seenBefore,
+  type AddedFile,
+} from "./added.js";
 import { EXPIRY_NOTICE_DAYS } from "./maintenance.js";
 import { WAITING_AFTER_DAYS } from "./submission-notices.js";
 import {
@@ -158,6 +171,15 @@ export const SubmissionRowOut = z.object({
   hasInvite: z.boolean(),
   // Null for applicants delivered before the assistant read CVs (they keep the skills coverage) and once the CV is gone.
   review: ReviewRowOut.nullable(),
+  // HIRING_PLAN.md H6: applied on the platform, or added by a member (who, how, and whether the CV is read yet).
+  source: z.enum(["platform", "added"]),
+  added: z
+    .object({
+      by: z.string().nullable(),
+      via: z.enum(["upload", "telegram"]).nullable(),
+      read: z.enum(["reading", "read", "failed"]).nullable(),
+    })
+    .nullable(),
 });
 
 export const SubmissionOut = SubmissionRowOut.extend({
@@ -174,6 +196,10 @@ export const SubmissionOut = SubmissionRowOut.extend({
   invites: z.array(InviteOut),
   history: z.array(z.object({ at: z.string(), from: Stage.nullable(), to: Stage, by: z.string().nullable() })),
   review: ReviewOut.nullable(),
+  // H6: an added applicant's original file (open or download it), null once removed and for platform applicants.
+  original: z.object({ mediaType: z.string(), bytes: z.number().int() }).nullable(),
+  // H6: this company's earlier rows with the same phone, email or Telegram handle; never another company's.
+  seenBefore: z.array(z.object({ postingTitle: z.string(), stage: Stage, at: z.string(), source: z.enum(["platform", "added"]) })),
 });
 
 const Sort = z.enum(["fit", "newest", "oldest", "coverage"]);
@@ -209,9 +235,12 @@ const reviewItemNotFound = () => new ApiError(404, "not_found", "This line is no
 
 type ChecklistContent = Pick<PostingContent, "mustHaves" | "niceToHaves" | "experienceYearsMin" | "languagesRequired">;
 
+const addedByName = sql<string | null>`(select u.display_name from users u where u.id = ${submissions.addedBy})`;
+
 const rowColumns = {
   submission: submissions,
   title: vacancies.title,
+  addedBy: addedByName,
   review: applicantReviews,
   // The parts of the vacancy the checklist is built from, to tell a review made against earlier must-haves.
   checklist: sql<ChecklistContent | null>`case when ${postings.id} is null then null else jsonb_build_object('mustHaves', ${postings.content}->'mustHaves', 'niceToHaves', ${postings.content}->'niceToHaves', 'experienceYearsMin', ${postings.content}->'experienceYearsMin', 'languagesRequired', ${postings.content}->'languagesRequired') end`,
@@ -223,6 +252,7 @@ type Review = typeof applicantReviews.$inferSelect;
 type Row = {
   submission: Submission;
   title: string;
+  addedBy: string | null;
   mentioned: number;
   listed: number;
   review: Review | null;
@@ -262,6 +292,11 @@ function rowOut(r: Row, invited: Set<string>) {
     hasInvite: invited.has(s.id),
     // Nothing is shown once the CV is gone.
     review: s.snapshot ? reviewRowOut(r.review, r.checklist) : null,
+    source: s.source,
+    added:
+      s.source === "added"
+        ? { by: r.addedBy?.trim() || null, via: s.addedVia, read: s.snapshot ? (s.document?.status ?? null) : null }
+        : null,
   };
 }
 
@@ -367,7 +402,7 @@ async function reviewDetail(row: Row) {
 }
 
 async function detail(submission: Submission) {
-  const [[row], history, invites] = await Promise.all([
+  const [[row], history, invites, seen] = await Promise.all([
     db
       .select(rowColumns)
       .from(submissions)
@@ -384,6 +419,7 @@ async function detail(submission: Submission) {
       .orderBy(asc(events.createdAt), asc(events.id))
       .limit(100),
     invitesFor(submission.id),
+    seenBefore(submission),
   ]);
   const invited = new Set(invites.some((i) => i.status === "proposed" || i.status === "accepted") ? [submission.id] : []);
   const s = row!.submission;
@@ -410,6 +446,8 @@ async function detail(submission: Submission) {
       })),
     ],
     review: await reviewDetail(row!),
+    original: s.source === "added" && s.document ? { mediaType: s.document.mediaType, bytes: s.document.bytes } : null,
+    seenBefore: seen,
   };
 }
 
@@ -777,6 +815,102 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
     },
   );
 
+  app.post(
+    "/companies/:companyId/postings/:postingId/applicants",
+    {
+      config: { rateLimit: { max: 60, timeWindow: "1 hour" } },
+      schema: {
+        tags: ["employer"],
+        consumes: ["multipart/form-data"],
+        description:
+          "Adds applicants who sent their CVs elsewhere (HIRING_PLAN.md H6): multipart with 1-10 `files` (PDF, DOCX, JPG, " +
+          "PNG or WebP by their content, 10 MB each) and the field `confirm=true` (these people sent their CVs for this " +
+          "vacancy; 400 confirm_required otherwise). Each file becomes one applicant at new, read in the background and " +
+          "then checked like a platform applicant. Only for a live or paused vacancy (409 posting_not_open). At most " +
+          "addedPerDay a local day per company (429 added_limit). We never message these people.",
+        params: PostingParams,
+        response: { 201: z.object({ ids: z.array(z.uuid()) }) },
+      },
+    },
+    async (request, reply) => {
+      const { company, role } = await companyAccess(request, request.params.companyId, { write: true });
+      if (!DECIDING_ROLES.includes(role)) throw submissionNotFound();
+      const files: AddedFile[] = [];
+      let confirm = false;
+      if (!request.isMultipart()) throw new ApiError(400, "bad_request", "Attach the CVs as files");
+      try {
+        for await (const part of request.parts({ limits: { fileSize: ADDED_MAX_BYTES, files: ADDED_MAX_FILES, fields: 3 } })) {
+          if (part.type === "file") files.push({ data: await part.toBuffer() });
+          else if (part.fieldname === "confirm") confirm = part.value === "true";
+        }
+      } catch (error) {
+        const code = error instanceof Error && "code" in error ? String(error.code) : "";
+        if (code === "FST_REQ_FILE_TOO_LARGE") throw fileTooLarge();
+        if (code === "FST_FILES_LIMIT") throw new ApiError(400, "bad_request", "Add at most 10 CVs at a time");
+        throw error;
+      }
+      if (!confirm) throw confirmRequired();
+      const ids = await addApplicants(company, request.params.postingId, files, currentUser(request).id, "upload");
+      return reply.status(201).send({ ids });
+    },
+  );
+
+  app.get(
+    "/companies/:companyId/submissions/:submissionId/original",
+    {
+      config: { rateLimit: { max: 120, timeWindow: "1 hour" } },
+      schema: {
+        tags: ["employer"],
+        description:
+          "The original file of an applicant the employer added, as an attachment (private, no-store). 409 not_added for " +
+          "platform applicants (their CV is cv.pdf); 404 once the file was removed.",
+        params: SubmissionParams,
+      },
+    },
+    async (request, reply) => {
+      const { company } = await companyAccess(request, request.params.companyId);
+      const submission = await findSubmission(company.id, request.params.submissionId);
+      const file = await originalFile(submission);
+      await recordEvent({
+        userId: currentUser(request).id,
+        actor: "employer",
+        type: "employer.original_downloaded",
+        entityType: "submission",
+        entityId: submission.id,
+        data: { companyId: company.id },
+      });
+      const name = `cv.${FILE_EXTENSIONS[file.mediaType]}`;
+      reply
+        .header("content-type", file.mediaType)
+        .header("content-disposition", `attachment; filename="${name}"`)
+        .header("cache-control", "private, no-store")
+        .header("x-content-type-options", "nosniff");
+      return reply.send(file.data);
+    },
+  );
+
+  app.delete(
+    "/companies/:companyId/submissions/:submissionId",
+    {
+      config: { rateLimit: { max: 300, timeWindow: "1 hour" } },
+      schema: {
+        tags: ["employer"],
+        description:
+          "Deletes an applicant the employer added: the row, the assistant's review, notes and the stored file. Owners and " +
+          "recruiters only. 409 not_added for platform applicants (only the candidate can withdraw those).",
+        params: SubmissionParams,
+        response: { 204: z.null() },
+      },
+    },
+    async (request, reply) => {
+      const { company, role } = await companyAccess(request, request.params.companyId, { write: true });
+      if (!DECIDING_ROLES.includes(role)) throw submissionNotFound();
+      const submission = await findSubmission(company.id, request.params.submissionId);
+      await deleteAdded(submission, currentUser(request).id);
+      return reply.status(204).send(null);
+    },
+  );
+
   app.get(
     "/companies/:companyId/submissions/:submissionId/cv.pdf",
     {
@@ -840,8 +974,8 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
           s.stage,
           s.deliveredAt.toISOString().slice(0, 10),
           s.snapshot && counts && band !== "check" && counts.mustTotal > 0 ? `${counts.mustMet}/${counts.mustTotal}` : "",
-          // Every applicant so far applied on the platform; hand-added ones come later (HIRING_PLAN.md H8).
-          "platform",
+          // H6: applied on the platform, or added by a member.
+          s.source,
         ]
           .map(escapeCsvCell)
           .join(","),

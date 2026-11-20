@@ -78,6 +78,8 @@ type CardData = {
   decidedBy: string | null;
   deciderName: string | null;
   cards: TelegramCard[];
+  /** H6: someone the employer added, who hears nothing from us. */
+  added: boolean;
 };
 
 export async function cardData(submissionId: string): Promise<CardData | null> {
@@ -116,6 +118,7 @@ export async function cardData(submissionId: string): Promise<CardData | null> {
     decidedBy: s.decidedBy,
     deciderName: row.deciderName?.trim() || null,
     cards: s.telegramCards,
+    added: s.source === "added",
   };
 }
 
@@ -140,10 +143,12 @@ export function cardText(locale: Locale, card: CardData, viewerId: string, confi
   const decision = decisionLine(locale, card, viewerId);
   if (decision) lines.push("", `<i>${escapeHtml(decision)}</i>`);
   if (confirm && !decision) {
-    lines.push(
-      "",
-      `<b>${escapeHtml(t(locale, "card_will_be_told", { name: card.fullName ?? t(locale, "card_this_person"), reason: t(locale, `employer_reason.${confirm}`) }))}</b>`,
-    );
+    const name = card.fullName ?? t(locale, "card_this_person");
+    // H6: people the employer added are never told by us; the employer tells them.
+    const line = card.added
+      ? t(locale, "card_added_not_told", { name })
+      : t(locale, "card_will_be_told", { name, reason: t(locale, `employer_reason.${confirm}`) });
+    lines.push("", `<b>${escapeHtml(line)}</b>`);
   }
   return lines.join("\n");
 }

@@ -55,7 +55,15 @@ export async function replyDays(companyId: string, now = Date.now()): Promise<nu
       >`percentile_disc(0.5) within group (order by floor(extract(epoch from (${submissions.answeredAt} - ${submissions.deliveredAt})) / 86400))`,
     })
     .from(submissions)
-    .where(and(eq(submissions.companyId, companyId), gte(submissions.deliveredAt, since), isNotNull(submissions.answeredAt)));
+    // Platform applicants only (H6): the public reply time is about people who applied here.
+    .where(
+      and(
+        eq(submissions.companyId, companyId),
+        gte(submissions.deliveredAt, since),
+        isNotNull(submissions.answeredAt),
+        eq(submissions.source, "platform"),
+      ),
+    );
   const value = row && row.answered >= REPLY_MIN_SAMPLE && row.median !== null ? Math.max(0, Number(row.median)) : null;
   replyCache.set(companyId, { at: now, value });
   return value;
