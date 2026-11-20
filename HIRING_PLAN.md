@@ -1090,8 +1090,8 @@ Size: L.
 - Playwright on desktop and phone.
 
 **Done when**
-- [ ] The Overview's first card is always the most useful thing to do now.
-- [ ] The weekly report arrives once, and its numbers match the vacancy pages.
+- [x] The Overview's first card is always the most useful thing to do now.
+- [x] The weekly report arrives once, and its numbers match the vacancy pages.
 
 Size: M.
 
@@ -1595,7 +1595,7 @@ Nothing in this plan waits for the owner except:
 - [x] H5 — Hiring from Telegram
 - [x] H6 — One inbox: applicants you add
 - [x] H7 — Interviews and offers
-- [ ] H8 — The hiring day
+- [x] H8 — The hiring day
 - [ ] H9 — Screening questions
 - [ ] H10 — Reach and diagnostics
 - [ ] H11 — Sharing, brand and trust
