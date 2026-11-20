@@ -288,11 +288,7 @@ export const VOICE_MAX_SECONDS = 120;
  * A draft from a Telegram voice note (H5 step 6). The model returns what it heard as `transcript`, and that transcript
  * is the only source the fact checks accept. No transcript means no draft. Never throws for AI reasons.
  */
-export async function draftFromVoice(
-  company: Company,
-  userId: string,
-  audio: Extract<AiPart, { type: "audio" }>,
-): Promise<DraftResult> {
+export async function draftFromVoice(company: Company, userId: string, audio: Extract<AiPart, { type: "audio" }>): Promise<DraftResult> {
   const outcome = await generateForCompany(
     company,
     { task: DRAFT_TASK, version: DRAFT_VERSION, userId, reason: "voice" },

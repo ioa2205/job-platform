@@ -75,7 +75,9 @@ const saved = { ai: config.EMPLOYER_AI, web: config.WEB_APP_URL };
 beforeAll(async () => {
   app = await newApp();
   // The notification channel's own Bot API (cards, briefs, edits) is answered here too.
-  botApi()!.config.use(async (_prev, method, payload) => ({ ok: true, result: answer(method, payload as Record<string, unknown>) }) as never);
+  botApi()!.config.use(
+    async (_prev, method, payload) => ({ ok: true, result: answer(method, payload as Record<string, unknown>) }) as never,
+  );
 });
 beforeEach(async () => {
   config.EMPLOYER_SIDE = "on";
@@ -120,7 +122,9 @@ const CONTENT = {
 async function employer(name = "Oila Market", displayName = "Aziz Rahimov") {
   const client = new Client(app);
   const email = `${randomUUID()}@example.com`;
-  expect((await client.req("POST", "/api/v1/auth/register", { email, password: "Hiring-telegram-test-42!", locale: "en" })).status).toBe(201);
+  expect((await client.req("POST", "/api/v1/auth/register", { email, password: "Hiring-telegram-test-42!", locale: "en" })).status).toBe(
+    201,
+  );
   const r = await client.req("POST", `${E}/companies`, { name, kind: "company", city: "toshkent" });
   expect(r.status).toBe(201);
   const companyId = r.body.company.id as string;
@@ -245,7 +249,14 @@ function callback(data: string, telegramId: number, message: Record<string, unkn
 function textMessage(text: string, telegramId: number, extra: Record<string, unknown> = {}): Update {
   return {
     update_id: updateId++,
-    message: { message_id: 40 + updateId, date: Math.floor(Date.now() / 1000), chat: chatOf(telegramId), from: from(telegramId), text, ...extra },
+    message: {
+      message_id: 40 + updateId,
+      date: Math.floor(Date.now() / 1000),
+      chat: chatOf(telegramId),
+      from: from(telegramId),
+      text,
+      ...extra,
+    },
   } as Update;
 }
 
@@ -272,7 +283,9 @@ describe("applicant cards", () => {
     expect(text).not.toContain("+998901112233");
     expect(text).not.toContain("@dilnoza_k");
     expect(callbackData(cards[0]!)).toEqual([`ha:s:${a.id}`, `ha:n:${a.id}`]);
-    const open = (cards[0]!.payload.reply_markup as { inline_keyboard: Array<Array<{ web_app?: { url: string } }>> }).inline_keyboard.flat();
+    const open = (
+      cards[0]!.payload.reply_markup as { inline_keyboard: Array<Array<{ web_app?: { url: string } }>> }
+    ).inline_keyboard.flat();
     expect(open.some((b) => b.web_app?.url === `https://app.example.uz/employer/applicants/${a.id}`)).toBe(true);
 
     // The card's ids are stored so it can be edited later; the in-app notification has no name.
@@ -319,7 +332,10 @@ describe("applicant cards", () => {
     expect(sentTo(instant.telegramId)).toHaveLength(1);
     expect(sentTo(briefOnly.telegramId)).toHaveLength(0);
     expect(sentTo(quiet.telegramId)).toHaveLength(0);
-    const inbox = await db.select({ userId: notifications.userId }).from(notifications).where(eq(notifications.kind, "employer_new_applicant"));
+    const inbox = await db
+      .select({ userId: notifications.userId })
+      .from(notifications)
+      .where(eq(notifications.kind, "employer_new_applicant"));
     expect(inbox.map((n) => n.userId).sort()).toEqual([emp.ownerId, briefOnly.id, quiet.id, instant.id].sort());
 
     // `off` also quiets the other workspace messages in Telegram.
@@ -523,7 +539,10 @@ describe("the morning brief", () => {
       meetingUrl: "https://meet.example.com/x",
       status: "accepted",
     });
-    await db.update(postings).set({ expiresAt: new Date(monday.getTime() + 2 * DAY) }).where(eq(postings.id, emp.postingId));
+    await db
+      .update(postings)
+      .set({ expiresAt: new Date(monday.getTime() + 2 * DAY) })
+      .where(eq(postings.id, emp.postingId));
     void offer;
 
     expect(await needsYou(emp.companyId, emp.ownerId, monday)).toEqual({
@@ -610,8 +629,13 @@ describe("forwarded posts from company members", () => {
     expect(callbackData(question)).toEqual(["hp:h", "hp:c"]);
     expect(question.payload.reply_parameters).toMatchObject({ message_id: expect.any(Number) });
 
-    await bot.handleUpdate(callback("hp:h", emp.telegramId, { reply_to_message: { message_id: 41, date: 0, chat: chatOf(emp.telegramId), text: POST } }));
-    const drafts = await db.select().from(postings).where(and(eq(postings.companyId, emp.companyId), eq(postings.status, "draft")));
+    await bot.handleUpdate(
+      callback("hp:h", emp.telegramId, { reply_to_message: { message_id: 41, date: 0, chat: chatOf(emp.telegramId), text: POST } }),
+    );
+    const drafts = await db
+      .select()
+      .from(postings)
+      .where(and(eq(postings.companyId, emp.companyId), eq(postings.status, "draft")));
     expect(drafts).toHaveLength(1);
     expect(drafts[0]!.sourceText).toBe(POST);
     const reply = sentTo(emp.telegramId).at(-1)!;
@@ -632,7 +656,12 @@ describe("forwarded posts from company members", () => {
     expect(String(choose.payload.text)).toBe("Which company is it for?");
     expect(callbackData(choose)).toEqual([`hp:${emp.companyId}`, `hp:${second.companyId}`]);
     await bot.handleUpdate(callback(`hp:${second.companyId}`, emp.telegramId, reply));
-    expect(await db.select({ id: postings.id }).from(postings).where(and(eq(postings.companyId, second.companyId), eq(postings.status, "draft")))).toHaveLength(1);
+    expect(
+      await db
+        .select({ id: postings.id })
+        .from(postings)
+        .where(and(eq(postings.companyId, second.companyId), eq(postings.status, "draft"))),
+    ).toHaveLength(1);
 
     // A company someone is not a member of is refused.
     const outsider = await employer("Begona MChJ");
@@ -722,14 +751,19 @@ describe("voice notes from company members", () => {
     expect(callbackData(ask)).toEqual(["hv:y", "hv:n"]);
 
     const voice = { file_id: "voice-1", file_unique_id: "u1", duration: 30, mime_type: "audio/ogg", file_size: 2048 };
-    await bot.handleUpdate(callback("hv:y", emp.telegramId, { reply_to_message: { message_id: 61, date: 0, chat: chatOf(emp.telegramId), voice } }));
+    await bot.handleUpdate(
+      callback("hv:y", emp.telegramId, { reply_to_message: { message_id: 61, date: 0, chat: chatOf(emp.telegramId), voice } }),
+    );
     expect(model.requests).toHaveLength(1);
     expect(model.requests[0]!.parts.find((p) => p.type === "audio")).toEqual({
       type: "audio",
       mediaType: "audio/ogg",
       data: Buffer.from("OggS-fake-voice").toString("base64"),
     });
-    const [draft] = await db.select().from(postings).where(and(eq(postings.companyId, emp.companyId), eq(postings.status, "draft")));
+    const [draft] = await db
+      .select()
+      .from(postings)
+      .where(and(eq(postings.companyId, emp.companyId), eq(postings.status, "draft")));
     expect(draft!.content).toMatchObject({ title: "Sotuvchi", salaryMin: 5_000_000, salaryCurrency: "UZS", city: "Tashkent" });
     // The invented experience is cleared: its words were not in the transcript.
     expect(draft!.content.experienceYearsMin ?? null).toBeNull();
@@ -765,7 +799,13 @@ describe("audio input", () => {
     await expect(
       generateObject(
         { task: "employer_vacancy_draft" },
-        { schema: DraftOutput, schemaName: "vacancy_draft", system: "s", tier: "main", parts: [{ type: "audio", mediaType: "audio/ogg", data: "AA==" }] },
+        {
+          schema: DraftOutput,
+          schemaName: "vacancy_draft",
+          system: "s",
+          tier: "main",
+          parts: [{ type: "audio", mediaType: "audio/ogg", data: "AA==" }],
+        },
       ),
     ).rejects.toMatchObject({ kind: "unsupported_input" });
     expect(model.requests).toHaveLength(0);

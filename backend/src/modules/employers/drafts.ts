@@ -87,8 +87,7 @@ export async function telegramCompanies(user: { id: string; role: string }): Pro
 }
 
 export type TelegramDraft =
-  | { ok: true; postingId: string; read: boolean }
-  | { ok: false; code: "no_access" | "too_many_drafts" | "rate_limited" | "not_drafted" };
+  { ok: true; postingId: string; read: boolean } | { ok: false; code: "no_access" | "too_many_drafts" | "rate_limited" | "not_drafted" };
 
 /** Maps the limits' ApiErrors to codes the bot can say; anything else is thrown. */
 async function guarded(run: () => Promise<TelegramDraft>): Promise<TelegramDraft> {

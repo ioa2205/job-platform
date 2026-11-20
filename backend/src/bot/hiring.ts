@@ -32,7 +32,13 @@ import {
   type ReasonCode,
 } from "../modules/employers/applicant-cards.js";
 import { VOICE_MAX_SECONDS } from "../modules/employers/assistant/draft.js";
-import { draftFromTelegramPost, draftFromTelegramVoice, telegramCompanies, telegramMember, type TelegramDraft } from "../modules/employers/drafts.js";
+import {
+  draftFromTelegramPost,
+  draftFromTelegramVoice,
+  telegramCompanies,
+  telegramMember,
+  type TelegramDraft,
+} from "../modules/employers/drafts.js";
 import { employerSideEnabled } from "../modules/employers/flag.js";
 import { changeStage } from "../modules/employers/submissions.js";
 import { WAITING_AFTER_DAYS } from "../modules/employers/submission-notices.js";
@@ -169,7 +175,10 @@ export function registerHiring(bot: Bot, deps: HiringDeps): void {
     };
     // A decided card (here or on the web), or one whose CV is gone: say so and show its current state.
     if (!UNDECIDED.includes(row.stage) || !row.snapshot) {
-      const already = !row.snapshot || row.stage === "withdrawn" ? t(locale, "card_withdrew") : t(locale, "card_already", { stage: t(locale, `card_stage.${row.stage}`) });
+      const already =
+        !row.snapshot || row.stage === "withdrawn"
+          ? t(locale, "card_withdrew")
+          : t(locale, "card_already", { stage: t(locale, `card_stage.${row.stage}`) });
       await ctx.answerCallbackQuery({ text: already });
       return show();
     }
@@ -227,7 +236,8 @@ export function registerHiring(bot: Bot, deps: HiringDeps): void {
     if (!user || !(await telegramCompanies(user)).length) return;
     if (!deps.allowCheck(ctx.from.id)) return;
     if (!voiceSupported()) return ctx.reply(t(user.locale, "voice_send_text"));
-    if (ctx.message.voice.duration > VOICE_MAX_SECONDS) return ctx.reply(t(user.locale, "voice_too_long", { minutes: VOICE_MAX_SECONDS / 60 }));
+    if (ctx.message.voice.duration > VOICE_MAX_SECONDS)
+      return ctx.reply(t(user.locale, "voice_too_long", { minutes: VOICE_MAX_SECONDS / 60 }));
     return ctx.reply(t(user.locale, "voice_ask"), {
       reply_parameters: { message_id: ctx.message.message_id },
       reply_markup: new InlineKeyboard().text(`✅ ${t(user.locale, "voice_yes")}`, "hv:y").text(t(user.locale, "voice_no"), "hv:n"),
@@ -251,7 +261,13 @@ export function registerHiring(bot: Bot, deps: HiringDeps): void {
     if (!user || !employerSideEnabled(user)) return;
     const companies = await telegramCompanies(user);
     if (!companies.length) {
-      return replyWithPage(ctx, user.locale, t(user.locale, "hire_welcome", { app: config.APP_NAME }), "/employer/start", t(user.locale, "hire_open"));
+      return replyWithPage(
+        ctx,
+        user.locale,
+        t(user.locale, "hire_welcome", { app: config.APP_NAME }),
+        "/employer/start",
+        t(user.locale, "hire_open"),
+      );
     }
     const waitingSince = new Date(Date.now() - WAITING_AFTER_DAYS * 86_400_000).toISOString();
     const rows = await db
@@ -265,7 +281,15 @@ export function registerHiring(bot: Bot, deps: HiringDeps): void {
       .from(postings)
       .innerJoin(vacancies, eq(vacancies.id, postings.vacancyId))
       .leftJoin(submissions, and(eq(submissions.postingId, postings.id), eq(submissions.companyId, postings.companyId)))
-      .where(and(inArray(postings.companyId, companies.map((c) => c.id)), eq(postings.status, "published")))
+      .where(
+        and(
+          inArray(
+            postings.companyId,
+            companies.map((c) => c.id),
+          ),
+          eq(postings.status, "published"),
+        ),
+      )
       .groupBy(postings.id, postings.companyId, vacancies.title, postings.publishedAt)
       .orderBy(asc(postings.publishedAt), asc(postings.id));
     if (!rows.length) {

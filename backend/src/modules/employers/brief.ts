@@ -55,7 +55,10 @@ export async function needsYou(companyId: string, memberId: string, now = new Da
   const unanswered = and(eq(submissions.companyId, companyId), inArray(submissions.stage, ["new", "viewed"]));
   const [[open], byPosting, [interviews], [offers], [closing]] = await Promise.all([
     db
-      .select({ all: count(), waiting: sql<number>`count(*) filter (where ${submissions.deliveredAt} <= ${waitingSince.toISOString()}::timestamptz)::int` })
+      .select({
+        all: count(),
+        waiting: sql<number>`count(*) filter (where ${submissions.deliveredAt} <= ${waitingSince.toISOString()}::timestamptz)::int`,
+      })
       .from(submissions)
       .where(unanswered),
     db

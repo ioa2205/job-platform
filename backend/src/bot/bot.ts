@@ -270,8 +270,7 @@ async function checkVacancy(ctx: Context, user: User, message: Message): Promise
     if (excluded) {
       await ctx.reply(
         t(user.locale, "vacancy_hidden", {
-          reason:
-            config.CANDIDATE_ASSESSMENT_MODE === "enabled" ? assessmentText(user.locale, excluded) : noteText(user.locale, excluded),
+          reason: config.CANDIDATE_ASSESSMENT_MODE === "enabled" ? assessmentText(user.locale, excluded) : noteText(user.locale, excluded),
         }),
       );
     }

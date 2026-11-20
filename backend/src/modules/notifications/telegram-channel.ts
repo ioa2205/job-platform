@@ -177,7 +177,9 @@ export function briefMessage(locale: Locale, n: Extract<Notification, { kind: "e
   const lines = [t(locale, "brief_title", { company: n.companyName })];
   if (n.newApplicants) lines.push(`• ${t(locale, "brief_new", { count: n.newApplicants })}`);
   if (n.waiting)
-    lines.push(`• ${t(locale, "brief_waiting", { count: n.waiting })}${names.length ? `: ${names.join(", ")}${n.waiting > names.length ? "…" : ""}` : ""}`);
+    lines.push(
+      `• ${t(locale, "brief_waiting", { count: n.waiting })}${names.length ? `: ${names.join(", ")}${n.waiting > names.length ? "…" : ""}` : ""}`,
+    );
   if (n.interviewsToday) lines.push(`• ${t(locale, "brief_interviews", { count: n.interviewsToday })}`);
   if (n.offersWaiting) lines.push(`• ${t(locale, "brief_offers", { count: n.offersWaiting })}`);
   if (n.closingSoon) lines.push(`• ${t(locale, "brief_closing", { count: n.closingSoon })}`);

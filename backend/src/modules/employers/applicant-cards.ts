@@ -85,7 +85,12 @@ export async function cardData(submissionId: string): Promise<CardData | null> {
     .select({
       submission: submissions,
       title: vacancies.title,
-      review: { status: applicantReviews.status, summary: applicantReviews.summary, counts: applicantReviews.counts, band: applicantReviews.band },
+      review: {
+        status: applicantReviews.status,
+        summary: applicantReviews.summary,
+        counts: applicantReviews.counts,
+        band: applicantReviews.band,
+      },
       deciderName: users.displayName,
     })
     .from(submissions)
@@ -130,7 +135,8 @@ export function cardText(locale: Locale, card: CardData, viewerId: string, confi
   if (card.fullName) lines.push(escapeHtml(card.fullName));
   if (card.summary) lines.push("", escapeHtml(card.summary));
   if (card.flagged) lines.push("", escapeHtml(t(locale, "card_read_yourself")));
-  else if (card.mustTotal !== null) lines.push("", escapeHtml(t(locale, "card_must_haves", { met: card.mustMet ?? 0, total: card.mustTotal })));
+  else if (card.mustTotal !== null)
+    lines.push("", escapeHtml(t(locale, "card_must_haves", { met: card.mustMet ?? 0, total: card.mustTotal })));
   const decision = decisionLine(locale, card, viewerId);
   if (decision) lines.push("", `<i>${escapeHtml(decision)}</i>`);
   if (confirm && !decision) {
@@ -216,10 +222,7 @@ export async function sendApplicantNotice(submissionId: string, now = new Date()
     .returning({ companyId: submissions.companyId, postingId: submissions.postingId, vacancyId: submissions.vacancyId });
   if (!claimed) return "skipped";
   const vacancy = await db.query.vacancies.findFirst({ where: eq(vacancies.id, claimed.vacancyId), columns: { title: true } });
-  await notifyNewApplicant(
-    { companyId: claimed.companyId, postingId: claimed.postingId, submissionId, title: vacancy?.title ?? "" },
-    now,
-  );
+  await notifyNewApplicant({ companyId: claimed.companyId, postingId: claimed.postingId, submissionId, title: vacancy?.title ?? "" }, now);
   return "sent";
 }
 
