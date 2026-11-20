@@ -337,6 +337,14 @@ describe("the employer's inbox", () => {
       ["POST", `${other.base}/submissions/${submissionId}/message`, { purpose: "invite_to_talk" }],
       ["GET", `${other.base}/postings/${emp.postingId}/submissions/queue`, undefined],
       ["GET", `${other.base}/postings/${emp.postingId}/close-preview`, undefined],
+      // H7: the calendar, kits, feedback, outcomes and offers.
+      ["GET", `${theirs}/interviews?from=2026-01-01T00:00:00Z&to=2026-01-02T00:00:00Z`, undefined],
+      ["GET", `${theirs}/submissions/${submissionId}/interviewing`, undefined],
+      ["POST", `${theirs}/submissions/${submissionId}/kit`, undefined],
+      ["POST", `${theirs}/submissions/${submissionId}/offers`, { amount: 1, currency: "UZS", period: "month", answerBy: "2099-01-01" }],
+      ["GET", `${other.base}/submissions/${submissionId}/interviewing`, undefined],
+      ["POST", `${other.base}/submissions/${submissionId}/kit`, undefined],
+      ["POST", `${other.base}/submissions/${submissionId}/offers`, { amount: 1, currency: "UZS", period: "month", answerBy: "2099-01-01" }],
       // Their own company id with someone else's applicant or posting.
       ["GET", `${other.base}/submissions/${submissionId}`, undefined],
       ["GET", `${other.base}/submissions/${submissionId}/cv.pdf`, undefined],
@@ -370,6 +378,13 @@ describe("the employer's inbox", () => {
       // H5.
       await emp.client.req("GET", `${emp.base}/me/notifications`),
       await emp.client.req("PUT", `${emp.base}/me/notifications`, { notify: "brief", briefTime: "08:00", briefDays: "daily" }),
+      // H7.
+      await emp.client.req(
+        "GET",
+        `${emp.base}/interviews?from=${encodeURIComponent(new Date().toISOString())}&to=${encodeURIComponent(new Date(Date.now() + 86_400_000).toISOString())}`,
+      ),
+      await emp.client.req("GET", `${emp.base}/submissions/${submissionId}/interviewing`),
+      await emp.client.req("POST", `${emp.base}/submissions/${submissionId}/kit`),
     ];
     for (const r of responses) {
       expect(r.status).toBe(200);

@@ -14,6 +14,7 @@ import { reviewUz } from "./employer-review";
 import { answeringUz } from "./employer-answering";
 import { hiringTelegramUz } from "./employer-telegram";
 import { addedUz, addedErrorsUz } from "./employer-added";
+import { employerOfferUz, interviewingUz, interviewingErrorsUz, inviteSlotsUz } from "./employer-interviews";
 import { cvUzLatn } from "./cv";
 import { cvUpdateUz } from "./cv-update";
 import { refinementUz } from "./refinement";
@@ -38,7 +39,7 @@ export const uzLatn: Messages = {
   employer: {
     ...employerUz,
     doors: doorsUz,
-    nav: { ...employerUz.nav, vacancies: postingsUz.title, applicants: applicantsUz.title },
+    nav: { ...employerUz.nav, vacancies: postingsUz.title, applicants: applicantsUz.title, interviews: interviewingUz.nav },
     overview: { ...employerUz.overview, ...overviewUz },
     applicants: applicantsUz,
     invites: invitesUz,
@@ -51,6 +52,7 @@ export const uzLatn: Messages = {
     answering: answeringUz,
     telegram: hiringTelegramUz,
     added: addedUz,
+    interviewing: interviewingUz,
     errors: {
       ...employerUz.errors,
       ...postingsUz.errors,
@@ -58,6 +60,7 @@ export const uzLatn: Messages = {
       ...inviteErrorsUz,
       ...claimErrorsUz,
       ...addedErrorsUz,
+      ...interviewingErrorsUz,
     },
   },
   feedRefresh: feedRefreshUz,
@@ -78,6 +81,8 @@ export const uzLatn: Messages = {
     how: { ...appUz.how, platform: platformUz.how },
     platform: platformUz,
     invite: candidateInviteUz,
+    employerOffer: employerOfferUz,
+    inviteSlots: inviteSlotsUz,
   },
   profile: profileUz,
   channels: {

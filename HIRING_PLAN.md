@@ -1024,9 +1024,9 @@ Size: L.
 - Playwright for both sides, on desktop and phone.
 
 **Done when**
-- [ ] A candidate can pick one of three offered times.
-- [ ] Every interview can have a kit, and feedback from each interviewer.
-- [ ] An offer appears in the candidate's Offers, and their answer comes back to the employer.
+- [x] A candidate can pick one of three offered times.
+- [x] Every interview can have a kit, and feedback from each interviewer.
+- [x] An offer appears in the candidate's Offers, and their answer comes back to the employer.
 
 Size: L.
 
@@ -1594,7 +1594,7 @@ Nothing in this plan waits for the owner except:
 - [x] H4 — Answering everyone
 - [x] H5 — Hiring from Telegram
 - [x] H6 — One inbox: applicants you add
-- [ ] H7 — Interviews and offers
+- [x] H7 — Interviews and offers
 - [ ] H8 — The hiring day
 - [ ] H9 — Screening questions
 - [ ] H10 — Reach and diagnostics

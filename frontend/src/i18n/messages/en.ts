@@ -14,6 +14,7 @@ import { reviewEn } from "./employer-review";
 import { answeringEn } from "./employer-answering";
 import { hiringTelegramEn } from "./employer-telegram";
 import { addedEn, addedErrorsEn } from "./employer-added";
+import { employerOfferEn, interviewingEn, interviewingErrorsEn, inviteSlotsEn } from "./employer-interviews";
 import { cvEn } from "./cv";
 import { feedRefreshEn } from "./feed-refresh";
 import { cvUpdateEn } from "./cv-update";
@@ -41,7 +42,7 @@ export const en = {
   employer: {
     ...employerEn,
     doors: doorsEn,
-    nav: { ...employerEn.nav, vacancies: postingsEn.title, applicants: applicantsEn.title },
+    nav: { ...employerEn.nav, vacancies: postingsEn.title, applicants: applicantsEn.title, interviews: interviewingEn.nav },
     overview: { ...employerEn.overview, ...overviewEn },
     applicants: applicantsEn,
     invites: invitesEn,
@@ -54,6 +55,7 @@ export const en = {
     answering: answeringEn,
     telegram: hiringTelegramEn,
     added: addedEn,
+    interviewing: interviewingEn,
     errors: {
       ...employerEn.errors,
       ...postingsEn.errors,
@@ -61,6 +63,7 @@ export const en = {
       ...inviteErrorsEn,
       ...claimErrorsEn,
       ...addedErrorsEn,
+      ...interviewingErrorsEn,
     },
   },
   feedRefresh: feedRefreshEn,
@@ -81,6 +84,8 @@ export const en = {
     how: { ...appEn.how, platform: platformEn.how },
     platform: platformEn,
     invite: candidateInviteEn,
+    employerOffer: employerOfferEn,
+    inviteSlots: inviteSlotsEn,
   },
   profile: profileEn,
   channels: {

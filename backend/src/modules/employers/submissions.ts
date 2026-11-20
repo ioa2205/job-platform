@@ -27,6 +27,9 @@ import { recordEvent } from "../events/service.js";
 import { removeFiles } from "./added.js";
 import { refreshCardsSoon } from "./applicant-cards.js";
 import { deleteReviews } from "./assistant/review.js";
+import { deleteKits } from "./assistant/kit.js";
+import { deleteFeedback } from "./feedback.js";
+import { clearOfferNotes, closeOffersAtWithdrawal } from "./offers.js";
 import { notify } from "../notifications/service.js";
 import { memberIds, WAITING_AFTER_DAYS, waitingApplicants } from "./submission-notices.js";
 
@@ -189,6 +192,8 @@ export async function changeStage(
   rejectionReason: SubmissionRejectionReason | undefined,
   memberId: string,
   now = new Date(),
+  /** H7: sending an offer tells the candidate with the offer itself, not with the generic stage notice. */
+  options: { notifyCandidate?: boolean } = {},
 ): Promise<Submission> {
   if (FINAL_STAGES.includes(submission.stage)) {
     throw new ApiError(409, "invalid_transition", "This applicant's outcome is final");
@@ -225,7 +230,7 @@ export async function changeStage(
     },
   });
   if (FINAL_STAGES.includes(stage)) await closeOpenInvites(eq(interviewInvites.submissionId, submission.id), now);
-  await syncCandidateStatus(updated, stage, stage === "rejected" ? rejectionReason! : null);
+  await syncCandidateStatus(updated, stage, stage === "rejected" ? rejectionReason! : null, { notify: options.notifyCandidate });
   // H5: every Telegram card of this applicant shows the decision, wherever it was made.
   refreshCardsSoon(updated.id, updated.telegramCards.length > 0);
   return updated;
@@ -298,6 +303,14 @@ export async function withdrawSubmission(applicationId: string, now = new Date()
     .where(eq(submissions.applicationId, applicationId))
     .returning({ id: submissions.id, cards: submissions.telegramCards });
   await deleteReviews(rows.map((r) => r.id));
+  // H7: the interview kit and the team's feedback go with the CV; an open offer ends as declined, and offers stay as
+  // a record without their note.
+  await closeOffersAtWithdrawal(
+    rows.map((r) => r.id),
+    now,
+  );
+  await deleteKits(rows.map((r) => r.id));
+  await deleteFeedback(rows.map((r) => r.id));
   // H5: the cards lose the name and summary (best effort: Telegram keeps what it already showed elsewhere).
   for (const r of rows) refreshCardsSoon(r.id, r.cards.length > 0);
   await closeOpenInvites(
@@ -342,6 +355,10 @@ export async function purgeSnapshots(now = new Date()): Promise<number> {
     .returning({ id: submissions.id });
   const purged = new Set(rows.map((r) => r.id));
   await deleteReviews([...purged]);
+  // H7: kits and feedback leave with the snapshot; offers stay, without their note.
+  await deleteKits([...purged]);
+  await deleteFeedback([...purged]);
+  await clearOfferNotes([...purged]);
   await removeFiles(due.filter((d) => purged.has(d.id) && d.document).map((d) => d.document!.storageKey));
   return rows.length;
 }

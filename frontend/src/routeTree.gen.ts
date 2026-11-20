@@ -30,6 +30,7 @@ import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AuthMagicRouteImport } from './routes/auth.magic'
 import { Route as EmployerIndexRouteImport } from './routes/employer/index'
 import { Route as EmployerCompanyRouteImport } from './routes/employer/company'
+import { Route as EmployerInterviewsRouteImport } from './routes/employer/interviews'
 import { Route as EmployerJoinRouteImport } from './routes/employer/join'
 import { Route as EmployerNotificationsRouteImport } from './routes/employer/notifications'
 import { Route as EmployerStartRouteImport } from './routes/employer/start'
@@ -172,6 +173,11 @@ const EmployerIndexRoute = EmployerIndexRouteImport.update({
 const EmployerCompanyRoute = EmployerCompanyRouteImport.update({
   id: '/company',
   path: '/company',
+  getParentRoute: () => EmployerRoute,
+} as any)
+const EmployerInterviewsRoute = EmployerInterviewsRouteImport.update({
+  id: '/interviews',
+  path: '/interviews',
   getParentRoute: () => EmployerRoute,
 } as any)
 const EmployerJoinRoute = EmployerJoinRouteImport.update({
@@ -401,6 +407,7 @@ export interface FileRoutesByFullPath {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/magic': typeof AuthMagicRoute
   '/employer/company': typeof EmployerCompanyRoute
+  '/employer/interviews': typeof EmployerInterviewsRoute
   '/employer/join': typeof EmployerJoinRoute
   '/employer/notifications': typeof EmployerNotificationsRoute
   '/employer/start': typeof EmployerStartRoute
@@ -460,6 +467,7 @@ export interface FileRoutesByTo {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/magic': typeof AuthMagicRoute
   '/employer/company': typeof EmployerCompanyRoute
+  '/employer/interviews': typeof EmployerInterviewsRoute
   '/employer/join': typeof EmployerJoinRoute
   '/employer/notifications': typeof EmployerNotificationsRoute
   '/employer/start': typeof EmployerStartRoute
@@ -524,6 +532,7 @@ export interface FileRoutesById {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/magic': typeof AuthMagicRoute
   '/employer/company': typeof EmployerCompanyRoute
+  '/employer/interviews': typeof EmployerInterviewsRoute
   '/employer/join': typeof EmployerJoinRoute
   '/employer/notifications': typeof EmployerNotificationsRoute
   '/employer/start': typeof EmployerStartRoute
@@ -587,6 +596,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/magic'
     | '/employer/company'
+    | '/employer/interviews'
     | '/employer/join'
     | '/employer/notifications'
     | '/employer/start'
@@ -646,6 +656,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/magic'
     | '/employer/company'
+    | '/employer/interviews'
     | '/employer/join'
     | '/employer/notifications'
     | '/employer/start'
@@ -709,6 +720,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/magic'
     | '/employer/company'
+    | '/employer/interviews'
     | '/employer/join'
     | '/employer/notifications'
     | '/employer/start'
@@ -914,6 +926,13 @@ declare module '@tanstack/react-router' {
       path: '/company'
       fullPath: '/employer/company'
       preLoaderRoute: typeof EmployerCompanyRouteImport
+      parentRoute: typeof EmployerRoute
+    }
+    '/employer/interviews': {
+      id: '/employer/interviews'
+      path: '/interviews'
+      fullPath: '/employer/interviews'
+      preLoaderRoute: typeof EmployerInterviewsRouteImport
       parentRoute: typeof EmployerRoute
     }
     '/employer/join': {
@@ -1271,6 +1290,7 @@ const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
 interface EmployerRouteChildren {
   EmployerCompanyRoute: typeof EmployerCompanyRoute
+  EmployerInterviewsRoute: typeof EmployerInterviewsRoute
   EmployerJoinRoute: typeof EmployerJoinRoute
   EmployerNotificationsRoute: typeof EmployerNotificationsRoute
   EmployerStartRoute: typeof EmployerStartRoute
@@ -1288,6 +1308,7 @@ interface EmployerRouteChildren {
 
 const EmployerRouteChildren: EmployerRouteChildren = {
   EmployerCompanyRoute: EmployerCompanyRoute,
+  EmployerInterviewsRoute: EmployerInterviewsRoute,
   EmployerJoinRoute: EmployerJoinRoute,
   EmployerNotificationsRoute: EmployerNotificationsRoute,
   EmployerStartRoute: EmployerStartRoute,

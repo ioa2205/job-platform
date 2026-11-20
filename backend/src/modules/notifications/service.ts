@@ -63,7 +63,7 @@ export type Audience = "candidate" | "employer";
 
 /** The hiring workspace's kinds (`isEmployerKind`) or everything else. */
 export function audienceFilter(audience: Audience) {
-  const employer = sql`(starts_with(${notifications.kind}, 'employer_') and ${notifications.kind} <> 'employer_update')`;
+  const employer = sql`(starts_with(${notifications.kind}, 'employer_') and ${notifications.kind} not in ('employer_update', 'employer_offer'))`;
   return audience === "employer" ? employer : sql`not ${employer}`;
 }
 

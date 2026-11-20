@@ -9,6 +9,7 @@ import { db } from "../../db/client.js";
 import { companyMembers, postings, submissions, vacancies } from "../../db/schema.js";
 import { notify } from "../notifications/service.js";
 import { expireInvites } from "./invites.js";
+import { expireOffers } from "./offers.js";
 import { markJobsChannelClosed } from "./jobs-channel.js";
 import { purgeActivity } from "./activity.js";
 import { closeWaitingApplicants } from "./closing.js";
@@ -88,6 +89,7 @@ export async function runApplicantMaintenance(now = new Date()): Promise<{
   reminded: number;
   purged: number;
   invitesExpired: number;
+  offersExpired: number;
   activityPurged: { views: number; linkOpens: number };
 }> {
   const closedWaiting = await closeWaitingApplicants(now);
@@ -96,6 +98,7 @@ export async function runApplicantMaintenance(now = new Date()): Promise<{
     reminded: await remindWaiting(now),
     purged: await purgeSnapshots(now),
     invitesExpired: await expireInvites(now),
+    offersExpired: await expireOffers(now),
     activityPurged: await purgeActivity(now),
   };
 }

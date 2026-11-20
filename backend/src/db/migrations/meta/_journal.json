@@ -253,6 +253,13 @@
       "when": 1795149050630,
       "tag": "0035_added_applicants",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1795161572249,
+      "tag": "0036_interviews_offers",
+      "breakpoints": true
     }
   ]
 }

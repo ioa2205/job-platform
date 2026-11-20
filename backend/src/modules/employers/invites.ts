@@ -7,7 +7,7 @@
  * vacancies. The candidate's `interviews` row is written here in two named places only: created on acceptance and
  * set to cancelled when the employer cancels an accepted invitation. The employer never reads it.
  */
-import { and, asc, desc, eq, gt, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../../db/client.js";
 import {
   applications,
@@ -17,13 +17,14 @@ import {
   submissions,
   vacancies,
   type InviteDeclineReason,
+  type InviteSlot,
   type InviteStatus,
 } from "../../db/schema.js";
 import { ApiError } from "../../http/errors.js";
 import { recordEvent } from "../events/service.js";
 import { notify } from "../notifications/service.js";
 import { memberIds } from "./submission-notices.js";
-import { FINAL_STAGES, syncCandidateStatus, type Submission } from "./submissions.js";
+import { changeStage, FINAL_STAGES, syncCandidateStatus, type Submission } from "./submissions.js";
 
 export type Invite = typeof interviewInvites.$inferSelect;
 export type InviteFormat = Invite["format"];
@@ -38,9 +39,17 @@ const BEFORE_INTERVIEW = new Set<Submission["stage"]>(["new", "viewed", "shortli
 /** Invitations the candidate still has to act on, or has said yes to. */
 const LIVE: InviteStatus[] = ["proposed", "accepted"];
 
+/** HIRING_PLAN.md H7: up to three times, at least 30 minutes apart. */
+export const SLOTS_MAX = 3;
+export const SLOT_GAP_MS = 30 * 60_000;
+
+export type SlotInput = { startsAt: Date; durationMinutes: number };
+
 export type InviteInput = {
-  startsAt: Date;
-  durationMinutes: number;
+  /** One to three times (H7). Older callers give one time as `startsAt` and `durationMinutes`. */
+  slots?: SlotInput[];
+  startsAt?: Date;
+  durationMinutes?: number;
   format: InviteFormat;
   location?: string | null;
   meetingUrl?: string | null;
@@ -56,6 +65,44 @@ function isUniqueViolation(err: unknown): boolean {
   const e = err as { code?: string; cause?: { code?: string } };
   return e?.code === "23505" || e?.cause?.code === "23505";
 }
+
+/** The times an invitation offers, earliest first. Rows from before H7 have their one time only. */
+export function slotsOf(invite: Pick<Invite, "slots" | "startsAt" | "durationMinutes">): InviteSlot[] {
+  return invite.slots.length ? invite.slots : [{ startsAt: invite.startsAt.toISOString(), durationMinutes: invite.durationMinutes }];
+}
+
+/** When the last offered time starts: a proposed invitation can be answered until then. */
+export function lastSlotStart(invite: Pick<Invite, "slots" | "startsAt" | "durationMinutes">): Date {
+  return new Date(Math.max(...slotsOf(invite).map((s) => Date.parse(s.startsAt))));
+}
+
+/** The SQL twin of `lastSlotStart`. */
+export const lastSlotSql = sql`coalesce((select max((s->>'startsAt')::timestamptz) from jsonb_array_elements(${interviewInvites.slots}) s), ${interviewInvites.startsAt})`;
+
+/**
+ * Checks and orders the times: 1–3, each from one hour (a scheduled interview: from now) to 60 days ahead, at least
+ * 30 minutes apart. Throws 400 with a code the client translates.
+ */
+export function checkSlots(input: InviteInput, now: Date, minLeadMs = INVITE_MIN_LEAD_MS): SlotInput[] {
+  const given = input.slots ?? (input.startsAt ? [{ startsAt: input.startsAt, durationMinutes: input.durationMinutes ?? 60 }] : []);
+  if (given.length < 1 || given.length > SLOTS_MAX) throw new ApiError(400, "invalid_slots", "Offer one to three times");
+  const slots = [...given].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+  for (const slot of slots) {
+    const lead = slot.startsAt.getTime() - now.getTime();
+    if (!Number.isFinite(lead) || lead < minLeadMs || lead > INVITE_MAX_LEAD_DAYS * DAY) {
+      throw new ApiError(400, "invite_time_out_of_range", "Choose a time from one hour to 60 days ahead");
+    }
+  }
+  for (let i = 1; i < slots.length; i++) {
+    if (slots[i]!.startsAt.getTime() - slots[i - 1]!.startsAt.getTime() < SLOT_GAP_MS) {
+      throw new ApiError(400, "slots_too_close", "Times must be at least 30 minutes apart");
+    }
+  }
+  return slots;
+}
+
+const slotsJson = (slots: SlotInput[]): InviteSlot[] =>
+  slots.map((s) => ({ startsAt: s.startsAt.toISOString(), durationMinutes: s.durationMinutes }));
 
 async function vacancyRef(vacancyId: string) {
   const v = await db.query.vacancies.findFirst({ where: eq(vacancies.id, vacancyId), columns: { title: true, company: true } });
@@ -84,19 +131,18 @@ export async function withLiveInvite(submissionIds: string[]): Promise<Set<strin
   return new Set(rows.map((r) => r.id));
 }
 
-/** Invitations reach a candidate's account; people the employer added have none (HIRING_PLAN.md H6). */
-export const notPlatform = () =>
-  new ApiError(409, "not_platform", "We don't message people you add. Arrange the interview with them yourself.");
-
+/**
+ * Invites a platform applicant, who answers it, or schedules an interview with someone the employer added
+ * (HIRING_PLAN.md H7: one time, accepted at once, nobody outside the team hears about it).
+ */
 export async function createInvite(submission: Submission, input: InviteInput, memberId: string, now = new Date()): Promise<Invite> {
-  if (submission.source !== "platform" || !submission.candidateUserId || !submission.applicationId) throw notPlatform();
   if (FINAL_STAGES.includes(submission.stage) || !submission.snapshot) {
     throw new ApiError(409, "invalid_transition", "This applicant's outcome is final");
   }
-  const lead = input.startsAt.getTime() - now.getTime();
-  if (lead < INVITE_MIN_LEAD_MS || lead > INVITE_MAX_LEAD_DAYS * DAY) {
-    throw new ApiError(400, "invite_time_out_of_range", "Choose a time from one hour to 60 days ahead");
+  if (submission.source !== "platform" || !submission.candidateUserId || !submission.applicationId) {
+    return scheduleInterview(submission, input, memberId, now);
   }
+  const slots = checkSlots(input, now);
   const open = await db.query.interviewInvites.findFirst({
     where: and(eq(interviewInvites.submissionId, submission.id), eq(interviewInvites.status, "proposed")),
     columns: { id: true },
@@ -107,8 +153,10 @@ export async function createInvite(submission: Submission, input: InviteInput, m
     .values({
       submissionId: submission.id,
       createdBy: memberId,
-      startsAt: input.startsAt,
-      durationMinutes: input.durationMinutes,
+      kind: "invite",
+      startsAt: slots[0]!.startsAt,
+      durationMinutes: slots[0]!.durationMinutes,
+      slots: slotsJson(slots),
       format: input.format,
       location: clean(input.location),
       meetingUrl: clean(input.meetingUrl),
@@ -139,10 +187,50 @@ export async function createInvite(submission: Submission, input: InviteInput, m
     applicationId: submission.applicationId,
     inviteId: invite.id,
     startsAt: invite.startsAt.toISOString(),
+    slots: invite.slots.map((s) => s.startsAt),
     format: invite.format,
     ...(await vacancyRef(submission.vacancyId)),
   });
   return invite;
+}
+
+/** H7: an interview with an added applicant, arranged outside the platform. One time; moves them to Interview. */
+async function scheduleInterview(submission: Submission, input: InviteInput, memberId: string, now: Date): Promise<Invite> {
+  const slots = checkSlots(input, now, 0);
+  if (slots.length !== 1) throw new ApiError(400, "one_time_only", "Choose the one time you agreed with them");
+  const [invite] = await db
+    .insert(interviewInvites)
+    .values({
+      submissionId: submission.id,
+      createdBy: memberId,
+      kind: "scheduled",
+      status: "accepted",
+      startsAt: slots[0]!.startsAt,
+      durationMinutes: slots[0]!.durationMinutes,
+      slots: slotsJson(slots),
+      chosenSlot: 0,
+      respondedAt: now,
+      format: input.format,
+      location: clean(input.location),
+      meetingUrl: clean(input.meetingUrl),
+      note: clean(input.note),
+    })
+    .returning();
+  await recordEvent({
+    userId: memberId,
+    actor: "employer",
+    type: "submission.interview_scheduled",
+    entityType: "submission",
+    entityId: submission.id,
+    data: { companyId: submission.companyId, inviteId: invite!.id },
+  });
+  if (BEFORE_INTERVIEW.has(submission.stage)) {
+    // Someone may have moved them meanwhile; the interview is booked either way.
+    await changeStage(submission, "interview", undefined, memberId, now).catch((err: unknown) => {
+      if (!(err instanceof ApiError)) throw err;
+    });
+  }
+  return invite!;
 }
 
 /**
@@ -155,8 +243,6 @@ export async function cancelInvite(submission: Submission, inviteId: string, mem
   });
   if (!current) throw inviteNotFound();
   if (!LIVE.includes(current.status)) throw notOpen();
-  // Only platform applicants ever get an invitation (`createInvite`).
-  if (!submission.candidateUserId || !submission.applicationId) throw notPlatform();
   const updated = await db.transaction(async (tx) => {
     const [row] = await tx
       .update(interviewInvites)
@@ -178,6 +264,8 @@ export async function cancelInvite(submission: Submission, inviteId: string, mem
     entityId: submission.id,
     data: { companyId: submission.companyId, inviteId: current.id, accepted: current.status === "accepted" },
   });
+  // A scheduled interview (H7, an added applicant) was arranged outside the platform: nobody here to tell.
+  if (current.kind === "scheduled" || !submission.candidateUserId || !submission.applicationId) return updated;
   await notify(submission.candidateUserId, {
     kind: "interview_invite_cancelled",
     applicationId: submission.applicationId,
@@ -189,12 +277,12 @@ export async function cancelInvite(submission: Submission, inviteId: string, mem
   return updated;
 }
 
-/** Daily job: proposed invitations whose time has passed become `expired`. Idempotent. */
+/** Daily job: proposed invitations whose last offered time has passed become `expired`. Idempotent. */
 export async function expireInvites(now = new Date()): Promise<number> {
   const rows = await db
     .update(interviewInvites)
     .set({ status: "expired", updatedAt: now })
-    .where(and(eq(interviewInvites.status, "proposed"), lte(interviewInvites.startsAt, now)))
+    .where(and(eq(interviewInvites.status, "proposed"), sql`${lastSlotSql} <= ${now.toISOString()}::timestamptz`))
     .returning({ id: interviewInvites.id });
   return rows.length;
 }
@@ -296,7 +384,7 @@ async function lockForCandidate(
 /** Whether a proposed invitation can still be answered; marks it expired when its time has passed. */
 function answerable(row: Locked, now: Date): "ok" | "expired" | "closed" {
   if (row.invite.status !== "proposed" || FINAL_STAGES.includes(row.submission.stage) || row.company.suspendedAt) return "closed";
-  return row.invite.startsAt.getTime() <= now.getTime() ? "expired" : "ok";
+  return lastSlotStart(row.invite).getTime() <= now.getTime() ? "expired" : "ok";
 }
 
 async function markExpired(inviteId: string, now: Date) {
@@ -307,18 +395,28 @@ async function markExpired(inviteId: string, now: Date) {
 }
 
 const expired = () => new ApiError(409, "invite_expired", "The time of this invitation has passed");
+const slotRequired = () => new ApiError(400, "slot_required", "Choose one of the offered times");
+const slotPassed = () => new ApiError(409, "slot_passed", "This time has passed. Choose another one.");
 
 /**
- * Accepts: creates exactly one interview (a repeated call returns the same one), moves the applicant to
- * `interview`, applies the candidate's status through `syncCandidateStatus`, and tells the company's members.
+ * Accepts one of the offered times (`slotIndex`, which may be left out when only one was offered): creates exactly
+ * one interview (a repeated call returns the same one), moves the applicant to `interview`, applies the candidate's
+ * status through `syncCandidateStatus`, and tells the company's members.
  */
-export async function acceptInvite(userId: string, applicationId: string, inviteId: string, now = new Date()) {
+export async function acceptInvite(userId: string, applicationId: string, inviteId: string, slotIndex?: number, now = new Date()) {
   const result = await db.transaction(async (tx) => {
     const row = await lockForCandidate(tx, userId, applicationId, inviteId);
     if (row.invite.status === "accepted") return { kind: "already" as const, invite: row.invite };
     const state = answerable(row, now);
     if (state === "expired") return { kind: "expired" as const };
     if (state === "closed") return { kind: "closed" as const };
+    const slots = slotsOf(row.invite);
+    if (slotIndex === undefined && slots.length > 1) return { kind: "slot_required" as const };
+    const index = slotIndex ?? 0;
+    const slot = slots[index];
+    if (!slot) return { kind: "slot_required" as const };
+    if (Date.parse(slot.startsAt) <= now.getTime()) return { kind: "slot_passed" as const };
+    const startsAt = new Date(slot.startsAt);
     const [interview] = await tx
       .insert(interviews)
       .values({
@@ -327,8 +425,8 @@ export async function acceptInvite(userId: string, applicationId: string, invite
         vacancyId: row.submission.vacancyId,
         title: row.title,
         company: row.vacancyCompany ?? row.company.name,
-        startsAt: row.invite.startsAt,
-        durationMinutes: row.invite.durationMinutes,
+        startsAt,
+        durationMinutes: slot.durationMinutes,
         format: row.invite.format,
         location: row.invite.location,
         meetingUrl: row.invite.meetingUrl,
@@ -338,7 +436,15 @@ export async function acceptInvite(userId: string, applicationId: string, invite
       .returning();
     const [invite] = await tx
       .update(interviewInvites)
-      .set({ status: "accepted", interviewId: interview!.id, respondedAt: now, updatedAt: now })
+      .set({
+        status: "accepted",
+        interviewId: interview!.id,
+        startsAt,
+        durationMinutes: slot.durationMinutes,
+        chosenSlot: index,
+        respondedAt: now,
+        updatedAt: now,
+      })
       .where(eq(interviewInvites.id, row.invite.id))
       .returning();
     let moved: Submission | null = null;
@@ -364,6 +470,8 @@ export async function acceptInvite(userId: string, applicationId: string, invite
     throw expired();
   }
   if (result.kind === "closed") throw notOpen();
+  if (result.kind === "slot_required") throw slotRequired();
+  if (result.kind === "slot_passed") throw slotPassed();
   if (result.kind === "already") return result.invite;
 
   const { row, moved } = result;
@@ -381,7 +489,7 @@ export async function acceptInvite(userId: string, applicationId: string, invite
   }
   // The candidate's own status follows; they accepted it themselves, so they are not notified about it.
   await syncCandidateStatus(row.submission, "interview", null, { notify: false });
-  await tellMembers(row, "accepted", null);
+  await tellMembers({ ...row, invite: result.invite }, "accepted", null);
   return result.invite;
 }
 

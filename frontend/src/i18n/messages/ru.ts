@@ -14,6 +14,7 @@ import { reviewRu } from "./employer-review";
 import { answeringRu } from "./employer-answering";
 import { hiringTelegramRu } from "./employer-telegram";
 import { addedRu, addedErrorsRu } from "./employer-added";
+import { employerOfferRu, interviewingRu, interviewingErrorsRu, inviteSlotsRu } from "./employer-interviews";
 import { cvRu } from "./cv";
 import { cvUpdateRu } from "./cv-update";
 import { refinementRu } from "./refinement";
@@ -38,7 +39,7 @@ export const ru: Messages = {
   employer: {
     ...employerRu,
     doors: doorsRu,
-    nav: { ...employerRu.nav, vacancies: postingsRu.title, applicants: applicantsRu.title },
+    nav: { ...employerRu.nav, vacancies: postingsRu.title, applicants: applicantsRu.title, interviews: interviewingRu.nav },
     overview: { ...employerRu.overview, ...overviewRu },
     applicants: applicantsRu,
     invites: invitesRu,
@@ -51,6 +52,7 @@ export const ru: Messages = {
     answering: answeringRu,
     telegram: hiringTelegramRu,
     added: addedRu,
+    interviewing: interviewingRu,
     errors: {
       ...employerRu.errors,
       ...postingsRu.errors,
@@ -58,6 +60,7 @@ export const ru: Messages = {
       ...inviteErrorsRu,
       ...claimErrorsRu,
       ...addedErrorsRu,
+      ...interviewingErrorsRu,
     },
   },
   feedRefresh: feedRefreshRu,
@@ -78,6 +81,8 @@ export const ru: Messages = {
     how: { ...appRu.how, platform: platformRu.how },
     platform: platformRu,
     invite: candidateInviteRu,
+    employerOffer: employerOfferRu,
+    inviteSlots: inviteSlotsRu,
   },
   profile: profileRu,
   channels: {

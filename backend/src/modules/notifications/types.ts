@@ -78,8 +78,12 @@ export type Notification =
       applicationId: string;
       inviteId: string;
       startsAt: string;
+      /** H7: every offered time (1–3), earliest first. Older notifications have only `startsAt`. */
+      slots?: string[];
       format: "online" | "in_person" | "phone";
     } & VacancyRef)
+  // H7: to the candidate when an employer sends a job offer, or withdraws it. Essential.
+  | ({ kind: "employer_offer"; applicationId: string; offerId: string; event: "sent" | "withdrawn"; answerBy: string } & VacancyRef)
   | ({ kind: "interview_invite_cancelled"; applicationId: string; inviteId: string; startsAt: string; accepted: boolean } & VacancyRef)
   // M6: to every member when the candidate accepted or declined. No candidate name (it may reach Telegram).
   | {
@@ -90,6 +94,30 @@ export type Notification =
       answer: "accepted" | "declined";
       reason: "time" | "not_interested" | null;
       startsAt: string;
+      title: string;
+    }
+  // H7: two hours before an interview, to the member who arranged it. The name is looked up when it reaches Telegram,
+  // so the stored notification never keeps it after the CV is gone.
+  | {
+      kind: "employer_interview_reminder";
+      companyId: string;
+      submissionId: string;
+      inviteId: string;
+      startsAt: string;
+      format: "online" | "in_person" | "phone";
+      location: string | null;
+      meetingUrl: string | null;
+      title: string;
+    }
+  // H7: "How did it go?" after the interview ended, with Next round / Offer / Not a fit / Didn't come in Telegram.
+  | { kind: "employer_interview_outcome"; companyId: string; submissionId: string; inviteId: string; startsAt: string; title: string }
+  // H7: the candidate answered an offer (or it expired). No name.
+  | {
+      kind: "employer_offer_answered";
+      companyId: string;
+      submissionId: string;
+      offerId: string;
+      answer: "accepted" | "discuss" | "declined" | "expired";
       title: string;
     };
 
@@ -110,11 +138,17 @@ export const WORKSPACE_KINDS = new Set<NotificationKind>([
   "employer_applicants_waiting",
   "employer_invite_answered",
   "employer_brief",
+  "employer_interview_reminder",
+  "employer_interview_outcome",
+  "employer_offer_answered",
 ]);
+
+/** Kinds named `employer_…` that go to the candidate: what an employer did about their application. */
+export const CANDIDATE_EMPLOYER_KINDS: readonly string[] = ["employer_update", "employer_offer"];
 
 /** Kinds shown in the hiring workspace's inbox (`audience=employer`); every other kind belongs to job search. */
 export function isEmployerKind(kind: string): boolean {
-  return kind.startsWith("employer_") && kind !== "employer_update";
+  return kind.startsWith("employer_") && !CANDIDATE_EMPLOYER_KINDS.includes(kind);
 }
 
 /**
@@ -130,4 +164,5 @@ export const ESSENTIAL_KINDS = new Set<NotificationKind>([
   "employer_update",
   "interview_invite",
   "interview_invite_cancelled",
+  "employer_offer",
 ]);

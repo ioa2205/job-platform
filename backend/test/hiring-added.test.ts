@@ -506,7 +506,7 @@ describe("seen before and contact keys", () => {
 });
 
 describe("added people never hear from the platform", () => {
-  it("stage changes sync nothing and notify nobody; invitations are refused", async () => {
+  it("stage changes sync nothing and notify nobody; an interview is booked without telling anyone", async () => {
     const emp = await employer();
     setAiProvider(fakeModel().provider);
     const id = await addOnePdf(emp);
@@ -527,15 +527,22 @@ describe("added people never hear from the platform", () => {
     // Not answered: reply time is about platform applicants.
     expect((await rowOf(id)).answeredAt).toBeNull();
 
+    // H7 replaced H6's refusal: the team books the time it agreed with them; nobody outside the team hears.
     const fresh = await addOnePdf(emp);
+    const beforeInvite = await db.select().from(notifications);
     const invite = await emp.client.req("POST", `${emp.base}/submissions/${fresh}/invites`, {
       startsAt: new Date(Date.now() + 2 * 86_400_000).toISOString(),
       durationMinutes: 60,
       format: "phone",
     });
-    expect(invite.status).toBe(409);
-    expect(invite.body.error?.code).toBe("not_platform");
-    expect(await db.select().from(interviewInvites)).toEqual([]);
+    expect(invite.status).toBe(201);
+    expect(invite.body.invite).toMatchObject({ kind: "scheduled", status: "accepted", chosenSlot: 0 });
+    expect((await rowOf(fresh)).stage).toBe("interview");
+    const rows = await db.select().from(interviewInvites);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.interviewId).toBeNull();
+    const added = (await db.select().from(notifications)).filter((n) => !beforeInvite.some((b) => b.id === n.id));
+    expect(added.filter((n) => !String(n.kind).startsWith("employer_"))).toEqual([]);
   });
 
   it('closing with "tell them" moves added people without a message, and the dialog counts them apart', async () => {

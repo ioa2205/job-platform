@@ -131,7 +131,15 @@ export async function listInterviews(userId: string, when: "upcoming" | "past" |
 
 // ── Calendar file (RFC 5545) ────────────────────────────────────────────────
 
-const icsText = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+/**
+ * Escapes a text value. Any line break (CRLF, a lone CR or LF) becomes the escaped `\n`, and every other control
+ * character is dropped, so text from a CV or a form (a name, a note) can never start a new calendar property.
+ */
+const icsText = (s: string) =>
+  s
+    .split(/\r\n|\r|\n/)
+    .map((line) => stripControlChars(line).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,"))
+    .join("\\n");
 const icsDate = (d: Date) =>
   d
     .toISOString()
@@ -155,7 +163,13 @@ function fold(line: string): string {
   return out.join("\r\n ");
 }
 
-export function interviewIcs(i: InterviewRow, now = new Date()): string {
+export function interviewIcs(
+  i: Pick<
+    InterviewRow,
+    "id" | "startsAt" | "durationMinutes" | "title" | "company" | "contactName" | "meetingUrl" | "notes" | "location" | "status"
+  >,
+  now = new Date(),
+): string {
   const end = new Date(i.startsAt.getTime() + i.durationMinutes * 60_000);
   const summary = i.company ? `${i.title} — ${i.company}` : i.title;
   const description = [i.contactName ? `Contact: ${i.contactName}` : "", i.meetingUrl ?? "", i.notes ?? ""].filter(Boolean).join("\n");

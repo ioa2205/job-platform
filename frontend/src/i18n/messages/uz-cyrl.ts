@@ -14,6 +14,7 @@ import { reviewCyrl } from "./employer-review";
 import { answeringCyrl } from "./employer-answering";
 import { hiringTelegramCyrl } from "./employer-telegram";
 import { addedCyrl, addedErrorsCyrl } from "./employer-added";
+import { employerOfferCyrl, interviewingCyrl, interviewingErrorsCyrl, inviteSlotsCyrl } from "./employer-interviews";
 import { cvUzCyrl } from "./cv";
 import { cvUpdateCyrl } from "./cv-update";
 import { refinementCyrl } from "./refinement";
@@ -38,7 +39,7 @@ export const uzCyrl: Messages = {
   employer: {
     ...employerCyrl,
     doors: doorsCyrl,
-    nav: { ...employerCyrl.nav, vacancies: postingsCyrl.title, applicants: applicantsCyrl.title },
+    nav: { ...employerCyrl.nav, vacancies: postingsCyrl.title, applicants: applicantsCyrl.title, interviews: interviewingCyrl.nav },
     overview: { ...employerCyrl.overview, ...overviewCyrl },
     applicants: applicantsCyrl,
     invites: invitesCyrl,
@@ -51,6 +52,7 @@ export const uzCyrl: Messages = {
     answering: answeringCyrl,
     telegram: hiringTelegramCyrl,
     added: addedCyrl,
+    interviewing: interviewingCyrl,
     errors: {
       ...employerCyrl.errors,
       ...postingsCyrl.errors,
@@ -58,6 +60,7 @@ export const uzCyrl: Messages = {
       ...inviteErrorsCyrl,
       ...claimErrorsCyrl,
       ...addedErrorsCyrl,
+      ...interviewingErrorsCyrl,
     },
   },
   feedRefresh: feedRefreshCyrl,
@@ -78,6 +81,8 @@ export const uzCyrl: Messages = {
     how: { ...appUzCyrl.how, platform: platformCyrl.how },
     platform: platformCyrl,
     invite: candidateInviteCyrl,
+    employerOffer: employerOfferCyrl,
+    inviteSlots: inviteSlotsCyrl,
   },
   profile: profileUzCyrl,
   channels: {

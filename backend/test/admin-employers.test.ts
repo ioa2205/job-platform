@@ -510,10 +510,15 @@ describe("notification kinds", () => {
       // H5
       "employer_brief",
       "employer_company_reviewed",
+      // H7
+      "employer_interview_outcome",
+      "employer_interview_reminder",
       // M6
       "employer_invite_answered",
       // M5
       "employer_new_applicant",
+      // H7
+      "employer_offer_answered",
       // M3
       "employer_posting_expiring",
       "employer_posting_reviewed",

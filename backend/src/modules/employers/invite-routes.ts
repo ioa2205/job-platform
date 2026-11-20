@@ -9,7 +9,7 @@ import { currentUser } from "../../http/security.js";
 import { hasControlChars } from "../../lib/text.js";
 import { companyAccess } from "./access.js";
 import { isHttpsUrl } from "./contacts.js";
-import { cancelInvite, createInvite, type Invite } from "./invites.js";
+import { cancelInvite, createInvite, slotsOf, SLOTS_MAX, type Invite } from "./invites.js";
 import { findSubmission } from "./submissions.js";
 
 const noNul = (v: string) => !v.includes("\0");
@@ -26,6 +26,13 @@ export const InviteOut = z.object({
   declineReason: z.enum(["time", "not_interested"]).nullable(),
   respondedAt: z.string().nullable(),
   createdAt: z.string(),
+  /** H7: `scheduled` is an interview the team booked for someone they added (no invitation sent). */
+  kind: z.enum(["invite", "scheduled"]),
+  /** Every offered time, earliest first; `chosenSlot` is the one the candidate picked. */
+  slots: z.array(z.object({ startsAt: z.string(), durationMinutes: z.number().int() })),
+  chosenSlot: z.number().int().nullable(),
+  outcome: z.enum(["next_round", "offer", "not_fit", "no_show"]).nullable(),
+  outcomeAt: z.string().nullable(),
 });
 
 export const inviteOut = (i: Invite) => ({
@@ -40,6 +47,11 @@ export const inviteOut = (i: Invite) => ({
   declineReason: i.declineReason,
   respondedAt: i.respondedAt ? i.respondedAt.toISOString() : null,
   createdAt: i.createdAt.toISOString(),
+  kind: i.kind,
+  slots: slotsOf(i),
+  chosenSlot: i.chosenSlot,
+  outcome: i.outcome,
+  outcomeAt: i.outcomeAt ? i.outcomeAt.toISOString() : null,
 });
 
 const SubmissionParams = z.object({ companyId: z.uuid(), submissionId: z.uuid() });
@@ -52,13 +64,21 @@ export const inviteRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags: ["employer"],
         description:
-          "Invites the applicant to an interview from one hour to 60 days ahead. One invitation can wait for an answer at a " +
-          "time (invite_exists); to suggest another time, cancel it and invite again. The candidate is told in the app " +
-          "and in Telegram. Refused for a final outcome (invalid_transition).",
+          "Invites the applicant to an interview at one of up to three times (`slots`), each from one hour to 60 days " +
+          "ahead and at least 30 minutes apart. One invitation can wait for an answer at a time (invite_exists); to " +
+          "suggest other times, cancel it and invite again. The candidate picks a time and is told in the app and in " +
+          "Telegram. For someone the team added (H6) this books the interview at one time instead (`kind: scheduled`, " +
+          "from now to 60 days ahead), tells nobody and moves them to Interview. The older single `startsAt` and " +
+          "`durationMinutes` are still accepted. Refused for a final outcome (invalid_transition).",
         params: SubmissionParams,
         body: z.object({
-          startsAt: z.iso.datetime({ offset: true }),
-          durationMinutes: z.number().int().min(15).max(240),
+          slots: z
+            .array(z.object({ startsAt: z.iso.datetime({ offset: true }), durationMinutes: z.number().int().min(15).max(240) }))
+            .min(1)
+            .max(SLOTS_MAX)
+            .optional(),
+          startsAt: z.iso.datetime({ offset: true }).optional(),
+          durationMinutes: z.number().int().min(15).max(240).optional(),
           format: z.enum(["online", "in_person", "phone"]),
           location: z.string().max(300).refine(noNul, "Invalid text").nullable().optional(),
           meetingUrl: z
@@ -77,8 +97,16 @@ export const inviteRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request, reply) => {
       const { company } = await companyAccess(request, request.params.companyId, { write: true });
       const submission = await findSubmission(company.id, request.params.submissionId);
-      const { startsAt, ...rest } = request.body;
-      const invite = await createInvite(submission, { ...rest, startsAt: new Date(startsAt) }, currentUser(request).id);
+      const { startsAt, slots, ...rest } = request.body;
+      const invite = await createInvite(
+        submission,
+        {
+          ...rest,
+          slots: slots?.map((s) => ({ startsAt: new Date(s.startsAt), durationMinutes: s.durationMinutes })),
+          startsAt: startsAt ? new Date(startsAt) : undefined,
+        },
+        currentUser(request).id,
+      );
       return reply.status(201).send({ invite: inviteOut(invite) });
     },
   );
