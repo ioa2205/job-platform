@@ -850,8 +850,8 @@ Size: L.
 - `/hire`.
 
 **Done when**
-- [ ] Shortlisting and rejecting from Telegram follow the same rules as the web.
-- [ ] The brief arrives at the chosen time, and only when there is something to do.
+- [x] Shortlisting and rejecting from Telegram follow the same rules as the web.
+- [x] The brief arrives at the chosen time, and only when there is something to do.
 
 Size: M–L.
 
@@ -1592,7 +1592,7 @@ Nothing in this plan waits for the owner except:
 - [x] H2 — Writing with the assistant
 - [x] H3 — Fit check and summaries
 - [x] H4 — Answering everyone
-- [ ] H5 — Hiring from Telegram
+- [x] H5 — Hiring from Telegram
 - [ ] H6 — One inbox: applicants you add
 - [ ] H7 — Interviews and offers
 - [ ] H8 — The hiring day

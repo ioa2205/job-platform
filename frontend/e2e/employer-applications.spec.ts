@@ -314,6 +314,19 @@ test("the employer invites to an interview, the candidate accepts on Today, and 
     await expect(page.getByRole("button", { name: "Cancel the interview" })).toBeVisible();
     await page.goto("/employer/notifications");
     await expect(page.getByText(/accepted the interview/).first()).toBeVisible();
+    // H5: what this member hears in Telegram, saved and still chosen after a reload.
+    await expect(page.getByRole("heading", { name: "In Telegram" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Connect it" })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Every new applicant/ })).toBeChecked();
+    await page.getByRole("radio", { name: /Only the morning brief/ }).check();
+    await page.getByLabel("Brief time").selectOption("08:00");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+    await noHorizontalOverflow(page);
+    await look(page, "inbox-telegram", isMobile, "employer-h5");
+    await page.reload();
+    await expect(page.getByRole("radio", { name: /Only the morning brief/ })).toBeChecked();
+    await expect(page.getByLabel("Brief time")).toHaveValue("08:00");
     await page.goto("/employer");
     await expect(page.getByText("with Dilnoza Karimova")).toBeVisible();
     await noHorizontalOverflow(page);
