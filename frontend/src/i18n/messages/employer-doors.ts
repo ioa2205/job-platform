@@ -41,8 +41,9 @@ export const doorsEn = {
       arriveTitle: "Applications arrive",
       arriveBody:
         "Each applicant comes with a clean CV and a message, in one inbox. CVs people send you elsewhere join the same inbox and are checked the same way.",
-      inviteTitle: "Invite to interviews",
-      inviteBody: "Shortlist, decline with a reason, or invite at a time you choose. The applicant gets every answer.",
+      inviteTitle: "Interview and make an offer",
+      inviteBody:
+        "Shortlist, decline with a reason, or offer up to three interview times. Prepare with questions for the role, collect your team’s feedback and send the offer. The applicant gets every answer.",
     },
     reachTitle: "Who you reach",
     reachLead: "Job seekers who set up a profile here: their skills, the work they want and where. Vacancies go to the people they fit.",
@@ -124,8 +125,9 @@ export const doorsRu: Doors = {
       arriveTitle: "Приходят отклики",
       arriveBody:
         "Каждый соискатель приходит с аккуратным резюме и сообщением, всё в одном списке. Резюме, которые вам прислали в другом месте, попадают туда же и проверяются так же.",
-      inviteTitle: "Приглашайте на собеседования",
-      inviteBody: "Отберите, откажите с причиной или пригласите на удобное время. Соискатель получает каждый ваш ответ.",
+      inviteTitle: "Собеседуйте и делайте предложение",
+      inviteBody:
+        "Отберите, откажите с причиной или предложите до трёх вариантов времени. Подготовьтесь с вопросами по должности, соберите отзывы команды и отправьте предложение. Соискатель получает каждый ваш ответ.",
     },
     reachTitle: "Кого вы найдёте",
     reachLead: "Соискателей, которые заполнили здесь профиль: навыки, какую работу и где они ищут. Вакансия попадает к тем, кому подходит.",
@@ -207,8 +209,9 @@ export const doorsUz: Doors = {
       arriveTitle: "Arizalar keladi",
       arriveBody:
         "Har bir nomzod toza rezyume va xabar bilan, hammasi bitta ro‘yxatda. Boshqa joyda yuborilgan rezyumelar ham shu ro‘yxatga tushadi va xuddi shunday tekshiriladi.",
-      inviteTitle: "Suhbatga taklif qiling",
-      inviteBody: "Saralang, sababini aytib rad eting yoki qulay vaqtga taklif qiling. Nomzod har bir javobingizni oladi.",
+      inviteTitle: "Suhbat o‘tkazing va taklif yuboring",
+      inviteBody:
+        "Saralang, sababini aytib rad eting yoki uchtagacha suhbat vaqtini taklif qiling. Lavozim bo‘yicha savollar bilan tayyorlaning, jamoa fikrini yig‘ing va ish taklifini yuboring. Nomzod har bir javobingizni oladi.",
     },
     reachTitle: "Kimlarga yetib borasiz",
     reachLead:
@@ -292,8 +295,9 @@ export const doorsCyrl: Doors = {
       arriveTitle: "Аризалар келади",
       arriveBody:
         "Ҳар бир номзод тоза резюме ва хабар билан, ҳаммаси битта рўйхатда. Бошқа жойда юборилган резюмелар ҳам шу рўйхатга тушади ва худди шундай текширилади.",
-      inviteTitle: "Суҳбатга таклиф қилинг",
-      inviteBody: "Сараланг, сабабини айтиб рад этинг ёки қулай вақтга таклиф қилинг. Номзод ҳар бир жавобингизни олади.",
+      inviteTitle: "Суҳбат ўтказинг ва таклиф юборинг",
+      inviteBody:
+        "Сараланг, сабабини айтиб рад этинг ёки учтагача суҳбат вақтини таклиф қилинг. Лавозим бўйича саволлар билан тайёрланинг, жамоа фикрини йиғинг ва иш таклифини юборинг. Номзод ҳар бир жавобингизни олади.",
     },
     reachTitle: "Кимларга етиб борасиз",
     reachLead:
