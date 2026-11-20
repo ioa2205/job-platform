@@ -280,8 +280,8 @@ test("the employer invites to an interview, the candidate accepts on Today, and 
     await page.goto(`/employer/applicants/${submissionId}`);
     await page.getByRole("button", { name: "Invite to interview" }).click();
     const day = new Date(Date.now() + 3 * 86_400_000);
-    await page.getByLabel("Date").fill(dateInput(day));
-    await page.getByLabel("Time").fill("14:00");
+    await page.getByLabel("Date", { exact: true }).fill(dateInput(day));
+    await page.getByLabel("Time", { exact: true }).fill("14:00");
     await page.getByLabel("Meeting link").fill("https://meet.example.com/abc-defg-hij");
     await page.getByLabel("A note for them (optional)").fill("Ask for Malika at the reception.");
     await page.getByRole("button", { name: "Send the invitation" }).click();
