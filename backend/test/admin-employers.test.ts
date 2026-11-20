@@ -364,6 +364,8 @@ describe("directory and detail", () => {
     expect(Object.keys(list.body).sort()).toEqual(["items", "page", "pageSize", "total"]);
     expect(Object.keys(list.body.items[0]).sort()).toEqual(
       [
+        // H6: how many applicants the company added itself (a count, never who).
+        "addedApplicants",
         "city",
         "createdAt",
         "duplicateStir",

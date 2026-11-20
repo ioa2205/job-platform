@@ -443,7 +443,7 @@ describe("re-checks, retention, CSV and the Overview", () => {
     await reviewSubmission(a);
     await reviewSubmission(b);
     const [sub] = await db.select().from(submissions).where(eq(submissions.id, a));
-    await withdrawSubmission(sub!.applicationId);
+    await withdrawSubmission(sub!.applicationId!);
     expect(await reviewOf(a)).toBeUndefined();
     expect(await reviewSubmission(a)).toBe("skipped");
 
