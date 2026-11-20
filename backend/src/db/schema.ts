@@ -6,6 +6,7 @@ import { sql } from "drizzle-orm";
 import type { Assessment, HardRules } from "../modules/matching/assessment.js";
 import {
   bigint,
+  check,
   boolean,
   date,
   index,
@@ -1370,24 +1371,45 @@ export type SubmissionSnapshot = {
   headline: string | null;
   language: MaterialLanguage;
   cv: ApplicationMaterials["cv"];
-  message: ApplicationMaterials["message"];
+  /** Null for an applicant the employer added (HIRING_PLAN.md H6): only a CV came with them. */
+  message: ApplicationMaterials["message"] | null;
   coverage: Coverage;
+};
+
+/** Where an applicant came from (HIRING_PLAN.md H6): applied on the platform, or added by the employer. */
+export type SubmissionSource = "platform" | "added";
+/** How an added applicant reached the inbox: uploaded on the web, or sent to the bot. */
+export type AddedVia = "upload" | "telegram";
+/** An added CV's reading (`read-added-cv`): waiting, read into the snapshot, or "couldn't read" (the file stays). */
+export type AddedReadStatus = "reading" | "read" | "failed";
+/** The original file of an added applicant, stored encrypted (`lib/storage.ts`). Removed with the row and at the purge. */
+export type SubmissionDocument = {
+  storageKey: string;
+  mediaType:
+    | "application/pdf"
+    | "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    | "image/jpeg"
+    | "image/png"
+    | "image/webp";
+  bytes: number;
+  status: AddedReadStatus;
 };
 
 /** One applicant card sent to one member in Telegram (HIRING_PLAN.md H5). Ids only. */
 export type TelegramCard = { userId: string; chatId: number; messageId: number };
 
 /**
- * An application delivered on the platform: the employer's inbox row (EMPLOYER_ADMIN_PLAN.md 4.3, 4.4 and M5).
- * The snapshot is cleared when the candidate withdraws and purged after the posting closed; the row goes with the
- * candidate's account.
+ * One applicant in the employer's inbox (EMPLOYER_ADMIN_PLAN.md 4.3, 4.4 and M5). Either an application delivered on
+ * the platform (`source = platform`: it has an application and a candidate account) or a CV the employer added from
+ * elsewhere (`source = added`, HIRING_PLAN.md H6: neither). A check constraint holds that rule.
+ * The snapshot is cleared when the candidate withdraws and purged after the posting closed; a platform row goes with
+ * the candidate's account, an added one when the employer deletes it.
  */
 export const submissions = pgTable(
   "submissions",
   {
     id: id(),
     applicationId: uuid("application_id")
-      .notNull()
       .unique()
       .references(() => applications.id, { onDelete: "cascade" }),
     vacancyId: uuid("vacancy_id")
@@ -1397,10 +1419,19 @@ export const submissions = pgTable(
       .notNull()
       .references(() => companies.id, { onDelete: "cascade" }),
     postingId: uuid("posting_id").references(() => postings.id, { onDelete: "set null" }),
-    // Never returned by an employer endpoint.
-    candidateUserId: uuid("candidate_user_id")
+    // Never returned by an employer endpoint. Null for added applicants: they have no account here.
+    candidateUserId: uuid("candidate_user_id").references(() => users.id, { onDelete: "cascade" }),
+    source: text("source").$type<SubmissionSource>().notNull().default("platform"),
+    // H6: who added the CV and how; the original file. Null for platform applicants.
+    addedBy: uuid("added_by").references(() => users.id, { onDelete: "set null" }),
+    addedVia: text("added_via").$type<AddedVia | null>(),
+    document: jsonb("document").$type<SubmissionDocument | null>(),
+    // H6: keyed hashes (HMAC with the server key) of the normalized phone, email and Telegram handle, for "seen
+    // before" within one company. Cleared with the snapshot.
+    contactKeys: text("contact_keys")
+      .array()
       .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+      .default(sql`'{}'::text[]`),
     stage: text("stage").$type<SubmissionStage>().notNull().default("new"),
     snapshot: jsonb("snapshot").$type<SubmissionSnapshot | null>(),
     deliveredAt: timestamp("delivered_at", { withTimezone: true }).notNull().defaultNow(),
@@ -1426,6 +1457,11 @@ export const submissions = pgTable(
     index("submissions_company_stage_idx").on(t.companyId, t.stage, t.deliveredAt),
     index("submissions_vacancy_idx").on(t.vacancyId, t.deliveredAt),
     index("submissions_posting_idx").on(t.postingId),
+    index("submissions_contact_keys_idx").using("gin", t.contactKeys),
+    check(
+      "submissions_source_check",
+      sql`(${t.source} = 'platform' and ${t.applicationId} is not null and ${t.candidateUserId} is not null) or (${t.source} = 'added' and ${t.applicationId} is null and ${t.candidateUserId} is null)`,
+    ),
   ],
 );
 
