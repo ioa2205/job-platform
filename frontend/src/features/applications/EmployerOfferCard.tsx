@@ -51,15 +51,19 @@ export function EmployerOfferCard({
       <h2 id={`offer-${offer.id}`} className="text-xl font-semibold wrap-break-word">
         {t("applications.employerOffer.title", { company })}
       </h2>
-      <p className="mt-3 text-lg font-semibold tabular-nums wrap-break-word">{offerPay(current, i18n)}</p>
+      <p className="mt-3 text-lg font-semibold wrap-break-word tabular-nums">{offerPay(current, i18n)}</p>
       <ul className="mt-2 space-y-1 text-[0.9375rem] text-ink-2">
         {current.startDate && <li>{t("applications.employerOffer.start", { day: formatDay(dayIso(current.startDate), locale) })}</li>}
-        {open && <li className="font-semibold text-apricot-ink">{t("applications.employerOffer.answerBy", { day: formatDay(dayIso(current.answerBy), locale) })}</li>}
+        {open && (
+          <li className="font-semibold text-apricot-ink">
+            {t("applications.employerOffer.answerBy", { day: formatDay(dayIso(current.answerBy), locale) })}
+          </li>
+        )}
       </ul>
       {current.note && (
         <div className="mt-4 rounded-panel bg-surface/70 p-4">
           <p className="text-sm font-semibold text-ink-3">{t("applications.employerOffer.note")}</p>
-          <p className="mt-1 whitespace-pre-line wrap-break-word">{current.note}</p>
+          <p className="mt-1 wrap-break-word whitespace-pre-line">{current.note}</p>
         </div>
       )}
       {current.status !== "sent" && (
@@ -83,7 +87,11 @@ export function EmployerOfferCard({
         ) : (
           <>
             <div className="mt-5 flex flex-wrap gap-2">
-              <Button busy={answer.isPending && answer.variables?.answer === "accept"} disabled={answer.isPending} onClick={() => send("accept")}>
+              <Button
+                busy={answer.isPending && answer.variables?.answer === "accept"}
+                disabled={answer.isPending}
+                onClick={() => send("accept")}
+              >
                 {t("applications.employerOffer.accept")}
               </Button>
               {current.status === "sent" && (

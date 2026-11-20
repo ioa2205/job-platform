@@ -8,6 +8,7 @@ import { announce } from "@/lib/announce";
 import { cn } from "@/lib/cn";
 import { formatDay, formatTime } from "@/lib/dates";
 import { errorMessage } from "@/lib/errorMessage";
+import { useNow } from "@/lib/useNow";
 
 const REASONS: readonly DeclineReason[] = ["time", "not_interested"];
 
@@ -41,6 +42,7 @@ export function InviteCard({
   const slots = current.slots ?? [];
   const several = current.status === "proposed" && slots.length > 1;
   const [picked, setPicked] = useState<number | null>(null);
+  const now = useNow(60_000);
   const when = t("applications.invite.when", {
     day: formatDay(current.startsAt, locale),
     time: formatTime(current.startsAt, locale),
@@ -95,7 +97,7 @@ export function InviteCard({
           <legend className="font-semibold">{t("applications.inviteSlots.pick")}</legend>
           <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             {slots.map((slot, index) => {
-              const passed = Date.parse(slot.startsAt) <= Date.now();
+              const passed = Date.parse(slot.startsAt) <= now;
               return (
                 <button
                   key={slot.startsAt}
@@ -155,12 +157,7 @@ export function InviteCard({
           </Button>
           {several ? (
             // "None of these times" says the time does not suit them, in one tap.
-            <Button
-              variant="secondary"
-              busy={decline.isPending}
-              disabled={accept.isPending}
-              onClick={() => onDecline("time")}
-            >
+            <Button variant="secondary" busy={decline.isPending} disabled={accept.isPending} onClick={() => onDecline("time")}>
               {t("applications.inviteSlots.none")}
             </Button>
           ) : null}

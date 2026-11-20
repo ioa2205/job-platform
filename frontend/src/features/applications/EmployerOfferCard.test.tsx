@@ -124,7 +124,9 @@ describe("an employer's offer", () => {
   });
 
   it("sends Let's talk, then still offers Accept and Decline", async () => {
-    const sent = api((_, body) => ({ offer: { ...offer, status: (body as { answer: string }).answer === "discuss" ? "discuss" : "accepted" } }));
+    const sent = api((_, body) => ({
+      offer: { ...offer, status: (body as { answer: string }).answer === "discuss" ? "discuss" : "accepted" },
+    }));
     const user = mount(<EmployerOfferCard offer={offer} />);
     await user.click(screen.getByRole("button", { name: "Let’s talk" }));
     expect(await screen.findByText(/You asked to talk/)).toBeInTheDocument();

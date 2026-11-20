@@ -125,7 +125,9 @@ export function notificationText(item: NotificationItem, i18n: Translator): stri
     case "employer_interview_outcome":
       return i18n.t("employer.interviewing.inbox.outcome", { title: job });
     case "employer_offer_answered":
-      return i18n.tCode("employer.interviewing.inbox.offer", string(data, "answer"), { title: job }) ?? i18n.t("notifications.kind.unknown");
+      return (
+        i18n.tCode("employer.interviewing.inbox.offer", string(data, "answer"), { title: job }) ?? i18n.t("notifications.kind.unknown")
+      );
     case "employer_offer": {
       const by = string(data, "answerBy");
       const day = by ? formatDay(`${by}T12:00:00`, i18n.locale) : i18n.t("notifications.timeUnknown");

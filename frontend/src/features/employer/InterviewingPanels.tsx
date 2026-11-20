@@ -13,6 +13,7 @@ import { announce } from "@/lib/announce";
 import { cn } from "@/lib/cn";
 import { formatDay } from "@/lib/dates";
 import { errorMessage } from "@/lib/errorMessage";
+import { useNow } from "@/lib/useNow";
 import { fieldClass } from "./CompanyForm";
 import {
   dayIso,
@@ -59,7 +60,8 @@ function OutcomePrompt({ companyId, submission, readOnly }: { companyId: string;
   const { t } = i18n;
   const record = useRecordOutcome(companyId, submission.id);
   const [saved, setSaved] = useState<{ inviteId: string; outcome: Outcome } | null>(null);
-  const invite = submission.invites.find((i) => needsOutcome(i, Date.now()));
+  const now = useNow(60_000);
+  const invite = submission.invites.find((i) => needsOutcome(i, now));
   if (readOnly || isFinal(submission.stage) || (!invite && !saved)) return null;
   return (
     <section aria-live="polite" className="rounded-card bg-apricot-soft p-6 text-apricot-ink">
@@ -123,7 +125,9 @@ function Questions({ title, questions }: { title: string; questions: Kit["role"]
         {questions.map((q) => (
           <li key={q.id} className="wrap-break-word">
             <span className="font-semibold">{q.text}</span>
-            {q.goodAnswer && <span className="mt-1 block text-[0.9375rem] text-ink-2">{t("employer.interviewing.kit.good", { text: q.goodAnswer })}</span>}
+            {q.goodAnswer && (
+              <span className="mt-1 block text-[0.9375rem] text-ink-2">{t("employer.interviewing.kit.good", { text: q.goodAnswer })}</span>
+            )}
           </li>
         ))}
       </ol>
@@ -142,7 +146,17 @@ function printKit() {
   window.print();
 }
 
-function KitPanel({ companyId, submission, kit, canBuild }: { companyId: string; submission: Submission; kit: Kit | null; canBuild: boolean }) {
+function KitPanel({
+  companyId,
+  submission,
+  kit,
+  canBuild,
+}: {
+  companyId: string;
+  submission: Submission;
+  kit: Kit | null;
+  canBuild: boolean;
+}) {
   const i18n = useI18n();
   const { t } = i18n;
   const build = useBuildKit(companyId, submission.id);
@@ -212,7 +226,7 @@ function FeedbackEntry({ entry, items }: { entry: Feedback; items: Item[] }) {
           ))}
         </ul>
       )}
-      {entry.notes && <p className="mt-2 text-[0.9375rem] whitespace-pre-line wrap-break-word text-ink-2">{entry.notes}</p>}
+      {entry.notes && <p className="mt-2 text-[0.9375rem] wrap-break-word whitespace-pre-line text-ink-2">{entry.notes}</p>}
     </div>
   );
 }
@@ -297,7 +311,13 @@ function FeedbackForm({
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
           {OVERALLS.map((value) => (
-            <button key={value} type="button" aria-pressed={overall === value} onClick={() => setOverall(value)} className={chip(overall === value)}>
+            <button
+              key={value}
+              type="button"
+              aria-pressed={overall === value}
+              onClick={() => setOverall(value)}
+              className={chip(overall === value)}
+            >
               {t(`employer.interviewing.feedback.overalls.${value}`)}
             </button>
           ))}
@@ -353,15 +373,14 @@ function InterviewFeedback({
   const { t, locale } = useI18n();
   const mine = entries.find((e) => e.mine);
   const [editing, setEditing] = useState(false);
-  const started = Date.parse(invite.startsAt) <= Date.now();
+  const now = useNow(60_000);
+  const started = Date.parse(invite.startsAt) <= now;
   const canWrite = !readOnly && !!submission.cv && started;
   return (
     <div className="mt-5">
       <h3 className="font-semibold">{t("employer.interviewing.feedback.forInterview", { day: formatDay(invite.startsAt, locale) })}</h3>
       <div className="mt-3 space-y-3">
-        {entries.map((entry) =>
-          entry.mine && editing ? null : <FeedbackEntry key={entry.id} entry={entry} items={items} />,
-        )}
+        {entries.map((entry) => (entry.mine && editing ? null : <FeedbackEntry key={entry.id} entry={entry} items={items} />))}
         {canWrite && (!mine || editing) && (
           <FeedbackForm
             companyId={companyId}
@@ -435,7 +454,7 @@ function OfferForm({ companyId, submissionId, onDone }: { companyId: string; sub
   const i18n = useI18n();
   const { t } = i18n;
   const send = useSendOffer(companyId, submissionId);
-  const now = Date.now();
+  const [now] = useState(() => Date.now());
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState<OfferInput["currency"]>("UZS");
   const [period, setPeriod] = useState<OfferInput["period"]>("month");
@@ -509,7 +528,12 @@ function OfferForm({ companyId, submissionId, onDone }: { companyId: string; sub
           <label htmlFor={ids.period} className={label}>
             {t("employer.interviewing.offer.period")}
           </label>
-          <select id={ids.period} value={period} onChange={(e) => setPeriod(e.target.value as OfferInput["period"])} className={cn(selectClass, "mt-2")}>
+          <select
+            id={ids.period}
+            value={period}
+            onChange={(e) => setPeriod(e.target.value as OfferInput["period"])}
+            className={cn(selectClass, "mt-2")}
+          >
             {PERIODS.map((p) => (
               <option key={p} value={p}>
                 {t(`employer.interviewing.offer.periods.${p}`)}
@@ -595,12 +619,19 @@ function OfferLine({ offer }: { offer: Offer }) {
   return (
     <div>
       <p className="font-semibold wrap-break-word tabular-nums">{offerPay(offer, i18n)}</p>
-      {offer.startDate && <p className="mt-1 text-[0.9375rem] text-ink-2">{t("employer.interviewing.offer.start", { day: formatDay(dayIso(offer.startDate), locale) })}</p>}
+      {offer.startDate && (
+        <p className="mt-1 text-[0.9375rem] text-ink-2">
+          {t("employer.interviewing.offer.start", { day: formatDay(dayIso(offer.startDate), locale) })}
+        </p>
+      )}
       <p className={cn("mt-1 inline-flex items-center gap-2 text-[0.9375rem]", open ? "text-apricot-ink" : "text-ink-3")}>
-        <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full", open ? "bg-apricot" : offer.status === "accepted" ? "bg-ink" : "bg-ink-4")} />
+        <span
+          aria-hidden="true"
+          className={cn("size-1.5 shrink-0 rounded-full", open ? "bg-apricot" : offer.status === "accepted" ? "bg-ink" : "bg-ink-4")}
+        />
         {t(`employer.interviewing.offer.status.${offer.status}`, { day: formatDay(dayIso(offer.answerBy), locale) })}
       </p>
-      {offer.note && <p className="mt-2 text-sm whitespace-pre-line wrap-break-word text-ink-3">{offer.note}</p>}
+      {offer.note && <p className="mt-2 text-sm wrap-break-word whitespace-pre-line text-ink-3">{offer.note}</p>}
     </div>
   );
 }
@@ -663,7 +694,9 @@ function OfferPanel({
           ) : (
             latest?.status !== "accepted" && <Button onClick={() => setForm(true)}>{t("employer.interviewing.offer.open")}</Button>
           )}
-          {latest?.status === "accepted" && submission.stage !== "hired" && <Button onClick={onHired}>{t("employer.interviewing.offer.hired")}</Button>}
+          {latest?.status === "accepted" && submission.stage !== "hired" && (
+            <Button onClick={onHired}>{t("employer.interviewing.offer.hired")}</Button>
+          )}
         </div>
       )}
       {withdraw.error && (
@@ -674,7 +707,9 @@ function OfferPanel({
       {canAct && form && <OfferForm companyId={companyId} submissionId={submission.id} onDone={() => setForm(false)} />}
       {earlier.length > 0 && (
         <details className="mt-5">
-          <summary className="min-h-11 cursor-pointer py-2 text-[0.9375rem] font-semibold text-ink-2">{t("employer.interviewing.offer.earlier")}</summary>
+          <summary className="min-h-11 cursor-pointer py-2 text-[0.9375rem] font-semibold text-ink-2">
+            {t("employer.interviewing.offer.earlier")}
+          </summary>
           <ul className="mt-2 space-y-3">
             {earlier.slice(0, 5).map((offer) => (
               <li key={offer.id}>

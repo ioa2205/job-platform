@@ -12,7 +12,17 @@ import { closePreviewQueryOptions, postingQueryOptions } from "./postings";
  * (hiring more people)". Closing opens the vacancy's own close dialog (H4), with its reason and choices. Shown only
  * while the vacancy is live.
  */
-export function HiredPrompt({ companyId, postingId, name, onDone }: { companyId: string; postingId: string; name: string; onDone: () => void }) {
+export function HiredPrompt({
+  companyId,
+  postingId,
+  name,
+  onDone,
+}: {
+  companyId: string;
+  postingId: string;
+  name: string;
+  onDone: () => void;
+}) {
   const { t } = useI18n();
   const posting = useQuery(postingQueryOptions(companyId, postingId));
   const preview = useQuery(closePreviewQueryOptions(companyId, postingId));

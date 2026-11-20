@@ -22,7 +22,9 @@ export type Offer = Interviewing["offers"][number];
 export type Outcome = NonNullable<CalendarItem["invite"]["outcome"]>;
 export type Rating = Feedback["ratings"][string];
 export type Overall = Feedback["overall"];
-export type OfferInput = NonNullable<paths[`${Base}/submissions/{submissionId}/offers`]["post"]["requestBody"]>["content"]["application/json"];
+export type OfferInput = NonNullable<
+  paths[`${Base}/submissions/{submissionId}/offers`]["post"]["requestBody"]
+>["content"]["application/json"];
 export type CandidateOffer = Json<paths["/api/v1/applications/offers"]["get"]["responses"][200]>["items"][number];
 export type OfferAnswer = "accept" | "discuss" | "decline";
 
@@ -134,7 +136,15 @@ export function useBuildKit(companyId: string, submissionId: string) {
 export function useSaveFeedback(companyId: string, submissionId: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ inviteId, ...body }: { inviteId: string; ratings: Record<string, Rating>; overall: Overall; notes: string | null }) =>
+    mutationFn: async ({
+      inviteId,
+      ...body
+    }: {
+      inviteId: string;
+      ratings: Record<string, Rating>;
+      overall: Overall;
+      notes: string | null;
+    }) =>
       unwrap(
         api.PUT(`/api/v1/employer/companies/{companyId}/submissions/{submissionId}/invites/{inviteId}/feedback`, {
           params: { path: { companyId, submissionId, inviteId } },
@@ -234,11 +244,11 @@ export function useAnswerOffer(applicationId: string, onAnswered?: (offer: Candi
 }
 
 /** The offer's pay as one line: "5 mln so‘m a month, before tax". */
-export function offerPay(
-  offer: { amount: number; currency: string; period: string; gross: boolean | null },
-  i18n: Translator,
-): string {
-  const pay = formatSalary({ salaryMin: offer.amount, salaryMax: offer.amount, salaryCurrency: offer.currency, salaryPeriod: offer.period }, i18n);
+export function offerPay(offer: { amount: number; currency: string; period: string; gross: boolean | null }, i18n: Translator): string {
+  const pay = formatSalary(
+    { salaryMin: offer.amount, salaryMax: offer.amount, salaryCurrency: offer.currency, salaryPeriod: offer.period },
+    i18n,
+  );
   const text = [pay?.amount ?? i18n.formatNumber(offer.amount), pay?.period].filter(Boolean).join(" ");
   return offer.gross === null ? text : `${text}, ${i18n.t(offer.gross ? "money.beforeTax" : "money.afterTax")}`;
 }

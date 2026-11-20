@@ -36,10 +36,15 @@ function InviteLine({ invite, companyId }: { invite: EmployerInvite; companyId?:
         : t(`employer.invites.status.${invite.status}`);
   const open = invite.status === "proposed" || invite.status === "accepted";
   const when = (at: string) =>
-    t("employer.invites.when", { day: formatDay(at, locale), time: formatTime(at, locale), format: t(`interviews.format.${invite.format}`) });
+    t("employer.invites.when", {
+      day: formatDay(at, locale),
+      time: formatTime(at, locale),
+      format: t(`interviews.format.${invite.format}`),
+    });
   // H7: a waiting invitation lists every offered time; an answered one names the time they chose.
   const offered = invite.status === "proposed" && invite.slots.length > 1;
-  const chosen = invite.kind === "invite" && invite.chosenSlot !== null && invite.slots.length > 1 ? invite.slots[invite.chosenSlot] : undefined;
+  const chosen =
+    invite.kind === "invite" && invite.chosenSlot !== null && invite.slots.length > 1 ? invite.slots[invite.chosenSlot] : undefined;
   return (
     <div>
       {offered ? (
@@ -181,7 +186,8 @@ function InviteForm({
   const [note, setNote] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const ids = { slots: useId(), duration: useId(), url: useId(), location: useId(), note: useId(), format: useId() };
-  const setRow = (key: number, patch: Partial<SlotRow>) => setRows((all) => all.map((row) => (row.key === key ? { ...row, ...patch } : row)));
+  const setRow = (key: number, patch: Partial<SlotRow>) =>
+    setRows((all) => all.map((row) => (row.key === key ? { ...row, ...patch } : row)));
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -214,7 +220,11 @@ function InviteForm({
   return (
     <form onSubmit={(event) => void submit(event)} className="mt-4 space-y-4">
       <h3 className="text-lg font-semibold">
-        {scheduled ? t("employer.interviewing.schedule.title") : replacing ? t("employer.invites.another") : t("employer.invites.formTitle")}
+        {scheduled
+          ? t("employer.interviewing.schedule.title")
+          : replacing
+            ? t("employer.invites.another")
+            : t("employer.invites.formTitle")}
       </h3>
       {scheduled && <p className="text-[0.9375rem] text-ink-2">{t("employer.interviewing.schedule.lead")}</p>}
       <fieldset aria-describedby={scheduled ? undefined : ids.slots} className="space-y-3">
@@ -387,7 +397,9 @@ export function InvitePanel({ companyId, submission, readOnly }: { companyId: st
               />
             </>
           ) : (
-            <Button onClick={() => setForm("new")}>{scheduled ? t("employer.interviewing.schedule.open") : t("employer.invites.invite")}</Button>
+            <Button onClick={() => setForm("new")}>
+              {scheduled ? t("employer.interviewing.schedule.open") : t("employer.invites.invite")}
+            </Button>
           )}
         </div>
       )}

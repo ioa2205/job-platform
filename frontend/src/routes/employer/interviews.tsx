@@ -9,6 +9,7 @@ import { useWorkspace } from "@/features/employer/workspace";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { formatDay, formatTime } from "@/lib/dates";
+import { useNow } from "@/lib/useNow";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 
 type Search = { postingId?: string };
@@ -44,7 +45,11 @@ function InterviewRow({ item, companyId }: { item: CalendarItem; companyId: stri
       <ul className="mt-3 space-y-1">
         {times.map((at) => (
           <li key={at} className="font-semibold tabular-nums">
-            {t("employer.invites.when", { day: formatDay(at, locale), time: formatTime(at, locale), format: t(`interviews.format.${invite.format}`) })}
+            {t("employer.invites.when", {
+              day: formatDay(at, locale),
+              time: formatTime(at, locale),
+              format: t(`interviews.format.${invite.format}`),
+            })}
           </li>
         ))}
       </ul>
@@ -56,7 +61,9 @@ function InterviewRow({ item, companyId }: { item: CalendarItem; companyId: stri
             ? t("employer.interviewing.page.scheduled")
             : t("employer.interviewing.page.agreed")}
       </p>
-      {invite.format === "in_person" && invite.location && <p className="mt-2 text-[0.9375rem] wrap-break-word text-ink-2">{invite.location}</p>}
+      {invite.format === "in_person" && invite.location && (
+        <p className="mt-2 text-[0.9375rem] wrap-break-word text-ink-2">{invite.location}</p>
+      )}
       {(link || invite.status === "accepted") && (
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
           {link && (
@@ -84,7 +91,15 @@ function InterviewRow({ item, companyId }: { item: CalendarItem; companyId: stri
   );
 }
 
-function VacancyFilter({ companyId, value, onChange }: { companyId: string; value: string | null; onChange: (postingId: string | null) => void }) {
+function VacancyFilter({
+  companyId,
+  value,
+  onChange,
+}: {
+  companyId: string;
+  value: string | null;
+  onChange: (postingId: string | null) => void;
+}) {
   const { t } = useI18n();
   const postings = useQuery(postingsQueryOptions(companyId));
   const id = useId();
@@ -118,6 +133,7 @@ function InterviewsPage() {
   const navigate = useNavigate({ from: "/employer/interviews" });
   useDocumentTitle(t("employer.interviewing.page.title"));
   const query = useQuery({ ...calendarOptions(selected?.id ?? "", postingId), enabled: !!selected });
+  const now = useNow(60_000);
   if (!selected) return null;
   return (
     <div className="pt-2 lg:pt-6">
@@ -144,7 +160,7 @@ function InterviewsPage() {
           empty={<EmptyState title={t("employer.interviewing.page.empty")} />}
         >
           {(items) => {
-            const groups = calendarGroups(items, Date.now());
+            const groups = calendarGroups(items, now);
             return (
               <div className="space-y-10">
                 {(["today", "week", "later"] as const).map((key) =>
