@@ -4,10 +4,13 @@ import { useId, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { EmptyState, QueryState, Skeleton } from "@/components/States";
 import { useI18n } from "@/i18n";
+import { announce } from "@/lib/announce";
 import { cn } from "@/lib/cn";
 import { formatDay } from "@/lib/dates";
 import { addedLine, readState, rowName } from "./added";
 import { BulkBar } from "./BulkAnswer";
+import { CompactAnswers } from "./ScreeningQuestions";
+import { answeredNo, questionLabel, type ShownQuestion } from "@/features/screening/questions";
 import {
   BAND_FILTERS,
   isFinal,
@@ -134,6 +137,11 @@ export function ApplicantRow({
               </div>
             )
           )}
+          {!withdrawn && row.screening.length > 0 && (
+            <div className="mt-3">
+              <CompactAnswers answers={row.screening} />
+            </div>
+          )}
           {from && <p className="mt-2 text-sm text-ink-3">{from}</p>}
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 sm:flex-col sm:items-end">
@@ -195,6 +203,7 @@ export function ApplicantList({
   state,
   onChange,
   writable = false,
+  questions = [],
 }: {
   companyId: string;
   postingId: string | null;
@@ -202,6 +211,8 @@ export function ApplicantList({
   onChange: (next: ListState) => void;
   /** H4: members who may change applicants can select rows and answer many at once. */
   writable?: boolean;
+  /** H9: the posting's screening questions, for the answer filter. */
+  questions?: readonly (ShownQuestion & { id: string; mustBeYes?: boolean })[];
 }) {
   const i18n = useI18n();
   const { t } = i18n;
@@ -231,11 +242,18 @@ export function ApplicantList({
   const counts = query.data?.counts;
   const sortId = useId();
   const bandId = useId();
+  const answerId = useId();
+  const yesNo = questions.filter((q) => q.type === "yes_no");
+  // Everyone who answered no where only a yes fits: offered for a posting that has such a question, and company-wide.
+  const anyNo = !postingId || yesNo.some((q) => q.mustBeYes);
+  const showAnswers =
+    yesNo.length > 0 || (!postingId && (!!state.answer || (query.data?.items ?? []).some((r) => r.screening.some(answeredNo))));
+  const saidNo = pageRows.filter((r) => r.screening.some(answeredNo));
   const sorts = postingId ? POSTING_SORTS : COMPANY_SORTS;
   // The order the server used: fit by default for a posting with must-haves.
   const sort: Sort = (query.data?.sort as Sort | undefined) ?? state.sort ?? (postingId ? "fit" : "newest");
   const shownSort = sorts.includes(sort) ? sort : "newest";
-  const keep = { sort: state.sort, band: state.band };
+  const keep = { sort: state.sort, band: state.band, ...(state.answer ? { answer: state.answer } : {}) };
   return (
     <div>
       <nav aria-label={t("employer.applicants.filterLabel")} className="flex max-w-full [scrollbar-width:none] gap-2 overflow-x-auto pb-2">
@@ -289,6 +307,7 @@ export function ApplicantList({
                   page: 1,
                   ...(state.exact ? { exact: state.exact } : {}),
                   ...(band ? { band } : {}),
+                  ...(state.answer ? { answer: state.answer } : {}),
                 });
               }}
               className={selectClass}
@@ -301,6 +320,39 @@ export function ApplicantList({
               ))}
             </select>
           </div>
+          {showAnswers && (
+            <div className="flex max-w-full min-w-0 items-center gap-2 text-sm text-ink-2">
+              <label htmlFor={answerId} className="shrink-0">
+                {t("screening.inbox.filter")}
+              </label>
+              {/* A long question makes a long option: the select stays within the row and its text is cut. */}
+              <select
+                id={answerId}
+                value={state.answer ?? ""}
+                onChange={(event) =>
+                  onChange({
+                    stage: state.stage,
+                    sort: state.sort,
+                    page: 1,
+                    ...(state.exact ? { exact: state.exact } : {}),
+                    ...(state.band ? { band: state.band } : {}),
+                    ...(event.target.value ? { answer: event.target.value } : {}),
+                  })
+                }
+                className={cn(selectClass, "w-full min-w-0 truncate sm:w-auto")}
+              >
+                <option value="">{t("screening.inbox.any")}</option>
+                {anyNo && <option value="no">{t("screening.inbox.anyNo")}</option>}
+                {yesNo.flatMap((q) =>
+                  (["yes", "no"] as const).map((value) => (
+                    <option key={`${q.id}:${value}`} value={`${q.id}:${value}`}>
+                      {t("screening.inbox.answered", { question: questionLabel(q, i18n), answer: t(`screening.${value}`) })}
+                    </option>
+                  )),
+                )}
+              </select>
+            </div>
+          )}
           {postingId && shownSort === "fit" && <p className="w-full text-sm text-ink-3">{t("employer.review.sort.fitNote")}</p>}
         </div>
       )}
@@ -331,7 +383,7 @@ export function ApplicantList({
             return (
               <>
                 {pageRows.length > 0 && (
-                  <div className="mb-3 flex min-h-11 items-center gap-3 px-3">
+                  <div className="mb-3 flex min-h-11 flex-wrap items-center gap-3 px-3">
                     <input
                       id={selectAllId}
                       type="checkbox"
@@ -342,6 +394,18 @@ export function ApplicantList({
                     <label htmlFor={selectAllId} className="cursor-pointer text-[0.9375rem] font-semibold text-ink-2">
                       {t("employer.answering.select.page")}
                     </label>
+                    {saidNo.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          toggle(saidNo, true);
+                          announce(t("screening.inbox.selectedNo", { count: saidNo.length }));
+                        }}
+                        className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-apricot-soft px-4 text-[0.9375rem] font-semibold text-apricot-ink sm:ml-auto"
+                      >
+                        {t("screening.inbox.selectNo")}
+                      </button>
+                    )}
                   </div>
                 )}
                 <ul className="space-y-3">

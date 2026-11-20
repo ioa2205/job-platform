@@ -10,6 +10,7 @@ import { normalize } from "../../lib/text.js";
 import { canonicalRole } from "../../lib/roles.js";
 import { recordLinkOpen } from "../employers/activity.js";
 import { CompanyCard, companyCard } from "../employers/company-card.js";
+import { PublicQuestion, publicQuestions } from "../employers/questions.js";
 import { employerSideEnabled, employerSidePublic, routeNotFound } from "../employers/flag.js";
 import { publicVacancy } from "./visibility.js";
 
@@ -49,6 +50,8 @@ const PublicVacancy = z.object({
   responsibilities: z.array(z.string()),
   benefits: z.array(z.string()),
   company: CompanyCard,
+  // HIRING_PLAN.md H9: the questions every applicant answers. Standard ones carry their key for the reader's language.
+  questions: z.array(PublicQuestion),
 });
 
 /** A bounded public shop window, separate from candidate feeds, matching and collection. */
@@ -180,7 +183,7 @@ export const publicVacancyRoutes: FastifyPluginAsyncZod = async (app) => {
       if (!open && !employerSideEnabled(request.auth?.user)) throw routeNotFound();
       const notFound = new ApiError(404, "not_found", "Vacancy not found");
       const [row] = await db
-        .select({ vacancy: vacancies, company: companies, postingStatus: postings.status })
+        .select({ vacancy: vacancies, company: companies, postingStatus: postings.status, content: postings.content })
         .from(vacancies)
         .innerJoin(companies, eq(companies.id, vacancies.companyId))
         .innerJoin(postings, and(eq(postings.vacancyId, vacancies.id), eq(postings.companyId, companies.id)))
@@ -231,6 +234,8 @@ export const publicVacancyRoutes: FastifyPluginAsyncZod = async (app) => {
           responsibilities: v.responsibilities,
           benefits: v.benefits,
           company: await companyCard(row.company),
+          // The same answer for every visitor (it may be cached): standard questions in Uzbek, translated by the client.
+          questions: publicQuestions(row.content.questions, "uz"),
         },
       };
     },

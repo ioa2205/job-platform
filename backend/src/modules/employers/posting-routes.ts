@@ -45,6 +45,7 @@ import {
   type Posting,
 } from "./publish.js";
 import { closePreview, closeVacancy } from "./closing.js";
+import { QUESTION_KEYS } from "./questions.js";
 
 const Status = z.enum(["draft", "pending_review", "published", "paused", "closed", "rejected"]);
 
@@ -73,6 +74,18 @@ export const PostingContentOut = z.object({
   experienceYearsMin: z.number().nullable().optional(),
   deadline: z.string().nullable().optional(),
   extraContacts: z.array(z.object({ type: z.enum(["phone", "telegram"]), value: z.string() })).optional(),
+  // H9: screening questions. Standard ones carry only their key; the editor shows their text in the reader's language.
+  questions: z
+    .array(
+      z.object({
+        id: z.string(),
+        type: z.enum(["standard", "yes_no", "text"]),
+        key: z.enum(QUESTION_KEYS).optional(),
+        text: z.string().optional(),
+        mustBeYes: z.boolean().optional(),
+      }),
+    )
+    .optional(),
 });
 
 export const PostingOut = z.object({

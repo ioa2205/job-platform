@@ -12,6 +12,7 @@ import { toMonthlyUzs } from "../../lib/salary.js";
 import type { ExtractedVacancy } from "../vacancies/extract.js";
 import { normalizeTelegram } from "./contacts.js";
 import { normalizeCity } from "./service.js";
+import { PostingQuestionsSchema, questionTexts } from "./questions.js";
 
 export const DEADLINE_MAX_DAYS = 60;
 export const SHORT_DESCRIPTION = 300;
@@ -68,6 +69,8 @@ export const PostingContentSchema = z
       .nullable()
       .optional(),
     extraContacts: z.array(ExtraContact).max(2).optional(),
+    // HIRING_PLAN.md H9: up to 3 screening questions; ids are kept on edit and given by the server to new ones.
+    questions: PostingQuestionsSchema.optional(),
   })
   .refine((c) => c.salaryMin == null || c.salaryMax == null || c.salaryMax >= c.salaryMin, {
     message: "The maximum salary must not be lower than the minimum",
@@ -145,6 +148,8 @@ export function visibleText(c: PostingContent): string {
     ...(c.skills ?? []),
     ...(c.languagesRequired ?? []),
     c.locationText,
+    // H9: candidates read the employer's own questions too.
+    ...questionTexts(c.questions),
   ]
     .filter((s): s is string => !!s)
     .join("\n");

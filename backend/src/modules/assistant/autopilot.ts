@@ -11,6 +11,7 @@ import { applications, matches, preferences, users, vacancies, type ApplicationC
 import { toMonthlyUzs } from "../../lib/salary.js";
 import { logger } from "../../logger.js";
 import { needsCandidate, scheduleSend, SendingError } from "../applications/sending.js";
+import { askForAnswers } from "../applications/questions.js";
 import { ApplicationError, chooseChannel, createApplication } from "../applications/service.js";
 import { enqueue } from "../../jobs/queue.js";
 import { recordEvent } from "../events/service.js";
@@ -120,6 +121,18 @@ export async function afterAutopilotPrepared(applicationId: string): Promise<"sc
       entityType: "application",
       entityId: app.id,
       data: { reasons },
+    });
+    return "needs_you";
+  }
+  // HIRING_PLAN.md H9: the employer's questions need the candidate's own answers; told once, it waits prepared.
+  if (app.channel === "platform" && (await askForAnswers(app))) {
+    await recordEvent({
+      userId: app.userId,
+      actor: "assistant",
+      type: "autopilot.needs_candidate",
+      entityType: "application",
+      entityId: app.id,
+      data: { reasons: ["answers_missing"] },
     });
     return "needs_you";
   }

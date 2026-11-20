@@ -120,6 +120,10 @@ function textFields(c: PostingContent): TextField[] {
   for (const field of ["responsibilities", "mustHaves", "niceToHaves", "benefits"] as const) {
     (c[field] ?? []).forEach((text, index) => out.push({ field, index, text }));
   }
+  // H9: a custom screening question is read by every applicant, so its wording is checked too.
+  (c.questions ?? []).forEach((q, index) => {
+    if (q.type !== "standard" && q.text) out.push({ field: "questions", index, text: q.text });
+  });
   return out;
 }
 
@@ -167,7 +171,7 @@ export function ruleSuggestions(c: PostingContent, ctx: RuleContext): PostingSug
   for (const f of textFields(c)) {
     for (const m of findExclusionary(f.text)) {
       // A list line or the title can lose the phrase; in the description the employer rewrites the sentence.
-      const replacement = f.field === "description" ? null : without(f.text, m.start, m.end);
+      const replacement = f.field === "description" || f.field === "questions" ? null : without(f.text, m.start, m.end);
       out.push(
         rule("exclusionary_wording", "important", f.field, {
           index: f.index,

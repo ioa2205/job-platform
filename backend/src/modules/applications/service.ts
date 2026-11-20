@@ -22,6 +22,7 @@ import { normalize, hasControlChars } from "../../lib/text.js";
 import { recordEvent } from "../events/service.js";
 import { getSettings } from "../assistant/service.js";
 import { buildMaterials, confirmedFacts, materialsAreCurrent } from "./materials.js";
+import { currentQuestions } from "./questions.js";
 import { selectMaterialLanguage, type LanguageChoice } from "../../lib/material-language.js";
 import { visibleVacancy } from "../vacancies/visibility.js";
 import { assessCandidate } from "../matching/assessment.js";
@@ -44,7 +45,10 @@ export class ApplicationError extends Error {
       | "not_editable"
       | "profile_changed"
       | "candidate_clarification_required"
-      | "own_company",
+      | "own_company"
+      // HIRING_PLAN.md H9: the employer's questions need an answer first, or the answer doesn't fit the question.
+      | "answers_missing"
+      | "invalid_answer",
     message: string,
     readonly status = 409,
   ) {
@@ -305,13 +309,17 @@ export async function prepareApplication(applicationId: string): Promise<Applica
   ]);
   if (!vacancy || !user) return null;
   try {
-    const { materials, check, generatedBy } = await buildMaterials({
+    const built = await buildMaterials({
       userId: app.userId,
       candidate: { name: user.displayName, locale: user.locale },
       vacancy,
       channel: app.channel,
       lang: app.language,
     });
+    const { check, generatedBy } = built;
+    // H9: the employer's questions, filled in from saved answers; answers already given survive "write again".
+    const { questions } = await currentQuestions(app);
+    const materials = questions.length ? { ...built.materials, questions } : built.materials;
     const [updated] = await db
       .update(applications)
       .set({ materials, check, generatedBy, status: "prepared", error: null, statusChangedAt: new Date(), updatedAt: new Date() })

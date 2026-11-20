@@ -414,7 +414,10 @@ function FeedbackPanel({
 }) {
   const { t } = useI18n();
   const agreed = submission.invites.filter((i) => i.status === "accepted" || data.feedback.some((f) => f.inviteId === i.id)).slice(0, 3);
-  const items: Item[] = (submission.review?.items ?? []).map((item) => ({ id: item.id, text: item.text }));
+  // H9: rating is for what the CV claims; a screening answer is already given, so its line is not rated.
+  const items: Item[] = (submission.review?.items ?? [])
+    .filter((item) => item.source !== "question")
+    .map((item) => ({ id: item.id, text: item.text }));
   const { yes, maybe, no } = data.summary;
   return (
     <section className="rounded-card bg-surface p-6">

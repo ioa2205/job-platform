@@ -1,4 +1,5 @@
 import { cvExportsEn } from "./cv-exports";
+import { answersNeededEn, screeningEn, screeningErrorsEn } from "./screening";
 import { publicJobsEn } from "./public-jobs";
 import { vacancyReportsEn } from "./vacancy-reports";
 import { employerEn } from "./employer";
@@ -914,7 +915,8 @@ export const en = {
     lock: { ...settingsEn.lock, direct: platformEn.lockDirect },
     channelLine: { ...settingsEn.channelLine, platform: platformEn.channelLine },
   },
-  notifications: notificationsEn,
+  notifications: { ...notificationsEn, kind: { ...notificationsEn.kind, answersNeeded: answersNeededEn } },
+  screening: screeningEn,
   legal: {
     privacy: "Privacy policy",
     terms: "Terms of use",
@@ -935,6 +937,7 @@ export const en = {
     comingSoon: "This screen is being built.",
   },
   errors: {
+    ...screeningErrorsEn,
     level_not_available: "That level isn’t available for this channel yet.",
     autopilot_locked: "Autopilot unlocks after you review a few applications yourself.",
     last_method: "This is your only way to log in. Add another one first.",

@@ -19,6 +19,8 @@ import {
   useSetApplicationStatus,
 } from "./queries";
 import { SendYourself } from "./SendYourself";
+import { EmployerQuestions } from "./EmployerQuestions";
+import { unanswered } from "@/features/screening/questions";
 import { CvLanguageControl } from "./CvLanguageControl";
 import type { LanguageChoice } from "@/lib/material-language";
 import { config } from "@/lib/config";
@@ -54,6 +56,9 @@ export function BeforeISend({
   const suggested =
     savedSuggestion ?? answers.data?.suggested.find((item) => !materials?.answers.some((used) => used.question === item.question));
   const mode = manualFallback ? "candidate" : sendMode(application, assistant.data);
+  // HIRING_PLAN.md H9: Send waits until every question the employer asks is answered.
+  const answersMissing = unanswered(materials?.questions).length > 0;
+  const blocked = application.profileChanged || answersMissing;
   const onSent = () => sent.mutate(undefined, { onSuccess: () => onAdvance(t("applications.recordedSent")) });
   const onApprove = () =>
     approve.mutate(undefined, {
@@ -85,11 +90,11 @@ export function BeforeISend({
     .join(" · ");
   const sendButton =
     mode === "assistant" ? (
-      <Button size="xl" className="w-full" busy={approve.isPending} disabled={application.profileChanged} onClick={onApprove}>
+      <Button size="xl" className="w-full" busy={approve.isPending} disabled={blocked} onClick={onApprove}>
         {company ? t("applications.sendTo", { company }) : t("applications.sendPlain")}
       </Button>
     ) : (
-      <Button size="xl" className="w-full" busy={sent.isPending} disabled={application.profileChanged} onClick={onSent}>
+      <Button size="xl" className="w-full" busy={sent.isPending} disabled={blocked} onClick={onSent}>
         {t("applications.sentIt")}
       </Button>
     );
@@ -192,6 +197,7 @@ export function BeforeISend({
           </div>
         </div>
       )}
+      <EmployerQuestions application={application} company={company} />
       {!!application.needsCandidate?.length && (
         <div className="rounded-panel bg-apricot-soft p-5">
           <h3 className="font-semibold text-apricot-ink">{t("applications.checkBefore")}</h3>

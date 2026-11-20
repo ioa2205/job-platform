@@ -1,4 +1,5 @@
 import { cvExportsUzLatn } from "./cv-exports";
+import { answersNeededUz, screeningUz, screeningErrorsUz } from "./screening";
 import { publicJobsUz } from "./public-jobs";
 import { vacancyReportsUz } from "./vacancy-reports";
 import { employerUz } from "./employer";
@@ -913,7 +914,8 @@ export const uzLatn: Messages = {
     lock: { ...settingsUz.lock, direct: platformUz.lockDirect },
     channelLine: { ...settingsUz.channelLine, platform: platformUz.channelLine },
   },
-  notifications: notificationsUz,
+  notifications: { ...notificationsUz, kind: { ...notificationsUz.kind, answersNeeded: answersNeededUz } },
+  screening: screeningUz,
   legal: {
     privacy: "Maxfiylik siyosati",
     terms: "Foydalanish shartlari",
@@ -934,6 +936,7 @@ export const uzLatn: Messages = {
     comingSoon: "Bu sahifa tayyorlanmoqda.",
   },
   errors: {
+    ...screeningErrorsUz,
     level_not_available: "Bu daraja hozircha ushbu kanal uchun mavjud emas.",
     autopilot_locked: "Avtopilot bir nechta arizani o‘zingiz ko‘rib chiqqach ochiladi.",
     last_method: "Bu hisobga kirishning yagona yo‘li. Avval boshqasini qo‘shing.",

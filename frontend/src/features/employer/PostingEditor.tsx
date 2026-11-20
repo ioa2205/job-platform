@@ -53,6 +53,7 @@ import {
   type Posting,
   type PublishOutcome,
 } from "./postings";
+import { QuestionsEditor } from "./ScreeningQuestions";
 import { SharePosting } from "./SharePosting";
 import type { CompanySummary } from "./types";
 
@@ -319,6 +320,8 @@ function Fields({ form, set, readOnly, companyId, suggested, onKeep, deciding }:
           <input {...text("experience")} inputMode="decimal" maxLength={4} />
         </Field>
       </Group>
+
+      <QuestionsEditor rows={form.questions} onChange={(questions) => set({ questions })} readOnly={readOnly} />
 
       <Group title={t("employer.vacancies.form.time")}>
         <Field

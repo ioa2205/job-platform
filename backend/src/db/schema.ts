@@ -836,6 +836,8 @@ export type ApplicationMaterials = {
   };
   message: { subject: string | null; body: string };
   answers: Array<{ question: string; answer: string; answerId: string | null }>;
+  /** The employer's screening questions (H9), platform applications only. Nothing is sent while one is unanswered. */
+  questions?: MaterialsQuestion[];
   editedByCandidate: boolean;
 };
 
@@ -1236,7 +1238,41 @@ export type PostingContent = {
   // A calendar date, YYYY-MM-DD, at most 60 days ahead.
   deadline?: string | null;
   extraContacts?: Array<{ type: "phone" | "telegram"; value: string }>;
+  /** Screening questions (HIRING_PLAN.md H9): up to 3, answered by every platform applicant before sending. */
+  questions?: PostingQuestion[];
 };
+
+/** A standard question's key: its text comes from `STANDARD_QUESTIONS` (profile/answers.ts) in the reader's language. */
+export type StandardQuestionKey =
+  "salary_expectation" | "start_date" | "notice_period" | "relocation" | "business_travel" | "work_format" | "portfolio";
+
+/**
+ * One screening question (H9). `standard` questions have a `key`; `yes_no` and `text` questions have the employer's
+ * own `text` (up to 200 characters). `mustBeYes` only on yes/no questions: it adds a line to the H3 checklist.
+ */
+export type PostingQuestion = {
+  id: string;
+  type: "standard" | "yes_no" | "text";
+  key?: StandardQuestionKey;
+  text?: string;
+  mustBeYes?: boolean;
+};
+
+/** A question as an application carries it (H9): the text in the candidate's language and their answer. */
+export type MaterialsQuestion = {
+  id: string;
+  type: PostingQuestion["type"];
+  key: StandardQuestionKey | null;
+  text: string;
+  mustBeYes: boolean;
+  /** "yes" or "no" for yes/no questions; the candidate's words otherwise; null while unanswered. */
+  answer: string | null;
+  /** Filled from the candidate's saved answers (profile → answers), not typed for this application. */
+  fromSaved: boolean;
+};
+
+/** What the employer receives for one question (H9): the question as asked and the answer, in the snapshot. */
+export type SnapshotAnswer = Omit<MaterialsQuestion, "fromSaved"> & { answer: string };
 
 /** List fields the writing assistant may propose lines for (HIRING_PLAN.md H2). */
 export type SuggestedField = "responsibilities" | "mustHaves" | "niceToHaves";
@@ -1374,6 +1410,8 @@ export type SubmissionSnapshot = {
   /** Null for an applicant the employer added (HIRING_PLAN.md H6): only a CV came with them. */
   message: ApplicationMaterials["message"] | null;
   coverage: Coverage;
+  /** Answers to this posting's screening questions (H9). Absent for added applicants and before H9. */
+  answers?: SnapshotAnswer[];
 };
 
 /** Where an applicant came from (HIRING_PLAN.md H6): applied on the platform, or added by the employer. */
@@ -1479,8 +1517,10 @@ export type ReviewItem = {
   id: string;
   kind: "must" | "nice";
   /** Where the line comes from: the employer's lists, or added by code from the experience and languages fields. */
-  source: "must_have" | "nice_to_have" | "experience" | "language";
+  source: "must_have" | "nice_to_have" | "experience" | "language" | "question";
   text: string;
+  /** H9: the screening question a `question` line comes from; decided by rule from the answer, never by the model. */
+  questionId?: string;
   /** Automatic lines: the years asked for, or the language. */
   years?: number;
   language?: string;
@@ -1490,7 +1530,7 @@ export type ReviewItem = {
   /** The model's short note, in the working language; null when code changed the answer. */
   note: string | null;
   /** Why code changed the model's answer: the quote was not in the CV, or the dated experience is shorter. */
-  adjusted?: "no_quote" | "years_short";
+  adjusted?: "no_quote" | "years_short" | "answered_no" | "not_asked";
 };
 
 export type ReviewCounts = { mustTotal: number; mustMet: number; mustPartly: number; niceTotal: number; niceMet: number };

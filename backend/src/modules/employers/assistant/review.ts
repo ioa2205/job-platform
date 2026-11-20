@@ -33,7 +33,7 @@ import type { Company } from "../access.js";
 import { sendApplicantNotice } from "../applicant-cards.js";
 import { employerAiAvailable, generateForCompany } from "./ai.js";
 import { blindText, nameTokens, PLACEHOLDERS } from "./blind.js";
-import { bandOf, buildChecklist, countsOf, yearsIn, type Checklist, type ChecklistLine } from "./checklist.js";
+import { answerResult, bandOf, buildChecklist, countsOf, modelLines, yearsIn, type Checklist, type ChecklistLine } from "./checklist.js";
 import { findQuote } from "./evidence.js";
 import { fold } from "./fold.js";
 import { looksLikeInstructions } from "./injection.js";
@@ -83,7 +83,10 @@ function system(company: Pick<Company, "workingLanguage">): string {
 }
 
 function prompt(blind: string, checklist: ChecklistLine[]): string {
-  const lines = checklist.map((i) => `${i.id} | ${i.kind === "must" ? "must-have" : "nice to have"} | ${i.text}`).join("\n");
+  // H9: screening questions are decided by rule from the answers; the model never sees them.
+  const lines = modelLines(checklist)
+    .map((i) => `${i.id} | ${i.kind === "must" ? "must-have" : "nice to have"} | ${i.text}`)
+    .join("\n");
   return `<checklist>\n${lines || "(empty)"}\n</checklist>\n<cv>\n${blind}\n</cv>`;
 }
 
@@ -240,12 +243,13 @@ export function checkReview(
   out: ReviewOutput,
   checklist: Checklist,
   blind: string,
-  snapshot: Pick<SubmissionSnapshot, "cv" | "fullName">,
+  snapshot: Pick<SubmissionSnapshot, "cv" | "fullName" | "answers">,
   now = new Date(),
 ): { summary: string | null; items: ReviewItem[] } {
   const answers = new Map(out.items.map((a) => [a.id.trim(), a]));
   const months = datedExperienceMonths(snapshot.cv, now);
   const items = checklist.items.map((line): ReviewItem => {
+    if (line.source === "question") return { ...line, ...answerResult(line, snapshot.answers) };
     const a = answers.get(line.id);
     let result: ReviewResult = a?.result ?? "not_shown";
     let quote: string | null = null;
@@ -277,7 +281,7 @@ export function checkReview(
 
 // ── Queueing and running ──────────────────────────────────────────────────────
 
-type ReviewContent = Pick<PostingContent, "mustHaves" | "niceToHaves" | "experienceYearsMin" | "languagesRequired">;
+type ReviewContent = Pick<PostingContent, "mustHaves" | "niceToHaves" | "experienceYearsMin" | "languagesRequired" | "questions">;
 
 /**
  * At delivery (after the platform sender's transaction): one review row per new applicant, and the job. Without AI the
@@ -443,6 +447,21 @@ async function runReview(submissionId: string, opts: { lastAttempt?: boolean; no
   const snapshot = row.submission.snapshot;
   const checklist = buildChecklist(row.content);
   if (review.status === "ready" && review.requirementsHash === checklist.hash) return "cached";
+  // H9: when only the screening questions changed, their lines are decided again by rule, with no model call.
+  // (A re-check after the change marked the review pending; its stored answers are still those of the same lines.)
+  if (review.band !== "check" && sameModelLines(review.items, checklist)) {
+    await store(submissionId, (overrides) => {
+      const items = checklist.items.map((line): ReviewItem => {
+        if (line.source === "question") return { ...line, ...answerResult(line, snapshot.answers) };
+        return review.items.find((i) => i.id === line.id && i.kind === line.kind)!;
+      });
+      const ids = new Set(items.map((i) => i.id));
+      const kept = Object.fromEntries(Object.entries(overrides).filter(([id]) => ids.has(id)));
+      const counts = countsOf(items, kept);
+      return { status: "ready", requirementsHash: checklist.hash, items, counts, band: bandOf(counts), overrides: kept };
+    });
+    return "ready";
+  }
 
   const blind = blindText(snapshot.cv, snapshot.message?.body, { names: [snapshot.fullName] });
   if (looksLikeInstructions(blind.text)) {
@@ -497,6 +516,16 @@ async function runReview(submissionId: string, opts: { lastAttempt?: boolean; no
     };
   });
   return "ready";
+}
+
+/** Whether a stored review answered exactly the lines the model would read now (same ids and kinds). */
+function sameModelLines(items: readonly ReviewItem[], checklist: Checklist): boolean {
+  const key = (list: readonly Pick<ReviewItem, "id" | "kind">[]) =>
+    list
+      .map((i) => `${i.kind}:${i.id}`)
+      .sort()
+      .join("|");
+  return items.length > 0 && key(modelLines(items)) === key(modelLines(checklist.items));
 }
 
 export type OverrideVerdict = ReviewOverride["verdict"] | "clear";

@@ -27,6 +27,8 @@ import { renderCvPdf } from "./pdf.js";
 import { materialsAreCurrent } from "./materials.js";
 import { restoreSourceProjectLinks } from "../profile/cv-source-links.js";
 import { platformEvidence } from "./platform-sender.js";
+import { currentQuestions, refuseMissingAnswers } from "./questions.js";
+import { unanswered } from "../employers/questions.js";
 import { senderFor } from "./senders.js";
 import { ApplicationError, getApplication, transition, type ApplicationRow } from "./service.js";
 
@@ -84,6 +86,8 @@ async function checkDailyLimits(userId: string, channel: ApplicationChannel, set
 
 /** Approved → waits out the undo window → sent by the worker. Used by the candidate (Send) and by Autopilot. */
 export async function scheduleSend(app: ApplicationRow, settings: Settings, actor: "candidate" | "assistant"): Promise<ApplicationRow> {
+  // HIRING_PLAN.md H9: nothing is sent while one of the employer's questions has no answer.
+  app = await refuseMissingAnswers(app);
   if (!(await materialsAreCurrent(app.userId, app.materials)))
     throw new ApplicationError("profile_changed", "Your profile changed. Refresh the CV and review it before sending.");
   if (!(await stillVisible(app))) throw new ApplicationError("not_found", "Vacancy is no longer available to this account", 404);
@@ -290,6 +294,15 @@ export async function sendApplication(applicationId: string, now = new Date()): 
     await notify(app.userId, { kind: "application_needs_you", reasons: ["profile_changed"], ...ref });
     return "skipped";
   }
+  // H9: the employer added a question during the undo window: it goes back to the candidate to answer.
+  if (app.channel === "platform") {
+    const missing = unanswered((await currentQuestions(app)).questions).length;
+    if (missing) {
+      await backToPrepared(app, "answers_missing");
+      await notify(app.userId, { kind: "application_answers_needed", count: missing, ...ref });
+      return "skipped";
+    }
+  }
   app = await transition(app, "sending");
   return deliver(app, user, settings, vacancy, ref, now);
 }
@@ -343,6 +356,13 @@ async function deliver(
   if (app.channel === "platform" && result.code === "vacancy_closed") {
     // The posting closed (or its company was suspended) just before delivery; nothing reached the employer.
     await cancelSending(app, "vacancy_unavailable");
+    return "skipped";
+  }
+  if (app.channel === "platform" && result.code === "answers_missing") {
+    // H9: a question was added at the last moment; nothing reached the employer and the candidate answers it first.
+    await cancelSending(app, "answers_missing");
+    const missing = Math.max(1, unanswered((await currentQuestions(app)).questions).length);
+    await notify(app.userId, { kind: "application_answers_needed", count: missing, ...ref });
     return "skipped";
   }
 

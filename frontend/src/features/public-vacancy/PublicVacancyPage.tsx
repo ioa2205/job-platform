@@ -7,6 +7,7 @@ import { Icon } from "@/components/Icon";
 import { QueryState, Skeleton } from "@/components/States";
 import { Wordmark } from "@/components/Wordmark";
 import { CompanyCard } from "@/features/jobs/CompanyCard";
+import { QuestionList } from "@/features/screening/QuestionList";
 import { formatSalary, salaryBasis, workFormat, workSchedule } from "@/features/jobs/format";
 import { LandingFooter } from "@/features/landing/Closing";
 import { LanguageSwitch } from "@/features/landing/shared";
@@ -145,6 +146,14 @@ function Body({ vacancy: v, signedIn }: { vacancy: PublicVacancy; signedIn: bool
               </div>
             ),
         )}
+        {/* HIRING_PLAN.md H9: the employer's screening questions (the standard ones in the reader's language). */}
+        <QuestionList
+          questions={v.questions}
+          heading="h3"
+          title={t("screening.list.title")}
+          lead={t("screening.list.publicLead")}
+          className="mt-6"
+        />
       </section>
       <aside className="min-w-0 space-y-5 lg:sticky lg:top-8">
         <section className="rounded-card bg-lime-soft p-6 sm:p-8">

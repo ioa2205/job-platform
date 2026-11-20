@@ -18,6 +18,7 @@ import { HiredPrompt } from "./HiredPrompt";
 import { InterviewingPanels } from "./InterviewingPanels";
 import { InvitePanel } from "./InvitePanel";
 import { MessagePanel } from "./MessagePanel";
+import { ScreeningAnswers } from "./ScreeningQuestions";
 import { RejectDialog } from "./RejectDialog";
 import {
   asTailoredCv,
@@ -322,6 +323,7 @@ export function ApplicantView({ companyId, submission, suspended }: { companyId:
               )}
             </section>
             <div className="min-w-0 space-y-5">
+              <ScreeningAnswers answers={submission.screening} />
               {submission.message && (
                 <section className="rounded-card bg-surface p-6">
                   <h2 className="text-xl font-semibold">{t("employer.applicants.detail.message")}</h2>

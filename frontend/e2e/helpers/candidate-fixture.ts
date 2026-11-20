@@ -109,6 +109,7 @@ export async function candidateFixture(page: Page, locale: Locale) {
       salaryGross: null,
       locationText: null,
       experienceYearsMin: null,
+      questions: [],
       requirements: ["JavaScript"],
       responsibilities: ["Build user interfaces"],
       benefits: [],

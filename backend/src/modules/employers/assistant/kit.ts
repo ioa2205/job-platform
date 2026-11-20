@@ -332,7 +332,8 @@ export async function buildKit(company: Company, submission: Submission, memberI
     ? await db.query.postings.findFirst({ where: and(eq(postings.id, submission.postingId), eq(postings.companyId, company.id)) })
     : null;
   const content = posting?.content ?? {};
-  const checklist = buildChecklist(content);
+  // H9: screening questions are answered before applying; the kit asks about the vacancy's must-haves only.
+  const checklist = buildChecklist({ ...content, questions: undefined });
   const language = company.workingLanguage;
   const { open, hash: reviewHash } = await openLines(submission.id, checklist.items);
   const existing = await db.query.interviewKits.findFirst({ where: eq(interviewKits.submissionId, submission.id) });

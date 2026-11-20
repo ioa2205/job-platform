@@ -60,7 +60,9 @@ function useApplicationMutation<T>(id: string, mutationFn: (input: T) => Promise
   return useMutation({
     mutationFn,
     onError: (error) => {
-      if (isApiError(error) && error.code === "profile_changed") void client.invalidateQueries({ queryKey: applicationsKeys.one(id) });
+      // The CV or the employer's questions changed meanwhile: show the application as it is now.
+      if (isApiError(error) && (error.code === "profile_changed" || error.code === "answers_missing"))
+        void client.invalidateQueries({ queryKey: applicationsKeys.one(id) });
       if (feedback) haptic("error");
     },
     onSuccess: async ({ application }) => {
@@ -92,6 +94,23 @@ export function usePatchApplication(id: string) {
 }
 export function useApproveApplication(id: string) {
   return useApplicationMutation(id, () => unwrap(api.POST("/api/v1/applications/{id}/approve", { params: { path: { id } } })), true);
+}
+/** HIRING_PLAN.md H9: answers to the employer's questions; `save` also keeps an answer for next time. */
+export function useAnswerQuestions(id: string) {
+  const client = useQueryClient();
+  const mutation = useApplicationMutation(id, (answers: { id: string; answer: string; save?: boolean }[]) =>
+    unwrap(api.PUT("/api/v1/applications/{id}/answers", { params: { path: { id } }, body: { answers } })),
+  );
+  return {
+    ...mutation,
+    answer: (answers: { id: string; answer: string; save?: boolean }[], onDone?: () => void) =>
+      mutation.mutate(answers, {
+        onSuccess: () => {
+          if (answers.some((a) => a.save)) void client.invalidateQueries({ queryKey: profileAnswersOptions.queryKey });
+          onDone?.();
+        },
+      }),
+  };
 }
 export function useUndoApplication(id: string) {
   return useApplicationMutation(id, () => unwrap(api.POST("/api/v1/applications/{id}/undo", { params: { path: { id } } })), true);

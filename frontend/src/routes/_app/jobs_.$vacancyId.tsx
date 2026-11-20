@@ -14,6 +14,7 @@ import { CompanyCard } from "@/features/jobs/CompanyCard";
 import { useApplicationsList } from "@/features/applications/queries";
 import { formatSalary, noteText, requiredLanguage, salaryBasis, warningFlags, workFormat, workSchedule } from "@/features/jobs/format";
 import { NoteList } from "@/features/jobs/NoteList";
+import { QuestionList } from "@/features/screening/QuestionList";
 import { useDecision, vacancyQueryOptions } from "@/features/jobs/queries";
 import {
   hasActiveJobSearch,
@@ -124,6 +125,13 @@ function Detail({ data: { vacancy: v, match }, backSearch }: { data: VacancyView
       <MyRead vacancy={v} match={match} backSearch={backSearch} />
       <div className="min-w-0 space-y-5 lg:col-start-1 lg:row-start-2">
         <Post key={v.id} vacancy={v} now={now} />
+        {/* HIRING_PLAN.md H9: the employer's screening questions, answered in Review and send. */}
+        <QuestionList
+          questions={v.questions}
+          title={t("screening.list.title")}
+          lead={t("screening.list.lead")}
+          className="rounded-card bg-surface p-6 sm:p-8"
+        />
         {v.companyCard && <CompanyCard card={v.companyCard} />}
         <p className="text-sm text-ink-3">
           {t("candidate.collected")}: {formatDate(v.lastSeenAt, locale, { dateStyle: "medium", timeStyle: "short" })}.{" "}

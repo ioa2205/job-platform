@@ -14,6 +14,8 @@ export type Notification =
   | ({ kind: "application_sent"; applicationId: string; test: boolean } & VacancyRef)
   | ({ kind: "application_failed"; applicationId: string; code: string } & VacancyRef)
   | ({ kind: "application_needs_you"; applicationId: string; reasons: string[] } & VacancyRef)
+  // HIRING_PLAN.md H9: the employer asks questions only the candidate can answer; nothing is sent until they do.
+  | ({ kind: "application_answers_needed"; applicationId: string; count: number } & VacancyRef)
   | { kind: "channel_degraded"; channel: ApplicationChannel }
   | { kind: "mailbox_disconnected"; provider: "google" | "microsoft" }
   | ({ kind: "follow_up_due"; applicationId: string; days: number } & VacancyRef)
@@ -171,6 +173,7 @@ export function isEmployerKind(kind: string): boolean {
 export const ESSENTIAL_KINDS = new Set<NotificationKind>([
   "application_failed",
   "application_needs_you",
+  "application_answers_needed",
   "channel_degraded",
   "mailbox_disconnected",
   "interview_reminder",

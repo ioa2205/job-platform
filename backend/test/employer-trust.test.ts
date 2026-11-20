@@ -174,6 +174,8 @@ describe("public vacancy page", () => {
         "description",
         "id",
         "locationText",
+        // H9: the employer's screening questions (no answers).
+        "questions",
         "requirements",
         "responsibilities",
         "salaryCurrency",
