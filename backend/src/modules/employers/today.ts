@@ -30,7 +30,7 @@ import { startOfLocalDay } from "../assistant/service.js";
 import { DECIDING_ROLES } from "./access.js";
 import { postingCounts } from "./activity.js";
 import { CLOSING_SOON_DAYS, needsYou } from "./brief.js";
-import { withLiveInvite } from "./invites.js";
+import { nextInterview, withLiveInvite } from "./invites.js";
 import { rollingWeeks, type Totals } from "./reports.js";
 import { bandRank, joinPosting, joinReview, rowColumns, rowOut } from "./submission-routes.js";
 import { WAITING_AFTER_DAYS } from "./submission-notices.js";
@@ -344,7 +344,7 @@ export async function today(
     closing: closing.length,
     drafts: drafts.length,
   };
-  const invited = await withLiveInvite(stack.map((r) => r.submission.id));
+  const [invited, next] = await Promise.all([withLiveInvite(stack.map((r) => r.submission.id)), nextInterview(companyId, now)]);
   const iso = (d: Date | null) => (d ? d.toISOString() : null);
   const deciding = DECIDING_ROLES.includes(member.role);
   const [members] = deciding
@@ -378,6 +378,8 @@ export async function today(
       startsAt: i.startsAt.toISOString(),
       day: i.startsAt < tomorrowStart ? ("today" as const) : ("tomorrow" as const),
     })),
+    // The next agreed interview on any day, for the horizon band.
+    nextInterview: next,
     feedback: {
       count: feedbackRows.length,
       items: feedbackRows.slice(0, CARD_ROWS).map((f) => ({ ...f, startsAt: f.startsAt.toISOString() })),

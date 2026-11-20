@@ -22,6 +22,10 @@
  * EMPLOYER_E2E_UNDO_SECONDS=N (harness only) sends approved applications N seconds after approval instead of after the
  * candidate's undo window (at least 1 minute for real users, unchanged), so specs that need several applicants don't
  * wait minutes each (`e2e/employer-answering.spec.ts`, HIRING_PLAN.md H4). Product code is not changed by it.
+ *
+ * EMPLOYER_E2E_WEEKLY_REPORTS=1 (harness only) makes this week's report, once, for each company that has marked
+ * someone hired, with the same code as the Monday job (`reportCompany`), so `e2e/employer-day.spec.ts` (HIRING_PLAN.md
+ * H8) can open a report without waiting for Monday 10:00.
  */
 import postgres from "postgres";
 import { sql } from "drizzle-orm";
@@ -35,6 +39,8 @@ import { sendApplication } from "../modules/applications/sending.js";
 import { prepareApplication } from "../modules/applications/service.js";
 import { reviewSubmission } from "../modules/employers/assistant/review.js";
 import { readAddedSubmission } from "../modules/employers/added.js";
+import { localDay } from "../modules/employers/activity.js";
+import { localMonday, reportCompany } from "../modules/employers/reports.js";
 import { matchVacancy } from "../modules/matching/service.js";
 
 const BASE = "jobassistant_employer_e2e";
@@ -105,6 +111,17 @@ if (Number.isInteger(undoSeconds) && undoSeconds >= 0) {
     for (const row of due) await enqueue("send-application", { applicationId: row.id });
   };
   setInterval(() => void shorten().catch((error: unknown) => console.error("undo shortcut failed", error)), 1000).unref();
+}
+if (process.env.EMPLOYER_E2E_WEEKLY_REPORTS === "1") {
+  const report = async () => {
+    const week = localDay(localMonday(new Date()));
+    const due = await db.execute<{ id: string; name: string }>(sql`
+      select c.id, c.name from companies c
+      where exists (select 1 from submissions s where s.company_id = c.id and s.stage = 'hired')
+        and not exists (select 1 from employer_reports r where r.company_id = c.id and r.week = ${week})`);
+    for (const company of due) await reportCompany(company, week);
+  };
+  setInterval(() => void report().catch((error: unknown) => console.error("weekly report shortcut failed", error)), 2000).unref();
 }
 await app.listen({ port: config.PORT, host: "127.0.0.1" });
 console.log(`Employer test API ready at http://127.0.0.1:${config.PORT}; local generated database, AI and external HTTP disabled`);

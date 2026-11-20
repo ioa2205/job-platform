@@ -75,6 +75,7 @@ const TodayOut = z.object({
       day: z.enum(["today", "tomorrow"]),
     }),
   ),
+  nextInterview: z.object({ submissionId: z.uuid(), startsAt: z.string(), fullName: z.string().nullable() }).nullable(),
   feedback: z.object({
     count: z.number().int(),
     items: z.array(

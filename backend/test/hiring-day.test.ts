@@ -258,6 +258,7 @@ describe("GET …/today", () => {
       newApplicants: { count: 0, best: 0, first: [], reviewPostingId: null },
       waiting: { count: 0, oldest: null },
       interviews: [],
+      nextInterview: null,
       feedback: { count: 0, items: [] },
       offers: { waiting: 0, answered: [], answeredCount: 0 },
       closingSoon: [],
@@ -302,6 +303,7 @@ describe("GET …/today", () => {
       format: "online",
       meetingUrl: "https://meet.example.com/abc-defg-hij",
     });
+    expect(r.body.nextInterview).toMatchObject({ submissionId: second.submissionId, fullName: "Aziz Rahimov" });
 
     // Someone who shows every must-have and is waiting comes before everything.
     await showsAll(first.submissionId);

@@ -357,39 +357,46 @@ export async function sendWeeklyReports(now = new Date()): Promise<number> {
   let made = 0;
   for (const company of await dueCompanies(now)) {
     try {
-      const data = await buildReport(company.id, week);
-      // The insert claims the week: a second run (or a second worker) finds the row and tells nobody.
-      const [row] = await db
-        .insert(employerReports)
-        .values({ companyId: company.id, week, data })
-        .onConflictDoNothing()
-        .returning({ id: employerReports.id });
-      if (!row) continue;
-      made++;
-      const sum = totals(data.vacancies.map((v) => v.current));
-      const members = await db
-        .select({ userId: companyMembers.userId })
-        .from(companyMembers)
-        .where(and(eq(companyMembers.companyId, company.id), inArray(companyMembers.role, [...DECIDING_ROLES])));
-      for (const { userId } of members) {
-        if (!(await employerSideEnabledFor(userId))) continue;
-        await notify(userId, {
-          kind: "employer_weekly_report",
-          companyId: company.id,
-          companyName: company.name,
-          week,
-          applied: sum.applied,
-          answered: sum.answered,
-          interviews: sum.interviews,
-          hires: sum.hires,
-          answerRate: data.company.answerRate,
-        });
-      }
+      if (await reportCompany(company, week)) made++;
     } catch (err) {
       logger.warn({ err: err instanceof Error ? err.message : err, companyId: company.id }, "Weekly report failed");
     }
   }
   return made;
+}
+
+/**
+ * Makes one company's report for a week and tells its owners and recruiters (Telegram unless their setting is off).
+ * The insert claims the week: a second run (or a second worker) finds the row, tells nobody and returns false.
+ */
+export async function reportCompany(company: { id: string; name: string }, week: string): Promise<boolean> {
+  const data = await buildReport(company.id, week);
+  const [row] = await db
+    .insert(employerReports)
+    .values({ companyId: company.id, week, data })
+    .onConflictDoNothing()
+    .returning({ id: employerReports.id });
+  if (!row) return false;
+  const sum = totals(data.vacancies.map((v) => v.current));
+  const members = await db
+    .select({ userId: companyMembers.userId })
+    .from(companyMembers)
+    .where(and(eq(companyMembers.companyId, company.id), inArray(companyMembers.role, [...DECIDING_ROLES])));
+  for (const { userId } of members) {
+    if (!(await employerSideEnabledFor(userId))) continue;
+    await notify(userId, {
+      kind: "employer_weekly_report",
+      companyId: company.id,
+      companyName: company.name,
+      week,
+      applied: sum.applied,
+      answered: sum.answered,
+      interviews: sum.interviews,
+      hires: sum.hires,
+      answerRate: data.company.answerRate,
+    });
+  }
+  return true;
 }
 
 /** The company's reports, newest first (weeks and when they were made). */
