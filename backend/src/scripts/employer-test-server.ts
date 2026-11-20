@@ -10,6 +10,9 @@
  *   CORS_ORIGINS=http://localhost:5176 WEB_APP_URL=http://localhost:5176 pnpm exec tsx src/scripts/employer-test-server.ts
  * then, in frontend: pnpm exec playwright test --config playwright.employer.config.ts --workers=1
  *
+ * A second harness beside a running one takes its own database (`.../jobassistant_employer_e2e_<suffix>`) and another
+ * PORT, so the two never take each other's queued jobs.
+ *
  * EMPLOYER_E2E_FAKE_AI=1 also installs an in-process fake model for writing with the assistant (HIRING_PLAN.md H2):
  * it answers the vacancy draft and check with fixed data (`e2e/employer-writing.spec.ts`), reads applicants by plain
  * word matching (`e2e/employer-review.spec.ts`, HIRING_PLAN.md H3), returns a candidate's CV unchanged as their
@@ -34,15 +37,18 @@ import { reviewSubmission } from "../modules/employers/assistant/review.js";
 import { readAddedSubmission } from "../modules/employers/added.js";
 import { matchVacancy } from "../modules/matching/service.js";
 
-const NAME = "jobassistant_employer_e2e";
+const BASE = "jobassistant_employer_e2e";
 const url = new URL(config.DATABASE_URL);
+// The dedicated database, or one beside it (`jobassistant_employer_e2e_<suffix>`) so a second harness never shares the
+// first one's queue: a job taken by the other process would run with that process's settings.
+const NAME = url.pathname.slice(1);
 if (
   config.NODE_ENV !== "test" ||
   config.AI_PROVIDER !== "none" ||
   !["localhost", "127.0.0.1"].includes(url.hostname) ||
-  url.pathname !== `/${NAME}`
+  !new RegExp(`^${BASE}(_[a-z0-9]{1,20})?$`).test(NAME)
 )
-  throw new Error(`Requires NODE_ENV=test, AI_PROVIDER=none and the local ${NAME} database`);
+  throw new Error(`Requires NODE_ENV=test, AI_PROVIDER=none and the local ${BASE} database (or ${BASE}_<suffix>)`);
 if (config.GOOGLE_CLIENT_ID || config.TELEGRAM_BOT_TOKEN || config.HH_APP_TOKEN || config.PROCESS_ROLES !== "api")
   throw new Error("Browser harness requires API-only roles and no live connector credentials");
 
