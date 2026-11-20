@@ -181,7 +181,10 @@ export function renderText(locale: Locale, n: Notification): Send | null {
       };
     case "employer_offer":
       return {
-        text: t(locale, `employer_offer_${n.event}_note`, { job: jobLabel(n.title, n.company), date: localDate(`${n.answerBy}T12:00:00Z`) }),
+        text: t(locale, `employer_offer_${n.event}_note`, {
+          job: jobLabel(n.title, n.company),
+          date: localDate(`${n.answerBy}T12:00:00Z`),
+        }),
         keyboard: appLink(locale, `/applications/${n.applicationId}`),
       };
     case "employer_offer_answered":

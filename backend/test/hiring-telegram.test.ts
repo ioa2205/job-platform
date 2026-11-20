@@ -898,7 +898,10 @@ describe("interviews in Telegram (H7)", () => {
     const row = (await db.query.interviewInvites.findFirst({ where: eq(interviewInvites.id, invite.id) }))!;
     expect(row).toMatchObject({ outcome: "no_show", outcomeBy: emp.ownerId });
     expect(String(edits(emp.telegramId).at(-1)!.payload.text)).toContain("Saved: Didn't come");
-    const noShow = await db.select().from(events).where(and(eq(events.type, "interview.no_show"), eq(events.entityId, a.id)));
+    const noShow = await db
+      .select()
+      .from(events)
+      .where(and(eq(events.type, "interview.no_show"), eq(events.entityId, a.id)));
     expect(noShow).toHaveLength(1);
     // Stays with the company: the candidate hears nothing.
     expect(await db.select().from(notifications).where(eq(notifications.userId, a.userId))).toEqual([]);

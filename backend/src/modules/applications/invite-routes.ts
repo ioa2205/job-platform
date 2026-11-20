@@ -9,7 +9,15 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { currentUser, requireUser } from "../../http/security.js";
 import { answerOffer, candidateOffers, type CandidateOffer } from "../employers/offers.js";
-import { acceptInvite, candidateInvites, declineInvite, lastSlotStart, slotsOf, SLOTS_MAX, type CandidateInvite } from "../employers/invites.js";
+import {
+  acceptInvite,
+  candidateInvites,
+  declineInvite,
+  lastSlotStart,
+  slotsOf,
+  SLOTS_MAX,
+  type CandidateInvite,
+} from "../employers/invites.js";
 
 export const CandidateInviteOut = z.object({
   id: z.uuid(),
@@ -103,7 +111,8 @@ export const candidateInviteRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: ["applications"],
-        description: "Interview invitations waiting for the candidate's answer while any offered time is ahead, soonest first, with the job title.",
+        description:
+          "Interview invitations waiting for the candidate's answer while any offered time is ahead, soonest first, with the job title.",
         response: { 200: z.object({ items: z.array(CandidateInviteOut.extend({ vacancyId: z.uuid(), title: z.string() })) }) },
       },
     },
@@ -131,7 +140,16 @@ export const candidateInviteRoutes: FastifyPluginAsyncZod = async (app) => {
           "has passed, invite_expired when every time has, invite_not_open when the employer cancelled it or the " +
           "outcome is final.",
         params: Params,
-        body: z.object({ slotIndex: z.number().int().min(0).max(SLOTS_MAX - 1).optional() }).nullish(),
+        body: z
+          .object({
+            slotIndex: z
+              .number()
+              .int()
+              .min(0)
+              .max(SLOTS_MAX - 1)
+              .optional(),
+          })
+          .nullish(),
         response: { 200: Answer },
       },
     },
@@ -180,7 +198,7 @@ export const candidateInviteRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags: ["applications"],
         description:
-          "Answers a job offer: accept, \"let's talk\" (it stays open), or decline. Declining withdraws the application, " +
+          'Answers a job offer: accept, "let\'s talk" (it stays open), or decline. Declining withdraws the application, ' +
           "so the employer no longer keeps the CV. The employer is told. offer_closed when it was withdrawn, expired " +
           "or already answered.",
         params: z.object({ id: z.uuid(), offerId: z.uuid() }),
@@ -191,7 +209,9 @@ export const candidateInviteRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request) => {
       const userId = currentUser(request).id;
       await answerOffer(userId, request.params.id, request.params.offerId, request.body.answer);
-      const [row] = (await candidateOffers(userId, { applicationId: request.params.id })).filter((r) => r.offer.id === request.params.offerId);
+      const [row] = (await candidateOffers(userId, { applicationId: request.params.id })).filter(
+        (r) => r.offer.id === request.params.offerId,
+      );
       return { offer: candidateOfferOut(row!) };
     },
   );

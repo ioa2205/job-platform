@@ -305,7 +305,10 @@ export async function withdrawSubmission(applicationId: string, now = new Date()
   await deleteReviews(rows.map((r) => r.id));
   // H7: the interview kit and the team's feedback go with the CV; an open offer ends as declined, and offers stay as
   // a record without their note.
-  await closeOffersAtWithdrawal(rows.map((r) => r.id), now);
+  await closeOffersAtWithdrawal(
+    rows.map((r) => r.id),
+    now,
+  );
   await deleteKits(rows.map((r) => r.id));
   await deleteFeedback(rows.map((r) => r.id));
   // H5: the cards lose the name and summary (best effort: Telegram keeps what it already showed elsewhere).

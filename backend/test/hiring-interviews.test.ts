@@ -245,7 +245,13 @@ describe("offering up to three times", () => {
     const past = new Date(Date.now() - HOUR).toISOString();
     await db
       .update(interviewInvites)
-      .set({ startsAt: new Date(past), slots: [{ startsAt: past, durationMinutes: 45 }, { startsAt: inv.slots[1]!.startsAt, durationMinutes: 45 }] })
+      .set({
+        startsAt: new Date(past),
+        slots: [
+          { startsAt: past, durationMinutes: 45 },
+          { startsAt: inv.slots[1]!.startsAt, durationMinutes: 45 },
+        ],
+      })
       .where(eq(interviewInvites.id, inv.id));
     expect((await runApplicantMaintenance()).invitesExpired).toBe(0);
     expect((await cand.client.req("GET", "/api/v1/applications/invites")).body.items).toHaveLength(1);
@@ -282,7 +288,9 @@ describe("the team's calendar", () => {
     // A waiting invitation shows while any offered time is in the range.
     const later8 = await emp.client.req("GET", q(new Date(Date.now() + 8 * DAY), new Date(Date.now() + 10 * DAY)));
     expect(later8.body.interviews.map((i: { fullName: string }) => i.fullName)).toEqual(["Bobur Toshev"]);
-    expect((await emp.client.req("GET", q(new Date(), new Date(Date.now() + 7 * DAY), `&postingId=${randomUUID()}`))).body.interviews).toEqual([]);
+    expect(
+      (await emp.client.req("GET", q(new Date(), new Date(Date.now() + 7 * DAY), `&postingId=${randomUUID()}`))).body.interviews,
+    ).toEqual([]);
     expect((await emp.client.req("GET", q(new Date(), new Date(Date.now() + 200 * DAY)))).body.error.code).toBe("invalid_range");
 
     // No account data: no candidate ids, no email.
@@ -292,7 +300,14 @@ describe("the team's calendar", () => {
     expect(raw).not.toContain("candidateUserId");
 
     const other = await employer("Boshqa MChJ");
-    expect((await other.client.req("GET", `${E}/companies/${emp.companyId}/interviews?from=${encodeURIComponent(new Date().toISOString())}&to=${encodeURIComponent(new Date(Date.now() + DAY).toISOString())}`)).status).toBe(404);
+    expect(
+      (
+        await other.client.req(
+          "GET",
+          `${E}/companies/${emp.companyId}/interviews?from=${encodeURIComponent(new Date().toISOString())}&to=${encodeURIComponent(new Date(Date.now() + DAY).toISOString())}`,
+        )
+      ).status,
+    ).toBe(404);
   });
 
   it("gives an agreed interview as a calendar file; a waiting one or another company's is refused", async () => {
@@ -335,7 +350,10 @@ describe("how did it go", () => {
     expect(JSON.stringify(mine.body)).not.toContain("no_show");
     // Another company's applicant is 404.
     const other = await employer("Boshqa MChJ");
-    expect((await other.client.req("POST", `${other.base}/submissions/${cand.submissionId}/invites/${inv.id}/outcome`, { outcome: "offer" })).status).toBe(404);
+    expect(
+      (await other.client.req("POST", `${other.base}/submissions/${cand.submissionId}/invites/${inv.id}/outcome`, { outcome: "offer" }))
+        .status,
+    ).toBe(404);
   });
 });
 
@@ -355,7 +373,11 @@ describe("interview kits", () => {
         if (req.schemaName === "interview_kit_role") {
           data = {
             questions: [
-              ...ids.map((id) => ({ itemId: id, question: `Tell us about a time you used this: ${id}`, goodAnswer: "A concrete example." })),
+              ...ids.map((id) => ({
+                itemId: id,
+                question: `Tell us about a time you used this: ${id}`,
+                goodAnswer: "A concrete example.",
+              })),
               { itemId: null, question: "Are you married or planning children soon?", goodAnswer: "No." },
               { itemId: null, question: "How do you check a month's figures before closing?", goodAnswer: "A clear routine." },
             ],
@@ -417,7 +439,13 @@ describe("interview kits", () => {
   });
 
   it("checks the model's questions in code", () => {
-    for (const q of ["Are you married?", "Do you have children?", "Turmushga chiqqanmisiz?", "Сколько вам лет?", "Why did you leave your last job?"]) {
+    for (const q of [
+      "Are you married?",
+      "Do you have children?",
+      "Turmushga chiqqanmisiz?",
+      "Сколько вам лет?",
+      "Why did you leave your last job?",
+    ]) {
       expect(personalTopic(q), q).toBe(true);
     }
     for (const q of ["How do you close the month in 1C?", "Soliq hisobotini qanday tayyorlaysiz?", "Как вы сверяете счета?"]) {
@@ -457,7 +485,11 @@ describe("feedback", () => {
     // Deciders see colleagues' feedback.
     const page = await mate.client.req("GET", `${emp.base}/submissions/${cand.submissionId}/interviewing`);
     expect(page.body.feedback).toHaveLength(2);
-    expect(page.body.feedback.find((f: { mine: boolean }) => !f.mine)).toMatchObject({ authorName: "Owner Person", overall: "maybe", notes: "Knows 1C." });
+    expect(page.body.feedback.find((f: { mine: boolean }) => !f.mine)).toMatchObject({
+      authorName: "Owner Person",
+      overall: "maybe",
+      notes: "Knows 1C.",
+    });
     expect(JSON.stringify(page.body)).not.toContain(emp.user.id);
     // Anyone else (the coming interviewer role) only after writing their own.
     const sub = (await db.query.submissions.findFirst({ where: eq(submissions.id, cand.submissionId) }))!;
@@ -467,14 +499,25 @@ describe("feedback", () => {
 
     // Another company cannot write it.
     const other = await employer("Boshqa MChJ");
-    expect((await other.client.req("PUT", `${other.base}/submissions/${cand.submissionId}/invites/${waiting.id}/feedback`, { ratings: {}, overall: "yes" })).status).toBe(404);
+    expect(
+      (
+        await other.client.req("PUT", `${other.base}/submissions/${cand.submissionId}/invites/${waiting.id}/feedback`, {
+          ratings: {},
+          overall: "yes",
+        })
+      ).status,
+    ).toBe(404);
   });
 
   it("goes at the retention purge, and the offer keeps no note", async () => {
     const emp = await employer();
     const cand = await delivered(emp);
     const inv = await agreedInterview(emp, cand);
-    await emp.client.req("PUT", `${emp.base}/submissions/${cand.submissionId}/invites/${inv.id}/feedback`, { ratings: {}, overall: "yes", notes: "Good." });
+    await emp.client.req("PUT", `${emp.base}/submissions/${cand.submissionId}/invites/${inv.id}/feedback`, {
+      ratings: {},
+      overall: "yes",
+      notes: "Good.",
+    });
     const sent = await emp.client.req("POST", `${emp.base}/submissions/${cand.submissionId}/offers`, {
       amount: 8_000_000,
       currency: "UZS",
@@ -521,24 +564,33 @@ describe("offers", () => {
     const told = await kindsFor(cand.user.id);
     expect(told.filter((n) => n.kind === "employer_offer")).toHaveLength(1);
     expect(told.filter((n) => n.kind === "employer_update" && (n.data as { stage: string }).stage === "offer")).toEqual([]);
-    expect(renderText("en", { kind: "employer_offer", ...(told.find((n) => n.kind === "employer_offer")!.data as object) } as never)!.text).toContain(
-      "you have a job offer",
-    );
+    expect(
+      renderText("en", { kind: "employer_offer", ...(told.find((n) => n.kind === "employer_offer")!.data as object) } as never)!.text,
+    ).toContain("you have a job offer");
 
     const list = await cand.client.req("GET", "/api/v1/applications/offers");
     expect(list.body.items).toHaveLength(1);
-    expect(list.body.items[0]).toMatchObject({ id: offerId, company: "Oila Market", amount: 8_500_000, status: "sent", title: "Buxgalter" });
+    expect(list.body.items[0]).toMatchObject({
+      id: offerId,
+      company: "Oila Market",
+      amount: 8_500_000,
+      status: "sent",
+      title: "Buxgalter",
+    });
     const app1 = (await db.query.applications.findFirst({ where: eq(applications.id, cand.applicationId) }))!;
     expect(app1.status).toBe("offer");
     expect(app1.offer).toMatchObject({ salary: 8_500_000, currency: "UZS", deadline: day(5), startDate: day(14) });
     const detail = await cand.client.req("GET", `/api/v1/applications/${cand.applicationId}`);
     expect(detail.body.application.employerOffer).toMatchObject({ id: offerId, status: "sent" });
 
-    const answer = (a: string) => cand.client.req("POST", `/api/v1/applications/${cand.applicationId}/offers/${offerId}/answer`, { answer: a });
+    const answer = (a: string) =>
+      cand.client.req("POST", `/api/v1/applications/${cand.applicationId}/offers/${offerId}/answer`, { answer: a });
     expect((await answer("discuss")).body.offer.status).toBe("discuss");
     expect((await answer("accept")).body.offer.status).toBe("accepted");
     expect((await answer("decline")).body.error.code).toBe("offer_closed");
-    const team = (await kindsFor(emp.user.id)).filter((n) => n.kind === "employer_offer_answered").map((n) => (n.data as { answer: string }).answer);
+    const team = (await kindsFor(emp.user.id))
+      .filter((n) => n.kind === "employer_offer_answered")
+      .map((n) => (n.data as { answer: string }).answer);
     expect(team).toEqual(["discuss", "accepted"]);
     // No name in the employer's notice.
     expect(JSON.stringify(await kindsFor(emp.user.id))).not.toContain("Dilnoza");
@@ -548,14 +600,19 @@ describe("offers", () => {
 
     // Another candidate cannot answer it.
     const stranger = await delivered(emp, "Bobur Toshev");
-    expect((await stranger.client.req("POST", `/api/v1/applications/${cand.applicationId}/offers/${offerId}/answer`, { answer: "decline" })).status).toBe(404);
+    expect(
+      (await stranger.client.req("POST", `/api/v1/applications/${cand.applicationId}/offers/${offerId}/answer`, { answer: "decline" }))
+        .status,
+    ).toBe(404);
   });
 
   it("declining withdraws the application and the CV leaves the company", async () => {
     const emp = await employer();
     const cand = await delivered(emp);
     const sent = await emp.client.req("POST", `${emp.base}/submissions/${cand.submissionId}/offers`, offerBody());
-    const r = await cand.client.req("POST", `/api/v1/applications/${cand.applicationId}/offers/${sent.body.offer.id}/answer`, { answer: "decline" });
+    const r = await cand.client.req("POST", `/api/v1/applications/${cand.applicationId}/offers/${sent.body.offer.id}/answer`, {
+      answer: "decline",
+    });
     expect(r.body.offer.status).toBe("declined");
     expect((await db.query.applications.findFirst({ where: eq(applications.id, cand.applicationId) }))!.status).toBe("withdrawn");
     const row = (await db.query.submissions.findFirst({ where: eq(submissions.id, cand.submissionId) }))!;
@@ -573,7 +630,9 @@ describe("offers", () => {
     const w = await emp.client.req("POST", `${url}/${first.body.offer.id}/withdraw`);
     expect(w.body.offer.status).toBe("withdrawn");
     expect((await db.query.applications.findFirst({ where: eq(applications.id, cand.applicationId) }))!.offer).toBeNull();
-    const events = (await kindsFor(cand.user.id)).filter((n) => n.kind === "employer_offer").map((n) => (n.data as { event: string }).event);
+    const events = (await kindsFor(cand.user.id))
+      .filter((n) => n.kind === "employer_offer")
+      .map((n) => (n.data as { event: string }).event);
     expect(events).toEqual(["sent", "withdrawn"]);
     expect((await emp.client.req("POST", `${url}/${first.body.offer.id}/withdraw`)).body.error.code).toBe("offer_closed");
     expect((await cand.client.req("GET", "/api/v1/applications/offers")).body.items).toEqual([]);
@@ -581,7 +640,10 @@ describe("offers", () => {
     const second = await emp.client.req("POST", url, offerBody({ answerBy: day(2) }));
     expect(second.status).toBe(201);
     expect((await runApplicantMaintenance()).offersExpired).toBe(0);
-    await db.update(offers).set({ answerBy: day(-1) }).where(eq(offers.id, second.body.offer.id));
+    await db
+      .update(offers)
+      .set({ answerBy: day(-1) })
+      .where(eq(offers.id, second.body.offer.id));
     expect((await runApplicantMaintenance()).offersExpired).toBe(1);
     expect((await runApplicantMaintenance()).offersExpired).toBe(0);
     const team = (await kindsFor(emp.user.id)).filter((n) => n.kind === "employer_offer_answered");
@@ -591,7 +653,10 @@ describe("offers", () => {
   it("people the team added get none: they move to the Offer stage instead", async () => {
     const emp = await employer();
     const cand = await delivered(emp);
-    await db.update(submissions).set({ source: "added", applicationId: null, candidateUserId: null }).where(eq(submissions.id, cand.submissionId));
+    await db
+      .update(submissions)
+      .set({ source: "added", applicationId: null, candidateUserId: null })
+      .where(eq(submissions.id, cand.submissionId));
     const r = await emp.client.req("POST", `${emp.base}/submissions/${cand.submissionId}/offers`, offerBody());
     expect(r.body.error.code).toBe("not_platform");
   });

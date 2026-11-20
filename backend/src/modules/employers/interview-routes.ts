@@ -125,7 +125,11 @@ export const interviewRoutes: FastifyPluginAsyncZod = async (app) => {
           `The company's interviews that overlap [from, to) (at most ${CALENDAR_MAX_DAYS} days), soonest first: agreed ones ` +
           "by their time and invitations still waiting by any offered time. Optionally for one vacancy (`postingId`).",
         params: z.object({ companyId: z.uuid() }),
-        querystring: z.object({ from: z.iso.datetime({ offset: true }), to: z.iso.datetime({ offset: true }), postingId: z.uuid().optional() }),
+        querystring: z.object({
+          from: z.iso.datetime({ offset: true }),
+          to: z.iso.datetime({ offset: true }),
+          postingId: z.uuid().optional(),
+        }),
         response: { 200: z.object({ interviews: z.array(CalendarItem) }) },
       },
     },
@@ -157,7 +161,8 @@ export const interviewRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: ["employer"],
-        description: "An agreed interview as a calendar file (.ics) for the team's calendar: the applicant's name as written and the vacancy.",
+        description:
+          "An agreed interview as a calendar file (.ics) for the team's calendar: the applicant's name as written and the vacancy.",
         params: z.object({ companyId: z.uuid(), inviteId: z.uuid() }),
       },
     },
@@ -243,7 +248,7 @@ export const interviewRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags: ["employer"],
         description:
-          "\"How did it go?\" for an agreed interview that started: next round, offer, not a fit, or didn't come. Records " +
+          '"How did it go?" for an agreed interview that started: next round, offer, not a fit, or didn\'t come. Records ' +
           "it only; the next step (invite again, the offer form, Not a fit) is the team's. \"Didn't come\" stays with this " +
           "company and is never shown to the candidate.",
         params: InviteParams,
@@ -274,7 +279,12 @@ export const interviewRoutes: FastifyPluginAsyncZod = async (app) => {
           overall: Overall,
           notes: z.string().max(FEEDBACK_NOTES_MAX).refine(noNul, "Invalid text").nullable().optional(),
         }),
-        response: { 200: z.object({ feedback: z.array(FeedbackOut), summary: z.object({ yes: z.number().int(), maybe: z.number().int(), no: z.number().int() }) }) },
+        response: {
+          200: z.object({
+            feedback: z.array(FeedbackOut),
+            summary: z.object({ yes: z.number().int(), maybe: z.number().int(), no: z.number().int() }),
+          }),
+        },
       },
     },
     async (request) => {

@@ -211,10 +211,21 @@ export async function withdrawOffer(submission: Submission, offerId: string, mem
   return updated;
 }
 
-async function tellTeam(offer: Offer, submission: Pick<Submission, "id" | "companyId" | "vacancyId">, answer: "accepted" | "discuss" | "declined" | "expired") {
+async function tellTeam(
+  offer: Offer,
+  submission: Pick<Submission, "id" | "companyId" | "vacancyId">,
+  answer: "accepted" | "discuss" | "declined" | "expired",
+) {
   const { title } = await vacancyRef(submission.vacancyId);
   for (const userId of await recipients(submission.companyId, offer.createdBy)) {
-    await notify(userId, { kind: "employer_offer_answered", companyId: submission.companyId, submissionId: submission.id, offerId: offer.id, answer, title });
+    await notify(userId, {
+      kind: "employer_offer_answered",
+      companyId: submission.companyId,
+      submissionId: submission.id,
+      offerId: offer.id,
+      answer,
+      title,
+    });
   }
 }
 
@@ -228,7 +239,10 @@ export type CandidateOffer = {
 };
 
 /** The candidate's offers from employers here: the open ones, or one application's latest. */
-export async function candidateOffers(userId: string, opts: { applicationId?: string; openOnly?: boolean } = {}): Promise<CandidateOffer[]> {
+export async function candidateOffers(
+  userId: string,
+  opts: { applicationId?: string; openOnly?: boolean } = {},
+): Promise<CandidateOffer[]> {
   const rows = await db
     .select({
       offer: offers,
@@ -251,8 +265,7 @@ export async function candidateOffers(userId: string, opts: { applicationId?: st
     )
     .orderBy(desc(offers.createdAt), desc(offers.id))
     .limit(50);
-  return rows
-    .filter((r): r is typeof r & { applicationId: string } => !!r.applicationId);
+  return rows.filter((r): r is typeof r & { applicationId: string } => !!r.applicationId);
 }
 
 /**

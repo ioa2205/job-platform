@@ -23,7 +23,9 @@ export function reminderMessage(
   name: string,
   fmt: Fmt,
 ): { text: string; keyboard: InlineKeyboard } {
-  const lines = [t(locale, "employer_interview_reminder_note", { name, title: n.title, date: fmt.date(n.startsAt), time: fmt.time(n.startsAt) })];
+  const lines = [
+    t(locale, "employer_interview_reminder_note", { name, title: n.title, date: fmt.date(n.startsAt), time: fmt.time(n.startsAt) }),
+  ];
   if (n.format === "in_person" && n.location) lines.push(t(locale, "interview_place", { place: n.location }));
   if (n.meetingUrl) lines.push(t(locale, "interview_link", { url: n.meetingUrl }));
   return { text: lines.join("\n"), keyboard: openButton(new InlineKeyboard(), locale, `/employer/applicants/${n.submissionId}`) };

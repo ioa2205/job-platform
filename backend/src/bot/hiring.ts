@@ -242,7 +242,9 @@ export function registerHiring(bot: Bot, deps: HiringDeps): void {
     // The follow-up (invite again, the offer form, the reason for Not a fit) is on the applicant's page.
     const text = t(locale, "outcome_saved", { outcome: label });
     const kb = openButton(new InlineKeyboard(), locale, `/employer/applicants/${row.submission.id}`);
-    await ctx.editMessageText(text, { reply_markup: kb.inline_keyboard.flat().length ? kb : { inline_keyboard: [] } }).catch(() => undefined);
+    await ctx
+      .editMessageText(text, { reply_markup: kb.inline_keyboard.flat().length ? kb : { inline_keyboard: [] } })
+      .catch(() => undefined);
   });
 
   // ── Forwarded posts from company members ──────────────────────────

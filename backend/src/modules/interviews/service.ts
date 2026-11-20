@@ -164,7 +164,10 @@ function fold(line: string): string {
 }
 
 export function interviewIcs(
-  i: Pick<InterviewRow, "id" | "startsAt" | "durationMinutes" | "title" | "company" | "contactName" | "meetingUrl" | "notes" | "location" | "status">,
+  i: Pick<
+    InterviewRow,
+    "id" | "startsAt" | "durationMinutes" | "title" | "company" | "contactName" | "meetingUrl" | "notes" | "location" | "status"
+  >,
   now = new Date(),
 ): string {
   const end = new Date(i.startsAt.getTime() + i.durationMinutes * 60_000);

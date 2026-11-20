@@ -168,7 +168,12 @@ describe("interviews", () => {
     const lines = ics.split("\r\n");
     expect(lines.some((l) => l.startsWith("ATTENDEE"))).toBe(false);
     expect(lines.filter((l) => l.startsWith("DTSTART"))).toEqual(["DTSTART:20261001T090000Z"]);
-    expect(ics).not.toMatch(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/);
+    // No control character other than the CRLF line ends.
+    const control = [...ics].filter((ch) => {
+      const code = ch.charCodeAt(0);
+      return (code < 0x20 && code !== 0x0d && code !== 0x0a) || code === 0x7f;
+    });
+    expect(control).toEqual([]);
     // Only CRLF line ends remain: no lone CR or LF anywhere.
     expect(ics.replace(/\r\n/g, "")).not.toMatch(/[\r\n]/);
     expect(ics).toContain("Room\\n5");

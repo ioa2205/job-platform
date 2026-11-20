@@ -26,7 +26,6 @@ export const OUTCOME_WINDOW_MS = 3 * DAY;
 export const CALENDAR_MAX_DAYS = 120;
 export const OUTCOMES = ["next_round", "offer", "not_fit", "no_show"] as const satisfies readonly InterviewOutcome[];
 
-
 export type CalendarRow = {
   invite: Invite;
   submissionId: string;
@@ -259,4 +258,3 @@ export async function applicantName(submissionId: string): Promise<string | null
     .limit(1);
   return row?.name?.trim() || null;
 }
-

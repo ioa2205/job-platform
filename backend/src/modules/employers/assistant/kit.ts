@@ -75,7 +75,10 @@ const TEMPLATES: Record<WorkingLanguage, Templates> = {
     must: (l) => `Tell me about a time you used this at work: ${l}.`,
     good: "A concrete example: what they did, how they did it and what came of it.",
     roleExtra: [
-      { q: "Walk me through the work you have done that is closest to this role.", good: "Tasks like ours, described with their own part in them." },
+      {
+        q: "Walk me through the work you have done that is closest to this role.",
+        good: "Tasks like ours, described with their own part in them.",
+      },
       { q: "What would you want to learn or do in your first month here?", good: "A realistic plan that shows they understood the role." },
       { q: "Tell me about a problem at work you solved recently.", good: "The problem, the steps they took and the result." },
       { q: "How do you plan and check your own work?", good: "A clear way of working that fits our tasks." },
@@ -243,7 +246,12 @@ const RULES = [
   "Short questions, one sentence each. No names.",
 ];
 
-function roleRequest(title: string, duties: string[], lines: ChecklistLine[], language: WorkingLanguage): GenerateObjectRequest<z.infer<typeof RoleOutput>> {
+function roleRequest(
+  title: string,
+  duties: string[],
+  lines: ChecklistLine[],
+  language: WorkingLanguage,
+): GenerateObjectRequest<z.infer<typeof RoleOutput>> {
   const checklist = lines.map((l) => `${l.id} | ${l.kind === "must" ? "must-have" : "nice to have"} | ${l.text}`).join("\n");
   return {
     schema: RoleOutput,
@@ -270,7 +278,10 @@ function roleRequest(title: string, duties: string[], lines: ChecklistLine[], la
 
 function personRequest(title: string, open: Open[], language: WorkingLanguage): GenerateObjectRequest<z.infer<typeof PersonOutput>> {
   const lines = open
-    .map((o) => `${o.line.id} | ${o.line.text} | ${o.result === "partly" ? "the CV shows part of it" : o.result === "interview" ? "a CV cannot show it" : "the CV does not show it"}`)
+    .map(
+      (o) =>
+        `${o.line.id} | ${o.line.text} | ${o.result === "partly" ? "the CV shows part of it" : o.result === "interview" ? "a CV cannot show it" : "the CV does not show it"}`,
+    )
     .join("\n");
   return {
     schema: PersonOutput,
