@@ -14,6 +14,8 @@ import { errorMessage } from "@/lib/errorMessage";
 import { addedLine, originalPath, readState, rowName, useDeleteApplicant } from "./added";
 import { ApplicantReview } from "./ApplicantReview";
 import { fieldClass } from "./CompanyForm";
+import { HiredPrompt } from "./HiredPrompt";
+import { InterviewingPanels } from "./InterviewingPanels";
 import { InvitePanel } from "./InvitePanel";
 import { MessagePanel } from "./MessagePanel";
 import { RejectDialog } from "./RejectDialog";
@@ -232,6 +234,8 @@ export function ApplicantView({ companyId, submission, suspended }: { companyId:
   const { t, locale } = i18n;
   const change = useChangeStage(companyId);
   const [rejecting, setRejecting] = useState(false);
+  // H7: after "Hired", ask whether to close the vacancy or keep it open.
+  const [hired, setHired] = useState(false);
   const contacts = contactLinks(submission.contacts);
   const actions = suspended ? [] : stageActions(submission.stage);
   const move = (stage: StageTarget) => {
@@ -242,11 +246,16 @@ export function ApplicantView({ companyId, submission, suspended }: { companyId:
     }
     change.mutate(
       { submissionId: submission.id, stage },
-      { onSuccess: () => announce(t("employer.applicants.detail.saved", { stage: t(`employer.applicants.stage.${stage}`) })) },
+      {
+        onSuccess: () => {
+          announce(t("employer.applicants.detail.saved", { stage: t(`employer.applicants.stage.${stage}`) }));
+          if (stage === "hired") setHired(true);
+        },
+      },
     );
   };
   const gone = !submission.cv;
-  // H6: someone the employer added. We never message them, so the page says to tell them and offers no invitation.
+  // H6: someone the employer added. We never message them: the page says to tell them, and an interview is booked, not sent (H7).
   const added = submission.source === "added";
   const from = addedLine(submission, i18n);
   const reading = readState(submission);
@@ -386,7 +395,22 @@ export function ApplicantView({ companyId, submission, suspended }: { companyId:
               </section>
               {/* H6: we never message people the employer added, so the ready message sits right under the stages. */}
               {!suspended && added && <MessagePanel key={`message-${submission.id}`} companyId={companyId} submission={submission} />}
-              {!added && <InvitePanel key={`invite-${submission.id}`} companyId={companyId} submission={submission} readOnly={suspended} />}
+              {hired && submission.postingId && (
+                <HiredPrompt
+                  companyId={companyId}
+                  postingId={submission.postingId}
+                  name={submission.fullName ?? t("employer.interviewing.page.unnamed")}
+                  onDone={() => setHired(false)}
+                />
+              )}
+              <InvitePanel key={`invite-${submission.id}`} companyId={companyId} submission={submission} readOnly={suspended} />
+              <InterviewingPanels
+                key={`interviewing-${submission.id}`}
+                companyId={companyId}
+                submission={submission}
+                readOnly={suspended}
+                onHired={() => move("hired")}
+              />
               <Notes key={submission.id} companyId={companyId} submission={submission} readOnly={suspended} />
               <section className="rounded-card bg-surface p-6">
                 <h2 className="text-xl font-semibold">{t("employer.applicants.detail.history")}</h2>

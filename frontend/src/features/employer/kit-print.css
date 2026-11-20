@@ -1,0 +1,25 @@
+/* Printing the interview kit (H7): only the kit is printed, without the page around it or its buttons. */
+@media print {
+  html[data-printing="kit"] body * {
+    visibility: hidden;
+  }
+  html[data-printing="kit"] .print-kit,
+  html[data-printing="kit"] .print-kit * {
+    visibility: visible;
+  }
+  html[data-printing="kit"] .print-kit {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    padding: 0;
+    background: #fff;
+    print-color-adjust: exact;
+  }
+  html[data-printing="kit"] .print-kit .no-print {
+    display: none;
+  }
+  html[data-printing="kit"] .print-kit li {
+    break-inside: avoid;
+  }
+}
