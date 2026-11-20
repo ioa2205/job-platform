@@ -313,6 +313,12 @@ describe("candidate: answering", () => {
         "respondedAt",
         "startsAt",
         "status",
+        // H7
+        "kind",
+        "slots",
+        "chosenSlot",
+        "outcome",
+        "outcomeAt",
       ].sort(),
     );
     const mine = await cand.client.req("GET", `/api/v1/applications/${cand.applicationId}`);
@@ -361,7 +367,9 @@ describe("candidate: answering", () => {
     const b = await delivered(emp, "Bobur");
     const first = await invite(emp, a.submissionId);
     const second = await invite(emp, b.submissionId);
-    await db.update(interviewInvites).set({ startsAt: new Date(Date.now() - HOUR) });
+    // Every offered time has passed (H7: an invitation expires when its last time passes).
+    const past = new Date(Date.now() - HOUR);
+    await db.update(interviewInvites).set({ startsAt: past, slots: [{ startsAt: past.toISOString(), durationMinutes: 45 }] });
 
     const late = await b.client.req("POST", `/api/v1/applications/${b.applicationId}/invites/${second.id}/accept`);
     expect(late.status).toBe(409);

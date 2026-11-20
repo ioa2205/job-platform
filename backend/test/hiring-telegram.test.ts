@@ -37,6 +37,7 @@ import { sendApplicantNotice, settleCardRefreshes } from "../src/modules/employe
 import { reviewSubmission } from "../src/modules/employers/assistant/review.js";
 import { briefDue, needsYou, sendBriefs } from "../src/modules/employers/brief.js";
 import { resetCompanyQuotas } from "../src/modules/employers/company-rate.js";
+import { sendEmployerInterviewReminders } from "../src/modules/employers/interviews.js";
 import { remindWaiting, withdrawSubmission } from "../src/modules/employers/submissions.js";
 import { botApi } from "../src/modules/notifications/telegram.js";
 import { Client, newApp, resetDb } from "./helpers.js";
@@ -837,5 +838,77 @@ describe("/hire", () => {
     config.EMPLOYER_SIDE = "off";
     await bot.handleUpdate(textMessage("/hire", someone, { entities: [{ type: "bot_command", offset: 0, length: 5 }] }));
     expect(sentTo(someone)).toHaveLength(0);
+  });
+});
+
+describe("interviews in Telegram (H7)", () => {
+  async function agreed(emp: Employer, startsAt: Date) {
+    const a = await applicant(emp, { stage: "interview" });
+    const [invite] = await db
+      .insert(interviewInvites)
+      .values({
+        submissionId: a.id,
+        createdBy: emp.ownerId,
+        status: "accepted",
+        startsAt,
+        durationMinutes: 45,
+        slots: [{ startsAt: startsAt.toISOString(), durationMinutes: 45 }],
+        chosenSlot: 0,
+        format: "in_person",
+        location: "Chilonzor 5, 2-qavat",
+      })
+      .returning();
+    return { a, invite: invite! };
+  }
+
+  it("reminds the member who arranged it two hours before, with the name, the place, and once", async () => {
+    const emp = await employer();
+    const mate = await colleague(emp);
+    const startsAt = new Date(Date.now() + 90 * 60_000);
+    const { a } = await agreed(emp, startsAt);
+    expect(await sendEmployerInterviewReminders()).toEqual({ reminders: 1, outcomes: 0 });
+    const [sent] = sentTo(emp.telegramId);
+    expect(String(sent!.payload.text)).toContain("In two hours: interview with Karimova Dilnoza");
+    expect(String(sent!.payload.text)).toContain("Place: Chilonzor 5, 2-qavat");
+    expect(sentTo(mate.telegramId)).toHaveLength(0);
+    // The stored notification has no name: it outlives the CV in the inbox.
+    const [stored] = await db.select().from(notifications).where(eq(notifications.kind, "employer_interview_reminder"));
+    expect(JSON.stringify(stored!.data)).not.toContain("Dilnoza");
+    expect(stored!.data).toMatchObject({ submissionId: a.id });
+    expect(await sendEmployerInterviewReminders()).toEqual({ reminders: 0, outcomes: 0 });
+  });
+
+  it('asks "How did it go?" after the end, and a tap records the outcome like the web', async () => {
+    const emp = await employer();
+    const { a, invite } = await agreed(emp, new Date(Date.now() - 2 * 3_600_000));
+    expect(await sendEmployerInterviewReminders()).toEqual({ reminders: 0, outcomes: 1 });
+    const [prompt] = sentTo(emp.telegramId);
+    expect(String(prompt!.payload.text)).toContain("How did the interview with Karimova Dilnoza");
+    expect(callbackData(prompt!)).toEqual([`io:n:${invite.id}`, `io:o:${invite.id}`, `io:f:${invite.id}`, `io:d:${invite.id}`]);
+    expect(await sendEmployerInterviewReminders()).toEqual({ reminders: 0, outcomes: 0 });
+
+    const bot = testBot();
+    const stranger = await employer("Boshqa MChJ", "Boshqa Odam");
+    await bot.handleUpdate(callback(`io:d:${invite.id}`, stranger.telegramId));
+    expect((await db.query.interviewInvites.findFirst({ where: eq(interviewInvites.id, invite.id) }))!.outcome).toBeNull();
+
+    calls.length = 0;
+    await bot.handleUpdate(callback(`io:d:${invite.id}`, emp.telegramId));
+    expect(answers()).toEqual(["Didn't come"]);
+    const row = (await db.query.interviewInvites.findFirst({ where: eq(interviewInvites.id, invite.id) }))!;
+    expect(row).toMatchObject({ outcome: "no_show", outcomeBy: emp.ownerId });
+    expect(String(edits(emp.telegramId).at(-1)!.payload.text)).toContain("Saved: Didn't come");
+    const noShow = await db.select().from(events).where(and(eq(events.type, "interview.no_show"), eq(events.entityId, a.id)));
+    expect(noShow).toHaveLength(1);
+    // Stays with the company: the candidate hears nothing.
+    expect(await db.select().from(notifications).where(eq(notifications.userId, a.userId))).toEqual([]);
+  });
+
+  it("sends nothing once the CV is gone", async () => {
+    const emp = await employer();
+    const { a } = await agreed(emp, new Date(Date.now() + 60 * 60_000));
+    await withdrawSubmission(a.applicationId);
+    expect(await sendEmployerInterviewReminders()).toEqual({ reminders: 0, outcomes: 0 });
+    expect(sentTo(emp.telegramId)).toHaveLength(0);
   });
 });
