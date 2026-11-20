@@ -132,7 +132,7 @@ test("the employer asks questions, every applicant answers them before sending, 
     await expect(editor.getByRole("heading", { name: "Questions (optional)" })).toBeVisible();
     await editor.getByRole("button", { name: "When can you start?" }).click();
     await editor.getByRole("button", { name: "Add a yes or no question" }).click();
-    await editor.getByLabel("Question 2").fill(LICENCE);
+    await editor.getByLabel("Question 2", { exact: true }).fill(LICENCE);
     await editor.getByLabel("Only a yes fits").check();
     await expect(editor.getByText("2 of 3")).toBeVisible();
     const preview = editor.getByTestId("screening-questions");
@@ -227,13 +227,13 @@ test("the employer asks questions, every applicant answers them before sending, 
     await expect(rowB).toContainText(`${LICENCE}: No`);
     await noHorizontalOverflow(page);
     await look(page, "rows", isMobile);
-    await page.getByLabel("Answers").selectOption("no");
+    await page.getByLabel("Answers", { exact: true }).selectOption("no");
     await expect(page).toHaveURL(/answer=no/);
     await expect(rowB).toBeVisible();
     await expect(rowA).toBeHidden();
     await page.getByRole("button", { name: "Select everyone who answered no" }).click();
     await expect(page.getByRole("checkbox", { name: /Bekzod Aliyev/ })).toBeChecked();
-    await page.getByLabel("Answers").selectOption(`${licenceId}:yes`);
+    await page.getByLabel("Answers", { exact: true }).selectOption(`${licenceId}:yes`);
     await expect(rowA).toBeVisible();
     await expect(rowB).toBeHidden();
 

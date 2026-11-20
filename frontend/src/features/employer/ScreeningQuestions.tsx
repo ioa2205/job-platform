@@ -10,6 +10,9 @@ import { fieldClass } from "./CompanyForm";
 import { MAX_QUESTIONS, QUESTION_CHARS, questionProblem, questionsOf, type QuestionRow } from "./posting-form";
 
 const selectClass = cn(fieldClass, "cursor-pointer appearance-none");
+// Like a secondary button, but the label wraps on a phone instead of widening the page.
+const addClass =
+  "inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2.5 rounded-full bg-canvas px-5 py-2 text-left text-[0.9375rem] font-semibold text-ink hover:bg-lime-soft";
 
 /**
  * The editor's "Questions (optional)" section (HIRING_PLAN.md H9): common questions as chips, the employer's own
@@ -181,14 +184,14 @@ export function QuestionsEditor({
           <div className="mt-4">
             <p className="text-sm font-semibold">{t("screening.editor.own")}</p>
             <div className="mt-2 flex flex-wrap gap-2">
-              <Button variant="secondary" onClick={() => add("yes_no")}>
-                <Icon name="plus" />
+              <button type="button" className={addClass} onClick={() => add("yes_no")}>
+                <Icon name="plus" className="shrink-0" />
                 {t("screening.editor.addYesNo")}
-              </Button>
-              <Button variant="secondary" onClick={() => add("text")}>
-                <Icon name="plus" />
+              </button>
+              <button type="button" className={addClass} onClick={() => add("text")}>
+                <Icon name="plus" className="shrink-0" />
                 {t("screening.editor.addText")}
-              </Button>
+              </button>
             </div>
           </div>
         ))}
@@ -255,11 +258,20 @@ export function CompactAnswers({ answers }: { answers: readonly Answer[] }) {
   if (!answers.length) return null;
   return (
     <ul className="flex min-w-0 flex-wrap gap-1.5" aria-label={t("screening.inbox.title")}>
-      {answers.map((a) => (
-        <li key={a.id} className={cn("max-w-full truncate rounded-full px-2.5 py-1 text-sm", answerTone(a))}>
-          {t("screening.inbox.answered", { question: questionLabel(a, i18n), answer: answerLabel(a, i18n) })}
-        </li>
-      ))}
+      {answers.map((a) => {
+        const yesNo = a.type === "yes_no";
+        return (
+          // A yes or no always stays visible and the question is cut; a written answer is cut after half the chip.
+          <li
+            key={a.id}
+            title={t("screening.inbox.answered", { question: questionLabel(a, i18n), answer: answerLabel(a, i18n) })}
+            className={cn("flex max-w-full min-w-0 rounded-full px-2.5 py-1 text-sm", answerTone(a))}
+          >
+            <span className={cn("truncate", !yesNo && "max-w-[50%] shrink-0")}>{questionLabel(a, i18n)}: </span>
+            <span className={cn("pl-1", yesNo ? "shrink-0 font-semibold" : "min-w-0 truncate")}>{answerLabel(a, i18n)}</span>
+          </li>
+        );
+      })}
     </ul>
   );
 }

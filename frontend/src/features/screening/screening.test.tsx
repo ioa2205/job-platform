@@ -164,9 +164,11 @@ describe("the editor's Questions (optional)", () => {
         ]}
       />,
     );
-    const no = screen.getByText("Driving licence?: No");
+    const [no, written] = screen.getAllByRole("listitem");
+    expect(no).toHaveTextContent("Driving licence?: No");
     expect(no).toHaveClass("bg-apricot-soft");
-    expect(screen.getByText("When can you start?: In two weeks")).toBeInTheDocument();
+    expect(written).toHaveTextContent("When can you start?: In two weeks");
+    expect(written).not.toHaveClass("bg-apricot-soft");
   });
 });
 

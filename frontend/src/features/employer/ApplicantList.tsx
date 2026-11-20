@@ -321,8 +321,11 @@ export function ApplicantList({
             </select>
           </div>
           {showAnswers && (
-            <div className="flex min-w-0 items-center gap-2 text-sm text-ink-2">
-              <label htmlFor={answerId}>{t("screening.inbox.filter")}</label>
+            <div className="flex max-w-full min-w-0 items-center gap-2 text-sm text-ink-2">
+              <label htmlFor={answerId} className="shrink-0">
+                {t("screening.inbox.filter")}
+              </label>
+              {/* A long question makes a long option: the select stays within the row and its text is cut. */}
               <select
                 id={answerId}
                 value={state.answer ?? ""}
@@ -336,7 +339,7 @@ export function ApplicantList({
                     ...(event.target.value ? { answer: event.target.value } : {}),
                   })
                 }
-                className={selectClass}
+                className={cn(selectClass, "w-full min-w-0 truncate sm:w-auto")}
               >
                 <option value="">{t("screening.inbox.any")}</option>
                 {anyNo && <option value="no">{t("screening.inbox.anyNo")}</option>}
