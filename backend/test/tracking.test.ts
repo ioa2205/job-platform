@@ -151,6 +151,29 @@ describe("interviews", () => {
     expect(ics.split("\r\n").every((line) => Buffer.byteLength(line) <= 75)).toBe(true);
   });
 
+  it("never lets text start a new calendar property: lone CR, LF and other control characters", () => {
+    // H7: the team's file carries the name as written in a CV, so any text field may hold anything.
+    const ics = interviewIcs({
+      id: "00000000-0000-0000-0000-000000000002",
+      title: "Dilnoza\rATTENDEE:mailto:x@example.com\nDTSTART:20000101T000000Z\u0000\u001b — Buxgalter",
+      company: "Oila\r\nMarket",
+      startsAt: new Date("2026-10-01T09:00:00Z"),
+      durationMinutes: 30,
+      location: "Room\r5",
+      meetingUrl: null,
+      contactName: null,
+      notes: null,
+      status: "scheduled",
+    } as never);
+    const lines = ics.split("\r\n");
+    expect(lines.some((l) => l.startsWith("ATTENDEE"))).toBe(false);
+    expect(lines.filter((l) => l.startsWith("DTSTART"))).toEqual(["DTSTART:20261001T090000Z"]);
+    expect(ics).not.toMatch(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/);
+    // Only CRLF line ends remain: no lone CR or LF anywhere.
+    expect(ics.replace(/\r\n/g, "")).not.toMatch(/[\r\n]/);
+    expect(ics).toContain("Room\\n5");
+  });
+
   it("gives rule-based feedback without AI", () => {
     const weak = ruleFeedback("Men yaxshi ishlayman.", ["1C"], "uz");
     expect(weak.improvements).toHaveLength(3);

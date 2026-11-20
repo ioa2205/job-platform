@@ -131,7 +131,15 @@ export async function listInterviews(userId: string, when: "upcoming" | "past" |
 
 // ── Calendar file (RFC 5545) ────────────────────────────────────────────────
 
-const icsText = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+/**
+ * Escapes a text value. Any line break (CRLF, a lone CR or LF) becomes the escaped `\n`, and every other control
+ * character is dropped, so text from a CV or a form (a name, a note) can never start a new calendar property.
+ */
+const icsText = (s: string) =>
+  s
+    .split(/\r\n|\r|\n/)
+    .map((line) => stripControlChars(line).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,"))
+    .join("\\n");
 const icsDate = (d: Date) =>
   d
     .toISOString()
