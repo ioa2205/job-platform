@@ -51,11 +51,25 @@ export type Notification =
   // M3: once per posting, to every member, when it leaves the feed within 3 days unless extended.
   // H4: `waiting` is how many applicants still wait for an answer (absent in older rows).
   | { kind: "employer_posting_expiring"; companyId: string; postingId: string; title: string; expiresAt: string; waiting?: number }
-  // M5: to every member when an application arrives on the platform. No candidate name (it may reach Telegram).
+  // M5: to every member when an application arrives on the platform. The stored notification has no candidate name.
   // At most 10 a company per local day; after that one `employer_applicants_waiting` summary.
+  // H5: in Telegram it is the applicant card (`applicant-cards.ts`), with the name, summary and buttons, sent only to
+  // members whose setting is `instant`, once the review is ready or 180 seconds after delivery.
   | { kind: "employer_new_applicant"; companyId: string; postingId: string | null; submissionId: string; title: string }
   // M5: applicants still waiting for an answer (stage new or viewed), from the daily job or after the daily cap.
   | { kind: "employer_applicants_waiting"; companyId: string; waiting: number; oldestDays: number }
+  // H5: the morning brief (`brief.ts`), counts only. Telegram adds the first three waiting people by name when sent.
+  | {
+      kind: "employer_brief";
+      companyId: string;
+      companyName: string;
+      newApplicants: number;
+      waiting: number;
+      interviewsToday: number;
+      offersWaiting: number;
+      closingSoon: number;
+      reviewPostingId: string | null;
+    }
   // M5: to the candidate when the employer moved their application (reason is a rejection code).
   | ({ kind: "employer_update"; applicationId: string; stage: SubmissionStage; reason: string | null } & VacancyRef)
   // M6: to the candidate when an employer invites them to an interview, or cancels an invitation (accepted or not).
@@ -95,6 +109,7 @@ export const WORKSPACE_KINDS = new Set<NotificationKind>([
   "employer_new_applicant",
   "employer_applicants_waiting",
   "employer_invite_answered",
+  "employer_brief",
 ]);
 
 /** Kinds shown in the hiring workspace's inbox (`audience=employer`); every other kind belongs to job search. */

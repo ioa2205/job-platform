@@ -12,6 +12,7 @@ import { writingEn } from "./employer-writing";
 import { vacancyEn } from "./employer-vacancy";
 import { reviewEn } from "./employer-review";
 import { answeringEn } from "./employer-answering";
+import { hiringTelegramEn } from "./employer-telegram";
 import { cvEn } from "./cv";
 import { feedRefreshEn } from "./feed-refresh";
 import { cvUpdateEn } from "./cv-update";
@@ -50,6 +51,7 @@ export const en = {
     vacancy: vacancyEn,
     review: reviewEn,
     answering: answeringEn,
+    telegram: hiringTelegramEn,
     errors: { ...employerEn.errors, ...postingsEn.errors, photo_too_large: writingEn.photoTooLarge, ...inviteErrorsEn, ...claimErrorsEn },
   },
   feedRefresh: feedRefreshEn,

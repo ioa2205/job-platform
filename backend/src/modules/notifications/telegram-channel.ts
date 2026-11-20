@@ -8,9 +8,12 @@ import { config } from "../../config.js";
 import { db } from "../../db/client.js";
 import { applications, matches, vacancies, type Locale } from "../../db/schema.js";
 import { t } from "../../i18n.js";
+import { openButton, sendCard } from "../employers/applicant-cards.js";
+import { waitingNames } from "../employers/brief.js";
+import { telegramAllowed } from "../employers/member-settings.js";
 import type { DeliveryChannel } from "./service.js";
 import { botApi, escapeHtml, matchKeyboard, sourceUrl, vacancyCard } from "./telegram.js";
-import type { Notification } from "./types.js";
+import { isEmployerKind, type Notification } from "./types.js";
 
 type Send = { text: string; keyboard?: InlineKeyboard };
 
@@ -122,6 +125,8 @@ export function renderText(locale: Locale, n: Notification): Send | null {
         text: t(locale, "employer_new_applicant_note", { title: n.title }),
         keyboard: appLink(locale, `/employer/applicants/${n.submissionId}`),
       };
+    case "employer_brief":
+      return briefMessage(locale, n, []);
     case "employer_applicants_waiting":
       return {
         text: t(locale, "employer_applicants_waiting_note", { waiting: n.waiting, days: n.oldestDays }),
@@ -167,6 +172,24 @@ export function renderText(locale: Locale, n: Notification): Send | null {
   }
 }
 
+/** The morning brief (H5): one line per thing that needs the member, and buttons to review the new ones or open the app. */
+export function briefMessage(locale: Locale, n: Extract<Notification, { kind: "employer_brief" }>, names: string[]): Send {
+  const lines = [t(locale, "brief_title", { company: n.companyName })];
+  if (n.newApplicants) lines.push(`• ${t(locale, "brief_new", { count: n.newApplicants })}`);
+  if (n.waiting)
+    lines.push(
+      `• ${t(locale, "brief_waiting", { count: n.waiting })}${names.length ? `: ${names.join(", ")}${n.waiting > names.length ? "…" : ""}` : ""}`,
+    );
+  if (n.interviewsToday) lines.push(`• ${t(locale, "brief_interviews", { count: n.interviewsToday })}`);
+  if (n.offersWaiting) lines.push(`• ${t(locale, "brief_offers", { count: n.offersWaiting })}`);
+  if (n.closingSoon) lines.push(`• ${t(locale, "brief_closing", { count: n.closingSoon })}`);
+  const keyboard = new InlineKeyboard();
+  if (n.newApplicants && n.reviewPostingId)
+    openButton(keyboard, locale, `/employer/vacancies/${n.reviewPostingId}/review`, t(locale, "brief_review_new"));
+  openButton(keyboard, locale, "/employer", t(locale, "card_open"));
+  return { text: lines.join("\n"), keyboard: keyboard.inline_keyboard.flat().length ? keyboard : undefined };
+}
+
 export const telegramChannel: DeliveryChannel = {
   name: "telegram",
   async deliver(user, n) {
@@ -209,6 +232,15 @@ export const telegramChannel: DeliveryChannel = {
         });
       }
       return rows.length > 0 || n.kind === "digest";
+    }
+
+    // H5: a member's Telegram setting for the company decides which workspace messages reach Telegram.
+    if (isEmployerKind(n.kind) && "companyId" in n && !(await telegramAllowed(user.id, n.companyId, n.kind))) return false;
+    if (n.kind === "employer_new_applicant") return sendCard(bot, user, n);
+    if (n.kind === "employer_brief") {
+      const brief = briefMessage(locale, n, n.waiting ? await waitingNames(n.companyId) : []);
+      await bot.sendMessage(chat, escapeHtml(brief.text), { ...opts, reply_markup: brief.keyboard });
+      return true;
     }
 
     const rendered = renderText(locale, n);

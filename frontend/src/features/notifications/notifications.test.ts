@@ -45,6 +45,18 @@ describe("hiring workspace notifications", () => {
     expect(notificationTarget(item("employer_posting_reviewed", { postingId: "p 1" }))).toBe("/employer/vacancies/p%201/edit");
     expect(notificationTarget(item("employer_posting_expiring", { postingId: "p" }))).toBe("/employer/vacancies/p/edit");
   });
+
+  it("sums the morning brief without counting the waiting people twice (H5)", () => {
+    const brief = (data: Record<string, unknown>) => notificationText(item("employer_brief", { companyName: "Oila", ...data }), i18n);
+    expect(brief({ newApplicants: 3, waiting: 2, interviewsToday: 1, offersWaiting: 0, closingSoon: 1 })).toBe(
+      "Morning brief for Oila: 5 things need you today.",
+    );
+    expect(brief({ newApplicants: 1, waiting: 1 })).toBe("Morning brief for Oila: 1 thing needs you today.");
+    expect(notificationText(item("employer_brief", { companyName: "Oila", newApplicants: 2 }), createTranslator("ru"))).toBe(
+      "Утренняя сводка по Oila: сегодня вас ждут 2 дела.",
+    );
+    expect(notificationTarget(item("employer_brief"))).toBe("/employer");
+  });
 });
 
 describe("notification content", () => {

@@ -28,6 +28,8 @@ export type JobPayloads = {
   "check-posting": { postingId: string };
   "review-applicant": { submissionId: string };
   "retry-reviews": Record<string, never>;
+  "employer-applicant-notice": { submissionId: string };
+  "employer-briefs": Record<string, never>;
 };
 
 export type JobName = keyof JobPayloads;
@@ -59,6 +61,10 @@ export const QUEUES: Record<JobName, { retryLimit: number; retryDelay: number; e
   "review-applicant": { retryLimit: 3, retryDelay: 30, expireInSeconds: 300 },
   // 00:10 UTC: reviews that waited for the day's AI allowance are queued again (H3).
   "retry-reviews": { retryLimit: 1, retryDelay: 300, expireInSeconds: 600 },
+  // The Telegram card when the review is late (HIRING_PLAN.md H5): sent once, 180 s after delivery.
+  "employer-applicant-notice": { retryLimit: 2, retryDelay: 30, expireInSeconds: 120 },
+  // Hourly: the morning briefs that are due (H5).
+  "employer-briefs": { retryLimit: 1, retryDelay: 120, expireInSeconds: 1800 },
 };
 
 let boss: PgBoss | null = null;

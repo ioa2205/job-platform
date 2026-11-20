@@ -24,7 +24,7 @@ export function thinkingFor(model: string, tier: ModelTier): ThinkingConfig | un
 function toParts(parts: AiPart[]): Part[] {
   return parts.map((part): Part => {
     if (part.type === "text") return { text: part.text };
-    if (part.type === "image") return { inlineData: { mimeType: part.mediaType, data: part.data } };
+    if (part.type === "image" || part.type === "audio") return { inlineData: { mimeType: part.mediaType, data: part.data } };
     return { inlineData: { mimeType: "application/pdf", data: part.data } };
   });
 }
@@ -33,6 +33,8 @@ export class GeminiProvider implements AiProvider {
   readonly name = "gemini" as const;
   readonly supportsImages = true;
   readonly supportsPdf = true;
+  // Gemini's audio docs list audio/ogg among its input formats; Telegram voice notes are OGG with Opus (H5).
+  readonly supportsAudio = true;
   private readonly client: GoogleGenAI;
 
   constructor(

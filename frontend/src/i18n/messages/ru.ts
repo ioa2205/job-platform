@@ -12,6 +12,7 @@ import { writingRu } from "./employer-writing";
 import { vacancyRu } from "./employer-vacancy";
 import { reviewRu } from "./employer-review";
 import { answeringRu } from "./employer-answering";
+import { hiringTelegramRu } from "./employer-telegram";
 import { cvRu } from "./cv";
 import { cvUpdateRu } from "./cv-update";
 import { refinementRu } from "./refinement";
@@ -47,6 +48,7 @@ export const ru: Messages = {
     vacancy: vacancyRu,
     review: reviewRu,
     answering: answeringRu,
+    telegram: hiringTelegramRu,
     errors: { ...employerRu.errors, ...postingsRu.errors, photo_too_large: writingRu.photoTooLarge, ...inviteErrorsRu, ...claimErrorsRu },
   },
   feedRefresh: feedRefreshRu,

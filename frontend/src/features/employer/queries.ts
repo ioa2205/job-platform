@@ -9,6 +9,7 @@ export const employerKeys = {
   companies: ["employer", "companies"] as const,
   company: (id: string) => ["employer", "company", id] as const,
   members: (id: string) => ["employer", "members", id] as const,
+  memberSettings: (id: string) => ["employer", "member-settings", id] as const,
 };
 
 /** Whether the hiring workspace is switched on (EMPLOYER_SIDE). False while unknown, so nothing flashes in. */
@@ -128,5 +129,25 @@ export function useSetWorkspace() {
   return useMutation({
     mutationFn: async (workspace: Workspace) => (await unwrap(api.PUT("/api/v1/employer/workspace", { body: { workspace } }))).workspace,
     onSuccess: (workspace) => client.setQueryData<User | null>(sessionKeys.me, (me) => (me ? { ...me, homeWorkspace: workspace } : me)),
+  });
+}
+
+export type MemberSettings = { notify: "instant" | "brief" | "off"; briefTime: string; briefDays: "weekdays" | "daily" };
+
+/** What this member hears in Telegram about one company (HIRING_PLAN.md H5). */
+export const memberSettingsQueryOptions = (companyId: string) =>
+  queryOptions({
+    queryKey: employerKeys.memberSettings(companyId),
+    queryFn: async () =>
+      (await unwrap(api.GET("/api/v1/employer/companies/{companyId}/me/notifications", { params: { path: { companyId } } }))).settings,
+  });
+
+export function useSaveMemberSettings(companyId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: MemberSettings) =>
+      (await unwrap(api.PUT("/api/v1/employer/companies/{companyId}/me/notifications", { params: { path: { companyId } }, body })))
+        .settings,
+    onSuccess: (settings) => client.setQueryData(employerKeys.memberSettings(companyId), settings),
   });
 }

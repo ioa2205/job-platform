@@ -239,6 +239,13 @@
       "when": 1795112722689,
       "tag": "0033_posting_closed_at",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1795144617914,
+      "tag": "0034_employer_member_settings",
+      "breakpoints": true
     }
   ]
 }

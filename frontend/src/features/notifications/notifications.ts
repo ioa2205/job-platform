@@ -86,6 +86,11 @@ export function notificationText(item: NotificationItem, i18n: Translator): stri
       return i18n.t("employer.applicants.inbox.newApplicant", { title: job });
     case "employer_applicants_waiting":
       return i18n.t("employer.applicants.inbox.waiting", { count: number(data, "waiting") });
+    case "employer_brief": {
+      // H5: "waiting" is a part of the new applicants, so it is not counted twice.
+      const count = ["newApplicants", "interviewsToday", "offersWaiting", "closingSoon"].reduce((sum, key) => sum + number(data, key), 0);
+      return i18n.t("employer.telegram.inboxBrief", { company: string(data, "companyName"), count });
+    }
     case "employer_update": {
       const stage = string(data, "stage");
       const reason = i18n.tCode("applications.platform.employerReason", string(data, "reason") || "not_stated") ?? "";
@@ -135,6 +140,7 @@ export function notificationTarget(item: NotificationItem): string {
     return `/employer/vacancies/${id("postingId")}/edit`;
   if (item.kind === "employer_new_applicant" && string(item.data, "submissionId")) return `/employer/applicants/${id("submissionId")}`;
   if (item.kind === "employer_applicants_waiting") return "/employer/applicants";
+  if (item.kind === "employer_brief") return "/employer";
   if (item.kind === "employer_update" && string(item.data, "applicationId")) return `/applications/${id("applicationId")}`;
   if ((item.kind === "interview_invite" || item.kind === "interview_invite_cancelled") && string(item.data, "applicationId"))
     return `/applications/${id("applicationId")}`;

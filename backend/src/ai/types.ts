@@ -5,7 +5,9 @@ export type ProviderName = "anthropic" | "openai" | "gemini" | "custom";
 export type AiPart =
   | { type: "text"; text: string }
   | { type: "image"; mediaType: "image/jpeg" | "image/png" | "image/webp" | "image/gif"; data: string }
-  | { type: "pdf"; data: string };
+  | { type: "pdf"; data: string }
+  // A Telegram voice note (HIRING_PLAN.md H5): OGG with Opus, base64. Only providers with `supportsAudio` take it.
+  | { type: "audio"; mediaType: "audio/ogg"; data: string };
 
 /** "fast" = high-volume extraction and classification; "main" = writing and judgment. */
 export type ModelTier = "fast" | "main";
@@ -63,6 +65,8 @@ export interface AiProvider {
   readonly name: ProviderName;
   readonly supportsImages: boolean;
   readonly supportsPdf: boolean;
+  /** Voice notes as input. Absent means false (every provider except Gemini today). */
+  readonly supportsAudio?: boolean;
   modelFor(tier: ModelTier): string;
   generateObject<T>(request: GenerateObjectRequest<T>): Promise<GenerateObjectResult<T>>;
   countInputTokens?<T>(request: GenerateObjectRequest<T>): Promise<number>;

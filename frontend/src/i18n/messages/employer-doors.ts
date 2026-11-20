@@ -70,7 +70,7 @@ export const doorsEn = {
       teamA: "Yes. Invite them with a link; owners decide who can change the company.",
       telegramQ: "Does it work in Telegram?",
       telegramA:
-        "News about applicants and interviews can reach you in Telegram. Reading CVs and deciding happens on the web, on a phone or a computer.",
+        "Yes. Each new applicant arrives as a card with Shortlist and Not a fit buttons, or only a morning brief if you prefer. Forward a vacancy post or send a voice note to make a draft. Full CVs and publishing stay on the web.",
     },
     closingTitle: "Your next hire is already looking.",
   },
@@ -152,7 +152,7 @@ export const doorsRu: Doors = {
       teamA: "Да. Пригласите их по ссылке; владельцы решают, кто может менять данные компании.",
       telegramQ: "Это работает в Telegram?",
       telegramA:
-        "Новости об откликах и собеседованиях могут приходить в Telegram. Читать резюме и принимать решения — на сайте, с телефона или компьютера.",
+        "Да. Каждый новый кандидат приходит карточкой с кнопками «В избранное» и «Не подходит» — или только утренняя сводка, если так удобнее. Перешлите пост с вакансией или отправьте голосовое, и получится черновик. Полные резюме и публикация — на сайте.",
     },
     closingTitle: "Ваш будущий сотрудник уже ищет работу.",
   },
@@ -236,7 +236,7 @@ export const doorsUz: Doors = {
       teamA: "Ha. Ularni havola orqali taklif qiling; kompaniyani kim o‘zgartira olishini egalari hal qiladi.",
       telegramQ: "Telegramda ishlaydimi?",
       telegramA:
-        "Arizalar va suhbatlar haqidagi xabarlar Telegramga kelishi mumkin. Rezyumeni o‘qish va qaror qilish saytda, telefon yoki kompyuterda.",
+        "Ha. Har bir yangi nomzod «Saralash» va «Mos emas» tugmalari bor kartochka bo‘lib keladi, xohlasangiz faqat ertalabki xulosa. Vakansiya postini uzating yoki ovozli xabar yuboring, qoralama tayyor bo‘ladi. To‘liq rezyume va e’lon qilish saytda.",
     },
     closingTitle: "Kelajakdagi xodimingiz allaqachon ish izlayapti.",
   },
@@ -320,7 +320,7 @@ export const doorsCyrl: Doors = {
       teamA: "Ҳа. Уларни ҳавола орқали таклиф қилинг; компанияни ким ўзгартира олишини эгалари ҳал қилади.",
       telegramQ: "Telegramда ишлайдими?",
       telegramA:
-        "Аризалар ва суҳбатлар ҳақидаги хабарлар Telegramга келиши мумкин. Резюмени ўқиш ва қарор қилиш сайтда, телефон ёки компьютерда.",
+        "Ҳа. Ҳар бир янги номзод «Саралаш» ва «Мос эмас» тугмалари бор карточка бўлиб келади, хоҳласангиз фақат эрталабки хулоса. Вакансия постини узатинг ёки овозли хабар юборинг, қоралама тайёр бўлади. Тўлиқ резюме ва эълон қилиш сайтда.",
     },
     closingTitle: "Келажакдаги ходимингиз аллақачон иш излаяпти.",
   },
