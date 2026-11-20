@@ -321,7 +321,8 @@ test("the employer invites to an interview, the candidate accepts on Today, and 
     await page.getByRole("radio", { name: /Only the morning brief/ }).check();
     await page.getByLabel("Brief time").selectOption("08:00");
     await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+    // In the page, not the live region that also announces it.
+    await expect(page.locator("#main").getByText("Saved.", { exact: true })).toBeVisible();
     await noHorizontalOverflow(page);
     await look(page, "inbox-telegram", isMobile, "employer-h5");
     await page.reload();
