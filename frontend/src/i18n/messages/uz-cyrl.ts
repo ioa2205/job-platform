@@ -13,6 +13,7 @@ import { vacancyCyrl } from "./employer-vacancy";
 import { reviewCyrl } from "./employer-review";
 import { answeringCyrl } from "./employer-answering";
 import { hiringTelegramCyrl } from "./employer-telegram";
+import { addedCyrl, addedErrorsCyrl } from "./employer-added";
 import { cvUzCyrl } from "./cv";
 import { cvUpdateCyrl } from "./cv-update";
 import { refinementCyrl } from "./refinement";
@@ -49,12 +50,14 @@ export const uzCyrl: Messages = {
     review: reviewCyrl,
     answering: answeringCyrl,
     telegram: hiringTelegramCyrl,
+    added: addedCyrl,
     errors: {
       ...employerCyrl.errors,
       ...postingsCyrl.errors,
       photo_too_large: writingCyrl.photoTooLarge,
       ...inviteErrorsCyrl,
       ...claimErrorsCyrl,
+      ...addedErrorsCyrl,
     },
   },
   feedRefresh: feedRefreshCyrl,
