@@ -10,6 +10,8 @@ import { applications, matches, vacancies, type Locale } from "../../db/schema.j
 import { t } from "../../i18n.js";
 import { openButton, sendCard } from "../employers/applicant-cards.js";
 import { waitingNames } from "../employers/brief.js";
+import { outcomeMessage, reminderMessage } from "../employers/interview-messages.js";
+import { applicantName } from "../employers/interviews.js";
 import { telegramAllowed } from "../employers/member-settings.js";
 import type { DeliveryChannel } from "./service.js";
 import { botApi, escapeHtml, matchKeyboard, sourceUrl, vacancyCard } from "./telegram.js";
@@ -149,6 +151,16 @@ export function renderText(locale: Locale, n: Notification): Send | null {
     // M6. The employer's text never carries the candidate's name.
     case "interview_invite":
     case "interview_invite_cancelled":
+      // H7: several offered times are listed; the candidate picks one in the app.
+      if (n.kind === "interview_invite" && n.slots && n.slots.length > 1) {
+        return {
+          text: t(locale, "interview_invite_slots_note", {
+            job: jobLabel(n.title, n.company),
+            times: n.slots.map((s) => `• ${localDate(s)} ${localTime(s)}`).join("\n"),
+          }),
+          keyboard: appLink(locale, `/applications/${n.applicationId}`),
+        };
+      }
       return {
         text: t(locale, n.kind === "interview_invite" ? "interview_invite_note" : "interview_invite_cancelled_note", {
           job: jobLabel(n.title, n.company),
@@ -165,6 +177,16 @@ export function renderText(locale: Locale, n: Notification): Send | null {
           time: localTime(n.startsAt),
           reason: t(locale, `invite_reason.${n.reason ?? "time"}`),
         }),
+        keyboard: appLink(locale, `/employer/applicants/${n.submissionId}`),
+      };
+    case "employer_offer":
+      return {
+        text: t(locale, `employer_offer_${n.event}_note`, { job: jobLabel(n.title, n.company), date: localDate(`${n.answerBy}T12:00:00Z`) }),
+        keyboard: appLink(locale, `/applications/${n.applicationId}`),
+      };
+    case "employer_offer_answered":
+      return {
+        text: t(locale, `employer_offer_answered.${n.answer}`, { title: n.title }),
         keyboard: appLink(locale, `/employer/applicants/${n.submissionId}`),
       };
     default:
@@ -240,6 +262,18 @@ export const telegramChannel: DeliveryChannel = {
     if (n.kind === "employer_brief") {
       const brief = briefMessage(locale, n, n.waiting ? await waitingNames(n.companyId) : []);
       await bot.sendMessage(chat, escapeHtml(brief.text), { ...opts, reply_markup: brief.keyboard });
+      return true;
+    }
+
+    // H7: the team's interview messages carry the applicant's name, read now; once the CV is gone there is nothing to send.
+    if (n.kind === "employer_interview_reminder" || n.kind === "employer_interview_outcome") {
+      const name = await applicantName(n.submissionId);
+      if (!name) return false;
+      const message =
+        n.kind === "employer_interview_reminder"
+          ? reminderMessage(locale, n, name, { date: localDate, time: localTime })
+          : outcomeMessage(locale, n, name);
+      await bot.sendMessage(chat, escapeHtml(message.text), { ...opts, reply_markup: message.keyboard });
       return true;
     }
 

@@ -16,7 +16,7 @@ import type { Message } from "grammy/types";
 import { aiProvider } from "../ai/index.js";
 import { config } from "../config.js";
 import { db } from "../db/client.js";
-import { postings, submissions, vacancies, type Locale } from "../db/schema.js";
+import { interviewInvites, postings, submissions, vacancies, type Locale } from "../db/schema.js";
 import { ApiError } from "../http/errors.js";
 import { t } from "../i18n.js";
 import { fetchTrusted } from "../lib/http.js";
@@ -41,6 +41,8 @@ import {
 } from "../modules/employers/drafts.js";
 import { employerSideEnabled } from "../modules/employers/flag.js";
 import { changeStage } from "../modules/employers/submissions.js";
+import { OUTCOME_CODES, OUTCOME_RE } from "../modules/employers/interview-messages.js";
+import { recordOutcome } from "../modules/employers/interviews.js";
 import { WAITING_AFTER_DAYS } from "../modules/employers/submission-notices.js";
 import { escapeHtml } from "../modules/notifications/telegram.js";
 
@@ -212,6 +214,35 @@ export function registerHiring(bot: Bot, deps: HiringDeps): void {
       return show({ confirm: code }, code);
     }
     return decide("rejected", code);
+  });
+
+  // ── "How did it go?" after an interview (H7) ──────────────────────
+  bot.callbackQuery(OUTCOME_RE, async (ctx) => {
+    const user = await deps.account(ctx);
+    if (!user) return;
+    const locale = user.locale;
+    const [, code, inviteId] = ctx.match as RegExpMatchArray as [string, string, string];
+    const [row] = await db
+      .select({ submission: submissions })
+      .from(interviewInvites)
+      .innerJoin(submissions, eq(submissions.id, interviewInvites.submissionId))
+      .where(eq(interviewInvites.id, inviteId))
+      .limit(1);
+    const access = row ? await telegramMember(user.id, row.submission.companyId) : null;
+    if (!row || !access) return ctx.answerCallbackQuery({ text: t(locale, "card_open_app"), show_alert: true });
+    const outcome = OUTCOME_CODES[code]!;
+    try {
+      await recordOutcome(row.submission, inviteId, outcome, user.id);
+    } catch (err) {
+      if (!(err instanceof ApiError)) throw err;
+      return ctx.answerCallbackQuery({ text: t(locale, "card_open_app"), show_alert: true });
+    }
+    const label = t(locale, `outcome.${outcome}`);
+    await ctx.answerCallbackQuery({ text: label });
+    // The follow-up (invite again, the offer form, the reason for Not a fit) is on the applicant's page.
+    const text = t(locale, "outcome_saved", { outcome: label });
+    const kb = openButton(new InlineKeyboard(), locale, `/employer/applicants/${row.submission.id}`);
+    await ctx.editMessageText(text, { reply_markup: kb.inline_keyboard.flat().length ? kb : { inline_keyboard: [] } }).catch(() => undefined);
   });
 
   // ── Forwarded posts from company members ──────────────────────────

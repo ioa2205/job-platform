@@ -20,6 +20,7 @@ import { purgeExpired } from "../modules/auth/service.js";
 import { purgeLoginRequests } from "../modules/auth/telegram-confirm.js";
 import { sendWeeklyReports } from "../modules/insights/service.js";
 import { sendInterviewReminders } from "../modules/interviews/service.js";
+import { sendEmployerInterviewReminders } from "../modules/employers/interviews.js";
 import { matchVacancy } from "../modules/matching/service.js";
 import { dispatchPendingCatalogues, refreshCatalogue } from "../modules/matching/catalogue.js";
 import { sendDigests, sendMatchAlert } from "../modules/notifications/alerts.js";
@@ -79,6 +80,8 @@ const handlers: { [N in JobName]: Handler<N> } = {
   },
   "interview-reminders": async () => {
     await sendInterviewReminders();
+    // H7: the team's reminder two hours before and "How did it go?" after; separate rows, each claimed once.
+    await sendEmployerInterviewReminders();
   },
   "follow-ups": async () => {
     await runFollowUps();

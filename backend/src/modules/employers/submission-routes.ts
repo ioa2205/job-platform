@@ -455,7 +455,7 @@ async function detail(submission: Submission) {
  * Limits counted per company rather than per member (HIRING_PLAN.md H4): one event per call, counted over the last
  * hour after membership was checked, so nobody outside the company can use up its allowance.
  */
-async function refuseOverCompanyLimit(companyId: string, type: string, max: number, now = new Date()): Promise<void> {
+export async function refuseOverCompanyLimit(companyId: string, type: string, max: number, now = new Date()): Promise<void> {
   const [row] = await db
     .select({ n: count() })
     .from(events)

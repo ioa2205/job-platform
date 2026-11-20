@@ -155,7 +155,10 @@ function fold(line: string): string {
   return out.join("\r\n ");
 }
 
-export function interviewIcs(i: InterviewRow, now = new Date()): string {
+export function interviewIcs(
+  i: Pick<InterviewRow, "id" | "startsAt" | "durationMinutes" | "title" | "company" | "contactName" | "meetingUrl" | "notes" | "location" | "status">,
+  now = new Date(),
+): string {
   const end = new Date(i.startsAt.getTime() + i.durationMinutes * 60_000);
   const summary = i.company ? `${i.title} — ${i.company}` : i.title;
   const description = [i.contactName ? `Contact: ${i.contactName}` : "", i.meetingUrl ?? "", i.notes ?? ""].filter(Boolean).join("\n");
