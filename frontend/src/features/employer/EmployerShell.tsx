@@ -185,7 +185,7 @@ function EmployerTabBar() {
       aria-label={t("employer.nav.main")}
       className="fixed inset-x-0 bottom-0 z-30 px-2 pb-[max(0.75rem,var(--safe-bottom))] min-[22.5rem]:px-3 lg:hidden"
     >
-      <ul className="mx-auto flex h-16 max-w-xs items-center gap-1 rounded-full bg-surface p-1.5 shadow-menu">
+      <ul className="mx-auto flex h-16 max-w-sm items-center gap-1 rounded-full bg-surface p-1.5 shadow-menu">
         {employerNavItems.map((item) => (
           <li key={item.to} className="flex h-full min-w-10 flex-1 has-data-[status=active]:min-w-0 has-data-[status=active]:flex-initial">
             <Link
