@@ -34,9 +34,9 @@ export function localDate(iso: string, timeZone = config.TIMEZONE): string {
     .replace(/\//g, ".");
 }
 
-function appLink(locale: Locale, path: string): InlineKeyboard | undefined {
+function appLink(locale: Locale, path: string, label = t(locale, "open_app")): InlineKeyboard | undefined {
   if (!config.WEB_APP_URL.startsWith("https://")) return undefined;
-  return new InlineKeyboard().url(t(locale, "open_app"), `${config.WEB_APP_URL}${path}`);
+  return new InlineKeyboard().url(label, `${config.WEB_APP_URL}${path}`);
 }
 
 /** Messages for everything except match cards, which need the full vacancy. */
@@ -191,6 +191,16 @@ export function renderText(locale: Locale, n: Notification): Send | null {
       return {
         text: t(locale, `employer_offer_answered.${n.answer}`, { title: n.title }),
         keyboard: appLink(locale, `/employer/applicants/${n.submissionId}`),
+      };
+    // H8: numbers only, so nothing about a person reaches Telegram.
+    case "employer_weekly_report":
+      return {
+        text: [
+          t(locale, "weekly_title", { company: n.companyName }),
+          t(locale, "weekly_numbers", { applied: n.applied, answered: n.answered, interviews: n.interviews, hires: n.hires }),
+          ...(n.answerRate === null ? [] : [t(locale, "weekly_rate", { rate: Math.round(n.answerRate * 10) })]),
+        ].join("\n"),
+        keyboard: appLink(locale, `/employer/reports/${n.week}`, t(locale, "weekly_open")),
       };
     default:
       return null;

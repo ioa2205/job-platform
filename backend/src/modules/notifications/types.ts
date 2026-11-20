@@ -119,6 +119,18 @@ export type Notification =
       offerId: string;
       answer: "accepted" | "discuss" | "declined" | "expired";
       title: string;
+    }
+  // H8: the weekly report is ready (Mondays, to owners and recruiters). Numbers only; the page has the rest.
+  | {
+      kind: "employer_weekly_report";
+      companyId: string;
+      companyName: string;
+      week: string;
+      applied: number;
+      answered: number;
+      interviews: number;
+      hires: number;
+      answerRate: number | null;
     };
 
 export type ReviewQueue = "company" | "posting" | "report";
@@ -141,6 +153,7 @@ export const WORKSPACE_KINDS = new Set<NotificationKind>([
   "employer_interview_reminder",
   "employer_interview_outcome",
   "employer_offer_answered",
+  "employer_weekly_report",
 ]);
 
 /** Kinds named `employer_…` that go to the candidate: what an employer did about their application. */

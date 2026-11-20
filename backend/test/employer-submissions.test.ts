@@ -385,6 +385,9 @@ describe("the employer's inbox", () => {
       ),
       await emp.client.req("GET", `${emp.base}/submissions/${submissionId}/interviewing`),
       await emp.client.req("POST", `${emp.base}/submissions/${submissionId}/kit`),
+      // H8.
+      await emp.client.req("GET", `${emp.base}/today`),
+      await emp.client.req("GET", `${emp.base}/reports`),
     ];
     for (const r of responses) {
       expect(r.status).toBe(200);

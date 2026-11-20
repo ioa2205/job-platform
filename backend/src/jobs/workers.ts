@@ -15,6 +15,7 @@ import { retryWaitingReviews, reviewSubmission } from "../modules/employers/assi
 import { sendApplicantNotice } from "../modules/employers/applicant-cards.js";
 import { readAddedSubmission } from "../modules/employers/added.js";
 import { sendBriefs } from "../modules/employers/brief.js";
+import { sendWeeklyReports as sendEmployerWeeklyReports } from "../modules/employers/reports.js";
 import { purgeOldTraffic } from "../modules/admin/traffic.js";
 import { purgeExpired } from "../modules/auth/service.js";
 import { purgeLoginRequests } from "../modules/auth/telegram-confirm.js";
@@ -108,6 +109,9 @@ const handlers: { [N in JobName]: Handler<N> } = {
   "employer-briefs": async () => {
     await sendBriefs();
   },
+  "employer-weekly-reports": async () => {
+    await sendEmployerWeeklyReports();
+  },
   "read-added-cv": async ({ submissionId }, meta) => {
     await readAddedSubmission(submissionId, { lastAttempt: meta.lastAttempt });
   },
@@ -188,6 +192,8 @@ export async function startWorkers(options: { catchUp?: boolean } = {}): Promise
     await boss.schedule("retry-reviews", "10 0 * * *", {}, { tz: "UTC" });
     // Morning briefs at each member's chosen hour (local time); a brief missed while asleep comes within 3 hours.
     await boss.schedule("employer-briefs", "0 * * * *", {}, { tz: config.TIMEZONE });
+    // H8: the employers' weekly report, Mondays at 10:00 local; a run missed while asleep is made within 48 hours.
+    await boss.schedule("employer-weekly-reports", "0 10 * * 1", {}, { tz: config.TIMEZONE });
     if (options.catchUp) {
       await enqueue("collect-due-sources", {}, { singletonKey: "visitor-resume", singletonSeconds: 60 });
       await enqueue("refresh-catalogues", {}, { singletonKey: "visitor-resume", singletonSeconds: 60 });
@@ -195,6 +201,7 @@ export async function startWorkers(options: { catchUp?: boolean } = {}): Promise
       await enqueue("employer-maintenance", {}, { singletonKey: "visitor-resume", singletonSeconds: 3600 });
       await enqueue("retry-reviews", {}, { singletonKey: "visitor-resume", singletonSeconds: 3600 });
       await enqueue("employer-briefs", {}, { singletonKey: "visitor-resume", singletonSeconds: 600 });
+      await enqueue("employer-weekly-reports", {}, { singletonKey: "visitor-resume", singletonSeconds: 3600 });
     }
     logger.info("Workers started");
     return stop;

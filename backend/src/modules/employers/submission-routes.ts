@@ -237,7 +237,7 @@ type ChecklistContent = Pick<PostingContent, "mustHaves" | "niceToHaves" | "expe
 
 const addedByName = sql<string | null>`(select u.display_name from users u where u.id = ${submissions.addedBy})`;
 
-const rowColumns = {
+export const rowColumns = {
   submission: submissions,
   title: vacancies.title,
   addedBy: addedByName,
@@ -276,7 +276,7 @@ function reviewRowOut(review: Review | null, checklist: ChecklistContent | null,
   };
 }
 
-function rowOut(r: Row, invited: Set<string>) {
+export function rowOut(r: Row, invited: Set<string>) {
   const s = r.submission;
   return {
     id: s.id,
@@ -300,11 +300,11 @@ function rowOut(r: Row, invited: Set<string>) {
   };
 }
 
-const joinReview = eq(applicantReviews.submissionId, submissions.id);
-const joinPosting = eq(postings.id, submissions.postingId);
+export const joinReview = eq(applicantReviews.submissionId, submissions.id);
+export const joinPosting = eq(postings.id, submissions.postingId);
 
 /** Band order for the Overview stack: best shown first; unreviewed, then flagged, last (`BAND_RANK` in checklist.ts). */
-const bandRank = sql`case ${applicantReviews.band} when 'all' then 0 when 'most' then 1 when 'some' then 2 when 'none' then 3 when 'no_checklist' then 4 when 'check' then 6 else 5 end`;
+export const bandRank = sql`case ${applicantReviews.band} when 'all' then 0 when 'most' then 1 when 'some' then 2 when 'none' then 3 when 'no_checklist' then 4 when 'check' then 6 else 5 end`;
 const countOf = (key: string) => sql`(${applicantReviews.counts}->>${key})::int`;
 
 /** The fit order (HIRING_PLAN.md H3 step 6, `compareFit`): reviewed rows first; flagged and unreviewed ones after. */

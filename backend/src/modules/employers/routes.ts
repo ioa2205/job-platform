@@ -15,6 +15,7 @@ import { claimRoutes } from "./claim-routes.js";
 import { postingRoutes } from "./posting-routes.js";
 import { inviteRoutes } from "./invite-routes.js";
 import { interviewRoutes } from "./interview-routes.js";
+import { todayRoutes } from "./today-routes.js";
 import { memberSettingsRoutes } from "./member-settings.js";
 import { submissionRoutes } from "./submission-routes.js";
 import {
@@ -317,6 +318,8 @@ export const employerRoutes: FastifyPluginAsyncZod = async (app) => {
   await app.register(interviewRoutes);
   // Each member's Telegram settings (HIRING_PLAN.md H5).
   await app.register(memberSettingsRoutes);
+  // The hiring day: what needs you now and the weekly reports (HIRING_PLAN.md H8).
+  await app.register(todayRoutes);
 
   app.put(
     "/workspace",
