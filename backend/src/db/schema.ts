@@ -1740,7 +1740,11 @@ export type ReportNumbers = {
   hires: number;
 };
 
-export type ReportSuggestion = { code: "pay_below_market" | "no_applicants" | "slow_answers"; postingId: string | null; days: number | null };
+export type ReportSuggestion = {
+  code: "pay_below_market" | "no_applicants" | "slow_answers";
+  postingId: string | null;
+  days: number | null;
+};
 
 /** What a weekly report stores: ids, dates and numbers, never a name or a text (HIRING_PLAN.md H8). */
 export type EmployerReportData = {

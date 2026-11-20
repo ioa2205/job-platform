@@ -241,7 +241,12 @@ describe("the line and the cards", () => {
     expect(cardOrder(s)).toEqual(["interviews", "offers"]);
     expect(cardOrder(none)).toEqual([]);
     expect(todayLine({ ...none, newApplicants: 4, waiting: 2 })).toEqual({ code: "new_applicants", count: 4 });
-    expect(cardOrder({ ...none, newApplicants: 4, waiting: 2, closing: 1, feedback: 1 })).toEqual(["review_new", "waiting", "closing", "feedback"]);
+    expect(cardOrder({ ...none, newApplicants: 4, waiting: 2, closing: 1, feedback: 1 })).toEqual([
+      "review_new",
+      "waiting",
+      "closing",
+      "feedback",
+    ]);
     expect(cardOrder({ ...none, interviewsToday: 1, newApplicants: 1, best: 1 })).toEqual(["review_new", "interviews"]);
   });
 });
@@ -285,7 +290,9 @@ describe("GET …/today", () => {
     expect(r.body.newApplicants).toMatchObject({ count: 1, reviewPostingId: emp.postingId });
     expect(r.body.newApplicants.first[0]).toMatchObject({ id: first.submissionId, fullName: "Dilnoza Karimova", title: "Buxgalter" });
     expect(r.body.setup.firstVacancy).toBe(false);
-    expect(r.body.vacancies).toEqual([{ postingId: emp.postingId, title: "Buxgalter", applicants: 1, new: 1, waiting: 0, daysLeft: expect.any(Number) }]);
+    expect(r.body.vacancies).toEqual([
+      { postingId: emp.postingId, title: "Buxgalter", applicants: 1, new: 1, waiting: 0, daysLeft: expect.any(Number) },
+    ]);
     expect(r.body.week.current.applied).toBe(1);
 
     // An agreed interview today (with another applicant) leads now.
@@ -312,7 +319,10 @@ describe("GET …/today", () => {
     expect(r.body.cards.slice(0, 2)).toEqual(["review_new", "interviews"]);
 
     // Waiting more than 3 days: the oldest is named, in whole days.
-    await db.update(submissions).set({ deliveredAt: new Date(Date.now() - 5 * DAY) }).where(eq(submissions.id, first.submissionId));
+    await db
+      .update(submissions)
+      .set({ deliveredAt: new Date(Date.now() - 5 * DAY) })
+      .where(eq(submissions.id, first.submissionId));
     r = await emp.client.req("GET", `${emp.base}/today`);
     expect(r.body.waiting).toEqual({
       count: 1,
@@ -363,9 +373,15 @@ describe("GET …/today", () => {
     expect(r.body.offers.answeredCount).toBe(0);
 
     // Closing within 3 days, and a draft nobody touched for 2 days.
-    await db.update(postings).set({ expiresAt: new Date(Date.now() + 2 * DAY) }).where(eq(postings.id, emp.postingId));
+    await db
+      .update(postings)
+      .set({ expiresAt: new Date(Date.now() + 2 * DAY) })
+      .where(eq(postings.id, emp.postingId));
     const draft = await emp.client.req("POST", `${emp.base}/postings`, { content: { title: "Kassir" } });
-    await db.update(postings).set({ updatedAt: new Date(Date.now() - 3 * DAY) }).where(eq(postings.id, draft.body.posting.id));
+    await db
+      .update(postings)
+      .set({ updatedAt: new Date(Date.now() - 3 * DAY) })
+      .where(eq(postings.id, draft.body.posting.id));
     await emp.client.req("POST", `${emp.base}/postings`, { content: { title: "Fresh draft" } });
     r = await emp.client.req("GET", `${emp.base}/today`);
     expect(r.body.line.code).toBe("closing_soon");
@@ -381,7 +397,10 @@ describe("GET …/today", () => {
     expect((await emp.client.req("GET", `${emp.base}/today`)).body.team).toBeNull();
     const mate = await recruiter(emp);
     await emp.client.req("POST", `${emp.base}/submissions/${a.submissionId}/stage`, { stage: "shortlisted" });
-    await mate.client.req("POST", `${emp.base}/submissions/${b.submissionId}/stage`, { stage: "rejected", rejectionReason: "other_candidate" });
+    await mate.client.req("POST", `${emp.base}/submissions/${b.submissionId}/stage`, {
+      stage: "rejected",
+      rejectionReason: "other_candidate",
+    });
     const r = await mate.client.req("GET", `${emp.base}/today`);
     expect(r.body.team).toEqual([
       { userId: emp.user.id, name: "Owner Person", role: "owner", shortlisted: 1, rejected: 0, invited: 0, offered: 0 },
@@ -421,7 +440,10 @@ describe("the weekly report", () => {
     const a = await delivered(emp, "Aziz Rahimov");
     const b = await delivered(emp, "Bobur Aliyev");
     await delivered(emp, "Komil Nazarov");
-    await db.insert(vacancyViews).values([{ vacancyId: emp.vacancyId, userId: a.user.id }]).onConflictDoNothing();
+    await db
+      .insert(vacancyViews)
+      .values([{ vacancyId: emp.vacancyId, userId: a.user.id }])
+      .onConflictDoNothing();
     await emp.client.req("POST", `${emp.base}/submissions/${a.submissionId}/stage`, { stage: "contacted" });
     await emp.client.req("POST", `${emp.base}/submissions/${b.submissionId}/stage`, { stage: "hired" });
 
@@ -504,7 +526,10 @@ describe("the weekly report", () => {
     let report = await buildReport(emp.companyId, week);
     expect(report.suggestions).toContainEqual({ code: "no_applicants", postingId: emp.postingId, days: null });
     const cand = await delivered(emp);
-    await db.update(submissions).set({ deliveredAt: new Date(Date.now() - 20 * DAY) }).where(eq(submissions.id, cand.submissionId));
+    await db
+      .update(submissions)
+      .set({ deliveredAt: new Date(Date.now() - 20 * DAY) })
+      .where(eq(submissions.id, cand.submissionId));
     report = await buildReport(emp.companyId, week);
     expect(report.suggestions.map((s) => s.code)).toContain("slow_answers");
   });

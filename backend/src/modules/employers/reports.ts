@@ -214,7 +214,13 @@ export function totals(numbers: Iterable<ReportNumbers>): Totals {
 /** Every posting of the company that was ever published (drafts have no numbers). */
 async function companyPostings(companyId: string) {
   return db
-    .select({ id: postings.id, vacancyId: postings.vacancyId, status: postings.status, closedAt: postings.closedAt, content: postings.content })
+    .select({
+      id: postings.id,
+      vacancyId: postings.vacancyId,
+      status: postings.status,
+      closedAt: postings.closedAt,
+      content: postings.content,
+    })
     .from(postings)
     .where(and(eq(postings.companyId, companyId), sql`${postings.status} <> 'draft'`));
 }

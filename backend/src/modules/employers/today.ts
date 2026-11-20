@@ -136,7 +136,12 @@ export async function teamActivity(companyId: string, now = new Date()) {
     .where(
       and(
         eq(events.actor, "employer"),
-        inArray(events.type, ["submission.stage_changed", "submission.invite_created", "submission.interview_scheduled", "submission.offer_sent"]),
+        inArray(events.type, [
+          "submission.stage_changed",
+          "submission.invite_created",
+          "submission.interview_scheduled",
+          "submission.offer_sent",
+        ]),
         gte(events.createdAt, since),
         sql`${events.data}->>'companyId' = ${companyId}`,
         isNotNull(events.userId),
@@ -203,7 +208,12 @@ export async function today(
         .leftJoin(applicantReviews, joinReview)
         .leftJoin(postings, joinPosting)
         .where(unanswered(companyId))
-        .orderBy(sql`${waited} desc`, sql`case when ${waited} then 0 else ${bandRank} end`, asc(submissions.deliveredAt), asc(submissions.id))
+        .orderBy(
+          sql`${waited} desc`,
+          sql`case when ${waited} then 0 else ${bandRank} end`,
+          asc(submissions.deliveredAt),
+          asc(submissions.id),
+        )
         .limit(CARD_ROWS),
       db
         .select({ submissionId: submissions.id, fullName: name, title, deliveredAt: submissions.deliveredAt, source: submissions.source })
@@ -327,7 +337,14 @@ export async function today(
   const vacancies_ = live
     .map((p) => {
       const c = counts.get(p.id)!;
-      return { postingId: p.id, title: p.content.title ?? null, applicants: c.applicants, new: c.new, waiting: c.waiting, daysLeft: c.daysLeft };
+      return {
+        postingId: p.id,
+        title: p.content.title ?? null,
+        applicants: c.applicants,
+        new: c.new,
+        waiting: c.waiting,
+        daysLeft: c.daysLeft,
+      };
     })
     .sort((a, b) => b.waiting - a.waiting || b.new - a.new || (a.title ?? "").localeCompare(b.title ?? ""));
 
@@ -348,7 +365,10 @@ export async function today(
   const iso = (d: Date | null) => (d ? d.toISOString() : null);
   const deciding = DECIDING_ROLES.includes(member.role);
   const [members] = deciding
-    ? await db.select({ n: sql<number>`count(*)::int` }).from(companyMembers).where(eq(companyMembers.companyId, companyId))
+    ? await db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(companyMembers)
+        .where(eq(companyMembers.companyId, companyId))
     : [];
   const memberCount = members?.n ?? 0;
 
