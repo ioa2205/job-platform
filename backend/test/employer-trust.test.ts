@@ -186,6 +186,8 @@ describe("public vacancy page", () => {
         "salaryPeriod",
         "schedule",
         "title",
+        // H10: the second language, when it is current.
+        "translations",
         "workFormat",
       ].sort(),
     );

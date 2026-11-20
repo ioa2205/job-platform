@@ -2997,6 +2997,172 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/invitations/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Whether employers you applied to may invite you, and the companies you stopped. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            allowed: boolean;
+                            optedOut: {
+                                /** Format: uuid */
+                                companyId: string;
+                                name: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        /** @description Turns invitations from employers you applied to on or off. Nothing else in your preferences changes. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        allowed: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            allowed: boolean;
+                            optedOut: {
+                                /** Format: uuid */
+                                companyId: string;
+                                name: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invitations/{id}/opt-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description "Don't invite me again (this company)" from an invitation you received. 404 for anyone else's. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            allowed: boolean;
+                            optedOut: {
+                                /** Format: uuid */
+                                companyId: string;
+                                name: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invitations/opt-outs/{companyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Lets a company you stopped invite you again. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            allowed: boolean;
+                            optedOut: {
+                                /** Format: uuid */
+                                companyId: string;
+                                name: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/feed/refresh": {
         parameters: {
             query?: never;
@@ -3342,6 +3508,26 @@ export interface paths {
                                     text: string;
                                     mustBeYes: boolean;
                                 }[];
+                                translations: {
+                                    uz_latn?: {
+                                        title: string;
+                                        description: string;
+                                        responsibilities: string[];
+                                        requirements: string[];
+                                        benefits: string[];
+                                        /** @enum {string} */
+                                        source: "machine" | "edited";
+                                    };
+                                    ru?: {
+                                        title: string;
+                                        description: string;
+                                        responsibilities: string[];
+                                        requirements: string[];
+                                        benefits: string[];
+                                        /** @enum {string} */
+                                        source: "machine" | "edited";
+                                    };
+                                };
                             };
                             match: {
                                 /** Format: uuid */
@@ -3841,6 +4027,26 @@ export interface paths {
                                     text: string;
                                     mustBeYes: boolean;
                                 }[];
+                                translations: {
+                                    uz_latn?: {
+                                        title: string;
+                                        description: string;
+                                        responsibilities: string[];
+                                        requirements: string[];
+                                        benefits: string[];
+                                        /** @enum {string} */
+                                        source: "machine" | "edited";
+                                    };
+                                    ru?: {
+                                        title: string;
+                                        description: string;
+                                        responsibilities: string[];
+                                        requirements: string[];
+                                        benefits: string[];
+                                        /** @enum {string} */
+                                        source: "machine" | "edited";
+                                    };
+                                };
                             };
                         };
                     };
@@ -12020,7 +12226,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description One posting with the same counts as the list, and series: the last 30 days (oldest first) of signed-in opens, link opens and applications. reviewable: open applicants the assistant would check again if the must-haves changed (at most 200; 0 without AI), for the editor's warning. */
+        /** @description One posting with the same counts as the list, and series: the last 30 days (oldest first) of signed-in opens, link opens and applications. reviewable: open applicants the assistant would check again if the must-haves changed (at most 200; 0 without AI), for the editor's warning. diagnostics (H10): for a live vacancy, the first two of the daily rule-based diagnoses (code, the editor field to change, params); null before the first run. */
         get: {
             parameters: {
                 query?: never;
@@ -12156,6 +12362,17 @@ export interface paths {
                                 applied: number;
                             }[];
                             reviewable: number;
+                            diagnostics: {
+                                computedAt: string;
+                                items: {
+                                    /** @enum {string} */
+                                    code: "few_fit" | "pay_below_market" | "pay_missing" | "low_open_rate" | "low_apply_rate" | "language_gate" | "too_many_must_haves" | "slow_answers";
+                                    field: string | null;
+                                    params: {
+                                        [key: string]: string | number;
+                                    };
+                                }[];
+                            } | null;
                         };
                     };
                 };
@@ -13683,6 +13900,281 @@ export interface paths {
                                     } | null;
                                 };
                             };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/postings/{postingId}/reach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Who the posting's saved content reaches (HIRING_PLAN.md H10): fits = active candidates who fit at level good or better and no rule of theirs excludes it; activeThisWeek = of them, people active in the last 7 days. Both are rounded down to tens and null below 10. status: ok; small_platform (too few profiles yet: both null); timeout (the 3-second budget ran out: both null); incomplete (no title yet). Cached 10 minutes per content; 30 computations an hour per company. No AI, nothing stored. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "ok" | "small_platform" | "timeout" | "incomplete";
+                            fits: number | null;
+                            activeThisWeek: number | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/postings/{postingId}/translation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The vacancy's second language (H10): Uzbek ↔ Russian, both for an English original. Entries appear after the vacancy goes live (a background job translates it). outdated: the original changed since, so candidates don't see it; replacedEdit: the original changed after an edit and this is a new machine translation to check. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string|null} */
+                            original: "uz_latn" | "uz_cyrl" | "ru" | "en" | null;
+                            targets: ("uz_latn" | "ru")[];
+                            entries: {
+                                /** @enum {string} */
+                                language: "uz_latn" | "ru";
+                                title: string;
+                                description: string;
+                                responsibilities: string[];
+                                requirements: string[];
+                                benefits: string[];
+                                /** @enum {string} */
+                                source: "machine" | "edited";
+                                outdated: boolean;
+                                replacedEdit: boolean;
+                                translatedAt: string;
+                            }[];
+                            aiAvailable: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/postings/{postingId}/translation/{language}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Saves the employer's translation (source edited: checked by the employer). Each list must have as many lines as the original (translation_mismatch); the words go through the scam rules (translation_flagged); a language the vacancy is not translated into is translation_language. A live vacancy shows it to candidates at once. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                    language: "uz_latn" | "ru";
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title: string;
+                        description: string;
+                        responsibilities: string[];
+                        requirements: string[];
+                        benefits: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string|null} */
+                            original: "uz_latn" | "uz_cyrl" | "ru" | "en" | null;
+                            targets: ("uz_latn" | "ru")[];
+                            entries: {
+                                /** @enum {string} */
+                                language: "uz_latn" | "ru";
+                                title: string;
+                                description: string;
+                                responsibilities: string[];
+                                requirements: string[];
+                                benefits: string[];
+                                /** @enum {string} */
+                                source: "machine" | "edited";
+                                outdated: boolean;
+                                replacedEdit: boolean;
+                                translatedAt: string;
+                            }[];
+                            aiAvailable: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/postings/{postingId}/past-applicants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description People who applied to this company before and may fit this live vacancy (H10): at most 20, best title match first, each with the earlier vacancy, how far they got and the summary of their earlier review. Only people who allow invitations, were not hired here, have not applied or been invited to this vacancy, and were not invited by this company in the last 14 days. Empty unless the vacancy is live. No AI. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                submissionId: string;
+                                fullName: string | null;
+                                headline: string | null;
+                                earlierTitle: string;
+                                /** @enum {string} */
+                                stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "rejected" | "closed";
+                                appliedAt: string;
+                                summary: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/postings/{postingId}/past-applicants/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Invites the chosen past applicants (at most 20 earlier submission ids) to apply: each gets employer_invitation. Every id is checked again; anyone no longer eligible (or another company's id) is skipped as not_eligible. Once per person and vacancy, at most once per person and company every 14 days; 10 calls an hour per company. Only a live vacancy (invalid_transition otherwise). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        submissionIds: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            invited: number;
+                            skipped: {
+                                /** Format: uuid */
+                                submissionId: string;
+                                /** @enum {string} */
+                                reason: "not_eligible";
+                            }[];
                         };
                     };
                 };
