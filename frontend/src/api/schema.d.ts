@@ -5026,6 +5026,34 @@ export interface paths {
                                     respondedAt: string | null;
                                     /** Format: uuid */
                                     interviewId: string | null;
+                                    slots: {
+                                        startsAt: string;
+                                        durationMinutes: number;
+                                    }[];
+                                    chosenSlot: number | null;
+                                } | null;
+                                employerOffer?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    /** Format: uuid */
+                                    vacancyId: string;
+                                    title: string;
+                                    company: string;
+                                    amount: number;
+                                    /** @enum {string} */
+                                    currency: "UZS" | "USD" | "EUR" | "RUB";
+                                    /** @enum {string} */
+                                    period: "month" | "hour" | "day" | "week" | "year" | "project";
+                                    gross: boolean | null;
+                                    startDate: string | null;
+                                    answerBy: string;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "sent" | "accepted" | "discuss" | "declined" | "withdrawn" | "expired";
+                                    respondedAt: string | null;
+                                    createdAt: string;
                                 } | null;
                             };
                             created: boolean;
@@ -5300,6 +5328,34 @@ export interface paths {
                                     respondedAt: string | null;
                                     /** Format: uuid */
                                     interviewId: string | null;
+                                    slots: {
+                                        startsAt: string;
+                                        durationMinutes: number;
+                                    }[];
+                                    chosenSlot: number | null;
+                                } | null;
+                                employerOffer?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    /** Format: uuid */
+                                    vacancyId: string;
+                                    title: string;
+                                    company: string;
+                                    amount: number;
+                                    /** @enum {string} */
+                                    currency: "UZS" | "USD" | "EUR" | "RUB";
+                                    /** @enum {string} */
+                                    period: "month" | "hour" | "day" | "week" | "year" | "project";
+                                    gross: boolean | null;
+                                    startDate: string | null;
+                                    answerBy: string;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "sent" | "accepted" | "discuss" | "declined" | "withdrawn" | "expired";
+                                    respondedAt: string | null;
+                                    createdAt: string;
                                 } | null;
                             };
                             created: boolean;
@@ -5669,6 +5725,34 @@ export interface paths {
                                     respondedAt: string | null;
                                     /** Format: uuid */
                                     interviewId: string | null;
+                                    slots: {
+                                        startsAt: string;
+                                        durationMinutes: number;
+                                    }[];
+                                    chosenSlot: number | null;
+                                } | null;
+                                employerOffer?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    /** Format: uuid */
+                                    vacancyId: string;
+                                    title: string;
+                                    company: string;
+                                    amount: number;
+                                    /** @enum {string} */
+                                    currency: "UZS" | "USD" | "EUR" | "RUB";
+                                    /** @enum {string} */
+                                    period: "month" | "hour" | "day" | "week" | "year" | "project";
+                                    gross: boolean | null;
+                                    startDate: string | null;
+                                    answerBy: string;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "sent" | "accepted" | "discuss" | "declined" | "withdrawn" | "expired";
+                                    respondedAt: string | null;
+                                    createdAt: string;
                                 } | null;
                             };
                         };
@@ -6045,6 +6129,34 @@ export interface paths {
                                     respondedAt: string | null;
                                     /** Format: uuid */
                                     interviewId: string | null;
+                                    slots: {
+                                        startsAt: string;
+                                        durationMinutes: number;
+                                    }[];
+                                    chosenSlot: number | null;
+                                } | null;
+                                employerOffer?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    /** Format: uuid */
+                                    vacancyId: string;
+                                    title: string;
+                                    company: string;
+                                    amount: number;
+                                    /** @enum {string} */
+                                    currency: "UZS" | "USD" | "EUR" | "RUB";
+                                    /** @enum {string} */
+                                    period: "month" | "hour" | "day" | "week" | "year" | "project";
+                                    gross: boolean | null;
+                                    startDate: string | null;
+                                    answerBy: string;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "sent" | "accepted" | "discuss" | "declined" | "withdrawn" | "expired";
+                                    respondedAt: string | null;
+                                    createdAt: string;
                                 } | null;
                             };
                         };
@@ -6343,6 +6455,34 @@ export interface paths {
                                     respondedAt: string | null;
                                     /** Format: uuid */
                                     interviewId: string | null;
+                                    slots: {
+                                        startsAt: string;
+                                        durationMinutes: number;
+                                    }[];
+                                    chosenSlot: number | null;
+                                } | null;
+                                employerOffer?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    /** Format: uuid */
+                                    vacancyId: string;
+                                    title: string;
+                                    company: string;
+                                    amount: number;
+                                    /** @enum {string} */
+                                    currency: "UZS" | "USD" | "EUR" | "RUB";
+                                    /** @enum {string} */
+                                    period: "month" | "hour" | "day" | "week" | "year" | "project";
+                                    gross: boolean | null;
+                                    startDate: string | null;
+                                    answerBy: string;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "sent" | "accepted" | "discuss" | "declined" | "withdrawn" | "expired";
+                                    respondedAt: string | null;
+                                    createdAt: string;
                                 } | null;
                             };
                         };
@@ -6645,6 +6785,34 @@ export interface paths {
                                     respondedAt: string | null;
                                     /** Format: uuid */
                                     interviewId: string | null;
+                                    slots: {
+                                        startsAt: string;
+                                        durationMinutes: number;
+                                    }[];
+                                    chosenSlot: number | null;
+                                } | null;
+                                employerOffer?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    /** Format: uuid */
+                                    vacancyId: string;
+                                    title: string;
+                                    company: string;
+                                    amount: number;
+                                    /** @enum {string} */
+                                    currency: "UZS" | "USD" | "EUR" | "RUB";
+                                    /** @enum {string} */
+                                    period: "month" | "hour" | "day" | "week" | "year" | "project";
+                                    gross: boolean | null;
+                                    startDate: string | null;
+                                    answerBy: string;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "sent" | "accepted" | "discuss" | "declined" | "withdrawn" | "expired";
+                                    respondedAt: string | null;
+                                    createdAt: string;
                                 } | null;
                             };
                         };
@@ -6947,6 +7115,34 @@ export interface paths {
                                     respondedAt: string | null;
                                     /** Format: uuid */
                                     interviewId: string | null;
+                                    slots: {
+                                        startsAt: string;
+                                        durationMinutes: number;
+                                    }[];
+                                    chosenSlot: number | null;
+                                } | null;
+                                employerOffer?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    /** Format: uuid */
+                                    vacancyId: string;
+                                    title: string;
+                                    company: string;
+                                    amount: number;
+                                    /** @enum {string} */
+                                    currency: "UZS" | "USD" | "EUR" | "RUB";
+                                    /** @enum {string} */
+                                    period: "month" | "hour" | "day" | "week" | "year" | "project";
+                                    gross: boolean | null;
+                                    startDate: string | null;
+                                    answerBy: string;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "sent" | "accepted" | "discuss" | "declined" | "withdrawn" | "expired";
+                                    respondedAt: string | null;
+                                    createdAt: string;
                                 } | null;
                             };
                         };
@@ -7255,6 +7451,34 @@ export interface paths {
                                     respondedAt: string | null;
                                     /** Format: uuid */
                                     interviewId: string | null;
+                                    slots: {
+                                        startsAt: string;
+                                        durationMinutes: number;
+                                    }[];
+                                    chosenSlot: number | null;
+                                } | null;
+                                employerOffer?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    /** Format: uuid */
+                                    vacancyId: string;
+                                    title: string;
+                                    company: string;
+                                    amount: number;
+                                    /** @enum {string} */
+                                    currency: "UZS" | "USD" | "EUR" | "RUB";
+                                    /** @enum {string} */
+                                    period: "month" | "hour" | "day" | "week" | "year" | "project";
+                                    gross: boolean | null;
+                                    startDate: string | null;
+                                    answerBy: string;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "sent" | "accepted" | "discuss" | "declined" | "withdrawn" | "expired";
+                                    respondedAt: string | null;
+                                    createdAt: string;
                                 } | null;
                             };
                         };
@@ -7557,6 +7781,34 @@ export interface paths {
                                     respondedAt: string | null;
                                     /** Format: uuid */
                                     interviewId: string | null;
+                                    slots: {
+                                        startsAt: string;
+                                        durationMinutes: number;
+                                    }[];
+                                    chosenSlot: number | null;
+                                } | null;
+                                employerOffer?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    /** Format: uuid */
+                                    vacancyId: string;
+                                    title: string;
+                                    company: string;
+                                    amount: number;
+                                    /** @enum {string} */
+                                    currency: "UZS" | "USD" | "EUR" | "RUB";
+                                    /** @enum {string} */
+                                    period: "month" | "hour" | "day" | "week" | "year" | "project";
+                                    gross: boolean | null;
+                                    startDate: string | null;
+                                    answerBy: string;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "sent" | "accepted" | "discuss" | "declined" | "withdrawn" | "expired";
+                                    respondedAt: string | null;
+                                    createdAt: string;
                                 } | null;
                             };
                         };
@@ -7867,6 +8119,34 @@ export interface paths {
                                     respondedAt: string | null;
                                     /** Format: uuid */
                                     interviewId: string | null;
+                                    slots: {
+                                        startsAt: string;
+                                        durationMinutes: number;
+                                    }[];
+                                    chosenSlot: number | null;
+                                } | null;
+                                employerOffer?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    /** Format: uuid */
+                                    vacancyId: string;
+                                    title: string;
+                                    company: string;
+                                    amount: number;
+                                    /** @enum {string} */
+                                    currency: "UZS" | "USD" | "EUR" | "RUB";
+                                    /** @enum {string} */
+                                    period: "month" | "hour" | "day" | "week" | "year" | "project";
+                                    gross: boolean | null;
+                                    startDate: string | null;
+                                    answerBy: string;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "sent" | "accepted" | "discuss" | "declined" | "withdrawn" | "expired";
+                                    respondedAt: string | null;
+                                    createdAt: string;
                                 } | null;
                             };
                         };
@@ -8207,6 +8487,34 @@ export interface paths {
                                     respondedAt: string | null;
                                     /** Format: uuid */
                                     interviewId: string | null;
+                                    slots: {
+                                        startsAt: string;
+                                        durationMinutes: number;
+                                    }[];
+                                    chosenSlot: number | null;
+                                } | null;
+                                employerOffer?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    /** Format: uuid */
+                                    vacancyId: string;
+                                    title: string;
+                                    company: string;
+                                    amount: number;
+                                    /** @enum {string} */
+                                    currency: "UZS" | "USD" | "EUR" | "RUB";
+                                    /** @enum {string} */
+                                    period: "month" | "hour" | "day" | "week" | "year" | "project";
+                                    gross: boolean | null;
+                                    startDate: string | null;
+                                    answerBy: string;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "sent" | "accepted" | "discuss" | "declined" | "withdrawn" | "expired";
+                                    respondedAt: string | null;
+                                    createdAt: string;
                                 } | null;
                             };
                         };
@@ -8227,7 +8535,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Interview invitations waiting for the candidate's answer, soonest first, with the job title. */
+        /** @description Interview invitations waiting for the candidate's answer while any offered time is ahead, soonest first, with the job title. */
         get: {
             parameters: {
                 query?: never;
@@ -8264,6 +8572,11 @@ export interface paths {
                                 respondedAt: string | null;
                                 /** Format: uuid */
                                 interviewId: string | null;
+                                slots: {
+                                    startsAt: string;
+                                    durationMinutes: number;
+                                }[];
+                                chosenSlot: number | null;
                                 /** Format: uuid */
                                 vacancyId: string;
                                 title: string;
@@ -8290,7 +8603,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Accepts an interview invitation: adds it to Interviews (calendar file, brief and reminders as for any interview) and moves the application to Interview. Accepting twice returns the same interview. invite_expired when its time has passed, invite_not_open when the employer cancelled it or the outcome is final. */
+        /** @description Accepts an interview invitation at one of the offered times (`slotIndex`, needed when more than one was offered: slot_required): adds it to Interviews (calendar file, brief and reminders as for any interview) and moves the application to Interview. Accepting twice returns the same interview. slot_passed when that time has passed, invite_expired when every time has, invite_not_open when the employer cancelled it or the outcome is final. */
         post: {
             parameters: {
                 query?: never;
@@ -8301,7 +8614,13 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": {
+                        slotIndex?: number;
+                    } | null;
+                };
+            };
             responses: {
                 /** @description Default Response */
                 200: {
@@ -8330,6 +8649,11 @@ export interface paths {
                                 respondedAt: string | null;
                                 /** Format: uuid */
                                 interviewId: string | null;
+                                slots: {
+                                    startsAt: string;
+                                    durationMinutes: number;
+                                }[];
+                                chosenSlot: number | null;
                             };
                         };
                     };
@@ -8398,6 +8722,141 @@ export interface paths {
                                 respondedAt: string | null;
                                 /** Format: uuid */
                                 interviewId: string | null;
+                                slots: {
+                                    startsAt: string;
+                                    durationMinutes: number;
+                                }[];
+                                chosenSlot: number | null;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Job offers from employers here that wait for the candidate's answer (sent, or being talked about), newest first. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                /** Format: uuid */
+                                vacancyId: string;
+                                title: string;
+                                company: string;
+                                amount: number;
+                                /** @enum {string} */
+                                currency: "UZS" | "USD" | "EUR" | "RUB";
+                                /** @enum {string} */
+                                period: "month" | "hour" | "day" | "week" | "year" | "project";
+                                gross: boolean | null;
+                                startDate: string | null;
+                                answerBy: string;
+                                note: string | null;
+                                /** @enum {string} */
+                                status: "sent" | "accepted" | "discuss" | "declined" | "withdrawn" | "expired";
+                                respondedAt: string | null;
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/{id}/offers/{offerId}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Answers a job offer: accept, "let's talk" (it stays open), or decline. Declining withdraws the application, so the employer no longer keeps the CV. The employer is told. offer_closed when it was withdrawn, expired or already answered. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    offerId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        answer: "accept" | "discuss" | "decline";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            offer: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                /** Format: uuid */
+                                vacancyId: string;
+                                title: string;
+                                company: string;
+                                amount: number;
+                                /** @enum {string} */
+                                currency: "UZS" | "USD" | "EUR" | "RUB";
+                                /** @enum {string} */
+                                period: "month" | "hour" | "day" | "week" | "year" | "project";
+                                gross: boolean | null;
+                                startDate: string | null;
+                                answerBy: string;
+                                note: string | null;
+                                /** @enum {string} */
+                                status: "sent" | "accepted" | "discuss" | "declined" | "withdrawn" | "expired";
+                                respondedAt: string | null;
+                                createdAt: string;
                             };
                         };
                     };
@@ -13227,6 +13686,16 @@ export interface paths {
                                     declineReason: "time" | "not_interested" | null;
                                     respondedAt: string | null;
                                     createdAt: string;
+                                    /** @enum {string} */
+                                    kind: "invite" | "scheduled";
+                                    slots: {
+                                        startsAt: string;
+                                        durationMinutes: number;
+                                    }[];
+                                    chosenSlot: number | null;
+                                    /** @enum {string|null} */
+                                    outcome: "next_round" | "offer" | "not_fit" | "no_show" | null;
+                                    outcomeAt: string | null;
                                 }[];
                                 history: {
                                     at: string;
@@ -13490,6 +13959,16 @@ export interface paths {
                                     declineReason: "time" | "not_interested" | null;
                                     respondedAt: string | null;
                                     createdAt: string;
+                                    /** @enum {string} */
+                                    kind: "invite" | "scheduled";
+                                    slots: {
+                                        startsAt: string;
+                                        durationMinutes: number;
+                                    }[];
+                                    chosenSlot: number | null;
+                                    /** @enum {string|null} */
+                                    outcome: "next_round" | "offer" | "not_fit" | "no_show" | null;
+                                    outcomeAt: string | null;
                                 }[];
                                 history: {
                                     at: string;
@@ -13830,6 +14309,16 @@ export interface paths {
                                     declineReason: "time" | "not_interested" | null;
                                     respondedAt: string | null;
                                     createdAt: string;
+                                    /** @enum {string} */
+                                    kind: "invite" | "scheduled";
+                                    slots: {
+                                        startsAt: string;
+                                        durationMinutes: number;
+                                    }[];
+                                    chosenSlot: number | null;
+                                    /** @enum {string|null} */
+                                    outcome: "next_round" | "offer" | "not_fit" | "no_show" | null;
+                                    outcomeAt: string | null;
                                 }[];
                                 history: {
                                     at: string;
@@ -14067,6 +14556,16 @@ export interface paths {
                                     declineReason: "time" | "not_interested" | null;
                                     respondedAt: string | null;
                                     createdAt: string;
+                                    /** @enum {string} */
+                                    kind: "invite" | "scheduled";
+                                    slots: {
+                                        startsAt: string;
+                                        durationMinutes: number;
+                                    }[];
+                                    chosenSlot: number | null;
+                                    /** @enum {string|null} */
+                                    outcome: "next_round" | "offer" | "not_fit" | "no_show" | null;
+                                    outcomeAt: string | null;
                                 }[];
                                 history: {
                                     at: string;
@@ -14403,7 +14902,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Invites the applicant to an interview from one hour to 60 days ahead. One invitation can wait for an answer at a time (invite_exists); to suggest another time, cancel it and invite again. The candidate is told in the app and in Telegram. Refused for a final outcome (invalid_transition). */
+        /** @description Invites the applicant to an interview at one of up to three times (`slots`), each from one hour to 60 days ahead and at least 30 minutes apart. One invitation can wait for an answer at a time (invite_exists); to suggest other times, cancel it and invite again. The candidate picks a time and is told in the app and in Telegram. For someone the team added (H6) this books the interview at one time instead (`kind: scheduled`, from now to 60 days ahead), tells nobody and moves them to Interview. The older single `startsAt` and `durationMinutes` are still accepted. Refused for a final outcome (invalid_transition). */
         post: {
             parameters: {
                 query?: never;
@@ -14417,9 +14916,14 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
+                        slots?: {
+                            /** Format: date-time */
+                            startsAt: string;
+                            durationMinutes: number;
+                        }[];
                         /** Format: date-time */
-                        startsAt: string;
-                        durationMinutes: number;
+                        startsAt?: string;
+                        durationMinutes?: number;
                         /** @enum {string} */
                         format: "online" | "in_person" | "phone";
                         location?: string | null;
@@ -14452,6 +14956,16 @@ export interface paths {
                                 declineReason: "time" | "not_interested" | null;
                                 respondedAt: string | null;
                                 createdAt: string;
+                                /** @enum {string} */
+                                kind: "invite" | "scheduled";
+                                slots: {
+                                    startsAt: string;
+                                    durationMinutes: number;
+                                }[];
+                                chosenSlot: number | null;
+                                /** @enum {string|null} */
+                                outcome: "next_round" | "offer" | "not_fit" | "no_show" | null;
+                                outcomeAt: string | null;
                             };
                         };
                     };
@@ -14508,6 +15022,574 @@ export interface paths {
                                 status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
                                 /** @enum {string|null} */
                                 declineReason: "time" | "not_interested" | null;
+                                respondedAt: string | null;
+                                createdAt: string;
+                                /** @enum {string} */
+                                kind: "invite" | "scheduled";
+                                slots: {
+                                    startsAt: string;
+                                    durationMinutes: number;
+                                }[];
+                                chosenSlot: number | null;
+                                /** @enum {string|null} */
+                                outcome: "next_round" | "offer" | "not_fit" | "no_show" | null;
+                                outcomeAt: string | null;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/interviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The company's interviews that overlap [from, to) (at most 120 days), soonest first: agreed ones by their time and invitations still waiting by any offered time. Optionally for one vacancy (`postingId`). */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                    postingId?: string;
+                };
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            interviews: {
+                                invite: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    startsAt: string;
+                                    durationMinutes: number;
+                                    /** @enum {string} */
+                                    format: "online" | "in_person" | "phone";
+                                    location: string | null;
+                                    meetingUrl: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+                                    /** @enum {string|null} */
+                                    declineReason: "time" | "not_interested" | null;
+                                    respondedAt: string | null;
+                                    createdAt: string;
+                                    /** @enum {string} */
+                                    kind: "invite" | "scheduled";
+                                    slots: {
+                                        startsAt: string;
+                                        durationMinutes: number;
+                                    }[];
+                                    chosenSlot: number | null;
+                                    /** @enum {string|null} */
+                                    outcome: "next_round" | "offer" | "not_fit" | "no_show" | null;
+                                    outcomeAt: string | null;
+                                };
+                                /** Format: uuid */
+                                submissionId: string;
+                                /** Format: uuid */
+                                postingId: string | null;
+                                /** Format: uuid */
+                                vacancyId: string;
+                                title: string;
+                                fullName: string | null;
+                                /** @enum {string} */
+                                source: "platform" | "added";
+                                stage: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/interviews/{inviteId}/calendar.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description An agreed interview as a calendar file (.ics) for the team's calendar: the applicant's name as written and the vacancy. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    inviteId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/submissions/{submissionId}/interviewing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What the applicant page shows about interviewing them: the interview kit (if built), the team's feedback this member may read (deciders see all; others after writing their own) with the yes/maybe/no count, and offers. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    submissionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            kit: {
+                                role: {
+                                    id: string;
+                                    text: string;
+                                    goodAnswer: string | null;
+                                    itemId: string | null;
+                                }[];
+                                person: {
+                                    id: string;
+                                    text: string;
+                                    goodAnswer: string | null;
+                                    itemId: string | null;
+                                }[];
+                                /** @enum {string} */
+                                roleSource: "ai" | "template";
+                                /** @enum {string} */
+                                personSource: "ai" | "template";
+                                /** @enum {string} */
+                                language: "en" | "ru" | "uz_latn" | "uz_cyrl";
+                                updatedAt: string;
+                            } | null;
+                            feedback: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                inviteId: string;
+                                authorName: string | null;
+                                mine: boolean;
+                                ratings: {
+                                    [key: string]: "strong" | "ok" | "weak" | "not_covered";
+                                };
+                                /** @enum {string} */
+                                overall: "yes" | "maybe" | "no";
+                                notes: string | null;
+                                updatedAt: string;
+                            }[];
+                            summary: {
+                                yes: number;
+                                maybe: number;
+                                no: number;
+                            };
+                            offers: {
+                                /** Format: uuid */
+                                id: string;
+                                amount: number;
+                                /** @enum {string} */
+                                currency: "UZS" | "USD" | "EUR" | "RUB";
+                                /** @enum {string} */
+                                period: "month" | "hour" | "day" | "week" | "year" | "project";
+                                gross: boolean | null;
+                                startDate: string | null;
+                                answerBy: string;
+                                note: string | null;
+                                /** @enum {string} */
+                                status: "sent" | "accepted" | "discuss" | "declined" | "withdrawn" | "expired";
+                                respondedAt: string | null;
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/submissions/{submissionId}/kit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Builds the interview kit (or returns it when nothing changed): 5–7 questions for the role, one per must-have first, and 3–5 for this person from the review's open lines (never from the CV). Questions about personal matters are dropped. Plain templates when AI is unavailable. At most 30 new kits an hour per company. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    submissionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            kit: {
+                                role: {
+                                    id: string;
+                                    text: string;
+                                    goodAnswer: string | null;
+                                    itemId: string | null;
+                                }[];
+                                person: {
+                                    id: string;
+                                    text: string;
+                                    goodAnswer: string | null;
+                                    itemId: string | null;
+                                }[];
+                                /** @enum {string} */
+                                roleSource: "ai" | "template";
+                                /** @enum {string} */
+                                personSource: "ai" | "template";
+                                /** @enum {string} */
+                                language: "en" | "ru" | "uz_latn" | "uz_cyrl";
+                                updatedAt: string;
+                            };
+                            cached: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/submissions/{submissionId}/invites/{inviteId}/outcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description "How did it go?" for an agreed interview that started: next round, offer, not a fit, or didn't come. Records it only; the next step (invite again, the offer form, Not a fit) is the team's. "Didn't come" stays with this company and is never shown to the candidate. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    submissionId: string;
+                    inviteId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        outcome: "next_round" | "offer" | "not_fit" | "no_show";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            invite: {
+                                /** Format: uuid */
+                                id: string;
+                                startsAt: string;
+                                durationMinutes: number;
+                                /** @enum {string} */
+                                format: "online" | "in_person" | "phone";
+                                location: string | null;
+                                meetingUrl: string | null;
+                                note: string | null;
+                                /** @enum {string} */
+                                status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+                                /** @enum {string|null} */
+                                declineReason: "time" | "not_interested" | null;
+                                respondedAt: string | null;
+                                createdAt: string;
+                                /** @enum {string} */
+                                kind: "invite" | "scheduled";
+                                slots: {
+                                    startsAt: string;
+                                    durationMinutes: number;
+                                }[];
+                                chosenSlot: number | null;
+                                /** @enum {string|null} */
+                                outcome: "next_round" | "offer" | "not_fit" | "no_show" | null;
+                                outcomeAt: string | null;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/submissions/{submissionId}/invites/{inviteId}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Saves the member's own feedback on an agreed interview: a rating per checklist line (ids from the vacancy's checklist), yes/maybe/no, and notes. Saving again replaces it. Removed with the CV. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    submissionId: string;
+                    inviteId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        ratings: {
+                            [key: string]: "strong" | "ok" | "weak" | "not_covered";
+                        };
+                        /** @enum {string} */
+                        overall: "yes" | "maybe" | "no";
+                        notes?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            feedback: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                inviteId: string;
+                                authorName: string | null;
+                                mine: boolean;
+                                ratings: {
+                                    [key: string]: "strong" | "ok" | "weak" | "not_covered";
+                                };
+                                /** @enum {string} */
+                                overall: "yes" | "maybe" | "no";
+                                notes: string | null;
+                                updatedAt: string;
+                            }[];
+                            summary: {
+                                yes: number;
+                                maybe: number;
+                                no: number;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/submissions/{submissionId}/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Sends a job offer to a platform applicant: pay, start date, the date to answer by (today to 60 days) and a note. Moves them to Offer, puts it in the candidate's Offers and tells them. One open offer at a time (offer_open). People the team added get none (not_platform): move them to Offer instead. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    submissionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        amount: number;
+                        /** @enum {string} */
+                        currency: "UZS" | "USD" | "EUR" | "RUB";
+                        /** @enum {string} */
+                        period: "month" | "hour" | "day" | "week" | "year" | "project";
+                        gross?: boolean | null;
+                        /** Format: date */
+                        startDate?: string | null;
+                        /** Format: date */
+                        answerBy: string;
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            offer: {
+                                /** Format: uuid */
+                                id: string;
+                                amount: number;
+                                /** @enum {string} */
+                                currency: "UZS" | "USD" | "EUR" | "RUB";
+                                /** @enum {string} */
+                                period: "month" | "hour" | "day" | "week" | "year" | "project";
+                                gross: boolean | null;
+                                startDate: string | null;
+                                answerBy: string;
+                                note: string | null;
+                                /** @enum {string} */
+                                status: "sent" | "accepted" | "discuss" | "declined" | "withdrawn" | "expired";
+                                respondedAt: string | null;
+                                createdAt: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/submissions/{submissionId}/offers/{offerId}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Withdraws an open offer. The candidate is told; what the offer filled into their own fields is taken back. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    submissionId: string;
+                    offerId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            offer: {
+                                /** Format: uuid */
+                                id: string;
+                                amount: number;
+                                /** @enum {string} */
+                                currency: "UZS" | "USD" | "EUR" | "RUB";
+                                /** @enum {string} */
+                                period: "month" | "hour" | "day" | "week" | "year" | "project";
+                                gross: boolean | null;
+                                startDate: string | null;
+                                answerBy: string;
+                                note: string | null;
+                                /** @enum {string} */
+                                status: "sent" | "accepted" | "discuss" | "declined" | "withdrawn" | "expired";
                                 respondedAt: string | null;
                                 createdAt: string;
                             };
