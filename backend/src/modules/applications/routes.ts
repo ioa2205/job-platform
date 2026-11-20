@@ -436,7 +436,7 @@ export const applicationRoutes: FastifyPluginAsyncZod = async (app) => {
             .array(
               z.object({
                 id: QuestionId,
-                answer: z.string().max(ANSWER_MAX).refine((v) => !v.includes(" "), "Invalid text"),
+                answer: z.string().max(ANSWER_MAX).refine((v) => !v.includes("\0"), "Invalid text"),
                 save: z.boolean().optional(),
               }),
             )
