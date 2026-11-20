@@ -6,7 +6,17 @@ import { db } from "../../db/client.js";
 import { recordView } from "../employers/activity.js";
 import { CompanyCard, companyCard } from "../employers/company-card.js";
 import { PublicQuestion, publicQuestions } from "../employers/questions.js";
-import { companies, events, listings, matches, postings, sources, vacancies, vacancyListings, type PostingQuestion } from "../../db/schema.js";
+import {
+  companies,
+  events,
+  listings,
+  matches,
+  postings,
+  sources,
+  vacancies,
+  vacancyListings,
+  type PostingQuestion,
+} from "../../db/schema.js";
 import { ApiError, notFound } from "../../http/errors.js";
 import { currentUser, requireUser } from "../../http/security.js";
 import { enqueue } from "../../jobs/queue.js";
@@ -327,7 +337,11 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
         );
       const [posted] = v.companyId
         ? await db
-            .select({ company: companies, publishedAt: postings.publishedAt, questions: sql<PostingQuestion[] | null>`${postings.content}->'questions'` })
+            .select({
+              company: companies,
+              publishedAt: postings.publishedAt,
+              questions: sql<PostingQuestion[] | null>`${postings.content}->'questions'`,
+            })
             .from(companies)
             .leftJoin(postings, and(eq(postings.vacancyId, v.id), eq(postings.companyId, companies.id)))
             .where(eq(companies.id, v.companyId))

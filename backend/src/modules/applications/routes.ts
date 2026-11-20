@@ -222,9 +222,7 @@ async function detailed(a: ApplicationRow) {
   const questions = asked?.questions.length ? { questions: asked.questions } : {};
   return {
     ...out(a),
-    ...(a.materials
-      ? { materials: { ...a.materials, ...questions, cv: await restoreSourceProjectLinks(a.userId, a.materials.cv) } }
-      : {}),
+    ...(a.materials ? { materials: { ...a.materials, ...questions, cv: await restoreSourceProjectLinks(a.userId, a.materials.cv) } } : {}),
     automatic: { available: state.effective >= 2, reason: state.effective >= 2 ? null : (state.lock ?? "level") },
     needsCandidate: vacancy ? needsCandidate(vacancy) : [],
     changes: a.materials ? describeChanges(a.materials, confirmed, a.check) : null,
@@ -436,7 +434,10 @@ export const applicationRoutes: FastifyPluginAsyncZod = async (app) => {
             .array(
               z.object({
                 id: QuestionId,
-                answer: z.string().max(ANSWER_MAX).refine((v) => !v.includes("\0"), "Invalid text"),
+                answer: z
+                  .string()
+                  .max(ANSWER_MAX)
+                  .refine((v) => !v.includes("\0"), "Invalid text"),
                 save: z.boolean().optional(),
               }),
             )

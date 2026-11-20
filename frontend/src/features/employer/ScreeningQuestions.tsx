@@ -211,7 +211,11 @@ type Answer = { id: string; type: "standard" | "yes_no" | "text"; key: string | 
 
 /** An answer's tone: apricot for a no where only a yes fits, lime for a yes there, plain otherwise. */
 const answerTone = (a: Answer) =>
-  answeredNo(a) ? "bg-apricot-soft text-apricot-ink" : a.type === "yes_no" && a.mustBeYes ? "bg-lime-soft text-lime-ink" : "bg-canvas text-ink-2";
+  answeredNo(a)
+    ? "bg-apricot-soft text-apricot-ink"
+    : a.type === "yes_no" && a.mustBeYes
+      ? "bg-lime-soft text-lime-ink"
+      : "bg-canvas text-ink-2";
 
 /** The applicant's page: every answer in full, with the question as the candidate read it (HIRING_PLAN.md H9). */
 export function ScreeningAnswers({ answers }: { answers: readonly Answer[] }) {
@@ -230,7 +234,9 @@ export function ScreeningAnswers({ answers }: { answers: readonly Answer[] }) {
             <dt className="text-sm font-semibold wrap-break-word text-ink-3">{questionLabel(a, i18n)}</dt>
             <dd className="mt-1">
               {a.type === "yes_no" ? (
-                <span className={cn("inline-flex rounded-full px-3 py-1 text-sm font-semibold", answerTone(a))}>{answerLabel(a, i18n)}</span>
+                <span className={cn("inline-flex rounded-full px-3 py-1 text-sm font-semibold", answerTone(a))}>
+                  {answerLabel(a, i18n)}
+                </span>
               ) : (
                 <span className="leading-relaxed wrap-break-word whitespace-pre-line">{a.answer}</span>
               )}

@@ -1244,13 +1244,7 @@ export type PostingContent = {
 
 /** A standard question's key: its text comes from `STANDARD_QUESTIONS` (profile/answers.ts) in the reader's language. */
 export type StandardQuestionKey =
-  | "salary_expectation"
-  | "start_date"
-  | "notice_period"
-  | "relocation"
-  | "business_travel"
-  | "work_format"
-  | "portfolio";
+  "salary_expectation" | "start_date" | "notice_period" | "relocation" | "business_travel" | "work_format" | "portfolio";
 
 /**
  * One screening question (H9). `standard` questions have a `key`; `yes_no` and `text` questions have the employer's

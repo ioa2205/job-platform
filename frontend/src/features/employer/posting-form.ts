@@ -14,8 +14,7 @@ export const QUESTION_CHARS = 200;
 
 /** A screening question while it is edited. `id` comes from the server once saved and is kept across edits. */
 export type QuestionRow =
-  | { id?: string; type: "standard"; key: QuestionKey }
-  | { id?: string; type: "yes_no" | "text"; text: string; mustBeYes: boolean };
+  { id?: string; type: "standard"; key: QuestionKey } | { id?: string; type: "yes_no" | "text"; text: string; mustBeYes: boolean };
 
 /** What the form holds while someone types: plain strings, so nothing is reformatted under the cursor. */
 export type PostingForm = {
@@ -193,13 +192,7 @@ export function sameChecklist(a: PostingForm, b: PostingForm): boolean {
     const set = (list: readonly string[] | null | undefined) =>
       [...new Set((list ?? []).map((s) => s.trim().toLowerCase().replace(/\s+/gu, " ")))].sort();
     const mustBeYes = (c.questions ?? []).flatMap((q) => (q.type === "yes_no" && q.mustBeYes && q.text ? [q.text] : []));
-    return JSON.stringify([
-      set(c.mustHaves),
-      set(c.niceToHaves),
-      set(c.languagesRequired),
-      c.experienceYearsMin ?? null,
-      set(mustBeYes),
-    ]);
+    return JSON.stringify([set(c.mustHaves), set(c.niceToHaves), set(c.languagesRequired), c.experienceYearsMin ?? null, set(mustBeYes)]);
   };
   return key(a) === key(b);
 }

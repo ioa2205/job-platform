@@ -246,7 +246,8 @@ export function ApplicantList({
   const yesNo = questions.filter((q) => q.type === "yes_no");
   // Everyone who answered no where only a yes fits: offered for a posting that has such a question, and company-wide.
   const anyNo = !postingId || yesNo.some((q) => q.mustBeYes);
-  const showAnswers = yesNo.length > 0 || (!postingId && (!!state.answer || (query.data?.items ?? []).some((r) => r.screening.some(answeredNo))));
+  const showAnswers =
+    yesNo.length > 0 || (!postingId && (!!state.answer || (query.data?.items ?? []).some((r) => r.screening.some(answeredNo))));
   const saidNo = pageRows.filter((r) => r.screening.some(answeredNo));
   const sorts = postingId ? POSTING_SORTS : COMPANY_SORTS;
   // The order the server used: fit by default for a posting with must-haves.

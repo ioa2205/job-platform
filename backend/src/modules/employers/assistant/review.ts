@@ -84,7 +84,9 @@ function system(company: Pick<Company, "workingLanguage">): string {
 
 function prompt(blind: string, checklist: ChecklistLine[]): string {
   // H9: screening questions are decided by rule from the answers; the model never sees them.
-  const lines = modelLines(checklist).map((i) => `${i.id} | ${i.kind === "must" ? "must-have" : "nice to have"} | ${i.text}`).join("\n");
+  const lines = modelLines(checklist)
+    .map((i) => `${i.id} | ${i.kind === "must" ? "must-have" : "nice to have"} | ${i.text}`)
+    .join("\n");
   return `<checklist>\n${lines || "(empty)"}\n</checklist>\n<cv>\n${blind}\n</cv>`;
 }
 

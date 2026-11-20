@@ -158,7 +158,15 @@ async function prepared(c: Candidate) {
   return id;
 }
 
-type Question = { id: string; type: string; key: string | null; text: string; mustBeYes: boolean; answer: string | null; fromSaved: boolean };
+type Question = {
+  id: string;
+  type: string;
+  key: string | null;
+  text: string;
+  mustBeYes: boolean;
+  answer: string | null;
+  fromSaved: boolean;
+};
 const questionsOf = async (c: Candidate, id: string) => {
   const r = await c.client.req("GET", `/api/v1/applications/${id}`);
   expect(r.status).toBe(200);
@@ -257,9 +265,7 @@ describe("answering and sending", () => {
   it("fills questions from saved answers, refuses to send until each one is answered, and puts answers in the snapshot", async () => {
     const emp = await employer();
     const c = await candidate(emp.vacancyId);
-    expect(
-      (await c.client.req("PUT", "/api/v1/profile/answers/salary_expectation", { answer: "8 mln so'm" })).status,
-    ).toBe(200);
+    expect((await c.client.req("PUT", "/api/v1/profile/answers/salary_expectation", { answer: "8 mln so'm" })).status).toBe(200);
     const id = await prepared(c);
     const qs = await questionsOf(c, id);
     expect(qs.map((q) => [q.type, q.answer, q.fromSaved])).toEqual([
@@ -287,9 +293,23 @@ describe("answering and sending", () => {
     expect(await sendApplication(id, later(11))).toBe("sent");
     const sub = (await db.query.submissions.findFirst({ where: eq(submissions.applicationId, id) }))!;
     expect(sub.snapshot!.answers).toEqual([
-      { id: qs[0]!.id, type: "standard", key: "salary_expectation", text: "What salary do you expect?", mustBeYes: false, answer: "8 mln so'm" },
+      {
+        id: qs[0]!.id,
+        type: "standard",
+        key: "salary_expectation",
+        text: "What salary do you expect?",
+        mustBeYes: false,
+        answer: "8 mln so'm",
+      },
       { id: qs[1]!.id, type: "yes_no", key: null, text: LICENCE, mustBeYes: true, answer: "yes" },
-      { id: qs[2]!.id, type: "text", key: null, text: "Which accounting programs have you used?", mustBeYes: false, answer: "1C 8.3, Excel" },
+      {
+        id: qs[2]!.id,
+        type: "text",
+        key: null,
+        text: "Which accounting programs have you used?",
+        mustBeYes: false,
+        answer: "1C 8.3, Excel",
+      },
     ]);
     // Only this posting's questions: other saved answers are never copied.
     expect(JSON.stringify(sub.snapshot)).not.toContain("fromSaved");
@@ -308,10 +328,16 @@ describe("answering and sending", () => {
     });
     expect(r.status).toBe(200);
     const rows = await db.select().from(answers).where(eq(answers.userId, c.user.id));
-    expect(rows.map((a) => [a.questionKey, a.question, a.answer])).toEqual([[savedKeyOf({ type: "yes_no", text: LICENCE }), LICENCE, "Yes"]]);
+    expect(rows.map((a) => [a.questionKey, a.question, a.answer])).toEqual([
+      [savedKeyOf({ type: "yes_no", text: LICENCE }), LICENCE, "Yes"],
+    ]);
 
     // The same question, worded with different spacing and case, on a second company's vacancy.
-    const second = await employer({ ...CONTENT, title: "Haydovchi-ekspeditor", questions: [{ type: "yes_no", text: `  ${LICENCE.toUpperCase()} ` }] });
+    const second = await employer({
+      ...CONTENT,
+      title: "Haydovchi-ekspeditor",
+      questions: [{ type: "yes_no", text: `  ${LICENCE.toUpperCase()} ` }],
+    });
     await matchVacancy(second.vacancyId);
     const match = await db.query.matches.findFirst({ where: and(eq(matches.userId, c.user.id), eq(matches.vacancyId, second.vacancyId)) });
     const created = await c.client.req("POST", `/api/v1/matches/${match!.id}/applications`, {});
@@ -327,7 +353,9 @@ describe("answering and sending", () => {
     expect(await questionsOf(c, id)).toBeUndefined();
     expect((await c.client.req("POST", `/api/v1/applications/${id}/approve`)).status).toBe(202);
 
-    const edit = await emp.client.req("PATCH", `${emp.base}/postings/${emp.postingId}`, { content: { ...CONTENT, questions: [QUESTIONS[1]] } });
+    const edit = await emp.client.req("PATCH", `${emp.base}/postings/${emp.postingId}`, {
+      content: { ...CONTENT, questions: [QUESTIONS[1]] },
+    });
     expect(edit.status).toBe(200);
     expect(await sendApplication(id, later(11))).toBe("skipped");
     const app1 = (await db.query.applications.findFirst({ where: eq(applications.id, id) }))!;
@@ -396,13 +424,27 @@ describe("answering and sending", () => {
     expect(told).toHaveLength(1);
     expect(told[0]!.data).toMatchObject({ applicationId: a.id, count: 3, title: "Buxgalter" });
     for (const locale of ["uz", "ru", "en"] as const) {
-      const text = renderText(locale, { kind: "application_answers_needed", applicationId: a.id, vacancyId: emp.vacancyId, title: "Buxgalter", company: "Oila Market", count: 3 })!.text;
+      const text = renderText(locale, {
+        kind: "application_answers_needed",
+        applicationId: a.id,
+        vacancyId: emp.vacancyId,
+        title: "Buxgalter",
+        company: "Oila Market",
+        count: 3,
+      })!.text;
       expect(text).toContain("Buxgalter");
       expect(text).toContain("3");
     }
-    expect(renderText("en", { kind: "application_answers_needed", applicationId: a.id, vacancyId: emp.vacancyId, title: "Buxgalter", company: null, count: 1 })!.text).toBe(
-      "Answer 1 question to apply to Buxgalter.",
-    );
+    expect(
+      renderText("en", {
+        kind: "application_answers_needed",
+        applicationId: a.id,
+        vacancyId: emp.vacancyId,
+        title: "Buxgalter",
+        company: null,
+        count: 1,
+      })!.text,
+    ).toBe("Answer 1 question to apply to Buxgalter.");
   });
 });
 
@@ -423,7 +465,9 @@ describe("pure rules", () => {
     expect(syncQuestions([q1], held, [], "en")).toEqual({ questions: held, changed: false });
     // Changed words: the old answer does not carry over.
     expect(syncQuestions([{ ...q1, text: "Nights?" }], held, [], "en").questions[0]!.answer).toBeNull();
-    expect(snapshotAnswers([q1], held)).toEqual([{ id: "qaaaa1", type: "yes_no", key: null, text: "Weekends?", mustBeYes: true, answer: "yes" }]);
+    expect(snapshotAnswers([q1], held)).toEqual([
+      { id: "qaaaa1", type: "yes_no", key: null, text: "Weekends?", mustBeYes: true, answer: "yes" },
+    ]);
     expect(snapshotAnswers([q1, q2], held)).toBeNull();
     expect(snapshotAnswers([], undefined)).toEqual([]);
   });
@@ -448,7 +492,10 @@ describe("pure rules", () => {
     expect(answerResult(line, undefined)).toMatchObject({ result: "interview", adjusted: "not_asked" });
 
     // The model's answer for the question's line is ignored.
-    const out = { summary: "Buxgalter.", items: checklist.items.map((i) => ({ id: i.id, result: "meets" as const, quote: "Excel", note: null })) };
+    const out = {
+      summary: "Buxgalter.",
+      items: checklist.items.map((i) => ({ id: i.id, result: "meets" as const, quote: "Excel", note: null })),
+    };
     const snapshot = { fullName: null, answers: [{ id: "qaaaa1", answer: "no" }], cv: { experience: [] } } as never;
     const { items } = checkReview(out, checklist, "1C va Excel", snapshot);
     expect(items[1]).toMatchObject({ result: "not_shown", adjusted: "answered_no", questionId: "qaaaa1" });
@@ -467,8 +514,17 @@ function reviewer() {
     async generateObject<T>(req: GenerateObjectRequest<T>) {
       calls.push(req as GenerateObjectRequest<unknown>);
       const text = req.parts.map((p) => (p.type === "text" ? p.text : "")).join("\n");
-      const items = [...text.matchAll(/^([0-9a-f]{12}) \| [^|]+ \| (.+)$/gm)].map(([, id]) => ({ id, result: "meets", quote: "Buxgalter", note: null }));
-      return { data: req.schema.parse({ summary: "Buxgalter.", items }), model: "fake-flash", usage: { inputTokens: 10, outputTokens: 10 } };
+      const items = [...text.matchAll(/^([0-9a-f]{12}) \| [^|]+ \| (.+)$/gm)].map(([, id]) => ({
+        id,
+        result: "meets",
+        quote: "Buxgalter",
+        note: null,
+      }));
+      return {
+        data: req.schema.parse({ summary: "Buxgalter.", items }),
+        model: "fake-flash",
+        usage: { inputTokens: 10, outputTokens: 10 },
+      };
     },
   };
   return { provider, calls };
@@ -550,7 +606,11 @@ describe("the employer's inbox", () => {
     await c.client.req("POST", `/api/v1/applications/${id}/approve`);
     expect(await sendApplication(id, later(11))).toBe("sent");
     const sub = (await db.query.submissions.findFirst({ where: eq(submissions.applicationId, id) }))!;
-    for (const path of [`${emp.base}/submissions/${sub.id}`, `${emp.base}/postings/${emp.postingId}/submissions`, `${emp.base}/submissions`]) {
+    for (const path of [
+      `${emp.base}/submissions/${sub.id}`,
+      `${emp.base}/postings/${emp.postingId}/submissions`,
+      `${emp.base}/submissions`,
+    ]) {
       const r = await emp.client.req("GET", path);
       expect(r.status).toBe(200);
       const body = JSON.stringify(r.body);

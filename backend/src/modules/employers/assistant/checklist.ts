@@ -74,7 +74,13 @@ export function buildChecklist(
   }
   for (const q of content.questions ?? []) {
     if (q.type === "yes_no" && q.mustBeYes && q.text?.trim()) {
-      add({ id: idOf(`question:${q.id}:${fold(q.text).text.trim()}`), kind: "must", source: "question", text: q.text.trim(), questionId: q.id });
+      add({
+        id: idOf(`question:${q.id}:${fold(q.text).text.trim()}`),
+        kind: "must",
+        source: "question",
+        text: q.text.trim(),
+        questionId: q.id,
+      });
     }
   }
   for (const raw of content.niceToHaves ?? []) {

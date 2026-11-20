@@ -72,7 +72,15 @@ function YesNo({ q, busy, onAnswer }: { q: Question; busy: boolean; onAnswer: (a
   );
 }
 
-function Written({ q, busy, onAnswer }: { q: Question; busy: boolean; onAnswer: (answer: string, save: boolean, done: () => void) => void }) {
+function Written({
+  q,
+  busy,
+  onAnswer,
+}: {
+  q: Question;
+  busy: boolean;
+  onAnswer: (answer: string, save: boolean, done: () => void) => void;
+}) {
   const i18n = useI18n();
   const { t } = i18n;
   const id = useId();

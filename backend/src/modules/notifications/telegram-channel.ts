@@ -67,7 +67,10 @@ export function renderText(locale: Locale, n: Notification): Send | null {
       };
     case "application_answers_needed":
       return {
-        text: t(locale, n.count === 1 ? "answers_needed_one" : "answers_needed_many", { job: jobLabel(n.title, n.company), count: n.count }),
+        text: t(locale, n.count === 1 ? "answers_needed_one" : "answers_needed_many", {
+          job: jobLabel(n.title, n.company),
+          count: n.count,
+        }),
         keyboard: appLink(locale, `/applications/${n.applicationId}`),
       };
     case "channel_degraded":

@@ -107,7 +107,9 @@ export function publicQuestions(questions: PostingQuestion[] | undefined, locale
 /** The saved-answer key (profile → answers) a question is filled from and saved under. */
 export function savedKeyOf(q: Pick<PostingQuestion, "type" | "key" | "text">): string {
   if (q.type === "standard" && q.key) return q.key;
-  const folded = fold(q.text ?? "").text.replace(/\s+/g, " ").trim();
+  const folded = fold(q.text ?? "")
+    .text.replace(/\s+/g, " ")
+    .trim();
   return `custom_${createHash("sha256").update(folded).digest("hex").slice(0, 16)}`;
 }
 
