@@ -79,7 +79,7 @@ function InviteLine({ invite, companyId }: { invite: EmployerInvite; companyId?:
         <a
           href={calendarFileUrl(companyId, invite.id)}
           download
-          className="mt-2 inline-flex min-h-11 items-center text-[0.9375rem] font-semibold text-ink underline decoration-lime underline-offset-4 hover:decoration-ink"
+          className="mt-2 flex min-h-11 w-fit items-center text-[0.9375rem] font-semibold text-ink underline decoration-lime underline-offset-4 hover:decoration-ink"
         >
           {t("employer.interviewing.calendarFile")}
         </a>

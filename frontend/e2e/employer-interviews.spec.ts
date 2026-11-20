@@ -194,7 +194,7 @@ test("three offered times, the candidate picks one, the team prepares, and an of
     await page.getByRole("link", { name: "Interviews" }).first().click();
     await expect(page.getByRole("heading", { name: "Interviews", level: 1 })).toBeVisible();
     await expect(page.getByText("Dilnoza Karimova")).toBeVisible();
-    await expect(page.getByText("Agreed")).toBeVisible();
+    await expect(page.getByText("Agreed", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Calendar file" })).toBeVisible();
     await noHorizontalOverflow(page);
     await look(page, "interviews", isMobile);
