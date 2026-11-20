@@ -22,11 +22,25 @@ export const INVITE_DURATIONS = [15, 30, 45, 60, 90, 120] as const;
 const HOUR = 3_600_000;
 const DAY = 86_400_000;
 
-/** Why a chosen time cannot be used, or null. */
-export function inviteTimeProblem(startsAt: string, now: number): "soon" | "far" | null {
+/** Why a chosen time cannot be used, or null. A booked interview with someone added may be from now on (H7). */
+export function inviteTimeProblem(startsAt: string, now: number, minLeadMs = HOUR): "soon" | "far" | null {
   const at = Date.parse(startsAt);
-  if (!Number.isFinite(at) || at - now < HOUR) return "soon";
+  if (!Number.isFinite(at) || at - now < minLeadMs) return "soon";
   if (at - now > 60 * DAY) return "far";
+  return null;
+}
+
+export const SLOTS_MAX = 3;
+const SLOT_GAP_MS = 30 * 60_000;
+
+/** H7: the first problem with the offered times (each as for one time, and 30 minutes apart), or null. */
+export function slotsProblem(startsAts: string[], now: number, minLeadMs = HOUR): "soon" | "far" | "tooClose" | null {
+  for (const at of startsAts) {
+    const problem = inviteTimeProblem(at, now, minLeadMs);
+    if (problem) return problem;
+  }
+  const sorted = startsAts.map((a) => Date.parse(a)).sort((a, b) => a - b);
+  for (let i = 1; i < sorted.length; i++) if (sorted[i]! - sorted[i - 1]! < SLOT_GAP_MS) return "tooClose";
   return null;
 }
 
@@ -47,10 +61,14 @@ export const liveInvite = <T extends { status: string }>(invites: T[]): T | unde
 
 // ── Employer ────────────────────────────────────────────────────────────────
 
-/** The applicant, the lists (hasInvite) and the overview (next interview) all change with an invitation. */
+/** The applicant, the lists (hasInvite), the overview (next interview) and the calendar change with an invitation. */
 function useRefresh(companyId: string) {
   const client = useQueryClient();
-  return () => client.invalidateQueries({ queryKey: submissionKeys.all(companyId) });
+  return () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: submissionKeys.all(companyId) }),
+      client.invalidateQueries({ queryKey: ["employer", "interviews", companyId] }),
+    ]).then(() => undefined);
 }
 
 export function useCreateInvite(companyId: string, submissionId: string) {
@@ -111,9 +129,16 @@ function useAnswered(applicationId: string) {
 export function useAcceptInvite(applicationId: string, onAnswered?: (invite: CandidateInvite) => void) {
   const answered = useAnswered(applicationId);
   return useMutation({
-    mutationFn: async (inviteId: string) =>
-      (await unwrap(api.POST("/api/v1/applications/{id}/invites/{inviteId}/accept", { params: { path: { id: applicationId, inviteId } } })))
-        .invite,
+    // H7: `slotIndex` is the offered time they picked (needed when more than one was offered).
+    mutationFn: async ({ inviteId, slotIndex }: { inviteId: string; slotIndex?: number }) =>
+      (
+        await unwrap(
+          api.POST("/api/v1/applications/{id}/invites/{inviteId}/accept", {
+            params: { path: { id: applicationId, inviteId } },
+            body: slotIndex === undefined ? {} : { slotIndex },
+          }),
+        )
+      ).invite,
     onSuccess: (invite) => {
       onAnswered?.(invite);
       return answered();

@@ -5,6 +5,7 @@ import { Icon } from "@/components/Icon";
 import { useAcceptInvite, useDeclineInvite, type CandidateInvite, type DeclineReason } from "@/features/employer/invites";
 import { useI18n } from "@/i18n";
 import { announce } from "@/lib/announce";
+import { cn } from "@/lib/cn";
 import { formatDay, formatTime } from "@/lib/dates";
 import { errorMessage } from "@/lib/errorMessage";
 
@@ -36,6 +37,10 @@ export function InviteCard({
   const decline = useDeclineInvite(invite.applicationId, answered);
   const [choosing, setChoosing] = useState(false);
   const current = accept.data ?? decline.data ?? invite;
+  // H7: up to three offered times; the candidate picks one. Times already passed can't be picked.
+  const slots = current.slots ?? [];
+  const several = current.status === "proposed" && slots.length > 1;
+  const [picked, setPicked] = useState<number | null>(null);
   const when = t("applications.invite.when", {
     day: formatDay(current.startsAt, locale),
     time: formatTime(current.startsAt, locale),
@@ -78,14 +83,44 @@ export function InviteCard({
     );
   }
 
-  const onAccept = () => accept.mutate(current.id);
+  const onAccept = () => accept.mutate({ inviteId: current.id, slotIndex: several ? (picked ?? undefined) : undefined });
   const onDecline = (reason: DeclineReason) => decline.mutate({ inviteId: current.id, reason });
 
   return (
     <section className="rounded-card bg-apricot-soft p-6 sm:p-8">
       {title && <p className="text-sm wrap-break-word text-apricot-ink">{title}</p>}
       <h2 className="text-xl font-semibold wrap-break-word">{t("applications.invite.title", { company: current.company })}</h2>
-      <p className="mt-2 font-semibold text-apricot-ink">{when}</p>
+      {several ? (
+        <fieldset className="mt-3">
+          <legend className="font-semibold">{t("applications.inviteSlots.pick")}</legend>
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            {slots.map((slot, index) => {
+              const passed = Date.parse(slot.startsAt) <= Date.now();
+              return (
+                <button
+                  key={slot.startsAt}
+                  type="button"
+                  aria-pressed={picked === index}
+                  disabled={passed || accept.isPending}
+                  onClick={() => setPicked(index)}
+                  className={cn(
+                    "inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 text-left text-[0.9375rem] font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50",
+                    picked === index ? "bg-ink text-white" : "bg-surface text-ink hover:bg-white",
+                  )}
+                >
+                  {t("applications.invite.when", {
+                    day: formatDay(slot.startsAt, locale),
+                    time: formatTime(slot.startsAt, locale),
+                    format: t(`interviews.format.${current.format}`),
+                  })}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+      ) : (
+        <p className="mt-2 font-semibold text-apricot-ink">{when}</p>
+      )}
       {current.format === "in_person" && current.location && <p className="mt-1 wrap-break-word text-ink-2">{current.location}</p>}
       {current.note && (
         <p className="mt-3 leading-relaxed wrap-break-word whitespace-pre-line text-ink-2">
@@ -115,9 +150,20 @@ export function InviteCard({
         </div>
       ) : (
         <div className="mt-5 flex flex-wrap gap-2">
-          <Button busy={accept.isPending} disabled={decline.isPending} onClick={onAccept}>
+          <Button busy={accept.isPending} disabled={decline.isPending || (several && picked === null)} onClick={onAccept}>
             {t("applications.invite.accept")}
           </Button>
+          {several ? (
+            // "None of these times" says the time does not suit them, in one tap.
+            <Button
+              variant="secondary"
+              busy={decline.isPending}
+              disabled={accept.isPending}
+              onClick={() => onDecline("time")}
+            >
+              {t("applications.inviteSlots.none")}
+            </Button>
+          ) : null}
           <Button variant="secondary" disabled={accept.isPending} onClick={() => setChoosing(true)}>
             {t("applications.invite.cant")}
           </Button>
