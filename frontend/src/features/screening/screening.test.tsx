@@ -38,9 +38,7 @@ describe("screening questions", () => {
       "Are you open to relocation?",
     );
     expect(questionLabel({ type: "standard", key: "relocation" }, createTranslator("ru"))).toBe("Готовы ли вы к переезду?");
-    expect(questionLabel({ type: "yes_no", key: null, text: "Do you have a driving licence?" }, en)).toBe(
-      "Do you have a driving licence?",
-    );
+    expect(questionLabel({ type: "yes_no", key: null, text: "Do you have a driving licence?" }, en)).toBe("Do you have a driving licence?");
     // An unknown key never becomes visible text on its own.
     expect(questionLabel({ type: "standard", key: "nope", text: "Fallback" }, en)).toBe("Fallback");
     expect(answerLabel({ type: "yes_no", answer: "no" }, en)).toBe("No");
@@ -77,9 +75,7 @@ describe("screening questions", () => {
     const must = { ...base, questions: [{ type: "yes_no", text: "Can you work weekends?", mustBeYes: true }] as QuestionRow[] };
     expect(sameChecklist(base, { ...base, questions: [...base.questions, { type: "standard", key: "portfolio" }] })).toBe(true);
     expect(sameChecklist(base, must)).toBe(false);
-    expect(sameChecklist(must, { ...must, questions: [{ type: "yes_no", text: "can you work  WEEKENDS?", mustBeYes: true }] })).toBe(
-      true,
-    );
+    expect(sameChecklist(must, { ...must, questions: [{ type: "yes_no", text: "can you work  WEEKENDS?", mustBeYes: true }] })).toBe(true);
   });
 
   it("keeps the answer filter from the URL only when the API would accept it", () => {
@@ -128,10 +124,11 @@ describe("the editor's Questions (optional)", () => {
     await user.click(screen.getByRole("button", { name: "Add a yes or no question" }));
     const input = screen.getByLabelText("Question 2");
     expect(input).toHaveFocus();
-    await user.type(input, "Do you have a driving licence?");
+    await user.paste("Do you have a driving licence?");
     await user.click(screen.getByLabelText("Only a yes fits"));
     await user.click(screen.getByRole("button", { name: "Add a question with a written answer" }));
-    await user.type(screen.getByLabelText("Question 3"), "Which shift suits you?");
+    await user.click(screen.getByLabelText("Question 3"));
+    await user.paste("Which shift suits you?");
     expect(screen.getByText("3 of 3")).toBeInTheDocument();
     expect(screen.getByText("That’s 3. Remove one to add another.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Are you open to relocation?" })).toBeDisabled();
@@ -189,7 +186,7 @@ const application = (questions: ReturnType<typeof question>[]): Application => (
   vacancyId: "v",
   matchId: null,
   channel: "platform",
-  target: null,
+  target: "Oila Market",
   status: "prepared",
   language: "en",
   materials: { questions } as unknown as Application["materials"],
@@ -202,7 +199,7 @@ const application = (questions: ReturnType<typeof question>[]): Application => (
   submittedAt: null,
   statusChangedAt: stamp,
   createdAt: stamp,
-  instructions: { channel: "platform", target: null, link: null },
+  instructions: { channel: "platform", target: "Oila Market", link: null },
   allowedStatuses: ["withdrawn"],
 });
 
@@ -240,9 +237,9 @@ describe("answering in Review and send", () => {
   it("writes a new answer for a text question and shows the server's refusal in the reader's language", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn<typeof globalThis.fetch>().mockResolvedValue(
-        Response.json({ error: { code: "invalid_answer", message: "Never show this" } }, { status: 400 }),
-      ),
+      vi
+        .fn<typeof globalThis.fetch>()
+        .mockResolvedValue(Response.json({ error: { code: "invalid_answer", message: "Never show this" } }, { status: 400 })),
     );
     const user = userEvent.setup();
     wrap(<EmployerQuestions application={application([question({ type: "text", text: "Which shift suits you?" })])} company={null} />);
