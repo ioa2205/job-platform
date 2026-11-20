@@ -46,6 +46,7 @@ import {
 } from "./publish.js";
 import { closePreview, closeVacancy } from "./closing.js";
 import { QUESTION_KEYS } from "./questions.js";
+import { shownDiagnostics } from "./diagnostics.js";
 
 const Status = z.enum(["draft", "pending_review", "published", "paused", "closed", "rejected"]);
 
@@ -141,6 +142,27 @@ export function postingOut(p: Posting, companyName: string, now = new Date()) {
     assist: assistOut(p),
   };
 }
+
+/** H10: what to change on a live vacancy, from the daily rules. */
+const Diagnostics = z.object({
+  computedAt: z.string(),
+  items: z.array(
+    z.object({
+      code: z.enum([
+        "few_fit",
+        "pay_below_market",
+        "pay_missing",
+        "low_open_rate",
+        "low_apply_rate",
+        "language_gate",
+        "too_many_must_haves",
+        "slow_answers",
+      ]),
+      field: z.string().nullable(),
+      params: z.record(z.string(), z.union([z.string(), z.number()])),
+    }),
+  ),
+});
 
 const CompanyParams = z.object({ companyId: z.uuid() });
 const PostingParams = z.object({ companyId: z.uuid(), postingId: z.uuid() });
@@ -311,9 +333,17 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
         description:
           "One posting with the same counts as the list, and series: the last 30 days (oldest first) of signed-in opens, " +
           "link opens and applications. reviewable: open applicants the assistant would check again if the must-haves " +
-          "changed (at most 200; 0 without AI), for the editor's warning.",
+          "changed (at most 200; 0 without AI), for the editor's warning. diagnostics (H10): for a live vacancy, the first " +
+          "two of the daily rule-based diagnoses (code, the editor field to change, params); null before the first run.",
         params: PostingParams,
-        response: { 200: One.extend({ counts: PostingCounts, series: z.array(SeriesDay), reviewable: z.number().int() }) },
+        response: {
+          200: One.extend({
+            counts: PostingCounts,
+            series: z.array(SeriesDay),
+            reviewable: z.number().int(),
+            diagnostics: Diagnostics.nullable(),
+          }),
+        },
       },
     },
     async (request) => {
@@ -324,7 +354,7 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
         postingSeries(company.id, posting),
         employerAiAvailable(company) ? reviewedOpenCount(company.id, posting.id) : 0,
       ]);
-      return { posting: out(posting, company), counts: counts.get(posting.id)!, series, reviewable };
+      return { posting: out(posting, company), counts: counts.get(posting.id)!, series, reviewable, diagnostics: shownDiagnostics(posting) };
     },
   );
 

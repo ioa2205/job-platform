@@ -11,6 +11,7 @@ import { canonicalRole } from "../../lib/roles.js";
 import { recordLinkOpen } from "../employers/activity.js";
 import { CompanyCard, companyCard } from "../employers/company-card.js";
 import { PublicQuestion, publicQuestions } from "../employers/questions.js";
+import { candidateTranslations } from "../employers/translation.js";
 import { employerSideEnabled, employerSidePublic, routeNotFound } from "../employers/flag.js";
 import { publicVacancy } from "./visibility.js";
 
@@ -27,6 +28,18 @@ const PublicJob = z.object({
   salaryGross: z.boolean().nullable(),
   firstSeenAt: z.string(),
 });
+
+/** HIRING_PLAN.md H10: one translation of an employer's vacancy as candidates and visitors read it. */
+const Translation = z.object({
+  title: z.string(),
+  description: z.string(),
+  responsibilities: z.array(z.string()),
+  requirements: z.array(z.string()),
+  benefits: z.array(z.string()),
+  // machine: not checked by the employer; edited: the employer wrote or checked it.
+  source: z.enum(["machine", "edited"]),
+});
+export const Translations = z.object({ uz_latn: Translation.optional(), ru: Translation.optional() });
 
 /**
  * An employer's vacancy as anyone with its link may read it (EMPLOYER_ADMIN_PLAN.md M7 step 2): what candidates need to
@@ -52,6 +65,8 @@ const PublicVacancy = z.object({
   company: CompanyCard,
   // HIRING_PLAN.md H9: the questions every applicant answers. Standard ones carry their key for the reader's language.
   questions: z.array(PublicQuestion),
+  // H10: the text in a second language, while it matches the current text; the page shows the reader's language.
+  translations: Translations,
 });
 
 /** A bounded public shop window, separate from candidate feeds, matching and collection. */
@@ -236,6 +251,7 @@ export const publicVacancyRoutes: FastifyPluginAsyncZod = async (app) => {
           company: await companyCard(row.company),
           // The same answer for every visitor (it may be cached): standard questions in Uzbek, translated by the client.
           questions: publicQuestions(row.content.questions, "uz"),
+          translations: candidateTranslations(v),
         },
       };
     },

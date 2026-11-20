@@ -27,6 +27,7 @@ import { vacancyValues } from "../vacancies/pipeline.js";
 import type { Company } from "./access.js";
 import { markJobsChannelClosed, postToJobsChannel } from "./jobs-channel.js";
 import { limitsFor } from "./limits.js";
+import { translateSoon } from "./translation.js";
 import { openSuggested } from "./posting-assist.js";
 import { deadlineDate, publishProblems, riskOf, toVacancy, type PublishProblem } from "./posting-content.js";
 
@@ -234,6 +235,8 @@ export async function publishPosting(
   if (result.outcome === "published") {
     await matchSoon(result.posting.vacancyId!);
     await announceSoon(result.posting.id);
+    // H10: the second language, for a new publication or a saved change of a live vacancy's text.
+    await translateSoon(result.posting.id);
   } else {
     await notifyAdminsOfReview("posting");
     await precheckSoon(result.posting.id);

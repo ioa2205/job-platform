@@ -79,7 +79,8 @@ export function invalidateProfile(userId: string) {
   forgetAssessmentCandidate(userId);
 }
 
-async function cachedProfile(userId: string): Promise<AssessmentCandidate> {
+/** The profile `match-vacancy` scores with, from the same short-lived cache (HIRING_PLAN.md H10 reach uses it too). */
+export async function cachedProfile(userId: string): Promise<AssessmentCandidate> {
   const hit = profileCache.get(userId);
   if (hit && Date.now() - hit.at < PROFILE_CACHE_MS) return hit.profile;
   const profile = await buildProfile(userId);

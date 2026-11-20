@@ -195,6 +195,11 @@ export function renderText(locale: Locale, n: Notification): Send | null {
         }),
         keyboard: appLink(locale, `/applications/${n.applicationId}`),
       };
+    case "employer_invitation":
+      return {
+        text: t(locale, "employer_invitation_note", { company: n.company ?? "", title: n.title }),
+        keyboard: appLink(locale, `/jobs/${n.vacancyId}`, t(locale, "employer_invitation_open")),
+      };
     case "employer_offer_answered":
       return {
         text: t(locale, `employer_offer_answered.${n.answer}`, { title: n.title }),

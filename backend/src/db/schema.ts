@@ -324,6 +324,9 @@ export const preferences = pgTable("preferences", {
   instantAlerts: boolean("instant_alerts").notNull().default(true),
   // Local hour (0–23, candidate timezone) for the daily shortlist; null = off.
   digestHour: integer("digest_hour").default(9),
+  // HIRING_PLAN.md H10: employers this person applied to may invite them to new vacancies (on by default). Per-company
+  // opt-outs live in `invitation_opt_outs`.
+  employerInvitations: boolean("employer_invitations").notNull().default(true),
   updatedAt: updatedAt(),
 });
 
@@ -474,6 +477,9 @@ export const vacancies = pgTable(
     // Set for vacancies an employer posted on the platform (EMPLOYER_ADMIN_PLAN.md 4.2). The posting decides
     // whether candidates can see it; see `employerVacancyLive` in vacancies/visibility.ts.
     companyId: uuid("company_id").references((): AnyPgColumn => companies.id, { onDelete: "set null" }),
+    // HIRING_PLAN.md H10: the second language of an employer's vacancy, copied from its posting. Candidates see an entry
+    // only while its `contentHash` matches the vacancy's current text (`translationHash`).
+    translations: jsonb("translations").$type<VacancyTranslations>().notNull().default({}),
     createdAt: createdAt(),
   },
   (t) => [
@@ -1312,6 +1318,45 @@ export type PostingAssist = {
   };
 };
 
+/** The languages a vacancy is translated into (HIRING_PLAN.md H10): Uzbek (Latin) and Russian. */
+export type TranslationLanguage = "uz_latn" | "ru";
+
+/**
+ * One translation of a vacancy's text (H10). `machine` came from the `translate-posting` job; `edited` was saved by the
+ * employer, which means checked. `contentHash` is the original's `translationHash` when it was written: a different
+ * hash means the original changed since. `replacedEdit`: the original changed after the employer's edit, so the job
+ * translated it again and the employer should check it.
+ */
+export type VacancyTranslation = {
+  title: string;
+  description: string;
+  responsibilities: string[];
+  requirements: string[];
+  benefits: string[];
+  source: "machine" | "edited";
+  contentHash: string;
+  translatedAt: string;
+  replacedEdit?: boolean;
+};
+
+export type VacancyTranslations = Partial<Record<TranslationLanguage, VacancyTranslation>>;
+
+export type DiagnosticCode =
+  | "few_fit"
+  | "pay_below_market"
+  | "pay_missing"
+  | "low_open_rate"
+  | "low_apply_rate"
+  | "language_gate"
+  | "too_many_must_haves"
+  | "slow_answers";
+
+/** One rule-based diagnosis of a live vacancy (H10): a code, the field of the editor to change, and its numbers. */
+export type PostingDiagnostic = { code: DiagnosticCode; field: string | null; params: Record<string, string | number> };
+
+/** Diagnoses as of the last daily run (H10), in the plan's order. The vacancy page shows the first two. */
+export type PostingDiagnostics = { computedAt: string; items: PostingDiagnostic[] };
+
 /**
  * The employer's editable record of a vacancy (EMPLOYER_ADMIN_PLAN.md 4.2 and M3). Publishing writes a normal
  * `vacancies` row with `companyId` set; drafts never create one.
@@ -1345,6 +1390,9 @@ export const postings = pgTable(
     claimedFrom: jsonb("claimed_from").$type<ClaimedFrom>(),
     // The writing assistant's suggestions, left-out notes and cached check (HIRING_PLAN.md H2).
     assist: jsonb("assist").$type<PostingAssist>(),
+    // H10: the second language (machine or edited by the employer) and the daily diagnoses of a live vacancy.
+    translation: jsonb("translation").$type<VacancyTranslations>(),
+    diagnostics: jsonb("diagnostics").$type<PostingDiagnostics>(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -1815,4 +1863,48 @@ export const employerReports = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("employer_reports_company_week_idx").on(t.companyId, t.week)],
+);
+
+/**
+ * An employer invited one of its past applicants to a new vacancy (HIRING_PLAN.md H10, D7). One per person and vacancy,
+ * at most one per person and company every 14 days. The candidate then applies the normal way. Removed after 400
+ * days, and with the account, the company or the posting.
+ */
+export const vacancyInvitations = pgTable(
+  "vacancy_invitations",
+  {
+    id: id(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    postingId: uuid("posting_id")
+      .notNull()
+      .references(() => postings.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // The earlier application the invitation was made from; the member who sent it.
+    fromSubmissionId: uuid("from_submission_id").references(() => submissions.id, { onDelete: "set null" }),
+    invitedBy: uuid("invited_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("vacancy_invitations_posting_user_idx").on(t.postingId, t.userId),
+    index("vacancy_invitations_company_user_idx").on(t.companyId, t.userId, t.createdAt),
+  ],
+);
+
+/** "Don't invite me again (this company)" (H10): the candidate never appears in that company's past applicants. */
+export const invitationOptOuts = pgTable(
+  "invitation_opt_outs",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.companyId] })],
 );

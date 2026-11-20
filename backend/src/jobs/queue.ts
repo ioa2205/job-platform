@@ -32,6 +32,7 @@ export type JobPayloads = {
   "employer-briefs": Record<string, never>;
   "employer-weekly-reports": Record<string, never>;
   "read-added-cv": { submissionId: string };
+  "translate-posting": { postingId: string };
 };
 
 export type JobName = keyof JobPayloads;
@@ -70,6 +71,8 @@ export const QUEUES: Record<JobName, { retryLimit: number; retryDelay: number; e
   "employer-weekly-reports": { retryLimit: 1, retryDelay: 300, expireInSeconds: 1800 },
   // An added CV (HIRING_PLAN.md H6): read, then reviewed. Temporary AI failures retry; the last attempt uses the rules.
   "read-added-cv": { retryLimit: 3, retryDelay: 30, expireInSeconds: 300 },
+  // The vacancy's second language (HIRING_PLAN.md H10): one call per language; without AI candidates see the original.
+  "translate-posting": { retryLimit: 3, retryDelay: 60, expireInSeconds: 300 },
 };
 
 let boss: PgBoss | null = null;

@@ -130,12 +130,27 @@ type PostingRef = Pick<Posting, "id" | "vacancyId" | "status" | "expiresAt">;
 const empty = (): Record<(typeof STAGES)[number], number> =>
   Object.fromEntries(STAGES.map((s) => [s, 0])) as Record<(typeof STAGES)[number], number>;
 
+/**
+ * People whose feed suggests each vacancy now (distinct people, eligible and on the shortlist), unrounded. Only ever shown
+ * through `coarse()`; the diagnostics (H10) compare it with opens.
+ */
+export async function suggestedRaw(companyId: string, vacancyIds: string[]): Promise<Map<string, number>> {
+  if (!vacancyIds.length) return new Map();
+  const rules = feedRules();
+  const rows = await db
+    .select({ vacancyId: matches.vacancyId, n: sql<number>`count(distinct ${matches.userId})::int` })
+    .from(matches)
+    .innerJoin(vacancies, eq(vacancies.id, matches.vacancyId))
+    .where(and(eq(vacancies.companyId, companyId), inArray(matches.vacancyId, vacancyIds), rules.live, rules.eligible, rules.shortlist))
+    .groupBy(matches.vacancyId);
+  return new Map(rows.map((r) => [r.vacancyId, r.n]));
+}
+
 /** Every count of every given posting of one company, in five grouped queries. */
 export async function postingCounts(companyId: string, rows: PostingRef[], now = new Date()): Promise<Map<string, PostingCounts>> {
   const postingIds = rows.map((r) => r.id);
   const vacancyIds = rows.flatMap((r) => (r.vacancyId ? [r.vacancyId] : []));
   const waitingSince = new Date(now.getTime() - WAITING_AFTER_DAYS * DAY).toISOString();
-  const rules = feedRules();
   const none = Promise.resolve([]);
   const [stages, answers, suggested, opened, links] = await Promise.all([
     postingIds.length
@@ -171,16 +186,7 @@ export async function postingCounts(companyId: string, rows: PostingRef[], now =
           )
           .groupBy(submissions.postingId)
       : none,
-    vacancyIds.length
-      ? db
-          .select({ vacancyId: matches.vacancyId, n: sql<number>`count(distinct ${matches.userId})::int` })
-          .from(matches)
-          .innerJoin(vacancies, eq(vacancies.id, matches.vacancyId))
-          .where(
-            and(eq(vacancies.companyId, companyId), inArray(matches.vacancyId, vacancyIds), rules.live, rules.eligible, rules.shortlist),
-          )
-          .groupBy(matches.vacancyId)
-      : none,
+    suggestedRaw(companyId, vacancyIds),
     vacancyIds.length
       ? db
           .select({ vacancyId: vacancyViews.vacancyId, n: sql<number>`count(*)::int` })
@@ -216,7 +222,7 @@ export async function postingCounts(companyId: string, rows: PostingRef[], now =
       new: byStage.new + byStage.viewed,
       waiting,
       byStage,
-      suggestedTo: coarse((vid && suggested.find((s) => s.vacancyId === vid)?.n) || 0, SUGGESTED_MIN),
+      suggestedTo: coarse((vid && suggested.get(vid)) || 0, SUGGESTED_MIN),
       openedBy: (vid && opened.find((o) => o.vacancyId === vid)?.n) || 0,
       linkOpens: (vid && links.find((l) => l.vacancyId === vid)?.n) || 0,
       // Of the platform applicants (H6): added people are answered by the employer outside the platform.
