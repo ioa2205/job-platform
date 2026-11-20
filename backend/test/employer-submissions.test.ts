@@ -9,6 +9,7 @@ import {
   applicantReviews,
   applications,
   companies,
+  companyMembers,
   events,
   matches,
   notifications,
@@ -366,6 +367,9 @@ describe("the employer's inbox", () => {
       await emp.client.req("GET", `${emp.base}/postings/${emp.postingId}/close-preview`),
       await emp.client.req("POST", `${emp.base}/submissions/${submissionId}/message`, { purpose: "invite_to_talk" }),
       await emp.client.req("POST", `${emp.base}/submissions/bulk`, { ids: [submissionId], stage: "contacted" }),
+      // H5.
+      await emp.client.req("GET", `${emp.base}/me/notifications`),
+      await emp.client.req("PUT", `${emp.base}/me/notifications`, { notify: "brief", briefTime: "08:00", briefDays: "daily" }),
     ];
     for (const r of responses) {
       expect(r.status).toBe(200);
@@ -383,6 +387,9 @@ describe("the employer's inbox", () => {
         '"answers"',
         "avatar",
         "score",
+        // H5: Telegram card ids stay on the server.
+        "telegramCards",
+        "chatId",
       ]) {
         expect(text, secret).not.toContain(secret);
       }
@@ -675,6 +682,8 @@ describe("daily care", () => {
       .set({ deliveredAt: new Date(Date.now() - 5 * DAY) })
       .where(eq(submissions.id, submissionId));
     await db.delete(notifications).where(eq(notifications.userId, emp.user.id));
+    // H5: members who get the morning brief read the waiting people there; only `off` members get this reminder.
+    await db.update(companyMembers).set({ notify: "off" }).where(eq(companyMembers.userId, emp.user.id));
     expect((await runApplicantMaintenance()).reminded).toBe(1);
     expect((await runApplicantMaintenance()).reminded).toBe(0);
     expect((await kindsFor(emp.user.id)).filter((k) => k === "employer_applicants_waiting")).toHaveLength(1);
