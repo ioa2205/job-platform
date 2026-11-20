@@ -1148,8 +1148,8 @@ Answers appear on the applicant page and, in compact form, on rows. Filters as a
 - Playwright for both sides.
 
 **Done when**
-- [ ] A vacancy with questions receives an answer to each one from every new platform applicant.
-- [ ] Nothing is sent without them.
+- [x] A vacancy with questions receives an answer to each one from every new platform applicant.
+- [x] Nothing is sent without them.
 
 Size: M.
 
@@ -1596,7 +1596,7 @@ Nothing in this plan waits for the owner except:
 - [x] H6 — One inbox: applicants you add
 - [x] H7 — Interviews and offers
 - [x] H8 — The hiring day
-- [ ] H9 — Screening questions
+- [x] H9 — Screening questions
 - [ ] H10 — Reach and diagnostics
 - [ ] H11 — Sharing, brand and trust
 - [ ] H12 — Team
