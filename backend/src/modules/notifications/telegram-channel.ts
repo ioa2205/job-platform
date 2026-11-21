@@ -311,7 +311,10 @@ export const telegramChannel: DeliveryChannel = {
         ? t(locale, "employer_mention_note", { by: n.by, name, title: n.title })
         : t(locale, "employer_mention_note_anon", { name, title: n.title });
       const keyboard = openButton(new InlineKeyboard(), locale, `/employer/applicants/${n.submissionId}`);
-      await bot.sendMessage(chat, escapeHtml(text), { ...opts, reply_markup: keyboard.inline_keyboard.flat().length ? keyboard : undefined });
+      await bot.sendMessage(chat, escapeHtml(text), {
+        ...opts,
+        reply_markup: keyboard.inline_keyboard.flat().length ? keyboard : undefined,
+      });
       return true;
     }
 

@@ -265,7 +265,9 @@ export function ApplicantView({
         </p>
       ) : (
         <>
-          {!reading && <ApplicantReview companyId={companyId} submission={submission} readOnly={suspended || !deciding} cvRoot={() => cvRef.current} />}
+          {!reading && (
+            <ApplicantReview companyId={companyId} submission={submission} readOnly={suspended || !deciding} cvRoot={() => cvRef.current} />
+          )}
           <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start lg:gap-10">
             <section aria-label={t("employer.applicants.detail.cv")} className="min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -307,74 +309,78 @@ export function ApplicantView({
               <Coverage submission={submission} />
               <AssigneePanel companyId={companyId} submission={submission} me={me} canEdit={!suspended && deciding} />
               {deciding && (
-              <section className="rounded-card bg-surface p-6">
-                <h2 className="text-xl font-semibold">{t("employer.applicants.detail.contact")}</h2>
-                {contacts.length ? (
-                  <>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {contacts.map((c) => (
-                        <a
-                          key={c.href}
-                          href={c.href}
-                          {...(c.kind === "telegram" ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                          className={cn(buttonClass({ variant: "secondary" }), "max-w-full bg-canvas")}
-                        >
-                          <Icon
-                            name={c.kind === "call" ? "phone" : c.kind === "telegram" ? "telegram" : "mail"}
-                            size={18}
-                            aria-hidden="true"
-                          />
-                          <span className="truncate">
-                            {c.kind === "call"
-                              ? t("employer.applicants.detail.call", { value: c.value })
-                              : t(`employer.applicants.detail.${c.kind}`)}
-                          </span>
-                        </a>
-                      ))}
-                    </div>
-                    {!added && <p className="mt-3 text-sm text-ink-3">{t("employer.applicants.detail.contactHint")}</p>}
-                  </>
-                ) : (
-                  <p className="mt-3 text-ink-2">{t("employer.applicants.detail.noContacts")}</p>
-                )}
-              </section>
+                <section className="rounded-card bg-surface p-6">
+                  <h2 className="text-xl font-semibold">{t("employer.applicants.detail.contact")}</h2>
+                  {contacts.length ? (
+                    <>
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        {contacts.map((c) => (
+                          <a
+                            key={c.href}
+                            href={c.href}
+                            {...(c.kind === "telegram" ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                            className={cn(buttonClass({ variant: "secondary" }), "max-w-full bg-canvas")}
+                          >
+                            <Icon
+                              name={c.kind === "call" ? "phone" : c.kind === "telegram" ? "telegram" : "mail"}
+                              size={18}
+                              aria-hidden="true"
+                            />
+                            <span className="truncate">
+                              {c.kind === "call"
+                                ? t("employer.applicants.detail.call", { value: c.value })
+                                : t(`employer.applicants.detail.${c.kind}`)}
+                            </span>
+                          </a>
+                        ))}
+                      </div>
+                      {!added && <p className="mt-3 text-sm text-ink-3">{t("employer.applicants.detail.contactHint")}</p>}
+                    </>
+                  ) : (
+                    <p className="mt-3 text-ink-2">{t("employer.applicants.detail.noContacts")}</p>
+                  )}
+                </section>
               )}
-              {!suspended && deciding && !added && <MessagePanel key={`message-${submission.id}`} companyId={companyId} submission={submission} />}
+              {!suspended && deciding && !added && (
+                <MessagePanel key={`message-${submission.id}`} companyId={companyId} submission={submission} />
+              )}
               {deciding && (
-              <section className="rounded-card bg-surface p-6">
-                <h2 className="text-xl font-semibold">{t("employer.applicants.detail.stage")}</h2>
-                {actions.length ? (
-                  <>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {actions.map((stage) => (
-                        <Button
-                          key={stage}
-                          variant={stage === "shortlisted" ? "primary" : "secondary"}
-                          className={stage === "shortlisted" ? undefined : "bg-canvas"}
-                          busy={change.isPending && change.variables?.stage === stage}
-                          disabled={change.isPending}
-                          onClick={() => move(stage)}
-                        >
-                          {t(`employer.applicants.detail.actions.${stage}`)}
-                        </Button>
-                      ))}
-                    </div>
-                    <p className="mt-3 text-sm text-ink-3">
-                      {t(added ? "employer.added.page.notTold" : "employer.applicants.detail.told")}
+                <section className="rounded-card bg-surface p-6">
+                  <h2 className="text-xl font-semibold">{t("employer.applicants.detail.stage")}</h2>
+                  {actions.length ? (
+                    <>
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        {actions.map((stage) => (
+                          <Button
+                            key={stage}
+                            variant={stage === "shortlisted" ? "primary" : "secondary"}
+                            className={stage === "shortlisted" ? undefined : "bg-canvas"}
+                            busy={change.isPending && change.variables?.stage === stage}
+                            disabled={change.isPending}
+                            onClick={() => move(stage)}
+                          >
+                            {t(`employer.applicants.detail.actions.${stage}`)}
+                          </Button>
+                        ))}
+                      </div>
+                      <p className="mt-3 text-sm text-ink-3">
+                        {t(added ? "employer.added.page.notTold" : "employer.applicants.detail.told")}
+                      </p>
+                    </>
+                  ) : (
+                    isFinal(submission.stage) && <p className="mt-3 text-ink-2">{t("employer.applicants.detail.final")}</p>
+                  )}
+                  {change.error && !rejecting && (
+                    <p role="alert" className="mt-3 text-sm text-danger">
+                      {errorMessage(i18n, change.error)}
                     </p>
-                  </>
-                ) : (
-                  isFinal(submission.stage) && <p className="mt-3 text-ink-2">{t("employer.applicants.detail.final")}</p>
-                )}
-                {change.error && !rejecting && (
-                  <p role="alert" className="mt-3 text-sm text-danger">
-                    {errorMessage(i18n, change.error)}
-                  </p>
-                )}
-              </section>
+                  )}
+                </section>
               )}
               {/* H6: we never message people the employer added, so the ready message sits right under the stages. */}
-              {!suspended && deciding && added && <MessagePanel key={`message-${submission.id}`} companyId={companyId} submission={submission} />}
+              {!suspended && deciding && added && (
+                <MessagePanel key={`message-${submission.id}`} companyId={companyId} submission={submission} />
+              )}
               {hired && submission.postingId && (
                 <HiredPrompt
                   companyId={companyId}

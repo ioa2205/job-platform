@@ -54,7 +54,9 @@ export function AssigneePanel({
   const assign = useAssign(companyId, submission.id);
   if (!isTeam(members)) return null;
   const label = (m: Member) =>
-    m.userId === me ? t("teamwork.assignee.me", { name: memberName(m, t("employer.team.noName")) }) : memberName(m, t("employer.team.noName"));
+    m.userId === me
+      ? t("teamwork.assignee.me", { name: memberName(m, t("employer.team.noName")) })
+      : memberName(m, t("employer.team.noName"));
   const current = members!.find((m) => m.userId === submission.assigneeUserId);
   return (
     <section className="rounded-card bg-surface p-6">
@@ -129,7 +131,9 @@ export function NotesThread({
   const [active, setActive] = useState(0);
   const [closed, setClosed] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
-  const invited = new Set(submission.invites.filter((i) => i.status === "proposed" || i.status === "accepted").flatMap((i) => i.interviewerIds));
+  const invited = new Set(
+    submission.invites.filter((i) => i.status === "proposed" || i.status === "accepted").flatMap((i) => i.interviewerIds),
+  );
   const canOpen = (m: Member) => isDeciding(m.role) || m.userId === submission.assigneeUserId || invited.has(m.userId);
   const at = isTeam(members) && !closed ? mentionAt(text, caret) : null;
   const options = at ? suggestions(members, at.query, me, canOpen) : [];

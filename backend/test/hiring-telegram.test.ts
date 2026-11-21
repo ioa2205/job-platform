@@ -149,7 +149,7 @@ async function employer(name = "Oila Market", displayName = "Aziz Rahimov") {
 }
 type Employer = Awaited<ReturnType<typeof employer>>;
 
-/** A second member of the company, with Telegram linked. */
+/** A second member of the company, with Telegram linked, on the vacancy's team (H12). */
 async function colleague(emp: Employer, opts: { name?: string; notify?: "instant" | "brief" | "off" } = {}) {
   const telegramId = ++tgId;
   const [u] = await db
@@ -157,6 +157,7 @@ async function colleague(emp: Employer, opts: { name?: string; notify?: "instant
     .values({ email: `${randomUUID()}@example.com`, telegramId, displayName: opts.name ?? "Dilnoza Yusupova", locale: "en" })
     .returning();
   await db.insert(companyMembers).values({ companyId: emp.companyId, userId: u!.id, role: "recruiter", notify: opts.notify ?? "instant" });
+  await db.execute(sql`update postings set team = array_append(team, ${u!.id}::uuid) where id = ${emp.postingId}`);
   return { id: u!.id, telegramId };
 }
 

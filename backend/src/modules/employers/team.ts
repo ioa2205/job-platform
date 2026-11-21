@@ -96,8 +96,7 @@ export async function rolesOf(companyId: string, userIds: readonly string[]): Pr
 }
 
 export const notAMember = () => new ApiError(400, "not_a_member", "Choose people who are in the company's team");
-export const notADecider = () =>
-  new ApiError(400, "not_a_decider", "Only owners and recruiters can own a vacancy or be on its team");
+export const notADecider = () => new ApiError(400, "not_a_decider", "Only owners and recruiters can own a vacancy or be on its team");
 
 /** Refuses ids that are not current members (or, with `deciding`, not owners or recruiters). Returns them unique. */
 export async function checkMembers(companyId: string, userIds: readonly string[], options: { deciding?: boolean } = {}) {

@@ -314,6 +314,7 @@ describe("candidate: answering", () => {
         "startsAt",
         "status",
         // H7
+        "interviewerIds",
         "kind",
         "slots",
         "chosenSlot",

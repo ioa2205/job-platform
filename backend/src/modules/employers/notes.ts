@@ -48,10 +48,7 @@ export async function notesFor(submission: Pick<Submission, "id" | "companyId">,
   const ids = [...new Set(rows.flatMap((r) => [r.authorId, ...r.mentions]).filter((id): id is string => !!id))];
   const names = new Map<string, string | null>(
     ids.length
-      ? (await db.select({ id: users.id, name: users.displayName }).from(users).where(inArray(users.id, ids))).map((u) => [
-          u.id,
-          u.name,
-        ])
+      ? (await db.select({ id: users.id, name: users.displayName }).from(users).where(inArray(users.id, ids))).map((u) => [u.id, u.name])
       : [],
   );
   return rows.map((r) => ({

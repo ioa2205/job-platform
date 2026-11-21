@@ -516,6 +516,7 @@ describe("notification kinds", () => {
       // M6
       "employer_invite_answered",
       // M5
+      "employer_mention",
       "employer_new_applicant",
       // H7
       "employer_offer_answered",

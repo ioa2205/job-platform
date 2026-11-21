@@ -70,7 +70,9 @@ describe("activity and the inbox (H12)", () => {
     expect(activityLine(entry({ type: "employer.applicants_added", count: 3, byName: null, fullName: null }), i18n)).toBe(
       "A former colleague added 3 applicants",
     );
-    expect(activityLine(entry({ type: "submission.note_added", fullName: null }), i18n)).toBe("Aziz Rahimov added a note about an applicant");
+    expect(activityLine(entry({ type: "submission.note_added", fullName: null }), i18n)).toBe(
+      "Aziz Rahimov added a note about an applicant",
+    );
   });
 
   it("names the mention without the note and opens the applicant", () => {
@@ -85,7 +87,7 @@ describe("activity and the inbox (H12)", () => {
     expect(notificationText(item, i18n)).toBe("Aziz Rahimov mentioned you in a note about an applicant for “Buxgalter”.");
     expect(notificationText({ ...item, data: { ...item.data, by: null } }, i18n)).toMatch(/^A colleague mentioned you/);
     expect(notificationTarget(item)).toBe("/employer/applicants/s1");
-    for (const locale of ["ru", "uz-latn", "uz-cyrl"] as const) {
+    for (const locale of ["ru", "uz-Latn", "uz-Cyrl"] as const) {
       expect(notificationText(item, createTranslator(locale))).toContain("Buxgalter");
     }
   });

@@ -28,8 +28,7 @@ export const ROLES: readonly CompanyRole[] = ["owner", "recruiter", "interviewer
 /** Team features (assignment, mentions, a vacancy's team) appear once a company has two or more members. */
 export const isTeam = (members: readonly Member[] | undefined) => (members?.length ?? 0) >= 2;
 
-export const memberName = (member: Pick<Member, "displayName"> | undefined, fallback: string) =>
-  member?.displayName?.trim() || fallback;
+export const memberName = (member: Pick<Member, "displayName"> | undefined, fallback: string) => member?.displayName?.trim() || fallback;
 
 /**
  * Mention suggestions for the word being typed: `@` then letters, at the caret. Returns the query and where the `@`
@@ -47,7 +46,14 @@ export function suggestions(members: readonly Member[], query: string, me: strin
   const q = query.toLocaleLowerCase();
   return members
     .filter((m) => m.userId !== me && !!m.displayName?.trim() && canMention(m))
-    .filter((m) => !q || m.displayName!.toLocaleLowerCase().split(/\s+/).some((word) => word.startsWith(q)))
+    .filter(
+      (m) =>
+        !q ||
+        m
+          .displayName!.toLocaleLowerCase()
+          .split(/\s+/)
+          .some((word) => word.startsWith(q)),
+    )
     .slice(0, 6);
 }
 
@@ -174,13 +180,10 @@ export function useMembers(companyId: string) {
   return useQuery({ ...membersQueryOptions(companyId), staleTime: 60_000, enabled: !!companyId });
 }
 
-
 export function activityLine(item: ActivityItem, i18n: Pick<ReturnType<typeof useI18n>, "t" | "tCode">): string {
   const { t } = i18n;
   const name = item.fullName ?? t("teamwork.activity.unnamed");
   const stage = item.stage ? (i18n.tCode("employer.applicants.stage", item.stage) ?? item.stage) : "";
-  const action =
-    i18n.tCode("teamwork.activity", item.type.replace(".", "_"), { name, stage, count: item.count ?? 0 }) ?? item.type;
+  const action = i18n.tCode("teamwork.activity", item.type.replace(".", "_"), { name, stage, count: item.count ?? 0 }) ?? item.type;
   return `${item.byName ?? t("teamwork.activity.someone")} ${action}`;
 }
-

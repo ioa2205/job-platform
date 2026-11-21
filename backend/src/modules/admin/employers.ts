@@ -9,7 +9,16 @@ import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, or, sql, type SQ
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { db } from "../../db/client.js";
-import { COMPANY_ROLES, companies, companyMembers, events, postings, submissions, users, type CompanyVerification } from "../../db/schema.js";
+import {
+  COMPANY_ROLES,
+  companies,
+  companyMembers,
+  events,
+  postings,
+  submissions,
+  users,
+  type CompanyVerification,
+} from "../../db/schema.js";
 import { companyClaims } from "../employers/claims.js";
 import { withdrawFromJobsChannel } from "../employers/jobs-channel.js";
 import { defaultLimits, LIMIT_KEYS, limitsFor, LimitOverridesSchema, mergeOverrides, overridesOf } from "../employers/limits.js";

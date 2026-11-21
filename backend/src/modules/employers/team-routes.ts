@@ -306,7 +306,12 @@ export const teamRoutes: FastifyPluginAsyncZod = async (app) => {
           fullName: r.fullName?.trim() || null,
           stage: r.type === "submission.stage_changed" ? str(r.data.to) : null,
           outcome: r.type === "submission.interview_outcome" ? str(r.data.outcome) : null,
-          count: r.type === "employer.applicants_added" ? int(r.data.count) : r.type === "posting.past_applicants_invited" ? int(r.data.invited) : null,
+          count:
+            r.type === "employer.applicants_added"
+              ? int(r.data.count)
+              : r.type === "posting.past_applicants_invited"
+                ? int(r.data.invited)
+                : null,
         })),
       };
     },

@@ -49,7 +49,9 @@ beforeAll(async () => {
   botApi()!.config.use(async (_prev, method, payload) => {
     calls.push({ method, payload: payload as Record<string, unknown> });
     const result =
-      method === "sendMessage" ? { message_id: ++messageId, date: 0, chat: { id: Number((payload as { chat_id: unknown }).chat_id), type: "private" } } : true;
+      method === "sendMessage"
+        ? { message_id: ++messageId, date: 0, chat: { id: Number((payload as { chat_id: unknown }).chat_id), type: "private" } }
+        : true;
     return { ok: true, result } as never;
   });
 });
@@ -121,7 +123,10 @@ async function member(emp: Employer, role: CompanyRole, name: string) {
 }
 
 async function applicant(emp: Employer, name = "Karimova Dilnoza") {
-  const [u] = await db.insert(users).values({ email: `${randomUUID()}@example.com` }).returning();
+  const [u] = await db
+    .insert(users)
+    .values({ email: `${randomUUID()}@example.com` })
+    .returning();
   const [a] = await db
     .insert(applications)
     .values({ userId: u!.id, vacancyId: emp.vacancyId, channel: "platform", target: "", language: "uz", status: "submitted" })
@@ -182,7 +187,10 @@ async function invite(submissionId: string, createdBy: string, interviewerIds: s
 }
 
 const kinds = async (userId: string, kind: string) =>
-  db.select().from(notifications).where(and(eq(notifications.userId, userId), eq(notifications.kind, kind)));
+  db
+    .select()
+    .from(notifications)
+    .where(and(eq(notifications.userId, userId), eq(notifications.kind, kind)));
 const sentTo = (chatId: number) => calls.filter((c) => c.method === "sendMessage" && Number(c.payload.chat_id) === chatId);
 
 describe("the route × role matrix", () => {
@@ -207,7 +215,11 @@ describe("the route × role matrix", () => {
       ["POST", `${emp.base}/submissions/bulk`, { ids: [a.id], stage: "shortlisted" }],
       ["PUT", `${s}/assignee`, { userId: null }],
       ["GET", `${s}/cv.pdf`, undefined],
-      ["POST", `${s}/invites`, { format: "phone", slots: [{ startsAt: new Date(Date.now() + 86_400_000).toISOString(), durationMinutes: 30 }] }],
+      [
+        "POST",
+        `${s}/invites`,
+        { format: "phone", slots: [{ startsAt: new Date(Date.now() + 86_400_000).toISOString(), durationMinutes: 30 }] },
+      ],
       ["POST", `${s}/offers`, { amount: 1, currency: "UZS", period: "month", answerBy: "2099-01-01" }],
     ] as const;
     const owners = [
@@ -252,8 +264,13 @@ describe("what an interviewer sees", () => {
   it("only the applicants assigned to them or on an interview they take part in, without contacts", async () => {
     const emp = await employer();
     const iv = await member(emp, "interviewer", "Bekzod Aliyev");
-    const [a1, a2, a3] = [await applicant(emp, "Karimova Dilnoza"), await applicant(emp, "Toshmatov Ali"), await applicant(emp, "Rustamova Zarina")];
-    const list = async (query = "") => (await iv.client.req("GET", `${emp.base}/submissions${query}`)).body.items.map((i: { id: string }) => i.id);
+    const [a1, a2, a3] = [
+      await applicant(emp, "Karimova Dilnoza"),
+      await applicant(emp, "Toshmatov Ali"),
+      await applicant(emp, "Rustamova Zarina"),
+    ];
+    const list = async (query = "") =>
+      (await iv.client.req("GET", `${emp.base}/submissions${query}`)).body.items.map((i: { id: string }) => i.id);
     expect(await list()).toEqual([]);
     expect((await iv.client.req("GET", `${emp.base}/submissions/${a1.id}`)).status).toBe(404);
 
@@ -266,10 +283,17 @@ describe("what an interviewer sees", () => {
 
     const detail = await iv.client.req("GET", `${emp.base}/submissions/${a1.id}`);
     expect(detail.status).toBe(200);
-    expect(detail.body.submission).toMatchObject({ fullName: "Karimova Dilnoza", contacts: [], seenBefore: [], original: null, assigneeUserId: iv.user.id });
+    expect(detail.body.submission).toMatchObject({
+      fullName: "Karimova Dilnoza",
+      contacts: [],
+      seenBefore: [],
+      original: null,
+      assigneeUserId: iv.user.id,
+    });
     expect(detail.body.submission.cv.contacts).toEqual([]);
     const text = JSON.stringify(detail.body);
-    for (const secret of ["+998901112233", "@dilnoza_k", "dilnoza@example.com", "111 22 33", "t.me/"]) expect(text, secret).not.toContain(secret);
+    for (const secret of ["+998901112233", "@dilnoza_k", "dilnoza@example.com", "111 22 33", "t.me/"])
+      expect(text, secret).not.toContain(secret);
     expect(text).toContain("1C va Excel");
     // An interviewer opening the applicant doesn't mark it viewed for the team.
     expect((await db.query.submissions.findFirst({ where: eq(submissions.id, a1.id) }))!.stage).toBe("new");
@@ -297,7 +321,9 @@ describe("what an interviewer sees", () => {
     expect(await list()).toEqual([a1.id]);
 
     // Setting interviewers on an invite, by owners and recruiters, for current members only.
-    const set = await emp.client.req("PUT", `${emp.base}/submissions/${a3.id}/invites/${others.id}/interviewers`, { userIds: [iv.user.id] });
+    const set = await emp.client.req("PUT", `${emp.base}/submissions/${a3.id}/invites/${others.id}/interviewers`, {
+      userIds: [iv.user.id],
+    });
     expect(set.body.invite.interviewerIds).toEqual([iv.user.id]);
     expect(await list()).toContain(a3.id);
     const stranger = await emp.client.req("PUT", `${emp.base}/submissions/${a1.id}/assignee`, { userId: randomUUID() });
@@ -321,7 +347,10 @@ describe("what an interviewer sees", () => {
         skills: [],
         languages: [],
         certificates: [],
-        links: [{ label: "GitHub", url: "https://github.com/ali" }, { label: "Telegram", url: "https://t.me/ali_dev" }],
+        links: [
+          { label: "GitHub", url: "https://github.com/ali" },
+          { label: "Telegram", url: "https://t.me/ali_dev" },
+        ],
       } as never,
       { subject: "Hi, @ali_dev", body: "wa.me/998901234567 or +7 916 123-45-67" },
     );

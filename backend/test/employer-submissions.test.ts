@@ -741,9 +741,7 @@ describe("daily care", () => {
     expect((await kindsFor(emp.user.id)).filter((k) => k === "employer_applicants_waiting")).toHaveLength(1);
 
     expect((await runApplicantMaintenance()).purged).toBe(0);
-    expect(
-      (await emp.client.req("POST", `${emp.base}/submissions/${submissionId}/notes`, { body: "Maybe for spring" })).status,
-    ).toBe(201);
+    expect((await emp.client.req("POST", `${emp.base}/submissions/${submissionId}/notes`, { body: "Maybe for spring" })).status).toBe(201);
     await db
       .update(postings)
       .set({ status: "closed", closedReason: "filled", updatedAt: new Date(Date.now() - 181 * DAY) })
