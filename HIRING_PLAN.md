@@ -1414,6 +1414,66 @@ Size: L.
 
 Size: M.
 
+### H14 — The employers page
+
+Added on 21 November 2026, after H13, at the owner's request. The page `/employers` was written before H0 (LAUNCH_PLAN.md L4) and only had text updates since. It does not show the assistant's main work: the fit check, Telegram, and answering everyone. Some of its text is now wrong:
+- the team answer predates the Interviewer role;
+- "go live without waiting" ignores the warning-sign check;
+- "free" names only three features.
+
+**Goal:** an employer understands in ten seconds what the assistant does for them and why it is fair. Every sentence is true of the code on `main`.
+
+**Questions asked before building:**
+- *Who reads it?* An HR person or owner, usually on a phone, coming from Telegram or the job seekers' page.
+- *What is the one thing to show?* The applicant card: a summary and "Shows 4 of 5 must-haves" with the CV's own words. It goes in the hero as a picture, on phones too.
+- *What makes them hesitate?* "Will AI decide for me?" and "is it fair?". One short section answers with the four rules that code enforces.
+- *How do we fit fourteen milestones without clutter?* We don't list them. The hiring path has four steps (write, read, answer, interview and offer). Telegram gets its own band. Reach, brand and team each get one line or one answer. Admin tools (H13) are not employer features and stay off the page.
+- *What else is wrong?* On `/employers` the footer's product links lead to the job seekers' sections. The reach column renders empty when the counts fail to load.
+
+**Frontend** (`features/employer/EmployersLanding.tsx`, `employer-doors.ts`, `employer.ts → landing`)
+
+1. **Hero:**
+   - a new title and lead;
+   - on the right (below on phones), an example applicant card marked "Examples": the role, a two-line summary, the must-haves chip, four checklist lines (Shows with a quote, Shows, Partly, Ask in the interview) and the Shortlist / Not a fit buttons.
+   - The labels are the product's own strings from `employer.review`.
+2. **How it works,** four steps:
+   - **Write it with the assistant:** a few words, a photo of a notice or your post; facts only from your words; pay comparison; you check every line.
+   - **See who fits first:** every CV read against your must-haves, with quotes; ordered by that, never a score, nobody hidden; CVs you got elsewhere join the list.
+   - **Answer everyone:** many at once with a reason; closing tells everyone waiting; the company card shows the answer rate.
+   - **Interview and make an offer:** up to three times, questions per must-have, each interviewer's feedback, an offer the candidate answers.
+   - The old "We check it" step moves into the verified section.
+3. **"The assistant prepares. You decide."** Four rules: no scores; reads CVs blind; never rejects, hides or messages anyone; nothing it writes goes out without you.
+4. **Hire from Telegram:**
+   - applicant cards with Shortlist and Not a fit;
+   - the morning brief;
+   - forward a post or a CV, or send a voice note.
+   - This replaces the Telegram question.
+5. **Who you reach:** the real counts stay. The lead adds Uzbek and Russian versions and the reach estimate before publishing. The count column shows only when there is something to show.
+6. **Verified:**
+   - the mark;
+   - going live at once unless the text shows warning signs (with "a person reads the others first");
+   - the public company page and your own channel;
+   - more open vacancies.
+7. **Questions:**
+   - who can post;
+   - where vacancies appear;
+   - screening questions (new);
+   - who sees CVs (the Interviewer role and no contacts);
+   - the team (three roles, assignments, notes with mentions).
+   - The free card says everything is free during the pilot.
+8. **Footer:** on `/employers` the product links lead to this page's sections and to the job seekers' page.
+9. **The "Hiring?" band** on the job seekers' page: one sentence updated to name the fit check. Nothing else on the candidate side changes.
+
+**Tests**
+- A mocked Playwright spec (desktop and phone): the hero card, the four steps, the sections, one question opening, the footer links, and the reach column hidden when the counts fail.
+- The four catalogs keep the same keys (type-checked).
+
+**Done when**
+- [x] Every feature named on `/employers` exists on `main`, and every hiring phase is visible on it.
+- [x] The page works at 360 px and in the four languages.
+
+Size: S.
+
 ## 8. Rules for every milestone
 
 **Security and privacy**
@@ -1601,3 +1661,4 @@ Nothing in this plan waits for the owner except:
 - [x] H11 — Sharing, brand and trust
 - [x] H12 — Team
 - [x] H13 — Admin: safety and operations
+- [x] H14 — The employers page
