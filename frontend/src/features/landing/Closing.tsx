@@ -157,7 +157,8 @@ export function Closing() {
   );
 }
 
-export function LandingFooter() {
+/** The footer of every public page. On `/employers` the product links lead to that page's own sections. */
+export function LandingFooter({ audience = "seekers" }: { audience?: "seekers" | "employers" }) {
   const { t } = useI18n();
   const employerEnabled = useEmployerEnabled();
   const heading = "text-[0.8125rem] font-medium text-on-night-3";
@@ -175,30 +176,50 @@ export function LandingFooter() {
               <h2 id="footer-product" className={heading}>
                 {t("landing.footer.product")}
               </h2>
-              <ul className="mt-3">
-                <li>
-                  <a href="/#how" className={link}>
-                    {t("landing.nav.how")}
-                  </a>
-                </li>
-                <li>
-                  <a href="/#control" className={link}>
-                    {t("landing.nav.safety")}
-                  </a>
-                </li>
-                <li>
-                  <a href="/#questions" className={link}>
-                    {t("landing.nav.questions")}
-                  </a>
-                </li>
-                {employerEnabled && (
+              {audience === "employers" ? (
+                <ul className="mt-3">
                   <li>
-                    <Link to="/employers" className={link}>
-                      {t("employer.landing.nav")}
+                    <a href="#how" className={link}>
+                      {t("landing.nav.how")}
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#questions" className={link}>
+                      {t("landing.nav.questions")}
+                    </a>
+                  </li>
+                  <li>
+                    <Link to="/" className={link}>
+                      {t("employer.doors.seekers")}
                     </Link>
                   </li>
-                )}
-              </ul>
+                </ul>
+              ) : (
+                <ul className="mt-3">
+                  <li>
+                    <a href="/#how" className={link}>
+                      {t("landing.nav.how")}
+                    </a>
+                  </li>
+                  <li>
+                    <a href="/#control" className={link}>
+                      {t("landing.nav.safety")}
+                    </a>
+                  </li>
+                  <li>
+                    <a href="/#questions" className={link}>
+                      {t("landing.nav.questions")}
+                    </a>
+                  </li>
+                  {employerEnabled && (
+                    <li>
+                      <Link to="/employers" className={link}>
+                        {t("employer.landing.nav")}
+                      </Link>
+                    </li>
+                  )}
+                </ul>
+              )}
             </nav>
             <nav aria-labelledby="footer-help">
               <h2 id="footer-help" className={heading}>
