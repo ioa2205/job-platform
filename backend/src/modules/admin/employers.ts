@@ -14,6 +14,9 @@ import { companyClaims } from "../employers/claims.js";
 import { withdrawFromJobsChannel } from "../employers/jobs-channel.js";
 import { defaultLimits, LIMIT_KEYS, limitsFor, LimitOverridesSchema, mergeOverrides, overridesOf } from "../employers/limits.js";
 import { pauseCompanyPostings } from "../employers/publish.js";
+import { imagesOut, removeLogo, removePhoto } from "../employers/brand-images.js";
+import { sendPrivateImage } from "../employers/public-company.js";
+import { assignSlug, setSlug } from "../employers/slug.js";
 import { ApiError, notFound } from "../../http/errors.js";
 import { currentUser } from "../../http/security.js";
 import { recordEvent } from "../events/service.js";
@@ -74,6 +77,12 @@ const AdminCompanyDetail = z.object({
     reviewReason: z.string().nullable(),
     suspendedAt: z.string().nullable(),
     suspendedReason: z.string().nullable(),
+    // HIRING_PLAN.md H11: the public page's address and the company's images (by id and version).
+    slug: z.string().nullable(),
+    images: z.object({
+      logo: z.object({ version: z.string() }).nullable(),
+      photos: z.array(z.object({ id: z.uuid(), version: z.string() })),
+    }),
   }),
   members: z.array(
     z.object({
@@ -428,6 +437,8 @@ export const employerAdminRoutes: FastifyPluginAsyncZod = async (app) => {
           reviewReason: c.reviewReason,
           suspendedAt: iso(c.suspendedAt),
           suspendedReason: c.suspendedReason,
+          slug: c.slug,
+          images: imagesOut(c),
         },
         members: members.map((m) => ({
           userId: m.userId,
@@ -501,6 +512,8 @@ export const employerAdminRoutes: FastifyPluginAsyncZod = async (app) => {
         entityId: updated.id,
         data: { decision, verification: decision, ...(reason ? { reason } : {}), ...(note ? { note } : {}) },
       });
+      // H11 (D14): a verified company gets its public page's address once; it keeps it when verified again.
+      if (decision === "verified") await assignSlug(updated.id);
       await notifyOwners(updated, decision, decision === "rejected" ? reason! : null);
       // The channel says "verified employer"; it must not keep saying so.
       if (decision === "unverified") await withdrawFromJobsChannel({ companyId: updated.id });
@@ -556,6 +569,110 @@ export const employerAdminRoutes: FastifyPluginAsyncZod = async (app) => {
       return { company: (await companyRow(updated.id)).row };
     },
   );
+  app.patch(
+    "/companies/:id/slug",
+    {
+      schema: {
+        tags: ["admin"],
+        description:
+          "Changes the address of a company's public page, /c/<slug> (HIRING_PLAN.md H11): 3–50 lower-case Latin letters, " +
+          "digits and dashes; 409 slug_taken when another company has it. Old links stop working. Recorded in the audit log.",
+        params: IdParams,
+        body: z.object({ slug: z.string().trim().toLowerCase().max(60) }),
+        response: { 200: z.object({ slug: z.string() }) },
+      },
+    },
+    async (request) => {
+      const { previous, slug } = await setSlug(request.params.id, request.body.slug);
+      if (previous !== slug) {
+        await recordEvent({
+          userId: currentUser(request).id,
+          actor: "admin",
+          type: "admin.company_slug_changed",
+          entityType: "company",
+          entityId: request.params.id,
+          data: { slug },
+        });
+      }
+      return { slug };
+    },
+  );
+
+  app.get(
+    "/companies/:id/logo",
+    { schema: { tags: ["admin"], description: "A company's logo, for checking it (never cached).", params: IdParams } },
+    async (request, reply) => {
+      const company = await db.query.companies.findFirst({ where: eq(companies.id, request.params.id) });
+      if (!company?.logo) throw notFound("Logo");
+      return sendPrivateImage(reply, company.logo);
+    },
+  );
+
+  app.get(
+    "/companies/:id/photos/:photoId",
+    {
+      schema: { tags: ["admin"], description: "One of a company's photos (never cached).", params: IdParams.extend({ photoId: z.uuid() }) },
+    },
+    async (request, reply) => {
+      const company = await db.query.companies.findFirst({ where: eq(companies.id, request.params.id) });
+      const photo = company?.photos.find((p) => p.id === request.params.photoId);
+      if (!photo) throw notFound("Photo");
+      return sendPrivateImage(reply, photo);
+    },
+  );
+
+  app.delete(
+    "/companies/:id/logo",
+    {
+      schema: {
+        tags: ["admin"],
+        description: "Removes a company's logo (HIRING_PLAN.md H11). Recorded in the audit log.",
+        params: IdParams,
+        response: { 200: z.object({ removed: z.boolean() }) },
+      },
+    },
+    async (request) => {
+      await companyRow(request.params.id);
+      const { removed } = await removeLogo(request.params.id);
+      if (removed) {
+        await recordEvent({
+          userId: currentUser(request).id,
+          actor: "admin",
+          type: "admin.company_image_removed",
+          entityType: "company",
+          entityId: request.params.id,
+          data: { image: "logo" },
+        });
+      }
+      return { removed };
+    },
+  );
+
+  app.delete(
+    "/companies/:id/photos/:photoId",
+    {
+      schema: {
+        tags: ["admin"],
+        description: "Removes one of a company's photos (HIRING_PLAN.md H11). Recorded in the audit log.",
+        params: IdParams.extend({ photoId: z.uuid() }),
+        response: { 200: z.object({ removed: z.boolean() }) },
+      },
+    },
+    async (request) => {
+      await companyRow(request.params.id);
+      await removePhoto(request.params.id, request.params.photoId);
+      await recordEvent({
+        userId: currentUser(request).id,
+        actor: "admin",
+        type: "admin.company_image_removed",
+        entityType: "company",
+        entityId: request.params.id,
+        data: { image: "photo" },
+      });
+      return { removed: true };
+    },
+  );
+
   app.get(
     "/employers/:id/limits",
     {

@@ -30,6 +30,8 @@ import { companyNotFound, type Company } from "./access.js";
 import { employerSideEnabled } from "./flag.js";
 import { workingLanguageFor } from "./assistant/language.js";
 import { withdrawFromJobsChannel } from "./jobs-channel.js";
+import { imagesOut } from "./brand-images.js";
+import { channelOut } from "./company-channel.js";
 
 export const MAX_COMPANIES_PER_USER = 3;
 export const MAX_COMPANY_CREATIONS_PER_DAY = 5;
@@ -80,6 +82,10 @@ export function companyView(company: Company, role: CompanyRole) {
     verifiedAt: company.verifiedAt?.toISOString() ?? null,
     reviewReason: company.reviewReason,
     suspendedReason: company.suspendedAt ? company.suspendedReason : null,
+    // H11: the public page (verified companies), the logo and photos, and the company's own channel.
+    slug: company.verification === "verified" ? company.slug : null,
+    images: imagesOut(company),
+    telegramChannel: channelOut(company.telegramChannel),
     createdAt: company.createdAt.toISOString(),
     updatedAt: company.updatedAt.toISOString(),
   };

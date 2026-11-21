@@ -36,6 +36,8 @@ import { connectionRoutes } from "../modules/connections/routes.js";
 import { employerRoutes } from "../modules/employers/routes.js";
 import { feedRoutes } from "../modules/feed/routes.js";
 import { publicJobRoutes, publicVacancyRoutes } from "../modules/vacancies/public.js";
+import { publicCompanyRoutes } from "../modules/employers/public-company.js";
+import { shareRoutes } from "../modules/employers/share.js";
 import { publicReachRoutes } from "../modules/employers/reach.js";
 import { reportRoutes } from "../modules/vacancies/reports.js";
 import { discoveryRoutes, capabilityRoutes } from "../modules/discovery/routes.js";
@@ -220,6 +222,8 @@ export async function buildServer(
   await app.register(reportRoutes, { prefix: API_V1 });
   await app.register(publicJobRoutes, { prefix: API_V1 });
   await app.register(publicVacancyRoutes, { prefix: API_V1 });
+  await app.register(publicCompanyRoutes, { prefix: API_V1 });
+  await app.register(shareRoutes, { prefix: API_V1 });
   await app.register(publicReachRoutes, { prefix: API_V1 });
   await app.register(discoveryRoutes, { prefix: API_V1 });
   await app.register(capabilityRoutes, { prefix: API_V1 });

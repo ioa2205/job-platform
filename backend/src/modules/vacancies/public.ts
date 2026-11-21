@@ -175,6 +175,41 @@ export const publicJobRoutes: FastifyPluginAsyncZod = async (app) => {
   );
 };
 
+/**
+ * An employer's vacancy as the public page may show it: live (with its company and posting content), closed by its
+ * employer or by time, or missing (unknown, collected, not live, removed, suspended company, hidden by warning signs).
+ * `open` is whether the employer side is public; in the admins' preview the caller has checked the viewer is an admin.
+ * Also used by the link previews (H11), which never count as opens.
+ */
+export async function findPublicVacancy(id: string, open: boolean) {
+  const [row] = await db
+    .select({ vacancy: vacancies, company: companies, postingStatus: postings.status, content: postings.content })
+    .from(vacancies)
+    .innerJoin(companies, eq(companies.id, vacancies.companyId))
+    .innerJoin(postings, and(eq(postings.vacancyId, vacancies.id), eq(postings.companyId, companies.id)))
+    .where(eq(vacancies.id, id))
+    .limit(1);
+  if (!row || row.company.suspendedAt || row.vacancy.status === "removed") return { status: "missing" } as const;
+  const v = row.vacancy;
+  const ranOut = v.status === "expired" || (!!v.expiresAt && v.expiresAt <= new Date());
+  if (row.postingStatus === "closed" || (row.postingStatus === "published" && ranOut)) return { status: "closed" } as const;
+  const [live] = await db
+    .select({ id: vacancies.id })
+    .from(vacancies)
+    .where(
+      and(
+        eq(vacancies.id, v.id),
+        eq(vacancies.status, "active"),
+        // In the preview the viewer is an admin (checked by the caller): the posting-live rule `on` applies to everyone.
+        publicVacancy(open ? "show" : "merge"),
+        // Hidden from candidates by warning signs or reports: hidden from strangers too.
+        sql`not exists (select 1 from jsonb_array_elements(${vacancies.flags}) flag where flag->>'severity' = 'danger')`,
+        sql`${vacancies.scamScore} < ${SCAM_HIDE_THRESHOLD}`,
+      ),
+    );
+  return live ? ({ status: "live", row } as const) : ({ status: "missing" } as const);
+}
+
 export const publicVacancyRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     "/public/vacancies/:id",
@@ -196,35 +231,11 @@ export const publicVacancyRoutes: FastifyPluginAsyncZod = async (app) => {
       // to check the page; for everyone else it is unknown, like every employer route.
       const open = employerSidePublic();
       if (!open && !employerSideEnabled(request.auth?.user)) throw routeNotFound();
-      const notFound = new ApiError(404, "not_found", "Vacancy not found");
-      const [row] = await db
-        .select({ vacancy: vacancies, company: companies, postingStatus: postings.status, content: postings.content })
-        .from(vacancies)
-        .innerJoin(companies, eq(companies.id, vacancies.companyId))
-        .innerJoin(postings, and(eq(postings.vacancyId, vacancies.id), eq(postings.companyId, companies.id)))
-        .where(eq(vacancies.id, request.params.id))
-        .limit(1);
-      if (!row || row.company.suspendedAt || row.vacancy.status === "removed") throw notFound;
+      const found = await findPublicVacancy(request.params.id, open);
+      if (found.status === "closed") throw new ApiError(410, "vacancy_closed", "This vacancy is closed");
+      if (found.status === "missing") throw new ApiError(404, "not_found", "Vacancy not found");
+      const row = found.row;
       const v = row.vacancy;
-      const ranOut = v.status === "expired" || (!!v.expiresAt && v.expiresAt <= new Date());
-      if (row.postingStatus === "closed" || (row.postingStatus === "published" && ranOut)) {
-        throw new ApiError(410, "vacancy_closed", "This vacancy is closed");
-      }
-      const [live] = await db
-        .select({ id: vacancies.id })
-        .from(vacancies)
-        .where(
-          and(
-            eq(vacancies.id, v.id),
-            eq(vacancies.status, "active"),
-            // In the preview the viewer is an admin (checked above): the posting-live rule that `on` applies to everyone.
-            publicVacancy(open ? "show" : "merge"),
-            // Hidden from candidates by warning signs or reports: hidden from strangers too.
-            sql`not exists (select 1 from jsonb_array_elements(${vacancies.flags}) flag where flag->>'severity' = 'danger')`,
-            sql`${vacancies.scamScore} < ${SCAM_HIDE_THRESHOLD}`,
-          ),
-        );
-      if (!live) throw notFound;
       // Identical for every visitor once public, so shared caches may keep it for a minute; in the preview the answer
       // depends on who asks, so nothing may keep it.
       reply.header("Cache-Control", open ? "public, max-age=60" : "private, no-store");
