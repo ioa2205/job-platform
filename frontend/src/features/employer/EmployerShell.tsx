@@ -15,7 +15,7 @@ import { useBackButton } from "@/features/telegram/useBackButton";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { config } from "@/lib/config";
-import { employerNavItems } from "./nav";
+import { navItemsFor } from "./nav";
 import { companyQueryOptions } from "./queries";
 import { chooseCompany } from "./selection";
 import type { CompanySummary } from "./types";
@@ -130,7 +130,7 @@ function EmployerTopBar({
           {selected && (
             <nav aria-label={t("employer.nav.main")} className="hidden lg:block">
               <ul className="flex items-center gap-7 text-base font-medium xl:gap-9">
-                {employerNavItems.map((item) => (
+                {navItemsFor(selected.role).map((item) => (
                   <li key={item.to}>
                     <Link
                       to={item.to}
@@ -178,7 +178,7 @@ function EmployerTopBar({
 }
 
 /** The hiring places as the same floating tab bar the candidate side uses on phones. */
-function EmployerTabBar() {
+function EmployerTabBar({ role }: { role: CompanySummary["role"] }) {
   const { t } = useI18n();
   return (
     <nav
@@ -186,7 +186,7 @@ function EmployerTabBar() {
       className="fixed inset-x-0 bottom-0 z-30 px-2 pb-[max(0.75rem,var(--safe-bottom))] min-[22.5rem]:px-3 lg:hidden"
     >
       <ul className="mx-auto flex h-16 max-w-sm items-center gap-1 rounded-full bg-surface p-1.5 shadow-menu">
-        {employerNavItems.map((item) => (
+        {navItemsFor(role).map((item) => (
           <li key={item.to} className="flex h-full min-w-10 flex-1 has-data-[status=active]:min-w-0 has-data-[status=active]:flex-initial">
             <Link
               to={item.to}
@@ -273,7 +273,7 @@ export function EmployerShell({
         {selected?.suspended && <SuspendedBanner companyId={selected.id} />}
         {children}
       </main>
-      {selected && <EmployerTabBar />}
+      {selected && <EmployerTabBar role={selected.role} />}
       <LiveRegion />
     </div>
   );

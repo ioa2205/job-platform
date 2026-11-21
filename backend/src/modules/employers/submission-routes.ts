@@ -6,7 +6,8 @@
  * Responses carry only what the candidate sent (the snapshot) and what the company itself did. Response schemas list
  * every field, so anything else (the candidate's account id, fact ids, other data) is stripped on the way out.
  */
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import type { FastifyRequest } from "fastify";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { db } from "../../db/client.js";
@@ -19,6 +20,7 @@ import {
   users,
   vacancies,
   type PostingContent,
+  type CompanyRole,
   type ReviewBand,
   type SnapshotAnswer,
   type SubmissionStage,
@@ -30,8 +32,9 @@ import { renderCvPdf } from "../applications/pdf.js";
 import { cvFileName } from "../applications/sending.js";
 import { recordEvent } from "../events/service.js";
 import { feedRules } from "../feed/shortlist.js";
-import { companyAccess } from "./access.js";
-import { DECIDING_ROLES } from "./drafts.js";
+import { ALL_ROLES, companyAccess, DECIDING_ROLES, isDeciding, type CompanyAccess } from "./access.js";
+import { notesFor, type NoteView } from "./notes.js";
+import { findVisibleSubmission, redactForInterviewer, visibleTo } from "./team.js";
 import { buildChecklist, effectiveResult } from "./assistant/checklist.js";
 import { rowSummary, setOverride } from "./assistant/review.js";
 import { DETAILS_MAX, draftMessage, MESSAGE_PURPOSES } from "./assistant/message.js";
@@ -197,6 +200,26 @@ export const SubmissionRowOut = z.object({
   // H9: answers to the vacancy's screening questions (text answers shortened on rows); empty when none were asked.
   // Named screening so it is never confused with a candidate's saved answers, which employers never see.
   screening: z.array(ScreeningAnswerOut),
+  // H12: the member this applicant is assigned to (an id from the team list), or null.
+  assigneeUserId: z.uuid().nullable(),
+});
+
+/** H12: one note of the team's thread, with the author's and mentioned colleagues' display names only. */
+export const NoteOut = z.object({
+  id: z.uuid(),
+  authorName: z.string().nullable(),
+  mine: z.boolean(),
+  body: z.string(),
+  mentions: z.array(z.object({ userId: z.uuid(), name: z.string().nullable() })),
+  createdAt: z.string(),
+});
+export const noteOut = (n: NoteView) => ({
+  id: n.id,
+  authorName: n.authorName?.trim() || null,
+  mine: n.mine,
+  body: n.body,
+  mentions: n.mentions,
+  createdAt: n.createdAt.toISOString(),
 });
 
 export const SubmissionOut = SubmissionRowOut.extend({
@@ -208,7 +231,8 @@ export const SubmissionOut = SubmissionRowOut.extend({
   rejectionReason: StoredReason.nullable(),
   firstViewedAt: z.string().nullable(),
   stageChangedAt: z.string(),
-  internalNotes: z.string().nullable(),
+  // H12: the team's notes, oldest first. Removed with the CV.
+  notes: z.array(NoteOut),
   // M6: every interview invitation to this applicant, newest first.
   invites: z.array(InviteOut),
   history: z.array(z.object({ at: z.string(), from: Stage.nullable(), to: Stage, by: z.string().nullable() })),
@@ -248,6 +272,8 @@ const ListQuery = z.object({
     .string()
     .regex(/^(no|[a-z0-9]{4,16}:(yes|no))$/)
     .optional(),
+  // H12: only the applicants assigned to the caller.
+  assigned: z.enum(["me"]).optional(),
   page: z.coerce.number().int().min(1).max(1000).default(1),
 });
 const CompanyListQuery = ListQuery.omit({ exact: true }).extend({ sort: z.enum(["newest", "oldest"]).optional() });
@@ -321,6 +347,7 @@ export function rowOut(r: Row, invited: Set<string>, full = false) {
         ? { by: r.addedBy?.trim() || null, via: s.addedVia, read: s.snapshot ? (s.document?.status ?? null) : null }
         : null,
     screening: screeningOut(s.snapshot?.answers, full),
+    assigneeUserId: s.assigneeUserId,
   };
 }
 
@@ -378,13 +405,22 @@ function bandWhere(band: z.infer<typeof BandFilter> | undefined): SQL | undefine
 
 type ListParams = Omit<z.infer<typeof ListQuery>, "sort"> & { sort: Sort };
 
-async function list(where: SQL | undefined, companyId: string, query: ListParams) {
+/** Who is asking: an interviewer sees only their applicants, without contacts (H12). */
+export type Viewer = { userId: string; role: CompanyRole };
+const viewerOf = (request: FastifyRequest, access: CompanyAccess): Viewer => ({ userId: currentUser(request).id, role: access.role });
+
+async function list(where: SQL | undefined, companyId: string, query: ListParams, viewer: Viewer) {
   const stageWhere = query.exact
     ? eq(submissions.stage, query.exact)
     : query.stage === "all"
       ? undefined
       : inArray(submissions.stage, [...STAGE_FILTERS[query.stage as Exclude<StageFilter, "all">]]);
-  const base = and(eq(submissions.companyId, companyId), where);
+  const base = and(
+    eq(submissions.companyId, companyId),
+    where,
+    visibleTo(viewer, viewer.userId),
+    query.assigned === "me" ? eq(submissions.assigneeUserId, viewer.userId) : undefined,
+  );
   const filtered = and(base, stageWhere, bandWhere(query.band), answerWhere(query.answer));
   const [rows, [total], counts] = await Promise.all([
     db
@@ -449,8 +485,9 @@ async function reviewDetail(row: Row) {
   };
 }
 
-async function detail(submission: Submission) {
-  const [[row], history, invites, seen] = await Promise.all([
+async function detail(submission: Submission, viewer: Viewer) {
+  const deciding = isDeciding(viewer.role);
+  const [[row], history, invites, seen, notes] = await Promise.all([
     db
       .select(rowColumns)
       .from(submissions)
@@ -467,22 +504,26 @@ async function detail(submission: Submission) {
       .orderBy(asc(events.createdAt), asc(events.id))
       .limit(100),
     invitesFor(submission.id),
-    seenBefore(submission),
+    // H6 matches people by their contacts, which an interviewer does not see.
+    deciding ? seenBefore(submission) : Promise.resolve([]),
+    notesFor(submission, viewer.userId),
   ]);
   const invited = new Set(invites.some((i) => i.status === "proposed" || i.status === "accepted") ? [submission.id] : []);
   const s = row!.submission;
   const snap = s.snapshot;
+  // H12: an interviewer judges the work and does not contact the person: no contacts anywhere in what they read.
+  const shown = snap && !deciding ? redactForInterviewer(snap.cv, snap.message ?? null) : null;
   return {
     ...rowOut(row!, invited, true),
     language: snap?.language ?? null,
-    cv: snap?.cv ?? null,
-    message: snap?.message ?? null,
+    cv: shown ? shown.cv : (snap?.cv ?? null),
+    message: shown ? shown.message : (snap?.message ?? null),
     coverage: snap?.coverage ?? null,
-    contacts: snap?.cv.contacts ?? [],
+    contacts: deciding ? (snap?.cv.contacts ?? []) : [],
     rejectionReason: s.rejectionReason,
     firstViewedAt: iso(s.firstViewedAt),
     stageChangedAt: s.stageChangedAt.toISOString(),
-    internalNotes: s.internalNotes,
+    notes: notes.map(noteOut),
     invites: invites.map(inviteOut),
     history: [
       { at: s.deliveredAt.toISOString(), from: null, to: "new" as const, by: null },
@@ -494,7 +535,8 @@ async function detail(submission: Submission) {
       })),
     ],
     review: await reviewDetail(row!),
-    original: s.source === "added" && s.document ? { mediaType: s.document.mediaType, bytes: s.document.bytes } : null,
+    // Downloading files is for those who decide (D13).
+    original: deciding && s.source === "added" && s.document ? { mediaType: s.document.mediaType, bytes: s.document.bytes } : null,
     seenBefore: seen,
   };
 }
@@ -546,14 +588,15 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId);
+      const access = await companyAccess(request, request.params.companyId, { roles: DECIDING_ROLES });
+      const { company } = access;
       const posting = await db.query.postings.findFirst({
         where: and(eq(postings.id, request.params.postingId), eq(postings.companyId, company.id)),
         columns: { id: true, content: true },
       });
       if (!posting) throw postingNotFound();
       const sort = request.query.sort ?? (buildChecklist(posting.content).items.some((i) => i.kind === "must") ? "fit" : "newest");
-      return list(eq(submissions.postingId, posting.id), company.id, { ...request.query, sort });
+      return list(eq(submissions.postingId, posting.id), company.id, { ...request.query, sort }, viewerOf(request, access));
     },
   );
 
@@ -571,7 +614,7 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId);
+      const { company } = await companyAccess(request, request.params.companyId, { roles: DECIDING_ROLES });
       const posting = await db.query.postings.findFirst({
         where: and(eq(postings.id, request.params.postingId), eq(postings.companyId, company.id)),
         columns: { id: true },
@@ -612,8 +655,8 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId);
-      return list(undefined, company.id, { ...request.query, sort: request.query.sort ?? "newest" });
+      const access = await companyAccess(request, request.params.companyId, { roles: ALL_ROLES });
+      return list(undefined, access.company.id, { ...request.query, sort: request.query.sort ?? "newest" }, viewerOf(request, access));
     },
   );
 
@@ -630,11 +673,13 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId);
-      let submission = await findSubmission(company.id, request.params.submissionId);
-      // A suspended company can still read its inbox, but changes nothing, not even "viewed".
-      if (!company.suspendedAt) submission = await markViewed(submission, currentUser(request).id);
-      return { submission: await detail(submission) };
+      const access = await companyAccess(request, request.params.companyId, { roles: ALL_ROLES });
+      const viewer = viewerOf(request, access);
+      let submission = await findVisibleSubmission(access, viewer.userId, request.params.submissionId);
+      // A suspended company can still read its inbox, but changes nothing, not even "viewed". An interviewer's
+      // reading is not the company's answer, so it leaves the stage alone (H12).
+      if (!access.company.suspendedAt && isDeciding(access.role)) submission = await markViewed(submission, viewer.userId);
+      return { submission: await detail(submission, viewer) };
     },
   );
 
@@ -653,10 +698,10 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
-      const submission = await findSubmission(company.id, request.params.submissionId);
+      const access = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
+      const submission = await findSubmission(access.company.id, request.params.submissionId);
       const updated = await changeStage(submission, request.body.stage, request.body.rejectionReason, currentUser(request).id);
-      return { submission: await detail(updated) };
+      return { submission: await detail(updated, viewerOf(request, access)) };
     },
   );
 
@@ -684,7 +729,7 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
       const { ids, stage, rejectionReason } = request.body;
       if (stage === "rejected" && !rejectionReason) throw new ApiError(400, "reason_required", "Choose a reason");
       await refuseOverCompanyLimit(company.id, BULK_EVENT, BULK_PER_HOUR);
@@ -727,7 +772,7 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
       const submission = await findSubmission(company.id, request.params.submissionId);
       const snapshot = submission.snapshot;
       if (!snapshot) throw applicantRemoved();
@@ -754,48 +799,6 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
   );
 
   app.put(
-    "/companies/:companyId/submissions/:submissionId/notes",
-    {
-      config: { rateLimit: { max: 600, timeWindow: "1 hour" } },
-      schema: {
-        tags: ["employer"],
-        description:
-          "The company's private notes about an applicant. Never shown to the candidate. Cleared when the candidate " +
-          "withdraws or the CV is purged; after that, 409 applicant_removed.",
-        params: SubmissionParams,
-        body: z.object({
-          internalNotes: z
-            .string()
-            .max(2000)
-            .refine((v) => !v.includes("\0"), "Invalid text"),
-        }),
-        response: { 200: z.object({ submission: SubmissionOut }) },
-      },
-    },
-    async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
-      const submission = await findSubmission(company.id, request.params.submissionId);
-      const notes = request.body.internalNotes.trim();
-      // Checked in the same statement as the write, so a withdrawal in between cannot leave notes behind.
-      const [updated] = await db
-        .update(submissions)
-        .set({ internalNotes: notes || null, updatedAt: new Date() })
-        .where(and(eq(submissions.id, submission.id), eq(submissions.companyId, company.id), isNotNull(submissions.snapshot)))
-        .returning();
-      if (!updated) throw applicantRemoved();
-      await recordEvent({
-        userId: currentUser(request).id,
-        actor: "employer",
-        type: "submission.notes_updated",
-        entityType: "submission",
-        entityId: submission.id,
-        data: { companyId: company.id },
-      });
-      return { submission: await detail(updated) };
-    },
-  );
-
-  app.put(
     "/companies/:companyId/submissions/:submissionId/review/items/:itemId",
     {
       config: { rateLimit: { max: 600, timeWindow: "1 hour" } },
@@ -811,7 +814,8 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const access = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
+      const { company } = access;
       const submission = await findSubmission(company.id, request.params.submissionId);
       if (!submission.snapshot) throw applicantRemoved();
       const userId = currentUser(request).id;
@@ -824,7 +828,7 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
         entityId: submission.id,
         data: { companyId: company.id, itemId: request.params.itemId, verdict: request.body.verdict },
       });
-      return { submission: await detail(submission) };
+      return { submission: await detail(submission, viewerOf(request, access)) };
     },
   );
 
@@ -843,7 +847,7 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      const { company } = await companyAccess(request, request.params.companyId);
+      const { company } = await companyAccess(request, request.params.companyId, { roles: DECIDING_ROLES });
       const submission = await findSubmission(company.id, request.params.submissionId);
       if (!submission.snapshot) throw applicantRemoved();
       const review = await db.query.applicantReviews.findFirst({
@@ -881,8 +885,7 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      const { company, role } = await companyAccess(request, request.params.companyId, { write: true });
-      if (!DECIDING_ROLES.includes(role)) throw submissionNotFound();
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
       const files: AddedFile[] = [];
       let confirm = false;
       if (!request.isMultipart()) throw new ApiError(400, "bad_request", "Attach the CVs as files");
@@ -916,7 +919,7 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      const { company } = await companyAccess(request, request.params.companyId);
+      const { company } = await companyAccess(request, request.params.companyId, { roles: DECIDING_ROLES });
       const submission = await findSubmission(company.id, request.params.submissionId);
       const file = await originalFile(submission);
       await recordEvent({
@@ -951,8 +954,7 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      const { company, role } = await companyAccess(request, request.params.companyId, { write: true });
-      if (!DECIDING_ROLES.includes(role)) throw submissionNotFound();
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
       const submission = await findSubmission(company.id, request.params.submissionId);
       await deleteAdded(submission, currentUser(request).id);
       return reply.status(204).send(null);
@@ -966,7 +968,7 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: { tags: ["employer"], description: "The applicant's CV as sent, as a PDF.", params: SubmissionParams },
     },
     async (request, reply) => {
-      const { company } = await companyAccess(request, request.params.companyId);
+      const { company } = await companyAccess(request, request.params.companyId, { roles: DECIDING_ROLES });
       const submission = await findSubmission(company.id, request.params.submissionId);
       if (!submission.snapshot) throw submissionNotFound();
       const pdf = await renderCvPdf(submission.snapshot.cv, submission.snapshot.language, "ats");
@@ -1000,7 +1002,7 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      const { company } = await companyAccess(request, request.params.companyId);
+      const { company } = await companyAccess(request, request.params.companyId, { roles: DECIDING_ROLES });
       const posting = await db.query.postings.findFirst({
         where: and(eq(postings.id, request.params.postingId), eq(postings.companyId, company.id)),
         columns: { id: true, content: true },
@@ -1089,7 +1091,7 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId);
+      const { company } = await companyAccess(request, request.params.companyId, { roles: DECIDING_ROLES });
       const now = new Date();
       const since = new Date(now.getTime() - 7 * DAY);
       const mine = eq(submissions.companyId, company.id);

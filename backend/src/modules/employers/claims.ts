@@ -294,6 +294,7 @@ export async function claimVacancy(companyId: string, vacancyId: string, userId:
       .values({
         companyId: company.id,
         createdBy: userId,
+        ownerUserId: userId,
         origin: "claimed",
         status: "published",
         content,

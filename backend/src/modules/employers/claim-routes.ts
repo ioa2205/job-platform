@@ -8,7 +8,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { db } from "../../db/client.js";
 import { currentUser } from "../../http/security.js";
-import { companyAccess } from "./access.js";
+import { companyAccess, DECIDING_ROLES } from "./access.js";
 import { claimableVacancies, claimVacancy, refuseUnlessCanClaim } from "./claims.js";
 import { postingOut, PostingOut } from "./posting-routes.js";
 
@@ -48,7 +48,7 @@ export const claimRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId);
+      const { company } = await companyAccess(request, request.params.companyId, { roles: DECIDING_ROLES });
       refuseUnlessCanClaim(company);
       const found = await claimableVacancies(company);
       const kinds = await sourceKinds(found.map((f) => f.vacancy.id));
@@ -89,7 +89,7 @@ export const claimRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
       const posting = await claimVacancy(company.id, request.body.vacancyId, currentUser(request).id);
       return reply.status(201).send({ posting: postingOut(posting, company.name) });
     },

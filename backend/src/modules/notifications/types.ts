@@ -124,6 +124,17 @@ export type Notification =
       answer: "accepted" | "discuss" | "declined" | "expired";
       title: string;
     }
+  // H12: a colleague mentioned the member in a note about an applicant. No name and never the note itself: the
+  // Telegram text reads the applicant's name when it is sent, like the interview reminder.
+  | {
+      kind: "employer_mention";
+      companyId: string;
+      submissionId: string;
+      noteId: string;
+      title: string;
+      /** The colleague's display name, null when they have none. */
+      by: string | null;
+    }
   // H8: the weekly report is ready (Mondays, to owners and recruiters). Numbers only; the page has the rest.
   | {
       kind: "employer_weekly_report";
@@ -158,6 +169,7 @@ export const WORKSPACE_KINDS = new Set<NotificationKind>([
   "employer_interview_outcome",
   "employer_offer_answered",
   "employer_weekly_report",
+  "employer_mention",
 ]);
 
 /** Kinds named `employer_…` that go to the candidate: what an employer did about their application. */

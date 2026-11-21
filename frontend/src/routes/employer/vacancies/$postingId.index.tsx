@@ -28,6 +28,8 @@ import { errorMessage } from "@/lib/errorMessage";
 import { readStored, writeStored } from "@/lib/storage";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { useMediaQuery } from "@/lib/useMediaQuery";
+import { VacancyActivity, VacancyTeam } from "@/features/employer/TeamPanels";
+import { isTeam, useMembers } from "@/features/employer/teamwork";
 
 /**
  * The vacancy page (HIRING_PLAN.md H1): where the vacancy stands, its actions, how it's going (four numbers, the
@@ -286,6 +288,7 @@ function Body({ data, company }: { data: Data; company: CompanySummary }) {
   const { t } = useI18n();
   const navigate = useNavigate({ from: "/employer/vacancies/$postingId/" });
   const state = listSearch(Route.useSearch());
+  const members = useMembers(company.id);
   const [closing, setClosing] = useState(false);
   const closer = useRef<HTMLButtonElement | null>(null);
   // H4: the board is a desktop view (1024 px and wider); phones keep the list.
@@ -387,6 +390,7 @@ function Body({ data, company }: { data: Data; company: CompanySummary }) {
                       state={state}
                       writable={!company.suspended}
                       questions={p.content.questions}
+                      showAssigned={isTeam(members.data)}
                       onChange={(next) => void navigate({ search: next, replace: true })}
                     />
                   </>
@@ -414,7 +418,17 @@ function Body({ data, company }: { data: Data; company: CompanySummary }) {
             </div>
           )}
           {status !== "published" && everPublished && data.counts.linkOpens > 0 && <LinkOpens count={data.counts.linkOpens} />}
+          {/* H12: who hears about this vacancy, and what the team did on it. */}
+          <VacancyTeam
+            key={`team-${p.id}-${p.ownerUserId ?? ""}-${p.team.join(",")}`}
+            companyId={company.id}
+            postingId={p.id}
+            ownerUserId={p.ownerUserId}
+            team={p.team}
+            canEdit={!company.suspended}
+          />
           <Checks data={data} />
+          <VacancyActivity companyId={company.id} postingId={p.id} />
         </aside>
       </div>
     </>

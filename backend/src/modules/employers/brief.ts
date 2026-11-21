@@ -7,6 +7,8 @@
  *   missed while the service slept still comes within 3 hours of its time, never later in the day.
  * - **Nothing to do, no brief.** The day is still claimed, so a brief never arrives late in the afternoon.
  * - Members who get the brief no longer get the daily "applicants waiting" reminder (`remindWaiting`).
+ * - **What (H12).** Owners and recruiters only, counting the vacancies whose owner and team include them (every
+ *   vacancy when its owner and team no longer decide), and applicants without a vacancy.
  *
  * The in-app notification holds counts only. The Telegram text adds the first three waiting people by name (D3), read
  * when it is sent, so no name is stored in the notification.
@@ -19,7 +21,9 @@ import { logger } from "../../logger.js";
 import { startOfLocalDay } from "../assistant/service.js";
 import { notify } from "../notifications/service.js";
 import { employerSideEnabledFor } from "./flag.js";
+import { DECIDING_ROLES } from "./access.js";
 import { WAITING_AFTER_DAYS } from "./submission-notices.js";
+import { inAudience } from "./team.js";
 
 const DAY = 86_400_000;
 /** A brief whose hour was missed (the service slept) is still sent this many hours later, never after. */
@@ -45,14 +49,20 @@ export type NeedsYou = {
 export const isEmpty = (n: NeedsYou) => !n.newApplicants && !n.interviewsToday && !n.offersWaiting && !n.closingSoon;
 
 /**
- * What needs the member now, for one company. `memberId` is the member asking: from H12 an interviewer sees only the
- * applicants assigned to them; today every member sees the whole company.
+ * What needs the member now, for one company. With `ownVacancies` (the morning brief, H12) only the vacancies whose
+ * owner and team include the member count (`inAudience`); the Overview shows the whole company to those who decide.
  */
-export async function needsYou(companyId: string, memberId: string, now = new Date()): Promise<NeedsYou> {
-  void memberId;
+export async function needsYou(
+  companyId: string,
+  memberId: string,
+  now = new Date(),
+  options: { ownVacancies?: boolean } = {},
+): Promise<NeedsYou> {
+  const mine = options.ownVacancies ? inAudience(submissions.postingId, memberId) : undefined;
+  const minePostings = options.ownVacancies ? inAudience(postings.id, memberId) : undefined;
   const waitingSince = new Date(now.getTime() - WAITING_AFTER_DAYS * DAY);
   const dayStart = startOfLocalDay(now);
-  const unanswered = and(eq(submissions.companyId, companyId), inArray(submissions.stage, ["new", "viewed"]));
+  const unanswered = and(eq(submissions.companyId, companyId), inArray(submissions.stage, ["new", "viewed"]), mine);
   const [[open], byPosting, [interviews], [offers], [closing]] = await Promise.all([
     db
       .select({
@@ -75,6 +85,7 @@ export async function needsYou(companyId: string, memberId: string, now = new Da
       .where(
         and(
           eq(submissions.companyId, companyId),
+          mine,
           eq(interviewInvites.status, "accepted"),
           gte(interviewInvites.startsAt, dayStart),
           lt(interviewInvites.startsAt, new Date(dayStart.getTime() + DAY)),
@@ -83,13 +94,14 @@ export async function needsYou(companyId: string, memberId: string, now = new Da
     db
       .select({ n: count() })
       .from(submissions)
-      .where(and(eq(submissions.companyId, companyId), eq(submissions.stage, "offer"))),
+      .where(and(eq(submissions.companyId, companyId), eq(submissions.stage, "offer"), mine)),
     db
       .select({ n: count() })
       .from(postings)
       .where(
         and(
           eq(postings.companyId, companyId),
+          minePostings,
           eq(postings.status, "published"),
           gt(postings.expiresAt, now),
           lte(postings.expiresAt, new Date(now.getTime() + CLOSING_SOON_DAYS * DAY)),
@@ -106,14 +118,18 @@ export async function needsYou(companyId: string, memberId: string, now = new Da
   };
 }
 
-/** The first `limit` people waiting more than three days, oldest first, by the name in their CV (Telegram only). */
-export async function waitingNames(companyId: string, now = new Date(), limit = 3): Promise<string[]> {
+/**
+ * The first `limit` people waiting more than three days, oldest first, by the name in their CV (Telegram only). With
+ * `memberId`, only on the member's own vacancies, like their brief's counts.
+ */
+export async function waitingNames(companyId: string, now = new Date(), limit = 3, memberId?: string): Promise<string[]> {
   const rows = await db
     .select({ name: sql<string | null>`${submissions.snapshot}->>'fullName'` })
     .from(submissions)
     .where(
       and(
         eq(submissions.companyId, companyId),
+        memberId ? inAudience(submissions.postingId, memberId) : undefined,
         inArray(submissions.stage, ["new", "viewed"]),
         isNotNull(submissions.snapshot),
         lte(submissions.deliveredAt, new Date(now.getTime() - WAITING_AFTER_DAYS * DAY)),
@@ -158,7 +174,15 @@ export async function sendBriefs(now = new Date()): Promise<number> {
     })
     .from(companyMembers)
     .innerJoin(companies, eq(companies.id, companyMembers.companyId))
-    .where(and(inArray(companyMembers.notify, ["instant", "brief"]), isNull(companies.suspendedAt), notToday));
+    // H12: owners and recruiters only; an interviewer can't act on what the brief lists.
+    .where(
+      and(
+        inArray(companyMembers.notify, ["instant", "brief"]),
+        inArray(companyMembers.role, [...DECIDING_ROLES]),
+        isNull(companies.suspendedAt),
+        notToday,
+      ),
+    );
   let sent = 0;
   for (const m of members) {
     if (!briefDue(m, now) || !(await employerSideEnabledFor(m.userId))) continue;
@@ -169,7 +193,7 @@ export async function sendBriefs(now = new Date()): Promise<number> {
         .where(and(eq(companyMembers.id, m.id), notToday))
         .returning({ id: companyMembers.id });
       if (!claimed) continue;
-      const needs = await needsYou(m.companyId, m.userId, now);
+      const needs = await needsYou(m.companyId, m.userId, now, { ownVacancies: true });
       if (isEmpty(needs)) continue;
       const { reviewPostingId, ...counts } = needs;
       await notify(m.userId, { kind: "employer_brief", companyId: m.companyId, companyName: m.companyName, reviewPostingId, ...counts });

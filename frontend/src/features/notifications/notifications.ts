@@ -138,6 +138,11 @@ export function notificationText(item: NotificationItem, i18n: Translator): stri
         ? i18n.t("applications.employerOffer.inbox.withdrawn", { title: job })
         : i18n.t("applications.employerOffer.inbox.sent", { title: job, day });
     }
+    // H12: a colleague mentioned you in a note; the note itself is read on the applicant's page.
+    case "employer_mention": {
+      const by = string(data, "by");
+      return by ? i18n.t("teamwork.inbox.mention", { by, title: job }) : i18n.t("teamwork.inbox.mentionAnon", { title: job });
+    }
     // H10: a company the person applied to invites them to a new vacancy.
     case "employer_invitation":
       return i18n.t("notifications.kind.invitation", { company, title: job });
@@ -174,6 +179,7 @@ export function notificationTarget(item: NotificationItem): string {
     (item.kind === "employer_invite_answered" ||
       item.kind === "employer_interview_reminder" ||
       item.kind === "employer_interview_outcome" ||
+      item.kind === "employer_mention" ||
       item.kind === "employer_offer_answered") &&
     string(item.data, "submissionId")
   )

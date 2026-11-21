@@ -12,7 +12,7 @@ import { postings, vacancies } from "../../db/schema.js";
 import { ApiError } from "../../http/errors.js";
 import { currentUser } from "../../http/security.js";
 import { recordEvent } from "../events/service.js";
-import { companyAccess } from "./access.js";
+import { companyAccess, DECIDING_ROLES, OWNER_ROLES, ALL_ROLES } from "./access.js";
 import { POST_STYLES, postHash, writeTelegramPost, type PostResult } from "./assistant/telegram-post.js";
 import { addPhoto, imagesOut, readImageUpload, removeLogo, removePhoto, setLogo } from "./brand-images.js";
 import { channelOut, connectChannel, disconnectChannel } from "./company-channel.js";
@@ -73,7 +73,7 @@ export const brandRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true, owner: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: OWNER_ROLES });
       const images = await setLogo(company.id, await readImageUpload(request));
       await companyEvent(currentUser(request).id, company.id, "company.logo_set");
       return { images: imagesOut(images) };
@@ -84,7 +84,7 @@ export const brandRoutes: FastifyPluginAsyncZod = async (app) => {
     "/companies/:companyId/logo",
     { schema: { tags: ["employer"], params: CompanyParams, response: { 200: z.object({ images: ImagesOut }) } } },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true, owner: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: OWNER_ROLES });
       const { images, removed } = await removeLogo(company.id);
       if (removed) await companyEvent(currentUser(request).id, company.id, "company.logo_removed");
       return { images: imagesOut(images) };
@@ -95,7 +95,7 @@ export const brandRoutes: FastifyPluginAsyncZod = async (app) => {
     "/companies/:companyId/logo",
     { schema: { tags: ["employer"], description: "The logo for the company's members (never cached).", params: CompanyParams } },
     async (request, reply) => {
-      const { company } = await companyAccess(request, request.params.companyId);
+      const { company } = await companyAccess(request, request.params.companyId, { roles: ALL_ROLES });
       if (!company.logo) throw new ApiError(404, "not_found", "Logo not found");
       return sendPrivateImage(reply, company.logo);
     },
@@ -115,7 +115,7 @@ export const brandRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true, owner: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: OWNER_ROLES });
       const images = await addPhoto(company.id, await readImageUpload(request));
       await companyEvent(currentUser(request).id, company.id, "company.photo_added");
       return { images: imagesOut(images) };
@@ -126,7 +126,7 @@ export const brandRoutes: FastifyPluginAsyncZod = async (app) => {
     "/companies/:companyId/photos/:photoId",
     { schema: { tags: ["employer"], params: PhotoParams, response: { 200: z.object({ images: ImagesOut }) } } },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true, owner: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: OWNER_ROLES });
       const images = await removePhoto(company.id, request.params.photoId);
       await companyEvent(currentUser(request).id, company.id, "company.photo_removed");
       return { images: imagesOut(images) };
@@ -137,7 +137,7 @@ export const brandRoutes: FastifyPluginAsyncZod = async (app) => {
     "/companies/:companyId/photos/:photoId",
     { schema: { tags: ["employer"], description: "A photo for the company's members (never cached).", params: PhotoParams } },
     async (request, reply) => {
-      const { company } = await companyAccess(request, request.params.companyId);
+      const { company } = await companyAccess(request, request.params.companyId, { roles: ALL_ROLES });
       const photo = company.photos.find((p) => p.id === request.params.photoId);
       if (!photo) throw new ApiError(404, "not_found", "Photo not found");
       return sendPrivateImage(reply, photo);
@@ -161,7 +161,7 @@ export const brandRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true, owner: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: OWNER_ROLES });
       const userId = currentUser(request).id;
       const channel = await connectChannel(company, userId, request.body.username);
       await companyEvent(userId, company.id, "company.channel_connected");
@@ -181,7 +181,7 @@ export const brandRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (request) => {
       // Disconnecting only reduces what we post, so a suspended company may do it too.
-      const { company } = await companyAccess(request, request.params.companyId, { owner: true });
+      const { company } = await companyAccess(request, request.params.companyId, { roles: OWNER_ROLES });
       if (company.telegramChannel && (await disconnectChannel(company.id))) {
         await companyEvent(currentUser(request).id, company.id, "company.channel_disconnected");
       }
@@ -206,7 +206,7 @@ export const brandRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
       const [row] = await db
         .select({ posting: postings, vacancy: vacancies })
         .from(postings)

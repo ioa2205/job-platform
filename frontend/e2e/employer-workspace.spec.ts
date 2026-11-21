@@ -137,7 +137,7 @@ test("an employer creates a company, edits it, invites a recruiter, and switches
     await expect(colleague.getByText("Being checked by a person on our team.")).toBeVisible();
     await noHorizontalOverflow(colleague);
     await page.reload();
-    await expect(page.getByText("Rustam Recruiter")).toBeVisible();
+    await expect(page.getByText("Rustam Recruiter", { exact: true })).toBeVisible();
     await deleteAccount(colleague.request);
   } finally {
     await colleagueContext.close();

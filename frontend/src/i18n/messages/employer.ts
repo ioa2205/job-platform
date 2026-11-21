@@ -30,6 +30,7 @@ export const employerEn = {
   roles: {
     owner: "Owner",
     recruiter: "Recruiter",
+    interviewer: "Interviewer",
   },
   overview: {
     title: "Welcome, {company}.",
@@ -153,7 +154,7 @@ export const employerEn = {
   },
   team: {
     title: "Team",
-    lead: "Everyone here can see the company’s vacancies and applicants. Owners can also change the profile and the team.",
+    lead: "Owners and recruiters see every vacancy and applicant. Interviewers see only the applicants given to them. Owners also change the profile and the team.",
     you: "you",
     noName: "No name yet",
     joined: "Joined {date}",
@@ -236,6 +237,7 @@ export const employerRu = {
   roles: {
     owner: "Владелец",
     recruiter: "Рекрутер",
+    interviewer: "Интервьюер",
   },
   overview: {
     title: "Добро пожаловать, {company}.",
@@ -358,7 +360,7 @@ export const employerRu = {
   },
   team: {
     title: "Команда",
-    lead: "Все участники видят вакансии и кандидатов компании. Владельцы также могут менять профиль и команду.",
+    lead: "Владельцы и рекрутеры видят все вакансии и кандидатов. Интервьюеры видят только тех кандидатов, которых им передали. Владельцы также меняют профиль и команду.",
     you: "вы",
     noName: "Имя не указано",
     joined: "С {date}",
@@ -441,6 +443,7 @@ export const employerUz = {
   roles: {
     owner: "Egasi",
     recruiter: "Rekruter",
+    interviewer: "Intervyuer",
   },
   overview: {
     title: "Xush kelibsiz, {company}.",
@@ -564,7 +567,7 @@ export const employerUz = {
   },
   team: {
     title: "Jamoa",
-    lead: "Jamoadagilarning hammasi kompaniya vakansiyalari va nomzodlarini ko‘radi. Egalari sahifa va jamoani ham o‘zgartira oladi.",
+    lead: "Egalari va rekruterlar barcha vakansiya va nomzodlarni ko‘radi. Intervyuerlar faqat ularga berilgan nomzodlarni ko‘radi. Egalari sahifa va jamoani ham o‘zgartiradi.",
     you: "siz",
     noName: "Ism ko‘rsatilmagan",
     joined: "{date} dan beri",
@@ -647,6 +650,7 @@ export const employerCyrl = {
   roles: {
     owner: "Эгаси",
     recruiter: "Рекрутер",
+    interviewer: "Интервьюер",
   },
   overview: {
     title: "Хуш келибсиз, {company}.",
@@ -770,7 +774,7 @@ export const employerCyrl = {
   },
   team: {
     title: "Жамоа",
-    lead: "Жамоадагиларнинг ҳаммаси компания вакансиялари ва номзодларини кўради. Эгалари саҳифа ва жамоани ҳам ўзгартира олади.",
+    lead: "Эгалари ва рекрутерлар барча вакансия ва номзодларни кўради. Интервьюерлар фақат уларга берилган номзодларни кўради. Эгалари саҳифа ва жамоани ҳам ўзгартиради.",
     you: "сиз",
     noName: "Исм кўрсатилмаган",
     joined: "{date} дан бери",

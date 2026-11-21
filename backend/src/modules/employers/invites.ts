@@ -23,7 +23,7 @@ import {
 import { ApiError } from "../../http/errors.js";
 import { recordEvent } from "../events/service.js";
 import { notify } from "../notifications/service.js";
-import { memberIds } from "./submission-notices.js";
+import { postingAudience } from "./team.js";
 import { changeStage, FINAL_STAGES, syncCandidateStatus, type Submission } from "./submissions.js";
 
 export type Invite = typeof interviewInvites.$inferSelect;
@@ -54,6 +54,8 @@ export type InviteInput = {
   location?: string | null;
   meetingUrl?: string | null;
   note?: string | null;
+  /** H12: the members who interview (checked by the caller to be current members). */
+  interviewerIds?: string[];
 };
 
 const inviteNotFound = () => new ApiError(404, "not_found", "Invitation not found");
@@ -161,6 +163,7 @@ export async function createInvite(submission: Submission, input: InviteInput, m
       location: clean(input.location),
       meetingUrl: clean(input.meetingUrl),
       note: clean(input.note),
+      interviewerIds: input.interviewerIds ?? [],
     })
     .returning()
     .then((rows) => rows[0]!)
@@ -214,6 +217,7 @@ async function scheduleInterview(submission: Submission, input: InviteInput, mem
       location: clean(input.location),
       meetingUrl: clean(input.meetingUrl),
       note: clean(input.note),
+      interviewerIds: input.interviewerIds ?? [],
     })
     .returning();
   await recordEvent({
@@ -533,7 +537,8 @@ export async function declineInvite(
 }
 
 async function tellMembers(row: Locked, answer: "accepted" | "declined", reason: InviteDeclineReason | null) {
-  for (const memberId of await memberIds(row.submission.companyId)) {
+  // H12: the vacancy's owner and team. Interviewers hear about the interview itself (the reminder), not the answer.
+  for (const memberId of await postingAudience(row.submission.companyId, row.submission.postingId)) {
     await notify(memberId, {
       kind: "employer_invite_answered",
       companyId: row.submission.companyId,

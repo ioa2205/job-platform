@@ -5,7 +5,7 @@
  * employer's publish, without the verification gate and the risk check, because a person just did both. Refusing
  * needs a reason code, which the company's members see translated. Takedown and reports arrive in M4.
  */
-import { and, asc, eq, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { db } from "../../db/client.js";
@@ -100,7 +100,8 @@ async function notifyMembers(posting: Posting, companyName: string, decision: "a
   const members = await db
     .select({ userId: companyMembers.userId })
     .from(companyMembers)
-    .where(eq(companyMembers.companyId, posting.companyId));
+    // H12: owners and recruiters; interviewers do not work on vacancies.
+    .where(and(eq(companyMembers.companyId, posting.companyId), inArray(companyMembers.role, ["owner", "recruiter"])));
   for (const { userId } of members) {
     await notify(userId, {
       kind: "employer_posting_reviewed",

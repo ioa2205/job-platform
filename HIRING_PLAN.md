@@ -1346,9 +1346,9 @@ Size: L.
 - Playwright: the interviewer's view.
 
 **Done when**
-- [ ] An interviewer sees only what is assigned to them.
-- [ ] A vacancy's notifications reach its team.
-- [ ] Notes mention people and are removed with the rest of the applicant's data.
+- [x] An interviewer sees only what is assigned to them. (API tests and the Playwright interviewer view on desktop and phone.)
+- [x] A vacancy's notifications reach its team. (New applicants, the brief, invitation answers, reminders and offers; every owner and recruiter when nobody is set.)
+- [x] Notes mention people and are removed with the rest of the applicant's data. (Withdrawal, the retention purge and the row's removal.)
 
 Size: L.
 
@@ -1599,5 +1599,5 @@ Nothing in this plan waits for the owner except:
 - [x] H9 — Screening questions
 - [x] H10 — Reach and diagnostics
 - [x] H11 — Sharing, brand and trust
-- [ ] H12 — Team
+- [x] H12 — Team
 - [ ] H13 — Admin: safety and operations

@@ -79,8 +79,8 @@ export const submissionsQueryOptions = (companyId: string, postingId: string | n
   queryOptions({
     queryKey: submissionKeys.list(companyId, postingId, state),
     queryFn: () => {
-      const { stage, page, sort, band, exact, answer } = state;
-      const common = { stage, page, ...(band ? { band } : {}), ...(answer ? { answer } : {}) };
+      const { stage, page, sort, band, exact, answer, assigned } = state;
+      const common = { stage, page, ...(band ? { band } : {}), ...(answer ? { answer } : {}), ...(assigned ? { assigned } : {}) };
       return postingId
         ? unwrap(
             api.GET("/api/v1/employer/companies/{companyId}/postings/{postingId}/submissions", {
@@ -276,22 +276,6 @@ export function useReportLine(companyId: string, submissionId: string) {
   });
 }
 
-export function useSaveNotes(companyId: string, submissionId: string) {
-  const store = useStore(companyId);
-  return useMutation({
-    mutationFn: async (internalNotes: string) =>
-      (
-        await unwrap(
-          api.PUT("/api/v1/employer/companies/{companyId}/submissions/{submissionId}/notes", {
-            params: { path: { companyId, submissionId } },
-            body: { internalNotes },
-          }),
-        )
-      ).submission,
-    onSuccess: store,
-  });
-}
-
 /** Contact buttons from the CV: phone, Telegram and email only, as safe links. Anything else is left out. */
 export function contactLinks(contacts: Submission["contacts"]): { kind: "call" | "telegram" | "email"; value: string; href: string }[] {
   const links: { kind: "call" | "telegram" | "email"; value: string; href: string }[] = [];
@@ -321,7 +305,16 @@ export const csvPath = (companyId: string, postingId: string) =>
  * `sort` and `band` are left out for the server's default order and for everyone (H3). `answer` (H9): "no" for
  * everyone who answered no where only a yes fits, or "<question id>:yes|no" for one yes/no question.
  */
-export type ListState = { stage: StageFilter; sort?: Sort; band?: BandFilter; answer?: string; page: number; exact?: Stage };
+export type ListState = {
+  stage: StageFilter;
+  sort?: Sort;
+  band?: BandFilter;
+  answer?: string;
+  page: number;
+  exact?: Stage;
+  /** H12: only the applicants assigned to me. */
+  assigned?: "me";
+};
 
 /** The answer filter's values, as the API accepts them. */
 export const ANSWER_FILTER = /^(no|[a-z0-9]{4,16}:(yes|no))$/;
@@ -347,6 +340,7 @@ export const listSearch = (search: Record<string, unknown>): ListState => ({
   ...(typeof search.answer === "string" && ANSWER_FILTER.test(search.answer) ? { answer: search.answer } : {}),
   page: Math.min(1000, Math.max(1, Number.parseInt(String(search.page ?? "1"), 10) || 1)),
   ...(STAGES.includes(search.exact as Stage) ? { exact: search.exact as Stage } : {}),
+  ...(search.assigned === "me" ? { assigned: "me" as const } : {}),
 });
 
 type Cv = NonNullable<Submission["cv"]>;

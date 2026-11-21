@@ -5,15 +5,16 @@
  * Everything reads `interview_invites` joined to the company's own `submissions` and vacancies, never the candidate's
  * `interviews` row. Names come from the snapshot (what the person sent), and only for this company's applicants.
  */
-import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, notInArray, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, notInArray, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db/client.js";
-import { companies, companyMembers, interviewInvites, submissions, vacancies, type InterviewOutcome } from "../../db/schema.js";
+import { companies, interviewInvites, submissions, vacancies, type InterviewOutcome } from "../../db/schema.js";
 import { ApiError } from "../../http/errors.js";
 import { interviewIcs } from "../interviews/service.js";
 import { recordEvent } from "../events/service.js";
 import { notify } from "../notifications/service.js";
 import { lastSlotSql, type Invite } from "./invites.js";
-import { memberIds } from "./submission-notices.js";
+import { isDeciding } from "./access.js";
+import { postingAudience, rolesOf } from "./team.js";
 import type { Submission } from "./submissions.js";
 
 const HOUR = 3_600_000;
@@ -41,7 +42,13 @@ export type CalendarRow = {
  * Every accepted or proposed interview in the company that overlaps [from, to): an accepted one by its time, a
  * proposed one by any of its offered times. Soonest first.
  */
-export async function companyInterviews(companyId: string, from: Date, to: Date, postingId?: string): Promise<CalendarRow[]> {
+export async function companyInterviews(
+  companyId: string,
+  from: Date,
+  to: Date,
+  postingId?: string,
+  visible?: SQL,
+): Promise<CalendarRow[]> {
   const rows = await db
     .select({
       invite: interviewInvites,
@@ -60,6 +67,7 @@ export async function companyInterviews(companyId: string, from: Date, to: Date,
       and(
         eq(submissions.companyId, companyId),
         postingId ? eq(submissions.postingId, postingId) : undefined,
+        visible,
         inArray(interviewInvites.status, ["accepted", "proposed"]),
         lt(interviewInvites.startsAt, to),
         sql`${lastSlotSql} >= ${from.toISOString()}::timestamptz`,
@@ -70,14 +78,14 @@ export async function companyInterviews(companyId: string, from: Date, to: Date,
   return rows;
 }
 
-/** One of the company's invitations by id, with its applicant; another company's is 404. */
-export async function companyInvite(companyId: string, inviteId: string) {
+/** One of the company's invitations by id, with its applicant; another company's (or one the member can't see) is 404. */
+export async function companyInvite(companyId: string, inviteId: string, visible?: SQL) {
   const [row] = await db
     .select({ invite: interviewInvites, submission: submissions, title: vacancies.title })
     .from(interviewInvites)
     .innerJoin(submissions, eq(submissions.id, interviewInvites.submissionId))
     .innerJoin(vacancies, eq(vacancies.id, submissions.vacancyId))
-    .where(and(eq(interviewInvites.id, inviteId), eq(submissions.companyId, companyId)))
+    .where(and(eq(interviewInvites.id, inviteId), eq(submissions.companyId, companyId), visible))
     .limit(1);
   if (!row) throw new ApiError(404, "not_found", "Interview not found");
   return row;
@@ -159,16 +167,19 @@ export async function recordOutcome(
   return updated!;
 }
 
-/** Who hears about an interview: the member who arranged it while they are still in the company, else everyone. */
-export async function recipients(companyId: string, createdBy: string | null): Promise<string[]> {
-  if (createdBy) {
-    const member = await db.query.companyMembers.findFirst({
-      where: and(eq(companyMembers.companyId, companyId), eq(companyMembers.userId, createdBy)),
-      columns: { userId: true },
-    });
-    if (member) return [member.userId];
-  }
-  return memberIds(companyId);
+/**
+ * Who hears about an interview or an offer: the member who arranged it while they still decide in the company, else
+ * the vacancy's owner and team (H12). With `interviewers`, the interview's interviewers too: they get the reminder.
+ */
+export async function recipients(
+  ref: { companyId: string; postingId: string | null },
+  createdBy: string | null,
+  interviewers: readonly string[] = [],
+): Promise<string[]> {
+  const roles = await rolesOf(ref.companyId, [...(createdBy ? [createdBy] : []), ...interviewers]);
+  const arranger = createdBy && roles.has(createdBy) && isDeciding(roles.get(createdBy)!) ? [createdBy] : [];
+  const deciders = arranger.length ? arranger : await postingAudience(ref.companyId, ref.postingId);
+  return [...new Set([...deciders, ...interviewers.filter((id) => roles.has(id))])];
 }
 
 /** Claims one reminder key on the invitations matching `where` (in one statement, so each is sent once). */
@@ -207,7 +218,7 @@ export async function sendEmployerInterviewReminders(now = new Date()): Promise<
   for (const invite of soon) {
     const ref = refs.get(invite.submissionId);
     if (!ref) continue;
-    for (const userId of await recipients(ref.companyId, invite.createdBy)) {
+    for (const userId of await recipients(ref, invite.createdBy, invite.interviewerIds)) {
       await notify(userId, {
         kind: "employer_interview_reminder",
         companyId: ref.companyId,
@@ -224,7 +235,8 @@ export async function sendEmployerInterviewReminders(now = new Date()): Promise<
   for (const invite of ended) {
     const ref = refs.get(invite.submissionId);
     if (!ref) continue;
-    for (const userId of await recipients(ref.companyId, invite.createdBy)) {
+    // "How did it go?" asks for a decision, so it goes to those who decide, not to interviewers.
+    for (const userId of await recipients(ref, invite.createdBy)) {
       await notify(userId, {
         kind: "employer_interview_outcome",
         companyId: ref.companyId,
@@ -239,14 +251,14 @@ export async function sendEmployerInterviewReminders(now = new Date()): Promise<
 }
 
 async function refsFor(submissionIds: string[]) {
-  if (!submissionIds.length) return new Map<string, { companyId: string; title: string }>();
+  if (!submissionIds.length) return new Map<string, { companyId: string; postingId: string | null; title: string }>();
   const rows = await db
-    .select({ id: submissions.id, companyId: submissions.companyId, title: vacancies.title })
+    .select({ id: submissions.id, companyId: submissions.companyId, postingId: submissions.postingId, title: vacancies.title })
     .from(submissions)
     .innerJoin(vacancies, eq(vacancies.id, submissions.vacancyId))
     .innerJoin(companies, eq(companies.id, submissions.companyId))
     .where(and(inArray(submissions.id, [...new Set(submissionIds)]), isNull(companies.suspendedAt)));
-  return new Map(rows.map((r) => [r.id, { companyId: r.companyId, title: r.title }]));
+  return new Map(rows.map((r) => [r.id, { companyId: r.companyId, postingId: r.postingId, title: r.title }]));
 }
 
 /** The name as written in the CV, for the Telegram text at the moment it is sent; null once the CV is gone. */

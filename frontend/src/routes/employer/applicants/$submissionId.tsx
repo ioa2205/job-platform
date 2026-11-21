@@ -13,14 +13,16 @@ export const Route = createFileRoute("/employer/applicants/$submissionId")({ com
 function ApplicantPage() {
   const { t } = useI18n();
   const { submissionId } = Route.useParams();
-  const { selected } = useWorkspace();
+  const { selected, me } = useWorkspace();
   const submission = useQuery({ ...submissionQueryOptions(selected?.id ?? "", submissionId), enabled: !!selected });
   useDocumentTitle(submission.data?.fullName ?? t("employer.applicants.title"));
-  if (!selected) return null;
+  if (!selected || !me) return null;
   return (
     <div className="pt-2 lg:pt-6">
       <QueryState query={submission} loading={<Skeleton className="h-[40rem]" />}>
-        {(data) => <ApplicantView companyId={selected.id} submission={data} suspended={selected.suspended} />}
+        {(data) => (
+          <ApplicantView companyId={selected.id} submission={data} suspended={selected.suspended} role={selected.role} me={me.id} />
+        )}
       </QueryState>
     </div>
   );

@@ -14,7 +14,7 @@ import { interviewKits } from "../../db/schema.js";
 import { ApiError } from "../../http/errors.js";
 import { currentUser } from "../../http/security.js";
 import { recordEvent } from "../events/service.js";
-import { companyAccess } from "./access.js";
+import { ALL_ROLES, companyAccess, DECIDING_ROLES, isDeciding } from "./access.js";
 import { buildKit, type Kit } from "./assistant/kit.js";
 import { feedbackFor, FEEDBACK_NOTES_MAX, OVERALLS, RATINGS, saveFeedback, type FeedbackView } from "./feedback.js";
 import { InviteOut, inviteOut } from "./invite-routes.js";
@@ -22,6 +22,7 @@ import { CALENDAR_MAX_DAYS, companyInterviews, companyInvite, inviteCalendar, OU
 import { OFFER_NOTE_MAX, offersOf, sendOffer, withdrawOffer, type Offer } from "./offers.js";
 import { refuseOverCompanyLimit } from "./submission-routes.js";
 import { findSubmission } from "./submissions.js";
+import { findVisibleSubmission, visibleTo } from "./team.js";
 
 const noNul = (v: string) => !v.includes("\0");
 const DAY = 86_400_000;
@@ -134,13 +135,15 @@ export const interviewRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId);
+      const access = await companyAccess(request, request.params.companyId, { roles: ALL_ROLES });
+      const { company } = access;
       const from = new Date(request.query.from);
       const to = new Date(request.query.to);
       if (!(to > from) || to.getTime() - from.getTime() > CALENDAR_MAX_DAYS * DAY) {
         throw new ApiError(400, "invalid_range", `Choose a range of up to ${CALENDAR_MAX_DAYS} days`);
       }
-      const rows = await companyInterviews(company.id, from, to, request.query.postingId);
+      const visible = visibleTo(access, currentUser(request).id);
+      const rows = await companyInterviews(company.id, from, to, request.query.postingId, visible);
       return {
         interviews: rows.map((r) => ({
           invite: inviteOut(r.invite),
@@ -167,8 +170,10 @@ export const interviewRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      const { company } = await companyAccess(request, request.params.companyId);
-      const { invite, submission, title } = await companyInvite(company.id, request.params.inviteId);
+      const access = await companyAccess(request, request.params.companyId, { roles: ALL_ROLES });
+      const { company } = access;
+      const visible = visibleTo(access, currentUser(request).id);
+      const { invite, submission, title } = await companyInvite(company.id, request.params.inviteId, visible);
       const ics = inviteCalendar(invite, { title, fullName: submission.snapshot?.fullName ?? null, companyName: company.name });
       reply
         .header("content-type", "text/calendar; charset=utf-8")
@@ -198,12 +203,14 @@ export const interviewRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company, role } = await companyAccess(request, request.params.companyId);
-      const submission = await findSubmission(company.id, request.params.submissionId);
+      const access = await companyAccess(request, request.params.companyId, { roles: ALL_ROLES });
+      const userId = currentUser(request).id;
+      const submission = await findVisibleSubmission(access, userId, request.params.submissionId);
+      // Offers (pay) are for the people who decide; an interviewer reads the kit and the feedback.
       const [kit, feedback, offers] = await Promise.all([
         db.query.interviewKits.findFirst({ where: eq(interviewKits.submissionId, submission.id) }),
-        feedbackFor(submission, currentUser(request).id, role),
-        offersOf(submission.id),
+        feedbackFor(submission, userId, access.role),
+        isDeciding(access.role) ? offersOf(submission.id) : Promise.resolve([]),
       ]);
       return {
         kit: kit ? kitOut(kit) : null,
@@ -229,10 +236,11 @@ export const interviewRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
-      const submission = await findSubmission(company.id, request.params.submissionId);
-      await refuseOverCompanyLimit(company.id, KIT_EVENT, KIT_PER_HOUR);
+      const access = await companyAccess(request, request.params.companyId, { write: true, roles: ALL_ROLES });
+      const { company } = access;
       const userId = currentUser(request).id;
+      const submission = await findVisibleSubmission(access, userId, request.params.submissionId);
+      await refuseOverCompanyLimit(company.id, KIT_EVENT, KIT_PER_HOUR);
       const { kit, cached } = await buildKit(company, submission, userId);
       if (!cached) {
         await recordEvent({ userId, actor: "employer", type: KIT_EVENT, entityType: "company", entityId: company.id, data: {} });
@@ -257,7 +265,7 @@ export const interviewRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
       const submission = await findSubmission(company.id, request.params.submissionId);
       const invite = await recordOutcome(submission, request.params.inviteId, request.body.outcome, currentUser(request).id);
       return { invite: inviteOut(invite) };
@@ -288,9 +296,10 @@ export const interviewRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company, role } = await companyAccess(request, request.params.companyId, { write: true });
-      const submission = await findSubmission(company.id, request.params.submissionId);
+      const access = await companyAccess(request, request.params.companyId, { write: true, roles: ALL_ROLES });
+      const { role } = access;
       const userId = currentUser(request).id;
+      const submission = await findVisibleSubmission(access, userId, request.params.submissionId);
       await saveFeedback(submission, request.params.inviteId, request.body, userId);
       const feedback = await feedbackFor(submission, userId, role);
       return { feedback: feedback.entries.map(feedbackOut), summary: feedback.summary };
@@ -321,7 +330,7 @@ export const interviewRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
       const submission = await findSubmission(company.id, request.params.submissionId);
       const offer = await sendOffer(submission, request.body, currentUser(request).id);
       return reply.status(201).send({ offer: offerOut(offer) });
@@ -340,7 +349,7 @@ export const interviewRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
       const submission = await findSubmission(company.id, request.params.submissionId);
       return { offer: offerOut(await withdrawOffer(submission, request.params.offerId, currentUser(request).id)) };
     },

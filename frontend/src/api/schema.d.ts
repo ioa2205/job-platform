@@ -115,7 +115,7 @@ export interface paths {
                                     id: string;
                                     name: string;
                                     /** @enum {string} */
-                                    role: "owner" | "recruiter";
+                                    role: "owner" | "recruiter" | "interviewer";
                                     /** @enum {string} */
                                     verification: "unverified" | "pending" | "verified" | "rejected";
                                     suspended: boolean;
@@ -200,7 +200,7 @@ export interface paths {
                                     id: string;
                                     name: string;
                                     /** @enum {string} */
-                                    role: "owner" | "recruiter";
+                                    role: "owner" | "recruiter" | "interviewer";
                                     /** @enum {string} */
                                     verification: "unverified" | "pending" | "verified" | "rejected";
                                     suspended: boolean;
@@ -320,7 +320,7 @@ export interface paths {
                                     id: string;
                                     name: string;
                                     /** @enum {string} */
-                                    role: "owner" | "recruiter";
+                                    role: "owner" | "recruiter" | "interviewer";
                                     /** @enum {string} */
                                     verification: "unverified" | "pending" | "verified" | "rejected";
                                     suspended: boolean;
@@ -403,7 +403,7 @@ export interface paths {
                                     id: string;
                                     name: string;
                                     /** @enum {string} */
-                                    role: "owner" | "recruiter";
+                                    role: "owner" | "recruiter" | "interviewer";
                                     /** @enum {string} */
                                     verification: "unverified" | "pending" | "verified" | "rejected";
                                     suspended: boolean;
@@ -519,7 +519,7 @@ export interface paths {
                                     id: string;
                                     name: string;
                                     /** @enum {string} */
-                                    role: "owner" | "recruiter";
+                                    role: "owner" | "recruiter" | "interviewer";
                                     /** @enum {string} */
                                     verification: "unverified" | "pending" | "verified" | "rejected";
                                     suspended: boolean;
@@ -617,7 +617,7 @@ export interface paths {
                                     id: string;
                                     name: string;
                                     /** @enum {string} */
-                                    role: "owner" | "recruiter";
+                                    role: "owner" | "recruiter" | "interviewer";
                                     /** @enum {string} */
                                     verification: "unverified" | "pending" | "verified" | "rejected";
                                     suspended: boolean;
@@ -937,7 +937,7 @@ export interface paths {
                                     id: string;
                                     name: string;
                                     /** @enum {string} */
-                                    role: "owner" | "recruiter";
+                                    role: "owner" | "recruiter" | "interviewer";
                                     /** @enum {string} */
                                     verification: "unverified" | "pending" | "verified" | "rejected";
                                     suspended: boolean;
@@ -995,7 +995,7 @@ export interface paths {
                                     id: string;
                                     name: string;
                                     /** @enum {string} */
-                                    role: "owner" | "recruiter";
+                                    role: "owner" | "recruiter" | "interviewer";
                                     /** @enum {string} */
                                     verification: "unverified" | "pending" | "verified" | "rejected";
                                     suspended: boolean;
@@ -1133,7 +1133,7 @@ export interface paths {
                                     id: string;
                                     name: string;
                                     /** @enum {string} */
-                                    role: "owner" | "recruiter";
+                                    role: "owner" | "recruiter" | "interviewer";
                                     /** @enum {string} */
                                     verification: "unverified" | "pending" | "verified" | "rejected";
                                     suspended: boolean;
@@ -1220,7 +1220,7 @@ export interface paths {
                                     id: string;
                                     name: string;
                                     /** @enum {string} */
-                                    role: "owner" | "recruiter";
+                                    role: "owner" | "recruiter" | "interviewer";
                                     /** @enum {string} */
                                     verification: "unverified" | "pending" | "verified" | "rejected";
                                     suspended: boolean;
@@ -1354,7 +1354,7 @@ export interface paths {
                                     id: string;
                                     name: string;
                                     /** @enum {string} */
-                                    role: "owner" | "recruiter";
+                                    role: "owner" | "recruiter" | "interviewer";
                                     /** @enum {string} */
                                     verification: "unverified" | "pending" | "verified" | "rejected";
                                     suspended: boolean;
@@ -1484,7 +1484,7 @@ export interface paths {
                                     id: string;
                                     name: string;
                                     /** @enum {string} */
-                                    role: "owner" | "recruiter";
+                                    role: "owner" | "recruiter" | "interviewer";
                                     /** @enum {string} */
                                     verification: "unverified" | "pending" | "verified" | "rejected";
                                     suspended: boolean;
@@ -1642,7 +1642,7 @@ export interface paths {
                                     id: string;
                                     name: string;
                                     /** @enum {string} */
-                                    role: "owner" | "recruiter";
+                                    role: "owner" | "recruiter" | "interviewer";
                                     /** @enum {string} */
                                     verification: "unverified" | "pending" | "verified" | "rejected";
                                     suspended: boolean;
@@ -4463,7 +4463,7 @@ export interface paths {
                                     id: string;
                                     name: string;
                                     /** @enum {string} */
-                                    role: "owner" | "recruiter";
+                                    role: "owner" | "recruiter" | "interviewer";
                                     /** @enum {string} */
                                     verification: "unverified" | "pending" | "verified" | "rejected";
                                     suspended: boolean;
@@ -11488,7 +11488,7 @@ export interface paths {
                                 id: string;
                                 name: string;
                                 /** @enum {string} */
-                                role: "owner" | "recruiter";
+                                role: "owner" | "recruiter" | "interviewer";
                                 /** @enum {string} */
                                 verification: "unverified" | "pending" | "verified" | "rejected";
                                 suspended: boolean;
@@ -11533,7 +11533,7 @@ export interface paths {
                                 id: string;
                                 name: string;
                                 /** @enum {string} */
-                                role: "owner" | "recruiter";
+                                role: "owner" | "recruiter" | "interviewer";
                                 /** @enum {string} */
                                 verification: "unverified" | "pending" | "verified" | "rejected";
                                 suspended: boolean;
@@ -11622,7 +11622,7 @@ export interface paths {
                                 id: string;
                                 name: string;
                                 /** @enum {string} */
-                                role: "owner" | "recruiter";
+                                role: "owner" | "recruiter" | "interviewer";
                                 /** @enum {string} */
                                 verification: "unverified" | "pending" | "verified" | "rejected";
                                 suspended: boolean;
@@ -11722,7 +11722,7 @@ export interface paths {
                                 id: string;
                                 name: string;
                                 /** @enum {string} */
-                                role: "owner" | "recruiter";
+                                role: "owner" | "recruiter" | "interviewer";
                                 /** @enum {string} */
                                 verification: "unverified" | "pending" | "verified" | "rejected";
                                 suspended: boolean;
@@ -11818,7 +11818,7 @@ export interface paths {
                                 id: string;
                                 name: string;
                                 /** @enum {string} */
-                                role: "owner" | "recruiter";
+                                role: "owner" | "recruiter" | "interviewer";
                                 /** @enum {string} */
                                 verification: "unverified" | "pending" | "verified" | "rejected";
                                 suspended: boolean;
@@ -11908,7 +11908,7 @@ export interface paths {
                                 userId: string;
                                 displayName: string | null;
                                 /** @enum {string} */
-                                role: "owner" | "recruiter";
+                                role: "owner" | "recruiter" | "interviewer";
                                 joinedAt: string;
                             }[];
                         };
@@ -11973,7 +11973,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        role: "owner" | "recruiter";
+                        role: "owner" | "recruiter" | "interviewer";
                     };
                 };
             };
@@ -11990,7 +11990,7 @@ export interface paths {
                                 userId: string;
                                 displayName: string | null;
                                 /** @enum {string} */
-                                role: "owner" | "recruiter";
+                                role: "owner" | "recruiter" | "interviewer";
                                 joinedAt: string;
                             }[];
                         };
@@ -12023,7 +12023,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        role: "owner" | "recruiter";
+                        role: "owner" | "recruiter" | "interviewer";
                     };
                 };
             };
@@ -12085,7 +12085,7 @@ export interface paths {
                                 id: string;
                                 name: string;
                                 /** @enum {string} */
-                                role: "owner" | "recruiter";
+                                role: "owner" | "recruiter" | "interviewer";
                                 /** @enum {string} */
                                 verification: "unverified" | "pending" | "verified" | "rejected";
                                 suspended: boolean;
@@ -12353,6 +12353,9 @@ export interface paths {
                                         checkedAt: string;
                                     } | null;
                                 };
+                                /** Format: uuid */
+                                ownerUserId: string | null;
+                                team: string[];
                                 counts: {
                                     applicants: number;
                                     new: number;
@@ -12533,6 +12536,9 @@ export interface paths {
                                         checkedAt: string;
                                     } | null;
                                 };
+                                /** Format: uuid */
+                                ownerUserId: string | null;
+                                team: string[];
                             };
                         };
                     };
@@ -12666,6 +12672,9 @@ export interface paths {
                                         checkedAt: string;
                                     } | null;
                                 };
+                                /** Format: uuid */
+                                ownerUserId: string | null;
+                                team: string[];
                             };
                             counts: {
                                 applicants: number;
@@ -12889,6 +12898,9 @@ export interface paths {
                                         checkedAt: string;
                                     } | null;
                                 };
+                                /** Format: uuid */
+                                ownerUserId: string | null;
+                                team: string[];
                             };
                             rechecking: number;
                         };
@@ -13021,6 +13033,9 @@ export interface paths {
                                         checkedAt: string;
                                     } | null;
                                 };
+                                /** Format: uuid */
+                                ownerUserId: string | null;
+                                team: string[];
                             };
                             /** @enum {string} */
                             outcome: "published" | "pending_review";
@@ -13158,6 +13173,9 @@ export interface paths {
                                         checkedAt: string;
                                     } | null;
                                 };
+                                /** Format: uuid */
+                                ownerUserId: string | null;
+                                team: string[];
                             };
                             /** @enum {string} */
                             outcome: "published" | "pending_review";
@@ -13294,6 +13312,9 @@ export interface paths {
                                         checkedAt: string;
                                     } | null;
                                 };
+                                /** Format: uuid */
+                                ownerUserId: string | null;
+                                team: string[];
                             };
                             drafted: boolean;
                             /** @enum {string|null} */
@@ -13615,6 +13636,9 @@ export interface paths {
                                         checkedAt: string;
                                     } | null;
                                 };
+                                /** Format: uuid */
+                                ownerUserId: string | null;
+                                team: string[];
                             };
                         };
                     };
@@ -13750,6 +13774,9 @@ export interface paths {
                                         checkedAt: string;
                                     } | null;
                                 };
+                                /** Format: uuid */
+                                ownerUserId: string | null;
+                                team: string[];
                             };
                         };
                     };
@@ -13885,6 +13912,9 @@ export interface paths {
                                         checkedAt: string;
                                     } | null;
                                 };
+                                /** Format: uuid */
+                                ownerUserId: string | null;
+                                team: string[];
                             };
                         };
                     };
@@ -14081,6 +14111,9 @@ export interface paths {
                                         checkedAt: string;
                                     } | null;
                                 };
+                                /** Format: uuid */
+                                ownerUserId: string | null;
+                                team: string[];
                             };
                             told: number;
                             kept: {
@@ -14225,6 +14258,9 @@ export interface paths {
                                         checkedAt: string;
                                     } | null;
                                 };
+                                /** Format: uuid */
+                                ownerUserId: string | null;
+                                team: string[];
                             };
                         };
                     };
@@ -14698,6 +14734,9 @@ export interface paths {
                                         checkedAt: string;
                                     } | null;
                                 };
+                                /** Format: uuid */
+                                ownerUserId: string | null;
+                                team: string[];
                             };
                         };
                     };
@@ -14726,6 +14765,7 @@ export interface paths {
                     sort?: "fit" | "newest" | "oldest" | "coverage";
                     band?: "all" | "most" | "some" | "none" | "no_checklist" | "check" | "unreviewed";
                     answer?: string;
+                    assigned?: "me";
                     page?: number;
                 };
                 header?: never;
@@ -14789,6 +14829,8 @@ export interface paths {
                                     mustBeYes: boolean;
                                     answer: string;
                                 }[];
+                                /** Format: uuid */
+                                assigneeUserId: string | null;
                             }[];
                             /** @enum {string} */
                             sort: "fit" | "newest" | "oldest" | "coverage";
@@ -14868,6 +14910,7 @@ export interface paths {
                     sort?: "newest" | "oldest";
                     band?: "all" | "most" | "some" | "none" | "no_checklist" | "check" | "unreviewed";
                     answer?: string;
+                    assigned?: "me";
                     page?: number;
                 };
                 header?: never;
@@ -14930,6 +14973,8 @@ export interface paths {
                                     mustBeYes: boolean;
                                     answer: string;
                                 }[];
+                                /** Format: uuid */
+                                assigneeUserId: string | null;
                             }[];
                             /** @enum {string} */
                             sort: "fit" | "newest" | "oldest" | "coverage";
@@ -15051,6 +15096,8 @@ export interface paths {
                                     mustBeYes: boolean;
                                     answer: string;
                                 }[];
+                                /** Format: uuid */
+                                assigneeUserId: string | null;
                                 /** @enum {string|null} */
                                 language: "uz" | "uz_cyrl" | "ru" | "en" | null;
                                 cv: {
@@ -15139,7 +15186,19 @@ export interface paths {
                                 rejectionReason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable" | "vacancy_closed" | null;
                                 firstViewedAt: string | null;
                                 stageChangedAt: string;
-                                internalNotes: string | null;
+                                notes: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    authorName: string | null;
+                                    mine: boolean;
+                                    body: string;
+                                    mentions: {
+                                        /** Format: uuid */
+                                        userId: string;
+                                        name: string | null;
+                                    }[];
+                                    createdAt: string;
+                                }[];
                                 invites: {
                                     /** Format: uuid */
                                     id: string;
@@ -15166,6 +15225,7 @@ export interface paths {
                                     /** @enum {string|null} */
                                     outcome: "next_round" | "offer" | "not_fit" | "no_show" | null;
                                     outcomeAt: string | null;
+                                    interviewerIds: string[];
                                 }[];
                                 history: {
                                     at: string;
@@ -15334,6 +15394,8 @@ export interface paths {
                                     mustBeYes: boolean;
                                     answer: string;
                                 }[];
+                                /** Format: uuid */
+                                assigneeUserId: string | null;
                                 /** @enum {string|null} */
                                 language: "uz" | "uz_cyrl" | "ru" | "en" | null;
                                 cv: {
@@ -15422,7 +15484,19 @@ export interface paths {
                                 rejectionReason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable" | "vacancy_closed" | null;
                                 firstViewedAt: string | null;
                                 stageChangedAt: string;
-                                internalNotes: string | null;
+                                notes: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    authorName: string | null;
+                                    mine: boolean;
+                                    body: string;
+                                    mentions: {
+                                        /** Format: uuid */
+                                        userId: string;
+                                        name: string | null;
+                                    }[];
+                                    createdAt: string;
+                                }[];
                                 invites: {
                                     /** Format: uuid */
                                     id: string;
@@ -15449,6 +15523,7 @@ export interface paths {
                                     /** @enum {string|null} */
                                     outcome: "next_round" | "offer" | "not_fit" | "no_show" | null;
                                     outcomeAt: string | null;
+                                    interviewerIds: string[];
                                 }[];
                                 history: {
                                     at: string;
@@ -15588,261 +15663,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/employer/companies/{companyId}/submissions/{submissionId}/notes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** @description The company's private notes about an applicant. Never shown to the candidate. Cleared when the candidate withdraws or the CV is purged; after that, 409 applicant_removed. */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    companyId: string;
-                    submissionId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        internalNotes: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            submission: {
-                                /** Format: uuid */
-                                id: string;
-                                /** Format: uuid */
-                                postingId: string | null;
-                                title: string;
-                                /** @enum {string} */
-                                stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
-                                deliveredAt: string;
-                                fullName: string | null;
-                                headline: string | null;
-                                skillsMentioned: number;
-                                skillsListed: number;
-                                hasInvite: boolean;
-                                review: {
-                                    /** @enum {string} */
-                                    status: "pending" | "ready" | "failed" | "waiting_allowance" | "unavailable";
-                                    /** @enum {string|null} */
-                                    band: "all" | "most" | "some" | "none" | "no_checklist" | "check" | null;
-                                    mustMet: number | null;
-                                    mustPartly: number | null;
-                                    mustTotal: number | null;
-                                    niceMet: number | null;
-                                    niceTotal: number | null;
-                                    summary: string | null;
-                                    stale: boolean;
-                                    flags: string[];
-                                    items: {
-                                        id: string;
-                                        /** @enum {string} */
-                                        kind: "must" | "nice";
-                                        /** @enum {string} */
-                                        source: "must_have" | "nice_to_have" | "experience" | "language" | "question";
-                                        text: string;
-                                        questionId?: string;
-                                        years?: number;
-                                        language?: string;
-                                        /** @enum {string} */
-                                        result: "meets" | "partly" | "not_shown" | "interview";
-                                        /** @enum {string} */
-                                        effective: "meets" | "partly" | "not_shown" | "interview";
-                                        quote: string | null;
-                                        note: string | null;
-                                        /** @enum {string} */
-                                        adjusted?: "no_quote" | "years_short" | "answered_no" | "not_asked";
-                                        checkedBy: {
-                                            /** @enum {string} */
-                                            verdict: "meets" | "not_met";
-                                            name: string | null;
-                                            at: string;
-                                        } | null;
-                                    }[];
-                                    reviewedAt: string | null;
-                                } | null;
-                                /** @enum {string} */
-                                source: "platform" | "added";
-                                added: {
-                                    by: string | null;
-                                    /** @enum {string|null} */
-                                    via: "upload" | "telegram" | null;
-                                    /** @enum {string|null} */
-                                    read: "reading" | "read" | "failed" | null;
-                                } | null;
-                                screening: {
-                                    id: string;
-                                    /** @enum {string} */
-                                    type: "standard" | "yes_no" | "text";
-                                    key: string | null;
-                                    text: string;
-                                    mustBeYes: boolean;
-                                    answer: string;
-                                }[];
-                                /** @enum {string|null} */
-                                language: "uz" | "uz_cyrl" | "ru" | "en" | null;
-                                cv: {
-                                    fullName: string | null;
-                                    headline: string | null;
-                                    contacts: {
-                                        type: string;
-                                        value: string;
-                                        label?: string;
-                                    }[];
-                                    location?: string | null;
-                                    summary: {
-                                        text: string;
-                                    } | null;
-                                    experience: {
-                                        title: string;
-                                        company: string | null;
-                                        period: string | null;
-                                        location?: string | null;
-                                        url?: string | null;
-                                        bullets: {
-                                            text: string;
-                                        }[];
-                                    }[];
-                                    education: {
-                                        text: string;
-                                        title?: string;
-                                        institution?: string | null;
-                                        period?: string | null;
-                                        details?: string[];
-                                    }[];
-                                    projects?: {
-                                        title: string;
-                                        company: string | null;
-                                        period: string | null;
-                                        location?: string | null;
-                                        url?: string | null;
-                                        bullets: {
-                                            text: string;
-                                        }[];
-                                    }[];
-                                    volunteering?: {
-                                        title: string;
-                                        company: string | null;
-                                        period: string | null;
-                                        location?: string | null;
-                                        url?: string | null;
-                                        bullets: {
-                                            text: string;
-                                        }[];
-                                    }[];
-                                    achievements?: {
-                                        text: string;
-                                    }[];
-                                    skills: {
-                                        text: string;
-                                        category?: string;
-                                    }[];
-                                    languages: {
-                                        text: string;
-                                    }[];
-                                    certificates: {
-                                        text: string;
-                                    }[];
-                                } | null;
-                                message: {
-                                    subject: string | null;
-                                    body: string;
-                                } | null;
-                                coverage: {
-                                    skills: {
-                                        mentioned: string[];
-                                        notMentioned: string[];
-                                    };
-                                    languages: {
-                                        mentioned: string[];
-                                        notMentioned: string[];
-                                    };
-                                } | null;
-                                contacts: {
-                                    type: string;
-                                    value: string;
-                                    label?: string;
-                                }[];
-                                /** @enum {string|null} */
-                                rejectionReason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable" | "vacancy_closed" | null;
-                                firstViewedAt: string | null;
-                                stageChangedAt: string;
-                                internalNotes: string | null;
-                                invites: {
-                                    /** Format: uuid */
-                                    id: string;
-                                    startsAt: string;
-                                    durationMinutes: number;
-                                    /** @enum {string} */
-                                    format: "online" | "in_person" | "phone";
-                                    location: string | null;
-                                    meetingUrl: string | null;
-                                    note: string | null;
-                                    /** @enum {string} */
-                                    status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
-                                    /** @enum {string|null} */
-                                    declineReason: "time" | "not_interested" | null;
-                                    respondedAt: string | null;
-                                    createdAt: string;
-                                    /** @enum {string} */
-                                    kind: "invite" | "scheduled";
-                                    slots: {
-                                        startsAt: string;
-                                        durationMinutes: number;
-                                    }[];
-                                    chosenSlot: number | null;
-                                    /** @enum {string|null} */
-                                    outcome: "next_round" | "offer" | "not_fit" | "no_show" | null;
-                                    outcomeAt: string | null;
-                                }[];
-                                history: {
-                                    at: string;
-                                    /** @enum {string|null} */
-                                    from: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed" | null;
-                                    /** @enum {string} */
-                                    to: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
-                                    by: string | null;
-                                }[];
-                                original: {
-                                    mediaType: string;
-                                    bytes: number;
-                                } | null;
-                                seenBefore: {
-                                    postingTitle: string;
-                                    /** @enum {string} */
-                                    stage: "new" | "viewed" | "shortlisted" | "contacted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn" | "closed";
-                                    at: string;
-                                    /** @enum {string} */
-                                    source: "platform" | "added";
-                                }[];
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/employer/companies/{companyId}/submissions/{submissionId}/review/items/{itemId}": {
         parameters: {
             query?: never;
@@ -15951,6 +15771,8 @@ export interface paths {
                                     mustBeYes: boolean;
                                     answer: string;
                                 }[];
+                                /** Format: uuid */
+                                assigneeUserId: string | null;
                                 /** @enum {string|null} */
                                 language: "uz" | "uz_cyrl" | "ru" | "en" | null;
                                 cv: {
@@ -16039,7 +15861,19 @@ export interface paths {
                                 rejectionReason: "position_filled" | "other_candidate" | "requirements_not_met" | "not_stated" | "unreachable" | "vacancy_closed" | null;
                                 firstViewedAt: string | null;
                                 stageChangedAt: string;
-                                internalNotes: string | null;
+                                notes: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    authorName: string | null;
+                                    mine: boolean;
+                                    body: string;
+                                    mentions: {
+                                        /** Format: uuid */
+                                        userId: string;
+                                        name: string | null;
+                                    }[];
+                                    createdAt: string;
+                                }[];
                                 invites: {
                                     /** Format: uuid */
                                     id: string;
@@ -16066,6 +15900,7 @@ export interface paths {
                                     /** @enum {string|null} */
                                     outcome: "next_round" | "offer" | "not_fit" | "no_show" | null;
                                     outcomeAt: string | null;
+                                    interviewerIds: string[];
                                 }[];
                                 history: {
                                     at: string;
@@ -16370,6 +16205,8 @@ export interface paths {
                                     mustBeYes: boolean;
                                     answer: string;
                                 }[];
+                                /** Format: uuid */
+                                assigneeUserId: string | null;
                             }[];
                             nextInterview: {
                                 /** Format: uuid */
@@ -16438,6 +16275,7 @@ export interface paths {
                         location?: string | null;
                         meetingUrl?: string | null;
                         note?: string | null;
+                        interviewerIds?: string[];
                     };
                 };
             };
@@ -16475,6 +16313,7 @@ export interface paths {
                                 /** @enum {string|null} */
                                 outcome: "next_round" | "offer" | "not_fit" | "no_show" | null;
                                 outcomeAt: string | null;
+                                interviewerIds: string[];
                             };
                         };
                     };
@@ -16543,6 +16382,7 @@ export interface paths {
                                 /** @enum {string|null} */
                                 outcome: "next_round" | "offer" | "not_fit" | "no_show" | null;
                                 outcomeAt: string | null;
+                                interviewerIds: string[];
                             };
                         };
                     };
@@ -16612,6 +16452,7 @@ export interface paths {
                                     /** @enum {string|null} */
                                     outcome: "next_round" | "offer" | "not_fit" | "no_show" | null;
                                     outcomeAt: string | null;
+                                    interviewerIds: string[];
                                 };
                                 /** Format: uuid */
                                 submissionId: string;
@@ -16898,6 +16739,7 @@ export interface paths {
                                 /** @enum {string|null} */
                                 outcome: "next_round" | "offer" | "not_fit" | "no_show" | null;
                                 outcomeAt: string | null;
+                                interviewerIds: string[];
                             };
                         };
                     };
@@ -17113,6 +16955,349 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/employer/companies/{companyId}/submissions/{submissionId}/assignee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Assigns the applicant to a colleague (any role), or clears it (`userId: null`). An interviewer sees only the applicants assigned to them or on an interview they take part in. Refused once the CV is gone. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    submissionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        userId: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            assigneeUserId: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/postings/{postingId}/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Sets the vacancy's owner and team (owners and recruiters only; at most 20). New applicants, the morning brief, invitation answers and vacancy reminders go to them; with nobody set, to every owner and recruiter. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        ownerUserId: string | null;
+                        team: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            ownerUserId: string | null;
+                            team: string[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/submissions/{submissionId}/invites/{inviteId}/interviewers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Sets the colleagues taking part in an interview (any role; at most 10). They can open the applicant while the interview waits or is agreed, and get its reminders. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    submissionId: string;
+                    inviteId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        userIds: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            invite: {
+                                /** Format: uuid */
+                                id: string;
+                                startsAt: string;
+                                durationMinutes: number;
+                                /** @enum {string} */
+                                format: "online" | "in_person" | "phone";
+                                location: string | null;
+                                meetingUrl: string | null;
+                                note: string | null;
+                                /** @enum {string} */
+                                status: "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+                                /** @enum {string|null} */
+                                declineReason: "time" | "not_interested" | null;
+                                respondedAt: string | null;
+                                createdAt: string;
+                                /** @enum {string} */
+                                kind: "invite" | "scheduled";
+                                slots: {
+                                    startsAt: string;
+                                    durationMinutes: number;
+                                }[];
+                                chosenSlot: number | null;
+                                /** @enum {string|null} */
+                                outcome: "next_round" | "offer" | "not_fit" | "no_show" | null;
+                                outcomeAt: string | null;
+                                interviewerIds: string[];
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/submissions/{submissionId}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Adds a note to the team's thread (up to 2000 characters), mentioning up to 10 colleagues who can open this applicant (mention_not_allowed otherwise). Each one mentioned is told; the note itself never leaves the site. Notes go with the CV. Returns the thread. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    submissionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        body: string;
+                        mentions?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            notes: {
+                                /** Format: uuid */
+                                id: string;
+                                authorName: string | null;
+                                mine: boolean;
+                                body: string;
+                                mentions: {
+                                    /** Format: uuid */
+                                    userId: string;
+                                    name: string | null;
+                                }[];
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/submissions/{submissionId}/notes/{noteId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Deletes one of your own notes. Returns the thread. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    submissionId: string;
+                    noteId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            notes: {
+                                /** Format: uuid */
+                                id: string;
+                                authorName: string | null;
+                                mine: boolean;
+                                body: string;
+                                mentions: {
+                                    /** Format: uuid */
+                                    userId: string;
+                                    name: string | null;
+                                }[];
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/postings/{postingId}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What the team did on this vacancy and its applicants, newest first (at most 100): stage changes, assignments, interviews, feedback, offers and notes (never their text). Owners and recruiters only. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            activity: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                type: "posting.created" | "posting.team_changed" | "posting.close_answered" | "posting.past_applicants_invited" | "employer.applicants_added" | "submission.stage_changed" | "submission.assigned" | "submission.invite_created" | "submission.interview_scheduled" | "submission.invite_cancelled" | "submission.interview_outcome" | "submission.feedback_saved" | "submission.offer_sent" | "submission.offer_withdrawn" | "submission.note_added";
+                                at: string;
+                                byName: string | null;
+                                /** Format: uuid */
+                                submissionId: string | null;
+                                fullName: string | null;
+                                stage: string | null;
+                                outcome: string | null;
+                                count: number | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/employer/companies/{companyId}/me/notifications": {
         parameters: {
             query?: never;
@@ -17279,6 +17464,8 @@ export interface paths {
                                         mustBeYes: boolean;
                                         answer: string;
                                     }[];
+                                    /** Format: uuid */
+                                    assigneeUserId: string | null;
                                 }[];
                                 /** Format: uuid */
                                 reviewPostingId: string | null;
@@ -17398,7 +17585,7 @@ export interface paths {
                                 userId: string;
                                 name: string | null;
                                 /** @enum {string} */
-                                role: "owner" | "recruiter";
+                                role: "owner" | "recruiter" | "interviewer";
                                 shortlisted: number;
                                 rejected: number;
                                 invited: number;
@@ -19466,7 +19653,7 @@ export interface paths {
                                 userId: string;
                                 displayName: string | null;
                                 /** @enum {string} */
-                                role: "owner" | "recruiter";
+                                role: "owner" | "recruiter" | "interviewer";
                                 phoneMasked: string | null;
                                 telegramUsername: string | null;
                                 joinedAt: string;

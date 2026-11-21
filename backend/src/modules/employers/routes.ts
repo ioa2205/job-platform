@@ -6,16 +6,17 @@
  */
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
-import { WORKING_LANGUAGES, type CompanyKind, type CompanySize } from "../../db/schema.js";
+import { COMPANY_ROLES, WORKING_LANGUAGES, type CompanyKind, type CompanySize } from "../../db/schema.js";
 import { currentUser, requireUser } from "../../http/security.js";
 import { normalizePhone } from "../../lib/text.js";
-import { companyAccess, requireEmployerSide } from "./access.js";
+import { companyAccess, requireEmployerSide, ALL_ROLES, OWNER_ROLES } from "./access.js";
 import { isHttpsUrl, normalizeTelegram } from "./contacts.js";
 import { claimRoutes } from "./claim-routes.js";
 import { postingRoutes } from "./posting-routes.js";
 import { postingInsightRoutes } from "./posting-insight-routes.js";
 import { inviteRoutes } from "./invite-routes.js";
 import { interviewRoutes } from "./interview-routes.js";
+import { teamRoutes } from "./team-routes.js";
 import { todayRoutes } from "./today-routes.js";
 import { memberSettingsRoutes } from "./member-settings.js";
 import { submissionRoutes } from "./submission-routes.js";
@@ -40,7 +41,7 @@ import { notifyAdminsOfReview } from "../admin/review-alerts.js";
 const KINDS = ["company", "agency", "individual"] as const satisfies readonly CompanyKind[];
 const SIZES = ["1-10", "11-50", "51-200", "201-1000", "1000+"] as const satisfies readonly CompanySize[];
 
-const Role = z.enum(["owner", "recruiter"]);
+const Role = z.enum(COMPANY_ROLES);
 const Verification = z.enum(["unverified", "pending", "verified", "rejected"]);
 
 const CompanySummaryOut = z.object({
@@ -175,7 +176,7 @@ export const employerRoutes: FastifyPluginAsyncZod = async (app) => {
     "/companies/:companyId",
     { schema: { tags: ["employer"], params: CompanyParams, response: { 200: z.object({ company: CompanyOut }) } } },
     async (request) => {
-      const { company, role } = await companyAccess(request, request.params.companyId);
+      const { company, role } = await companyAccess(request, request.params.companyId, { roles: ALL_ROLES });
       return { company: companyView(company, role) };
     },
   );
@@ -195,7 +196,7 @@ export const employerRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { role } = await companyAccess(request, request.params.companyId, { write: true, owner: true });
+      const { role } = await companyAccess(request, request.params.companyId, { write: true, roles: OWNER_ROLES });
       const company = await updateCompany(currentUser(request).id, request.params.companyId, normalizeProfile(request.body));
       return { company: companyView(company, role) };
     },
@@ -216,7 +217,7 @@ export const employerRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { role } = await companyAccess(request, request.params.companyId, { write: true, owner: true });
+      const { role } = await companyAccess(request, request.params.companyId, { write: true, roles: OWNER_ROLES });
       const company = await requestVerification(currentUser(request).id, request.params.companyId, request.body);
       await notifyAdminsOfReview("company");
       return { company: companyView(company, role) };
@@ -234,7 +235,7 @@ export const employerRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      await companyAccess(request, request.params.companyId);
+      await companyAccess(request, request.params.companyId, { roles: ALL_ROLES });
       return { items: await listMembers(request.params.companyId) };
     },
   );
@@ -252,7 +253,7 @@ export const employerRoutes: FastifyPluginAsyncZod = async (app) => {
       const me = currentUser(request);
       const self = request.params.userId === me.id;
       // Anyone may leave, even a suspended company; removing someone else is an owner's change to the company.
-      await companyAccess(request, request.params.companyId, self ? {} : { write: true, owner: true });
+      await companyAccess(request, request.params.companyId, self ? { roles: ALL_ROLES } : { write: true, roles: OWNER_ROLES });
       await removeMember(me.id, request.params.companyId, request.params.userId);
       return reply.status(204).send();
     },
@@ -270,7 +271,7 @@ export const employerRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      await companyAccess(request, request.params.companyId, { write: true, owner: true });
+      await companyAccess(request, request.params.companyId, { write: true, roles: OWNER_ROLES });
       await changeMemberRole(currentUser(request).id, request.params.companyId, request.params.userId, request.body.role);
       return { items: await listMembers(request.params.companyId) };
     },
@@ -289,7 +290,7 @@ export const employerRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      await companyAccess(request, request.params.companyId, { write: true, owner: true });
+      await companyAccess(request, request.params.companyId, { write: true, roles: OWNER_ROLES });
       return reply.status(201).send(await createInvite(currentUser(request).id, request.params.companyId, request.body.role));
     },
   );
@@ -323,6 +324,8 @@ export const employerRoutes: FastifyPluginAsyncZod = async (app) => {
   await app.register(submissionRoutes);
   await app.register(inviteRoutes);
   await app.register(interviewRoutes);
+  // Assignment, a vacancy's team, interviewers, notes and activity (HIRING_PLAN.md H12).
+  await app.register(teamRoutes);
   // Each member's Telegram settings (HIRING_PLAN.md H5).
   await app.register(memberSettingsRoutes);
   // The hiring day: what needs you now and the weekly reports (HIRING_PLAN.md H8).

@@ -139,13 +139,16 @@ function InterviewsPage() {
     <div className="pt-2 lg:pt-6">
       <h1 className="font-display text-display-md font-medium lg:text-display-lg">{t("employer.interviewing.page.title")}</h1>
       <p className="mt-4 max-w-2xl text-lg text-ink-2">{t("employer.interviewing.page.lead")}</p>
-      <div className="mt-6">
-        <VacancyFilter
-          companyId={selected.id}
-          value={postingId}
-          onChange={(next) => void navigate({ search: next ? { postingId: next } : {}, replace: true })}
-        />
-      </div>
+      {/* H12: interviewers see only their interviews and no vacancy list. */}
+      {selected.role !== "interviewer" && (
+        <div className="mt-6">
+          <VacancyFilter
+            companyId={selected.id}
+            value={postingId}
+            onChange={(next) => void navigate({ search: next ? { postingId: next } : {}, replace: true })}
+          />
+        </div>
+      )}
       <div className="mt-8">
         <QueryState
           query={query}

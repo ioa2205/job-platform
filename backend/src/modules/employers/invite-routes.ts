@@ -7,10 +7,11 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { currentUser } from "../../http/security.js";
 import { hasControlChars } from "../../lib/text.js";
-import { companyAccess } from "./access.js";
+import { companyAccess, DECIDING_ROLES } from "./access.js";
 import { isHttpsUrl } from "./contacts.js";
 import { cancelInvite, createInvite, slotsOf, SLOTS_MAX, type Invite } from "./invites.js";
 import { findSubmission } from "./submissions.js";
+import { checkMembers, INTERVIEWERS_MAX } from "./team.js";
 
 const noNul = (v: string) => !v.includes("\0");
 
@@ -33,6 +34,8 @@ export const InviteOut = z.object({
   chosenSlot: z.number().int().nullable(),
   outcome: z.enum(["next_round", "offer", "not_fit", "no_show"]).nullable(),
   outcomeAt: z.string().nullable(),
+  /** H12: the colleagues taking part. They can open this applicant while it waits or is agreed. */
+  interviewerIds: z.array(z.uuid()),
 });
 
 export const inviteOut = (i: Invite) => ({
@@ -52,6 +55,7 @@ export const inviteOut = (i: Invite) => ({
   chosenSlot: i.chosenSlot,
   outcome: i.outcome,
   outcomeAt: i.outcomeAt ? i.outcomeAt.toISOString() : null,
+  interviewerIds: i.interviewerIds,
 });
 
 const SubmissionParams = z.object({ companyId: z.uuid(), submissionId: z.uuid() });
@@ -90,18 +94,21 @@ export const inviteRoutes: FastifyPluginAsyncZod = async (app) => {
             .nullable()
             .optional(),
           note: z.string().max(500).refine(noNul, "Invalid text").nullable().optional(),
+          /** H12: colleagues taking part (any role; at most ten). They get the interview reminders. */
+          interviewerIds: z.array(z.uuid()).max(INTERVIEWERS_MAX).optional(),
         }),
         response: { 201: z.object({ invite: InviteOut }) },
       },
     },
     async (request, reply) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
       const submission = await findSubmission(company.id, request.params.submissionId);
-      const { startsAt, slots, ...rest } = request.body;
+      const { startsAt, slots, interviewerIds, ...rest } = request.body;
       const invite = await createInvite(
         submission,
         {
           ...rest,
+          interviewerIds: interviewerIds ? await checkMembers(company.id, interviewerIds) : [],
           slots: slots?.map((s) => ({ startsAt: new Date(s.startsAt), durationMinutes: s.durationMinutes })),
           startsAt: startsAt ? new Date(startsAt) : undefined,
         },
@@ -125,7 +132,7 @@ export const inviteRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
       const submission = await findSubmission(company.id, request.params.submissionId);
       return { invite: inviteOut(await cancelInvite(submission, request.params.inviteId, currentUser(request).id)) };
     },

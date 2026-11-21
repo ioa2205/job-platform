@@ -281,6 +281,27 @@
       "when": 1795233290315,
       "tag": "0039_h11_brand_sharing",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1795238211645,
+      "tag": "0040_h12_team",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1795238232277,
+      "tag": "0041_h12_drop_internal_notes",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1795239018577,
+      "tag": "0042_h12_events_entity",
+      "breakpoints": true
     }
   ]
 }

@@ -630,6 +630,8 @@ export const events = pgTable(
     index("events_user_idx").on(t.userId, t.createdAt),
     index("events_type_created_idx").on(t.type, t.createdAt),
     index("events_actor_created_idx").on(t.actor, t.createdAt),
+    // H12: a vacancy's activity reads the events of the vacancy and its applicants.
+    index("events_entity_idx").on(t.entityType, t.entityId, t.createdAt),
   ],
 );
 
@@ -1071,7 +1073,12 @@ export const interviews = pgTable(
 export type CompanyKind = "company" | "agency" | "individual";
 export type CompanySize = "1-10" | "11-50" | "51-200" | "201-1000" | "1000+";
 export type CompanyVerification = "unverified" | "pending" | "verified" | "rejected";
-export type CompanyRole = "owner" | "recruiter";
+/**
+ * A member's role (HIRING_PLAN.md H12, D13). Owners and recruiters decide; an interviewer sees only the applicants
+ * assigned to them or on their interviews, without contacts, and writes notes and feedback.
+ */
+export const COMPANY_ROLES = ["owner", "recruiter", "interviewer"] as const;
+export type CompanyRole = (typeof COMPANY_ROLES)[number];
 /** A member's Telegram setting (HIRING_PLAN.md H5). The in-app inbox always gets everything. */
 export const MEMBER_NOTIFY = ["instant", "brief", "off"] as const;
 export type MemberNotify = (typeof MEMBER_NOTIFY)[number];
@@ -1426,6 +1433,14 @@ export const postings = pgTable(
     // H10: the second language (machine or edited by the employer) and the daily diagnoses of a live vacancy.
     translation: jsonb("translation").$type<VacancyTranslations>(),
     diagnostics: jsonb("diagnostics").$type<PostingDiagnostics>(),
+    // H12: who is responsible for the vacancy (the creator by default) and the colleagues who hire for it. Cards,
+    // briefs and reminders about it go to them; when none of them still decides in the company, to every owner and
+    // recruiter (`postingAudience`).
+    ownerUserId: uuid("owner_user_id").references(() => users.id, { onDelete: "set null" }),
+    team: uuid("team")
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -1563,7 +1578,8 @@ export const submissions = pgTable(
     stageChangedAt: timestamp("stage_changed_at", { withTimezone: true }).notNull().defaultNow(),
     decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
     rejectionReason: text("rejection_reason").$type<SubmissionRejectionReason | null>(),
-    internalNotes: text("internal_notes"),
+    // H12: the member this applicant is assigned to ("Assigned to me"); an interviewer sees only theirs.
+    assigneeUserId: uuid("assignee_user_id").references(() => users.id, { onDelete: "set null" }),
     purgedAt: timestamp("purged_at", { withTimezone: true }),
     // HIRING_PLAN.md H5: when the members were told about this applicant (once), and the Telegram cards sent, so a
     // card can be edited after a decision or a withdrawal.
@@ -1577,6 +1593,7 @@ export const submissions = pgTable(
     index("submissions_vacancy_idx").on(t.vacancyId, t.deliveredAt),
     index("submissions_posting_idx").on(t.postingId),
     index("submissions_contact_keys_idx").using("gin", t.contactKeys),
+    index("submissions_assignee_idx").on(t.companyId, t.assigneeUserId),
     check(
       "submissions_source_check",
       sql`(${t.source} = 'platform' and ${t.applicationId} is not null and ${t.candidateUserId} is not null) or (${t.source} = 'added' and ${t.applicationId} is null and ${t.candidateUserId} is null)`,
@@ -1700,6 +1717,11 @@ export const interviewInvites = pgTable(
     outcome: text("outcome").$type<InterviewOutcome | null>(),
     outcomeAt: timestamp("outcome_at", { withTimezone: true }),
     outcomeBy: uuid("outcome_by").references(() => users.id, { onDelete: "set null" }),
+    // H12: the members who interview; they get the reminder and the kit, and an interviewer sees this applicant.
+    interviewerIds: uuid("interviewer_ids")
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -1775,6 +1797,32 @@ export const interviewFeedback = pgTable(
     uniqueIndex("interview_feedback_author_idx").on(t.inviteId, t.authorId),
     index("interview_feedback_submission_idx").on(t.submissionId),
   ],
+);
+
+/**
+ * The team's notes about one applicant (HIRING_PLAN.md H12): a thread, each note up to 2,000 characters, with the
+ * members it mentions. Notes are about the person, so they leave with the CV: at withdrawal, at the retention purge and
+ * with the row. Never logged, never shown to admins or the candidate. The author stays only as an id.
+ */
+export const submissionNotes = pgTable(
+  "submission_notes",
+  {
+    id: id(),
+    submissionId: uuid("submission_id")
+      .notNull()
+      .references(() => submissions.id, { onDelete: "cascade" }),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id").references(() => users.id, { onDelete: "set null" }),
+    body: text("body").notNull(),
+    mentions: uuid("mentions")
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    createdAt: createdAt(),
+  },
+  (t) => [index("submission_notes_submission_idx").on(t.submissionId, t.createdAt)],
 );
 
 export type OfferStatus = "sent" | "accepted" | "discuss" | "declined" | "withdrawn" | "expired";
