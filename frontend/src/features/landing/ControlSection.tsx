@@ -45,7 +45,7 @@ function LevelTrack() {
             >
               <span aria-hidden="true" className="hidden h-14 items-center justify-center lg:flex">
                 {selected ? (
-                  <span className="text-[0.9375rem] font-semibold text-ink">{t(`landing.control.${level}`)}</span>
+                  <span className="px-2 text-center text-sm leading-tight font-semibold text-ink">{t(`landing.control.${level}`)}</span>
                 ) : level === "autopilot" ? (
                   <Icon name="lock" className="text-on-night-3" />
                 ) : (

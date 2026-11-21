@@ -188,11 +188,11 @@ export const employerEn = {
   landing: {
     nav: "For employers",
     eyebrow: "For employers",
-    title: "Hire with an assistant that reads every CV.",
-    lead: "It writes the vacancy with you, checks every CV against your must-haves in the CV’s own words, and helps you answer everyone. Every decision stays yours.",
+    title: "See who fits your vacancy first.",
+    lead: "Post a role, check every CV against your must-haves with exact quotes, and reply to everyone from the web or Telegram.",
     cta: "Post a vacancy",
-    login: "I already have an account",
-    note: "Free. Set up your company first; it takes a minute.",
+    login: "Log in",
+    note: "Free during the pilot · Company setup takes a minute.",
   },
   errors: {
     company_limit: "One account can be in at most 3 companies.",
@@ -394,11 +394,11 @@ export const employerRu = {
   landing: {
     nav: "Работодателям",
     eyebrow: "Работодателям",
-    title: "Нанимайте с помощником, который читает каждое резюме.",
-    lead: "Он пишет вакансию вместе с вами, проверяет каждое резюме по вашим обязательным требованиям словами самого резюме и помогает ответить всем. Все решения остаются за вами.",
+    title: "Сразу видно, кто подходит под вакансию.",
+    lead: "Опубликуйте вакансию, проверяйте резюме по обязательным требованиям с цитатами из текста и отвечайте всем на сайте или в Telegram.",
     cta: "Разместить вакансию",
-    login: "У меня уже есть аккаунт",
-    note: "Бесплатно. Сначала создайте компанию — это займёт минуту.",
+    login: "Войти",
+    note: "Бесплатно на время пилота · Настройка компании занимает минуту.",
   },
   errors: {
     company_limit: "Один аккаунт может состоять не больше чем в 3 компаниях.",
@@ -601,11 +601,11 @@ export const employerUz = {
   landing: {
     nav: "Ish beruvchilarga",
     eyebrow: "Ish beruvchilarga",
-    title: "Har bir rezyumeni o‘qiydigan yordamchi bilan xodim toping.",
-    lead: "U vakansiyani siz bilan birga yozadi, har bir rezyumeni majburiy talablaringiz bo‘yicha rezyumening o‘z so‘zlari bilan tekshiradi va hammaga javob berishga yordam beradi. Har bir qaror sizniki.",
+    title: "Vakansiyangizga mos nomzodlarni birinchi ko‘ring.",
+    lead: "Vakansiya joylang, har bir rezyumeni majburiy talablaringiz bo‘yicha aniq iqtiboslar bilan ko‘ring va hammaga sayt yoki Telegramdan javob bering.",
     cta: "Vakansiya joylash",
-    login: "Hisobim bor",
-    note: "Bepul. Avval kompaniyangizni yarating, bu bir daqiqa oladi.",
+    login: "Kirish",
+    note: "Pilot davrida bepul · Kompaniyani qo‘shish bir daqiqa oladi.",
   },
   errors: {
     company_limit: "Bitta hisob ko‘pi bilan 3 ta kompaniyada bo‘lishi mumkin.",
@@ -808,11 +808,11 @@ export const employerCyrl = {
   landing: {
     nav: "Иш берувчиларга",
     eyebrow: "Иш берувчиларга",
-    title: "Ҳар бир резюмени ўқийдиган ёрдамчи билан ходим топинг.",
-    lead: "У вакансияни сиз билан бирга ёзади, ҳар бир резюмени мажбурий талабларингиз бўйича резюменинг ўз сўзлари билан текширади ва ҳаммага жавоб беришга ёрдам беради. Ҳар бир қарор сизники.",
+    title: "Вакансиянгизга мос номзодларни биринчи кўринг.",
+    lead: "Вакансия жойланг, ҳар бир резюмени мажбурий талабларингиз бўйича аниқ иқтибослар билан кўринг ва ҳаммага сайт ёки Telegramдан жавоб беринг.",
     cta: "Вакансия жойлаш",
-    login: "Ҳисобим бор",
-    note: "Бепул. Аввал компаниянгизни яратинг, бу бир дақиқа олади.",
+    login: "Кириш",
+    note: "Пилот даврида бепул · Компанияни қўшиш бир дақиқа олади.",
   },
   errors: {
     company_limit: "Битта ҳисоб кўпи билан 3 та компанияда бўлиши мумкин.",

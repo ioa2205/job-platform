@@ -13,7 +13,7 @@ export const rulesEn = {
   metrics: "Feature events",
   excluded: "Excluded reasons",
   contactPending: "Support contact awaiting confirmation",
-  examples: "Illustrative examples: jobs, counts and times are not live service results.",
+  examples: "Example",
   sendingConnection: "Sending requires a configured service and your connected Gmail.",
 } as const;
 export const rulesRu = {
@@ -31,7 +31,7 @@ export const rulesRu = {
   metrics: "События функций",
   excluded: "Причины исключения",
   contactPending: "Контакт поддержки ещё не подтверждён",
-  examples: "Примеры: вакансии, числа и время не являются текущими результатами сервиса.",
+  examples: "Пример",
   sendingConnection: "Для отправки нужны настроенный сервис и ваш подключённый Gmail.",
 };
 export const rulesUz = {
@@ -49,7 +49,7 @@ export const rulesUz = {
   metrics: "Funksiya hodisalari",
   excluded: "Chiqarish sabablari",
   contactPending: "Yordam kontakti hali tasdiqlanmagan",
-  examples: "Misollar: vakansiya, son va vaqtlar xizmatning jonli natijalari emas.",
+  examples: "Namuna",
   sendingConnection: "Yuborish uchun sozlangan xizmat va ulangan Gmail pochtangiz kerak.",
 };
 export const rulesCyrl = {
@@ -67,6 +67,6 @@ export const rulesCyrl = {
   metrics: "Функция ҳодисалари",
   excluded: "Чиқариш сабаблари",
   contactPending: "Ёрдам контакти ҳали тасдиқланмаган",
-  examples: "Мисоллар: вакансия, сон ва вақтлар хизматнинг жонли натижалари эмас.",
+  examples: "Намуна",
   sendingConnection: "Юбориш учун созланган хизмат ва уланган Gmail почтангиз керак.",
 };
