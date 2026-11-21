@@ -12,7 +12,10 @@ export function Wordmark({ className }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={cn("inline-flex items-baseline font-display leading-none font-semibold tracking-[-0.04em]", className)}
+      className={cn(
+        "inline-flex shrink-0 items-baseline font-display leading-none font-semibold tracking-[-0.04em] whitespace-nowrap",
+        className,
+      )}
     >
       {dotted < 0 ? (
         name

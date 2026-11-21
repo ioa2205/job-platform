@@ -26,7 +26,7 @@ type Step = (typeof steps)[number];
 type Tone = Step["tone"];
 
 /** Scroll distance each moment gets, in viewport heights. */
-const STEP_VH = 80;
+const STEP_VH = 55;
 
 const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 

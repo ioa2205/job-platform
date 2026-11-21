@@ -237,6 +237,7 @@
 
   h1,
   h2 {
+    overflow-wrap: break-word;
     text-wrap: balance;
   }
 

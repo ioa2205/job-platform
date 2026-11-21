@@ -2,9 +2,13 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { buttonClass, type ButtonSize, type ButtonVariant } from "@/components/buttonStyles";
 import { Icon } from "@/components/Icon";
+import { Wordmark } from "@/components/Wordmark";
+import { LanguageMenu } from "@/features/layout/LanguageMenu";
+import { pageGutter } from "@/features/layout/TopBar";
 import { useChangeLocale } from "@/features/session/locale";
 import { localeInfo, locales, useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
+import { config } from "@/lib/config";
 import { useInView } from "@/lib/motion";
 import { useBotLink } from "./useBotLink";
 
@@ -52,11 +56,11 @@ export function AudienceSwitch({ current, className }: { current: "seekers" | "e
   const { t } = useI18n();
   const item = (active: boolean) =>
     cn(
-      "inline-flex min-h-10 flex-1 items-center justify-center rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors",
+      "inline-flex min-h-9 flex-1 items-center justify-center rounded-full px-3 text-[0.8125rem] font-semibold whitespace-nowrap transition-colors sm:px-3.5 sm:text-sm lg:flex-initial",
       active ? "bg-white text-ink" : "text-on-night-2 hover:text-white",
     );
   return (
-    <nav aria-label={t("employer.doors.switchLabel")} className={cn("flex rounded-full bg-white/10 p-1", className)}>
+    <nav aria-label={t("employer.doors.switchLabel")} className={cn("flex shrink-0 rounded-full bg-white/10 p-1", className)}>
       <Link to="/" aria-current={current === "seekers" ? "page" : undefined} className={item(current === "seekers")}>
         {t("employer.doors.seekers")}
       </Link>
@@ -64,6 +68,67 @@ export function AudienceSwitch({ current, className }: { current: "seekers" | "e
         {t("employer.doors.employers")}
       </Link>
     </nav>
+  );
+}
+
+/** Shared dark top bar for `/` and `/employers`: wordmark + audience switch on the left, optional anchor nav in the center, language + log in + optional CTA on the right. */
+export function PublicHeader({
+  audience,
+  showAudienceSwitch = true,
+  links,
+  loginTo,
+  signedIn = false,
+  cta,
+}: {
+  audience: "seekers" | "employers";
+  showAudienceSwitch?: boolean;
+  links?: readonly { href: string; label: string }[];
+  loginTo: "/login" | "/employers/login";
+  signedIn?: boolean;
+  cta?: ReactNode;
+}) {
+  const { t } = useI18n();
+  return (
+    <>
+      <header className={cn("mx-auto flex h-16 max-w-[90rem] items-center justify-between gap-4 lg:h-22", pageGutter)}>
+        <div className="flex shrink-0 items-center gap-5">
+          <Link to="/" aria-label={t("app.home", { app: config.appName })} className="shrink-0 whitespace-nowrap text-white">
+            <Wordmark className="text-[1.5rem] lg:text-[1.75rem]" />
+          </Link>
+          {showAudienceSwitch && <AudienceSwitch current={audience} className="hidden lg:inline-flex" />}
+        </div>
+        {links?.length ? (
+          <nav aria-label={t("nav.main")} className="hidden xl:block">
+            <ul className="flex items-center gap-5 text-sm font-medium">
+              {links.map((link) => (
+                <li key={link.href}>
+                  <a href={link.href} className="whitespace-nowrap text-on-night-2 transition-colors hover:text-white">
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ) : null}
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <LanguageMenu tone="night" />
+          {!signedIn && (
+            <Link
+              to={loginTo}
+              className="inline-flex min-h-11 shrink-0 items-center px-2.5 text-sm font-semibold whitespace-nowrap text-white/90 transition-colors hover:text-white"
+            >
+              {t("landing.nav.logIn")}
+            </Link>
+          )}
+          {cta && <div className="hidden shrink-0 md:block">{cta}</div>}
+        </div>
+      </header>
+      {showAudienceSwitch && (
+        <div className={cn("mx-auto max-w-[90rem] pt-0.5 pb-1 lg:hidden", pageGutter)}>
+          <AudienceSwitch current={audience} className="w-full max-w-[24rem]" />
+        </div>
+      )}
+    </>
   );
 }
 

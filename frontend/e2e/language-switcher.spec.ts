@@ -81,12 +81,26 @@ test("public language controls fit landing, login and legal headers", async ({ p
   test.setTimeout(90000);
   await candidateFixture(page, "uz-Latn");
   await page.route("**/api/v1/auth/me", (route) => route.fulfill({ status: 401, json: { error: { code: "unauthorized" } } }));
-  // The desktop landing page uses its existing segmented control, not LanguageMenu.
-  for (const path of isMobile ? ["/", "/login", "/privacy"] : ["/login", "/privacy"]) {
+  await page.route("**/api/v1/auth/config", (route) =>
+    route.fulfill({
+      json: {
+        emailEnabled: true,
+        telegramEnabled: false,
+        botUsername: null,
+        aiEnabled: false,
+        googleEnabled: false,
+        phoneEnabled: false,
+        employerEnabled: true,
+        employerPublic: true,
+      },
+    }),
+  );
+  await page.route("**/api/v1/public/jobs", (route) => route.fulfill({ json: { items: [] } }));
+  await page.route("**/api/v1/public/reach", (route) => route.fulfill({ json: { profiles: 120, vacanciesThisWeek: 1200 } }));
+  for (const path of ["/", "/employers", "/login", "/privacy"]) {
     await page.goto(path);
     let current: Locale = "uz-Latn";
     for (const next of ["uz-Latn", "uz-Cyrl", "ru", "en"] as const) {
-      // Public pages keep the dedicated language button on phones too.
       await chooseLanguage(page, current, next, false);
       current = next;
       await expect(page.locator("html")).toHaveAttribute("lang", localeInfo[next].tag);
@@ -110,8 +124,7 @@ test("public language controls fit landing, login and legal headers", async ({ p
           }),
         ).toBe(true);
       }
-      if (path === (isMobile ? "/" : "/login") && next === "uz-Latn")
-        await page.screenshot({ path: info.outputPath("public-language-pill.png") });
+      if (path === "/" && next === "uz-Latn") await page.screenshot({ path: info.outputPath("public-language-pill.png") });
     }
   }
 });

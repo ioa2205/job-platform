@@ -50,7 +50,7 @@ test("an employer creates a company, edits it, invites a recruiter, and switches
   await page.goto("/");
   await page.getByRole("link", { name: "Employers", exact: true }).first().click();
   await expect(page).toHaveURL(/\/employers$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Hire from prepared applications/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/See who fits your vacancy first/);
   await noHorizontalOverflow(page);
   await page.getByRole("link", { name: "Post a vacancy" }).first().click();
   await expect(page).toHaveURL(/\/employers\/signup$/);

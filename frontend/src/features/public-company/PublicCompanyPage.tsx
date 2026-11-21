@@ -10,7 +10,6 @@ import { apiImageUrl } from "@/features/employer/brand";
 import { telegramUrl, websiteUrl } from "@/features/jobs/company-links";
 import { formatSalary, workFormat } from "@/features/jobs/format";
 import { LandingFooter } from "@/features/landing/Closing";
-import { LanguageSwitch } from "@/features/landing/shared";
 import { LanguageMenu } from "@/features/layout/LanguageMenu";
 import { pageGutter } from "@/features/layout/TopBar";
 import { useMe } from "@/features/session/queries";
@@ -37,18 +36,16 @@ export function PublicCompanyPage({ slug }: { slug: string }) {
     <div className="flex min-h-dvh flex-col">
       <section className="on-night rounded-b-[2.5rem] bg-night text-white lg:rounded-b-[3.5rem]">
         <header className={cn("mx-auto flex h-16 max-w-[90rem] items-center justify-between gap-4 lg:h-24", pageGutter)}>
-          <Link to="/" aria-label={t("app.home", { app: config.appName })} className="text-white">
+          <Link to="/" aria-label={t("app.home", { app: config.appName })} className="shrink-0 whitespace-nowrap text-white">
             <Wordmark className="text-[1.625rem] lg:text-[1.875rem]" />
           </Link>
-          <div className="flex items-center gap-1 sm:gap-3 lg:gap-6">
-            <div className="hidden sm:block">
-              <LanguageSwitch tone="night" />
-            </div>
-            <div className="sm:hidden">
-              <LanguageMenu tone="night" />
-            </div>
+          <div className="flex shrink-0 items-center gap-1 sm:gap-3 lg:gap-6">
+            <LanguageMenu tone="night" />
             {!signedIn && (
-              <Link to="/login" className="inline-flex min-h-11 items-center px-2 text-[0.9375rem] font-semibold text-white">
+              <Link
+                to="/login"
+                className="inline-flex min-h-11 shrink-0 items-center px-2 text-[0.9375rem] font-semibold whitespace-nowrap text-white"
+              >
                 {t("landing.nav.logIn")}
               </Link>
             )}
