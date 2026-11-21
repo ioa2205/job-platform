@@ -14,6 +14,7 @@ import {
   matches,
   notifications,
   postings,
+  submissionNotes,
   submissions,
   users,
 } from "../src/db/schema.js";
@@ -327,7 +328,11 @@ describe("the employer's inbox", () => {
       ["GET", `${theirs}/submissions/${submissionId}/cv.pdf`, undefined],
       ["GET", `${theirs}/postings/${emp.postingId}/submissions.csv`, undefined],
       ["POST", `${theirs}/submissions/${submissionId}/stage`, { stage: "shortlisted" }],
-      ["PUT", `${theirs}/submissions/${submissionId}/notes`, { internalNotes: "x" }],
+      ["POST", `${theirs}/submissions/${submissionId}/notes`, { body: "x" }],
+      // H12: assignment, a vacancy's team and activity.
+      ["PUT", `${theirs}/submissions/${submissionId}/assignee`, { userId: null }],
+      ["PUT", `${theirs}/postings/${emp.postingId}/team`, { ownerUserId: null, team: [] }],
+      ["GET", `${theirs}/postings/${emp.postingId}/activity`, undefined],
       ["GET", `${theirs}/overview`, undefined],
       // H4: answering many, ready messages, review order and the close dialog.
       ["POST", `${theirs}/submissions/bulk`, { ids: [submissionId], stage: "shortlisted" }],
@@ -349,7 +354,10 @@ describe("the employer's inbox", () => {
       ["GET", `${other.base}/submissions/${submissionId}`, undefined],
       ["GET", `${other.base}/submissions/${submissionId}/cv.pdf`, undefined],
       ["POST", `${other.base}/submissions/${submissionId}/stage`, { stage: "shortlisted" }],
-      ["PUT", `${other.base}/submissions/${submissionId}/notes`, { internalNotes: "x" }],
+      ["POST", `${other.base}/submissions/${submissionId}/notes`, { body: "x" }],
+      ["PUT", `${other.base}/submissions/${submissionId}/assignee`, { userId: null }],
+      ["PUT", `${other.base}/postings/${emp.postingId}/team`, { ownerUserId: null, team: [] }],
+      ["GET", `${other.base}/postings/${emp.postingId}/activity`, undefined],
       ["GET", `${other.base}/postings/${emp.postingId}/submissions`, undefined],
       ["GET", `${other.base}/postings/${emp.postingId}/submissions.csv`, undefined],
     ] as const) {
@@ -368,7 +376,7 @@ describe("the employer's inbox", () => {
       await emp.client.req("GET", `${emp.base}/postings/${emp.postingId}/submissions`),
       await emp.client.req("GET", `${emp.base}/submissions/${submissionId}`),
       await emp.client.req("POST", `${emp.base}/submissions/${submissionId}/stage`, { stage: "shortlisted" }),
-      await emp.client.req("PUT", `${emp.base}/submissions/${submissionId}/notes`, { internalNotes: "Call on Monday" }),
+      await emp.client.req("POST", `${emp.base}/submissions/${submissionId}/notes`, { body: "Call on Monday" }),
       await emp.client.req("GET", `${emp.base}/overview`),
       // H4.
       await emp.client.req("GET", `${emp.base}/postings/${emp.postingId}/submissions/queue`),
@@ -395,9 +403,13 @@ describe("the employer's inbox", () => {
       // H11: the company with its images and channel, and the ready Telegram post.
       await emp.client.req("GET", emp.base),
       await emp.client.req("POST", `${emp.base}/postings/${emp.postingId}/telegram-post`, { style: "short" }),
+      // H12: assignment, a vacancy's team and activity.
+      await emp.client.req("PUT", `${emp.base}/submissions/${submissionId}/assignee`, { userId: emp.user.id }),
+      await emp.client.req("PUT", `${emp.base}/postings/${emp.postingId}/team`, { ownerUserId: emp.user.id, team: [] }),
+      await emp.client.req("GET", `${emp.base}/postings/${emp.postingId}/activity`),
     ];
     for (const r of responses) {
-      expect(r.status).toBe(200);
+      expect(r.status, JSON.stringify(r.body).slice(0, 200)).toBeLessThan(300);
       const text = JSON.stringify(r.body);
       for (const secret of [
         c.user.id,
@@ -440,7 +452,9 @@ describe("the employer's inbox", () => {
         "headline",
         "history",
         "id",
-        "internalNotes",
+        // H12: the member it is assigned to and the team's notes thread.
+        "assigneeUserId",
+        "notes",
         // M6: the company's own interview invitations.
         "invites",
         "language",
@@ -479,14 +493,16 @@ describe("the employer's inbox", () => {
     const emp = await employer();
     const { c, submissionId, applicationId } = await delivered(emp);
     const notesUrl = `${emp.base}/submissions/${submissionId}/notes`;
-    expect((await emp.client.req("PUT", notesUrl, { internalNotes: "Strong on 1C, call Monday" })).status).toBe(200);
+    expect((await emp.client.req("POST", notesUrl, { body: "Strong on 1C, call Monday" })).status).toBe(201);
+    expect(await db.select().from(submissionNotes).where(eq(submissionNotes.submissionId, submissionId))).toHaveLength(1);
     expect((await c.client.req("POST", `/api/v1/applications/${applicationId}/status`, { status: "withdrawn" })).status).toBe(200);
     const row = (await db.query.submissions.findFirst({ where: eq(submissions.id, submissionId) }))!;
     // HIRING_PLAN.md H0: the company's notes about a person leave with the person's CV.
-    expect(row).toMatchObject({ stage: "withdrawn", snapshot: null, internalNotes: null });
-    const late = await emp.client.req("PUT", notesUrl, { internalNotes: "Written after they left" });
+    expect(row).toMatchObject({ stage: "withdrawn", snapshot: null });
+    expect(await db.select().from(submissionNotes).where(eq(submissionNotes.submissionId, submissionId))).toHaveLength(0);
+    const late = await emp.client.req("POST", notesUrl, { body: "Written after they left" });
     expect(late).toMatchObject({ status: 409, body: { error: { code: "applicant_removed" } } });
-    expect((await db.query.submissions.findFirst({ where: eq(submissions.id, submissionId) }))!.internalNotes).toBeNull();
+    expect(await db.select().from(submissionNotes).where(eq(submissionNotes.submissionId, submissionId))).toHaveLength(0);
     const list = await emp.client.req("GET", `${emp.base}/submissions`);
     expect(list.body.items[0]).toMatchObject({ stage: "withdrawn", fullName: null, headline: null });
     const detail = (await emp.client.req("GET", `${emp.base}/submissions/${submissionId}`)).body.submission;
@@ -726,8 +742,8 @@ describe("daily care", () => {
 
     expect((await runApplicantMaintenance()).purged).toBe(0);
     expect(
-      (await emp.client.req("PUT", `${emp.base}/submissions/${submissionId}/notes`, { internalNotes: "Maybe for spring" })).status,
-    ).toBe(200);
+      (await emp.client.req("POST", `${emp.base}/submissions/${submissionId}/notes`, { body: "Maybe for spring" })).status,
+    ).toBe(201);
     await db
       .update(postings)
       .set({ status: "closed", closedReason: "filled", updatedAt: new Date(Date.now() - 181 * DAY) })
@@ -736,9 +752,9 @@ describe("daily care", () => {
     expect((await runApplicantMaintenance()).purged).toBe(0);
     const row = (await db.query.submissions.findFirst({ where: eq(submissions.id, submissionId) }))!;
     expect(row.snapshot).toBeNull();
-    expect(row.internalNotes).toBeNull();
+    expect(await db.select().from(submissionNotes).where(eq(submissionNotes.submissionId, submissionId))).toHaveLength(0);
     expect(row.purgedAt).not.toBeNull();
-    expect((await emp.client.req("PUT", `${emp.base}/submissions/${submissionId}/notes`, { internalNotes: "x" })).status).toBe(409);
+    expect((await emp.client.req("POST", `${emp.base}/submissions/${submissionId}/notes`, { body: "x" })).status).toBe(409);
   });
 });
 
