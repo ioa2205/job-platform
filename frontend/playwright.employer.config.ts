@@ -18,6 +18,7 @@ export default defineConfig({
     "employer-day.spec.ts",
     "employer-questions.spec.ts",
     "employer-reach.spec.ts",
+    "employer-brand.spec.ts",
   ],
   use: { ...base.use, baseURL: "http://localhost:5176" },
   webServer: {
