@@ -11,6 +11,8 @@ export type User = JsonResponse<"/api/v1/auth/me", "get">["user"];
 export type PublicJobs = JsonResponse<"/api/v1/public/jobs", "get">;
 export type PublicJob = PublicJobs["items"][number];
 export type PublicVacancy = JsonResponse<"/api/v1/public/vacancies/{id}", "get">["vacancy"];
+/** A verified company's public page, /c/$slug (HIRING_PLAN.md H11). */
+export type PublicCompany = JsonResponse<"/api/v1/public/companies/{slug}", "get">["company"];
 export type AuthConfig = JsonResponse<"/api/v1/auth/config", "get">;
 export type AssistantView = JsonResponse<"/api/v1/assistant", "get">;
 export type AssistantLevel = AssistantView["channels"][number]["effective"];

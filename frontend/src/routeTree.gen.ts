@@ -28,6 +28,7 @@ import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AuthSignupRouteImport } from './routes/_auth/signup'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AuthMagicRouteImport } from './routes/auth.magic'
+import { Route as CSlugRouteImport } from './routes/c.$slug'
 import { Route as EmployerIndexRouteImport } from './routes/employer/index'
 import { Route as EmployerCompanyRouteImport } from './routes/employer/company'
 import { Route as EmployerInterviewsRouteImport } from './routes/employer/interviews'
@@ -165,6 +166,11 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
 const AuthMagicRoute = AuthMagicRouteImport.update({
   id: '/auth/magic',
   path: '/auth/magic',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CSlugRoute = CSlugRouteImport.update({
+  id: '/c/$slug',
+  path: '/c/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EmployerIndexRoute = EmployerIndexRouteImport.update({
@@ -418,6 +424,7 @@ export interface FileRoutesByFullPath {
   '/signup': typeof AuthSignupRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/magic': typeof AuthMagicRoute
+  '/c/$slug': typeof CSlugRoute
   '/employer/company': typeof EmployerCompanyRoute
   '/employer/interviews': typeof EmployerInterviewsRoute
   '/employer/join': typeof EmployerJoinRoute
@@ -480,6 +487,7 @@ export interface FileRoutesByTo {
   '/signup': typeof AuthSignupRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/magic': typeof AuthMagicRoute
+  '/c/$slug': typeof CSlugRoute
   '/employer/company': typeof EmployerCompanyRoute
   '/employer/interviews': typeof EmployerInterviewsRoute
   '/employer/join': typeof EmployerJoinRoute
@@ -547,6 +555,7 @@ export interface FileRoutesById {
   '/_auth/signup': typeof AuthSignupRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/magic': typeof AuthMagicRoute
+  '/c/$slug': typeof CSlugRoute
   '/employer/company': typeof EmployerCompanyRoute
   '/employer/interviews': typeof EmployerInterviewsRoute
   '/employer/join': typeof EmployerJoinRoute
@@ -613,6 +622,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/auth/callback'
     | '/auth/magic'
+    | '/c/$slug'
     | '/employer/company'
     | '/employer/interviews'
     | '/employer/join'
@@ -675,6 +685,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/auth/callback'
     | '/auth/magic'
+    | '/c/$slug'
     | '/employer/company'
     | '/employer/interviews'
     | '/employer/join'
@@ -741,6 +752,7 @@ export interface FileRouteTypes {
     | '/_auth/signup'
     | '/auth/callback'
     | '/auth/magic'
+    | '/c/$slug'
     | '/employer/company'
     | '/employer/interviews'
     | '/employer/join'
@@ -800,6 +812,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthMagicRoute: typeof AuthMagicRoute
+  CSlugRoute: typeof CSlugRoute
   VVacancyIdRoute: typeof VVacancyIdRoute
 }
 
@@ -936,6 +949,13 @@ declare module '@tanstack/react-router' {
       path: '/auth/magic'
       fullPath: '/auth/magic'
       preLoaderRoute: typeof AuthMagicRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/c/$slug': {
+      id: '/c/$slug'
+      path: '/c/$slug'
+      fullPath: '/c/$slug'
+      preLoaderRoute: typeof CSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/employer/': {
@@ -1409,6 +1429,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthMagicRoute: AuthMagicRoute,
+  CSlugRoute: CSlugRoute,
   VVacancyIdRoute: VVacancyIdRoute,
 }
 export const routeTree = rootRouteImport
