@@ -143,6 +143,26 @@ const rule = (
   ...(extra.params ? { params: extra.params } : {}),
 });
 
+/** The exclusionary-wording suggestions of a posting (also read by the admin's daily signals, HIRING_PLAN.md H13). */
+export function exclusionaryRules(c: PostingContent): PostingSuggestion[] {
+  const out: PostingSuggestion[] = [];
+  for (const f of textFields(c)) {
+    for (const m of findExclusionary(f.text)) {
+      // A list line or the title can lose the phrase; in the description the employer rewrites the sentence.
+      const replacement = f.field === "description" || f.field === "questions" ? null : without(f.text, m.start, m.end);
+      out.push(
+        rule("exclusionary_wording", "important", f.field, {
+          index: f.index,
+          key: m.start,
+          params: { phrase: m.text, category: m.category },
+          replacement: f.field === "title" && !replacement ? null : replacement,
+        }),
+      );
+    }
+  }
+  return out;
+}
+
 /** Every rule code for a posting. Pure: the market figures and the duplicate are looked up by the caller. */
 export function ruleSuggestions(c: PostingContent, ctx: RuleContext): PostingSuggestion[] {
   const out: PostingSuggestion[] = [];
@@ -168,20 +188,7 @@ export function ruleSuggestions(c: PostingContent, ctx: RuleContext): PostingSug
   if ((c.experienceYearsMin ?? 0) >= 3 && c.title && JUNIOR.test(fold(c.title).text)) {
     out.push(rule("experience_high_for_junior", "important", "experienceYearsMin", { params: { years: c.experienceYearsMin! } }));
   }
-  for (const f of textFields(c)) {
-    for (const m of findExclusionary(f.text)) {
-      // A list line or the title can lose the phrase; in the description the employer rewrites the sentence.
-      const replacement = f.field === "description" || f.field === "questions" ? null : without(f.text, m.start, m.end);
-      out.push(
-        rule("exclusionary_wording", "important", f.field, {
-          index: f.index,
-          key: m.start,
-          params: { phrase: m.text, category: m.category },
-          replacement: f.field === "title" && !replacement ? null : replacement,
-        }),
-      );
-    }
-  }
+  out.push(...exclusionaryRules(c));
   const contactCodes = new Set(["phone", "email", "handle", "link"]);
   if (c.description && redactPersonal(c.description).removed.some((code) => contactCodes.has(code))) {
     out.push(rule("contacts_in_text", "improve", "description"));

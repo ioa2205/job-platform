@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { User } from "../src/api/types";
 import type {
+  CompanySignal,
   AdminCompany,
   AdminCompanyDetail,
   AdminVacancy,
@@ -303,6 +304,13 @@ function buildAiReport(days: number): AiReport {
       reported: 1,
       reportedPer100: 9.1,
     },
+    employer: {
+      byTask: [{ task: "employer_applicant_review", calls: 3, failures: 0, estimatedCostUsd: 0.004 }],
+      byCompany: [
+        { companyId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", name: "Oila Market", calls: 3, failures: 0, estimatedCostUsd: 0.004 },
+      ],
+      drafts: { made: 2, kept: 1, discarded: 1, open: 0 },
+    },
   };
 }
 
@@ -602,6 +610,10 @@ async function setup(page: Page, role: "admin" | "candidate" = "admin") {
   await page.route("**/api/v1/auth/me", (route) =>
     route.fulfill({ json: { user: { ...owner, role, onboardingStep: role === "admin" ? "cv" : "done" } } }),
   );
+  // The admin second step (SecondStepGate) is set up and entered for this session.
+  await page.route("**/api/v1/auth/second-step", (route) =>
+    route.fulfill({ json: { required: role === "admin", enabled: true, verified: true, recentSignIn: true } }),
+  );
   await page.route("**/api/v1/admin/analytics?*", (route) =>
     route.fulfill({ json: report(Number(new URL(route.request().url()).searchParams.get("days")) || 30) }),
   );
@@ -853,6 +865,17 @@ function companyRow(id: string, name: string, extra: Partial<AdminCompany> = {})
     livePostings: 0,
     createdAt: "2026-09-20T08:00:00Z",
     duplicateStir: false,
+    health: {
+      answerRate: null,
+      medianDaysToAnswer: null,
+      waitingOver7d: 0,
+      cvDownloads30d: 0,
+      exports30d: 0,
+      added30d: 0,
+      reports30d: 0,
+      aiUsd30d: 0,
+      lastActiveAt: null,
+    },
     request: {
       legalName: `${name} MChJ`,
       stir: "301234567",
@@ -955,6 +978,71 @@ async function setupEmployers(page: Page) {
     };
     return route.fulfill({ json: detail });
   });
+  // H13: signals, the verification helper and limits.
+  const signals: CompanySignal[] = [
+    {
+      id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+      code: "ghosting",
+      company: { id: companies[1]!.id, name: companies[1]!.name, suspended: false },
+      posting: null,
+      data: { waiting: 24 },
+      firstSeenAt: "2026-09-29T01:00:00Z",
+      lastSeenAt: "2026-09-30T01:00:00Z",
+      dismissedAt: null,
+      dismissedByName: null,
+      dismissNote: null,
+    },
+  ];
+  await page.route("**/api/v1/admin/signals?*", (route) => {
+    const status = new URL(route.request().url()).searchParams.get("status") ?? "open";
+    const items = signals.filter((s) => (status === "open" ? !s.dismissedAt : !!s.dismissedAt));
+    return route.fulfill({ json: { items, total: items.length } });
+  });
+  await page.route(/\/api\/v1\/admin\/signals\/[0-9a-f-]+\/dismiss$/, (route) => {
+    const url = new URL(route.request().url());
+    const body = route.request().postDataJSON() as { note: string };
+    posts.push({ url: url.pathname, body });
+    const signal = signals.find((s) => url.pathname.includes(s.id))!;
+    Object.assign(signal, { dismissedAt: "2026-09-30T09:00:00Z", dismissedByName: "Platform owner", dismissNote: body.note });
+    return route.fulfill({ json: { dismissed: true } });
+  });
+  await page.route(/\/api\/v1\/admin\/companies\/[0-9a-f-]+\/verification-help$/, (route) =>
+    route.fulfill({
+      json: {
+        stir: { value: "301234567", valid: true },
+        website: "https://oila.example.uz",
+        telegram: "@oila_hr",
+        comparisons: [
+          { name: "legal", against: "website", score: 0.4, level: "differs" },
+          { name: "brand", against: "telegram", score: 0.9, level: "match" },
+        ],
+        registryUrl: "https://registry.example.uz/find?tin=301234567",
+      },
+    }),
+  );
+  await page.route(/\/api\/v1\/admin\/companies\/[0-9a-f-]+\/verification-check$/, (route) => {
+    posts.push({ url: new URL(route.request().url()).pathname, body: null });
+    return route.fulfill({
+      json: { outcome: "done", check: { consistency: "unclear", note: "The website names another shop; I would ask the owner." } },
+    });
+  });
+  const limits = {
+    effective: { livePostings: 20, aiDailyUsd: 1, addedPerDay: 50 },
+    defaults: { livePostings: 20, aiDailyUsd: 1, addedPerDay: 50 },
+    overrides: {} as Record<string, number>,
+  };
+  await page.route(/\/api\/v1\/admin\/employers\/[0-9a-f-]+\/limits$/, (route) => {
+    if (route.request().method() === "PATCH") {
+      const body = route.request().postDataJSON() as Record<string, number | null>;
+      posts.push({ url: new URL(route.request().url()).pathname, body });
+      for (const [k, v] of Object.entries(body)) {
+        if (v === null) delete limits.overrides[k];
+        else limits.overrides[k] = v;
+        (limits.effective as Record<string, number>)[k] = v ?? (limits.defaults as Record<string, number>)[k]!;
+      }
+    }
+    return route.fulfill({ json: { limits } });
+  });
   return posts;
 }
 
@@ -1015,6 +1103,58 @@ test("admin Employers: verify and refuse from the queue, then suspend from the d
   await expect(drawer.getByRole("button", { name: "Restore" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("admin-employers-drawer.png"), fullPage: true });
+  expect(errors).toEqual([]);
+});
+
+test("admin Employers: health, signals, the verification helper and limits (H13)", async ({ page, isMobile }, testInfo) => {
+  if (isMobile) await page.setViewportSize({ width: 360, height: 780 });
+  await setup(page);
+  const posts = await setupEmployers(page);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/admin?tab=employers");
+
+  const signals = page.getByRole("region", { name: /Signals/ });
+  await expect(signals).toContainText("Leaves people without an answer");
+  await expect(signals).toContainText("People waiting more than 7 days: 24");
+  await signals.getByRole("button", { name: "Dismiss" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog.getByRole("button", { name: "Dismiss" })).toBeDisabled();
+  await dialog.getByLabel("Why (internal note)").fill("Seasonal hiring; owner called");
+  await dialog.getByRole("button", { name: "Dismiss" }).click();
+  await expect(dialog).toBeHidden();
+  expect(posts.at(-1)).toEqual({
+    url: "/api/v1/admin/signals/ffffffff-ffff-4fff-8fff-ffffffffffff/dismiss",
+    body: { note: "Seasonal hiring; owner called" },
+  });
+  await expect(signals).toContainText("No open signals.");
+  await signals.getByLabel("Signals to show").selectOption("dismissed");
+  await expect(signals).toContainText("“Seasonal hiring; owner called”");
+
+  const queue = page.getByRole("region", { name: "Waiting for verification" });
+  const helper = queue.getByTestId("verification-helper").first();
+  await expect(helper).toContainText("The STIR has 9 digits");
+  await expect(helper).toContainText("Legal name and website: differ");
+  await expect(helper.getByRole("link", { name: "Check in the registry" })).toHaveAttribute(
+    "href",
+    "https://registry.example.uz/find?tin=301234567",
+  );
+  await helper.getByRole("button", { name: "Ask the assistant" }).click();
+  await expect(helper.getByRole("status")).toContainText("The website names another shop");
+
+  const table = page.getByRole("table", { name: "All companies" });
+  await expect(table.getByRole("columnheader", { name: "Waiting 7+ days" })).toBeVisible();
+  await page.getByLabel("Sort by").selectOption("waiting");
+  await table.getByRole("button", { name: "Oila Market" }).click();
+  const drawer = page.getByRole("dialog");
+  await expect(drawer.getByTestId("admin-health")).toContainText("Last active");
+  const limitsForm = drawer.getByTestId("admin-limits");
+  await limitsForm.getByLabel("AI allowance per day, USD").fill("0");
+  await limitsForm.getByRole("button", { name: "Save limits" }).click();
+  await expect(limitsForm).toContainText("Applies now: $0");
+  expect(posts.at(-1)).toEqual({ url: "/api/v1/admin/employers/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/limits", body: { aiDailyUsd: 0 } });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath("admin-employers-h13.png"), fullPage: true });
   expect(errors).toEqual([]);
 });
 
@@ -1166,6 +1306,21 @@ test("a suspended account is told why it cannot sign in, with the way to support
   );
   await page.route("**/api/v1/auth/login", (route) =>
     route.fulfill({ status: 403, json: { error: { code: "account_suspended", message: "This account is suspended." }, requestId: "r" } }),
+  );
+  // The sign-in page asks which ways to sign in are on.
+  await page.route("**/api/v1/auth/config", (route) =>
+    route.fulfill({
+      json: {
+        botUsername: null,
+        aiEnabled: false,
+        telegramEnabled: false,
+        googleEnabled: false,
+        phoneEnabled: false,
+        emailEnabled: true,
+        employerEnabled: false,
+        employerPublic: false,
+      },
+    }),
   );
   await page.addInitScript(() => localStorage.setItem("ui.locale", "en"));
   await page.goto("/login/email");

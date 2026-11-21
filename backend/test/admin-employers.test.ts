@@ -369,6 +369,8 @@ describe("directory and detail", () => {
         "city",
         "createdAt",
         "duplicateStir",
+        // H13: employer health, counts and shares only.
+        "health",
         "id",
         "kind",
         "livePostings",

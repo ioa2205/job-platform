@@ -34,6 +34,9 @@ const SAFE_DETAIL_KEYS = new Set([
   // Hiring v2 H11: which kind of image an admin removed (logo | photo), and a company page's new address.
   "image",
   "slug",
+  // Hiring v2 H13: which signal an admin dismissed (a code), and how a verification check went (a code).
+  "signal",
+  "outcome",
 ]);
 
 type DetailValue = string | number | boolean | string[];

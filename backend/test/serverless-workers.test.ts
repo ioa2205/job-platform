@@ -36,7 +36,7 @@ describe("worker suspension", () => {
     expect(runtime.stop).toHaveBeenCalledTimes(1);
   });
 
-  it("checks only due sources, pending catalogue refreshes, employer posting expiry, waiting reviews, morning briefs and weekly reports on visitor resume", async () => {
+  it("checks only due sources, pending catalogue refreshes, employer posting expiry, waiting reviews, morning briefs, weekly reports and company signals on visitor resume", async () => {
     const stop = await startWorkers({ catchUp: true });
     expect(runtime.enqueue.mock.calls).toEqual([
       ["collect-due-sources", {}, { singletonKey: "visitor-resume", singletonSeconds: 60 }],
@@ -49,6 +49,8 @@ describe("worker suspension", () => {
       ["employer-briefs", {}, { singletonKey: "visitor-resume", singletonSeconds: 600 }],
       // A weekly report missed while asleep is made within its 48-hour catch-up (HIRING_PLAN.md H8).
       ["employer-weekly-reports", {}, { singletonKey: "visitor-resume", singletonSeconds: 3600 }],
+      // The admin's daily signals about companies, made on waking when the 06:00 run was missed (HIRING_PLAN.md H13).
+      ["company-signals", {}, { singletonKey: "visitor-resume", singletonSeconds: 3600 }],
     ]);
     await stop();
   });

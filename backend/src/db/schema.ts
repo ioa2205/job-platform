@@ -1989,3 +1989,38 @@ export const invitationOptOuts = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.companyId] })],
 );
+
+/** Signals the daily `company-signals` job raises for an admin to look at (HIRING_PLAN.md H13). */
+export const COMPANY_SIGNAL_CODES = ["harvesting", "ghosting", "risky_edit", "exclusionary_published", "review_mistakes"] as const;
+export type CompanySignalCode = (typeof COMPANY_SIGNAL_CODES)[number];
+
+/**
+ * One signal about a company (H13): what the daily job found, counts only. `subject` is the posting a vacancy signal is
+ * about, or "" for the company itself. A signal not found again is cleared; found again after that, it opens anew.
+ * Dismissing keeps it out of the list while it lasts. Nothing happens to the company automatically.
+ */
+export const companySignals = pgTable(
+  "company_signals",
+  {
+    id: id(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    code: text("code").$type<CompanySignalCode>().notNull(),
+    subject: text("subject").notNull().default(""),
+    postingId: uuid("posting_id").references(() => postings.id, { onDelete: "cascade" }),
+    // Numbers only (counts, shares), never text about a person.
+    data: jsonb("data").$type<Record<string, number>>().notNull().default({}),
+    firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    clearedAt: timestamp("cleared_at", { withTimezone: true }),
+    dismissedAt: timestamp("dismissed_at", { withTimezone: true }),
+    dismissedBy: uuid("dismissed_by").references(() => users.id, { onDelete: "set null" }),
+    // The admin's internal note on dismissing. Admin-only; never in the audit log.
+    dismissNote: text("dismiss_note"),
+  },
+  (t) => [
+    uniqueIndex("company_signals_company_code_subject_idx").on(t.companyId, t.code, t.subject),
+    index("company_signals_open_idx").on(t.clearedAt, t.dismissedAt, t.lastSeenAt),
+  ],
+);

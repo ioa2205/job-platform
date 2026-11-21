@@ -108,6 +108,7 @@ Do these in order. Each step can be undone by setting the variable back; stored 
 
 - [ ] Set it after the fixes from step 3 are deployed. Check signed out: the header switch, the "Hiring?" band, `/employers`, `/employers/signup`; `/api/v1/public/reach` answers 200 (counts stay hidden until 100 profiles / 50 vacancies this week).
 - [ ] Optional: `TELEGRAM_JOBS_CHANNEL` for verified companies' vacancies (see Configuration above).
+- [ ] Optional: `STIR_LOOKUP_URL` on the backend (HIRING_PLAN.md H13): the tax registry's lookup page with `{stir}` where the number goes, https only. Admin → Employers then links each verification request to the registry; the server never opens it.
 
 **Rollback**
 

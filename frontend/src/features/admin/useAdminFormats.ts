@@ -200,6 +200,10 @@ export function useAdminFormats(timezone = "Asia/Tashkent") {
           valueText = adminCode("mk", String(v), String(v).toUpperCase());
         } else if (k === "reason") {
           valueText = tCode("admin", `emp_reason_${v}`) ?? tCode("admin", `emp_susp_${v}`) ?? String(v);
+        } else if (k === "signal") {
+          valueText = tCode("admin", `sig_${v}`) ?? String(v);
+        } else if (k === "outcome") {
+          valueText = tCode("admin", `vh_outcome_${v}`) ?? String(v);
         } else if (k === "image") {
           valueText = tCode("admin", `emp_image_${v}`) ?? String(v);
         } else if (k === "claimProof") {

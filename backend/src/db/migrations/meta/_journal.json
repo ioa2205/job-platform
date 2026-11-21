@@ -302,6 +302,13 @@
       "when": 1795239018577,
       "tag": "0042_h12_events_entity",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1795256035079,
+      "tag": "0043_h13_company_signals",
+      "breakpoints": true
     }
   ]
 }

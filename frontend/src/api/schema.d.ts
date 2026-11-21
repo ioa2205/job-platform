@@ -18843,6 +18843,28 @@ export interface paths {
                                 reported: number;
                                 reportedPer100: number | null;
                             };
+                            employer: {
+                                byTask: {
+                                    task: string;
+                                    calls: number;
+                                    failures: number;
+                                    estimatedCostUsd: number;
+                                }[];
+                                byCompany: {
+                                    /** Format: uuid */
+                                    companyId: string;
+                                    name: string;
+                                    calls: number;
+                                    failures: number;
+                                    estimatedCostUsd: number;
+                                }[];
+                                drafts: {
+                                    made: number;
+                                    kept: number;
+                                    discarded: number;
+                                    open: number;
+                                };
+                            };
                         };
                     };
                 };
@@ -19515,7 +19537,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Every company, 25 per page. With verification=pending the oldest request comes first; otherwise the newest company. q searches the name and legal name, an exact 9-digit STIR or a company id. */
+        /** @description Every company, 25 per page. With verification=pending the oldest request comes first; otherwise the newest company. q searches the name and legal name, an exact 9-digit STIR or a company id. sort orders by a health column instead (HIRING_PLAN.md H13), worst first: the lowest answer rate, the most people waiting, CV downloads and exports, reports, AI spending, or the most recent member activity. */
         get: {
             parameters: {
                 query?: {
@@ -19523,6 +19545,7 @@ export interface paths {
                     suspended?: "true" | "false";
                     q?: string;
                     page?: number;
+                    sort?: "answerRate" | "waiting" | "downloads" | "reports" | "aiUsd" | "lastActive";
                 };
                 header?: never;
                 path?: never;
@@ -19558,6 +19581,17 @@ export interface paths {
                                     proof: string;
                                     requestedAt: string;
                                 } | null;
+                                health: {
+                                    answerRate: number | null;
+                                    medianDaysToAnswer: number | null;
+                                    waitingOver7d: number;
+                                    cvDownloads30d: number;
+                                    exports30d: number;
+                                    added30d: number;
+                                    reports30d: number;
+                                    aiUsd30d: number;
+                                    lastActiveAt: string | null;
+                                };
                             }[];
                             total: number;
                             page: number;
@@ -19622,6 +19656,17 @@ export interface paths {
                                     proof: string;
                                     requestedAt: string;
                                 } | null;
+                                health: {
+                                    answerRate: number | null;
+                                    medianDaysToAnswer: number | null;
+                                    waitingOver7d: number;
+                                    cvDownloads30d: number;
+                                    exports30d: number;
+                                    added30d: number;
+                                    reports30d: number;
+                                    aiUsd30d: number;
+                                    lastActiveAt: string | null;
+                                };
                                 legalName: string | null;
                                 stir: string | null;
                                 industry: string | null;
@@ -19763,6 +19808,17 @@ export interface paths {
                                     proof: string;
                                     requestedAt: string;
                                 } | null;
+                                health: {
+                                    answerRate: number | null;
+                                    medianDaysToAnswer: number | null;
+                                    waitingOver7d: number;
+                                    cvDownloads30d: number;
+                                    exports30d: number;
+                                    added30d: number;
+                                    reports30d: number;
+                                    aiUsd30d: number;
+                                    lastActiveAt: string | null;
+                                };
                             };
                         };
                     };
@@ -19832,6 +19888,17 @@ export interface paths {
                                     proof: string;
                                     requestedAt: string;
                                 } | null;
+                                health: {
+                                    answerRate: number | null;
+                                    medianDaysToAnswer: number | null;
+                                    waitingOver7d: number;
+                                    cvDownloads30d: number;
+                                    exports30d: number;
+                                    added30d: number;
+                                    reports30d: number;
+                                    aiUsd30d: number;
+                                    lastActiveAt: string | null;
+                                };
                             };
                         };
                     };
@@ -20723,6 +20790,257 @@ export interface paths {
                             /** @enum {string|null} */
                             suspendedReason: "fraud" | "abuse" | "spam" | "impersonation" | "other" | null;
                             sessionsEnded: number;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/signals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Signals about companies (HIRING_PLAN.md H13), computed daily: open ones (not dismissed) or dismissed ones, while they last, most recent first (at most 100). Counts only, never anything about an applicant. */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "open" | "dismissed";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                code: "harvesting" | "ghosting" | "risky_edit" | "exclusionary_published" | "review_mistakes";
+                                company: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    suspended: boolean;
+                                };
+                                posting: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                } | null;
+                                data: {
+                                    [key: string]: number;
+                                };
+                                firstSeenAt: string;
+                                lastSeenAt: string;
+                                dismissedAt: string | null;
+                                dismissedByName: string | null;
+                                dismissNote: string | null;
+                            }[];
+                            total: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/signals/{id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Dismisses a signal with an internal note. It stays dismissed while the daily job keeps finding it; once it clears and comes back, it is open again. Recorded in the audit log (the signal's code, never the note). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            dismissed: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/signals/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Computes the signals now instead of waiting for the daily run (no AI). Returns how many were found and cleared. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            found: number;
+                            cleared: number;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/companies/{id}/verification-help": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The verification helper (HIRING_PLAN.md H13): whether the STIR has 9 digits, the legal and brand names compared with the website's domain and the Telegram handle (string similarity), and the registry link from STIR_LOOKUP_URL (null when it is not set). Computed from stored strings; nothing is fetched. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            stir: {
+                                value: string | null;
+                                valid: boolean;
+                            };
+                            website: string | null;
+                            telegram: string | null;
+                            comparisons: {
+                                /** @enum {string} */
+                                name: "legal" | "brand";
+                                /** @enum {string} */
+                                against: "website" | "telegram";
+                                score: number;
+                                /** @enum {string} */
+                                level: "match" | "partial" | "differs";
+                            }[];
+                            registryUrl: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/companies/{id}/verification-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description One AI consistency note on the company's verification request (task admin_verification_check), in the company's working language and its employer allowance. outcome is done, unavailable, budget_exceeded or failed (then check is null and the admin reads the request themselves). Nothing is fetched. Recorded in the audit log with the outcome only. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            outcome: "done" | "unavailable" | "budget_exceeded" | "failed";
+                            check: {
+                                /** @enum {string} */
+                                consistency: "consistent" | "unclear" | "inconsistent";
+                                note: string;
+                            } | null;
                         };
                     };
                 };

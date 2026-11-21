@@ -26,6 +26,8 @@ import { growthRoutes } from "./growth.js";
 import { marketplaceRoutes } from "./marketplace.js";
 import { moderationRoutes } from "./moderation.js";
 import { safetyRoutes } from "./safety.js";
+import { signalRoutes } from "./signals.js";
+import { verificationHelpRoutes } from "./verification-help.js";
 import { systemRoutes } from "./system.js";
 import { userDetailRoutes } from "./user-detail.js";
 
@@ -93,6 +95,9 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
   await app.register(employerAdminRoutes);
   await app.register(moderationRoutes);
   await app.register(safetyRoutes);
+  // HIRING_PLAN.md H13: signals about companies and the verification helper.
+  await app.register(signalRoutes);
+  await app.register(verificationHelpRoutes);
 
   app.get("/overview", { schema: { tags: ["admin"] } }, async () => {
     const day = new Date(Date.now() - 86_400_000);

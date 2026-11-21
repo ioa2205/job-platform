@@ -1409,8 +1409,8 @@ Size: L.
 - The verification helper makes no network calls.
 
 **Done when**
-- [ ] Misuse and silence show up as signals within a day.
-- [ ] Limits and AI spending can be tuned per company without a deploy.
+- [x] Misuse and silence show up as signals within a day.
+- [x] Limits and AI spending can be tuned per company without a deploy.
 
 Size: M.
 
@@ -1600,4 +1600,4 @@ Nothing in this plan waits for the owner except:
 - [x] H10 — Reach and diagnostics
 - [x] H11 — Sharing, brand and trust
 - [x] H12 — Team
-- [ ] H13 — Admin: safety and operations
+- [x] H13 — Admin: safety and operations

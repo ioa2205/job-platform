@@ -32,6 +32,7 @@ import { recordEvent } from "../events/service.js";
 import { notify } from "../notifications/service.js";
 import { sanitizeAuditDetails } from "./audit.js";
 import { maskPhone } from "./user-detail.js";
+import { HEALTH_SORTS, healthColumns, healthOrder, HealthOut, healthOut, type Health } from "./health.js";
 import { DaysSchema, nonNeg } from "./window.js";
 
 export const PAGE_SIZE = 25;
@@ -68,6 +69,8 @@ export const AdminCompanyRow = z.object({
   duplicateStir: z.boolean(),
   // The owner's request, for the "Waiting for verification" queue. `requestedBy` stays out of every response.
   request: RequestOut.nullable(),
+  // HIRING_PLAN.md H13: how the company treats applicants, in numbers (counts and shares only).
+  health: HealthOut,
 });
 
 const AdminCompanyDetail = z.object({
@@ -140,7 +143,7 @@ const iso = (d: Date | null) => (d ? d.toISOString() : null);
 
 function rowOut(
   c: CompanyRecord,
-  extra: { membersCount: number; duplicateStir: boolean; livePostings: number; addedApplicants: number },
+  extra: { membersCount: number; duplicateStir: boolean; livePostings: number; addedApplicants: number; health: Health },
 ): Row {
   return {
     id: c.id,
@@ -162,6 +165,7 @@ function rowOut(
           requestedAt: c.verificationRequest.requestedAt,
         }
       : null,
+    health: extra.health,
   };
 }
 
@@ -178,13 +182,13 @@ const duplicateStir = sql<boolean>`("companies"."stir" is not null and exists (
 
 async function companyRows(where: SQL | undefined, order: SQL[], limit: number, offset = 0) {
   const rows = await db
-    .select({ company: companies, membersCount, duplicateStir, livePostings, addedApplicants })
+    .select({ company: companies, membersCount, duplicateStir, livePostings, addedApplicants, ...healthColumns })
     .from(companies)
     .where(where)
     .orderBy(...order)
     .limit(limit)
     .offset(offset);
-  return rows.map((r) => ({ record: r.company, row: rowOut(r.company, r) }));
+  return rows.map((r) => ({ record: r.company, row: rowOut(r.company, { ...r, health: healthOut(r) }) }));
 }
 
 async function companyRow(id: string) {
@@ -332,12 +336,15 @@ export const employerAdminRoutes: FastifyPluginAsyncZod = async (app) => {
         tags: ["admin"],
         description:
           "Every company, 25 per page. With verification=pending the oldest request comes first; otherwise the newest " +
-          "company. q searches the name and legal name, an exact 9-digit STIR or a company id.",
+          "company. q searches the name and legal name, an exact 9-digit STIR or a company id. sort orders by a health " +
+          "column instead (HIRING_PLAN.md H13), worst first: the lowest answer rate, the most people waiting, CV " +
+          "downloads and exports, reports, AI spending, or the most recent member activity.",
         querystring: z.object({
           verification: Verification.optional(),
           suspended: BoolParam.optional(),
           q: z.string().trim().max(100).default(""),
           page: z.coerce.number().int().min(1).max(10000).default(1),
+          sort: z.enum(HEALTH_SORTS).optional(),
         }),
         response: {
           200: z.object({
@@ -350,10 +357,11 @@ export const employerAdminRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { verification, suspended, q, page } = request.query;
+      const { verification, suspended, q, page, sort } = request.query;
       const where = listWhere({ verification, suspended, q });
-      const order =
-        verification === "pending"
+      const order = sort
+        ? [healthOrder(sort), desc(companies.createdAt), asc(companies.id)]
+        : verification === "pending"
           ? [sql`${companies.verificationRequest}->>'requestedAt' asc`, asc(companies.id)]
           : [desc(companies.createdAt), asc(companies.id)];
       const [[total], rows] = await Promise.all([
