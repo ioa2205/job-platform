@@ -33,6 +33,7 @@ export type JobPayloads = {
   "employer-weekly-reports": Record<string, never>;
   "read-added-cv": { submissionId: string };
   "translate-posting": { postingId: string };
+  "company-signals": Record<string, never>;
 };
 
 export type JobName = keyof JobPayloads;
@@ -73,6 +74,8 @@ export const QUEUES: Record<JobName, { retryLimit: number; retryDelay: number; e
   "read-added-cv": { retryLimit: 3, retryDelay: 30, expireInSeconds: 300 },
   // The vacancy's second language (HIRING_PLAN.md H10): one call per language; without AI candidates see the original.
   "translate-posting": { retryLimit: 3, retryDelay: 60, expireInSeconds: 300 },
+  // HIRING_PLAN.md H13: daily signals about companies for the admin (no AI).
+  "company-signals": { retryLimit: 1, retryDelay: 300, expireInSeconds: 600 },
 };
 
 let boss: PgBoss | null = null;

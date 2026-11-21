@@ -32,6 +32,7 @@ import { processDocument } from "../modules/profile/cv.js";
 import { collectDueSources, collectSource } from "../modules/sources/collector.js";
 import { markListingFailed, processListing } from "../modules/vacancies/pipeline.js";
 import { expireVacancies } from "../modules/vacancies/maintenance.js";
+import { computeSignals } from "../modules/admin/signals.js";
 import { enqueue, getQueue, stopQueue, QUEUES, type JobName, type JobPayloads } from "./queue.js";
 
 type Handler<N extends JobName> = (data: JobPayloads[N], meta: { retryCount: number; lastAttempt: boolean }) => Promise<void>;
@@ -116,6 +117,9 @@ const handlers: { [N in JobName]: Handler<N> } = {
   "read-added-cv": async ({ submissionId }, meta) => {
     await readAddedSubmission(submissionId, { lastAttempt: meta.lastAttempt });
   },
+  "company-signals": async () => {
+    await computeSignals();
+  },
   "translate-posting": async ({ postingId }) => {
     await translatePosting(postingId);
   },
@@ -198,6 +202,8 @@ export async function startWorkers(options: { catchUp?: boolean } = {}): Promise
     await boss.schedule("employer-briefs", "0 * * * *", {}, { tz: config.TIMEZONE });
     // H8: the employers' weekly report, Mondays at 10:00 local; a run missed while asleep is made within 48 hours.
     await boss.schedule("employer-weekly-reports", "0 10 * * 1", {}, { tz: config.TIMEZONE });
+    // H13: signals about companies, every morning before admins start; a run missed while asleep is made on waking.
+    await boss.schedule("company-signals", "0 6 * * *", {}, { tz: config.TIMEZONE });
     if (options.catchUp) {
       await enqueue("collect-due-sources", {}, { singletonKey: "visitor-resume", singletonSeconds: 60 });
       await enqueue("refresh-catalogues", {}, { singletonKey: "visitor-resume", singletonSeconds: 60 });
@@ -206,6 +212,7 @@ export async function startWorkers(options: { catchUp?: boolean } = {}): Promise
       await enqueue("retry-reviews", {}, { singletonKey: "visitor-resume", singletonSeconds: 3600 });
       await enqueue("employer-briefs", {}, { singletonKey: "visitor-resume", singletonSeconds: 600 });
       await enqueue("employer-weekly-reports", {}, { singletonKey: "visitor-resume", singletonSeconds: 3600 });
+      await enqueue("company-signals", {}, { singletonKey: "visitor-resume", singletonSeconds: 3600 });
     }
     logger.info("Workers started");
     return stop;

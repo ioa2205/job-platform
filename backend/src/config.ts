@@ -139,6 +139,13 @@ const schema = z.object({
     .trim()
     .regex(/^(|@[a-zA-Z][a-zA-Z0-9_]{3,31}|-100\d{5,})$/, "TELEGRAM_JOBS_CHANNEL must be @channel or a -100… channel id")
     .default(""),
+  // HIRING_PLAN.md H13: the tax registry's lookup page, with a {stir} placeholder, for the admin's "Check in the
+  // registry" link. Empty = no link. The server never opens it; the admin's browser does.
+  STIR_LOOKUP_URL: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || (/^https:\/\/[^\s]+$/.test(v) && v.includes("{stir}")), "STIR_LOOKUP_URL must be https and contain {stir}")
+    .default(""),
 
   // Security.
   // 32-byte key (base64) that encrypts stored documents. Generate: `pnpm secrets:generate`.

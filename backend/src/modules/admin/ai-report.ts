@@ -82,12 +82,76 @@ const AiReport = z.object({
     reported: nonNeg,
     reportedPer100: nonNeg.nullable(),
   }),
+  // HIRING_PLAN.md H13: every employer task, the companies that spent most, and AI drafts kept or discarded.
+  employer: z.object({
+    byTask: z.array(z.object({ task: z.string(), calls: nonNeg, failures: nonNeg, estimatedCostUsd: nonNeg })),
+    // The 20 companies with the highest estimated cost in the window.
+    byCompany: z.array(z.object({ companyId: z.uuid(), name: z.string(), calls: nonNeg, failures: nonNeg, estimatedCostUsd: nonNeg })),
+    // Vacancy drafts the assistant wrote in the window: sent on (published or for review), deleted, still drafts.
+    drafts: z.object({ made: nonNeg, kept: nonNeg, discarded: nonNeg, open: nonNeg }),
+  }),
 });
+
+const TOP_COMPANIES = 20;
+
+type CostRow = { key: string; utcDay: string; model: string; calls: number; failures: number; input: number; output: number };
+
+/** Calls, failures and estimated cost per key (unpriced models cost 0 here; the report lists them apart). */
+function sumByKey(rows: CostRow[]) {
+  const out = new Map<string, { calls: number; failures: number; estimatedCostUsd: number }>();
+  for (const row of rows) {
+    const cur = out.get(row.key) ?? { calls: 0, failures: 0, estimatedCostUsd: 0 };
+    cur.calls += row.calls;
+    cur.failures += row.failures;
+    cur.estimatedCostUsd += estimateCostUsd(row.model, row.input, row.output, new Date(row.utcDay)) ?? 0;
+    out.set(row.key, cur);
+  }
+  return [...out.entries()].map(([key, v]) => ({ key, ...v }));
+}
+
+async function employerBreakdown(w: { from: string; to: string }) {
+  const [tasks, perCompany, [drafts]] = await Promise.all([
+    sql<CostRow[]>`select task as key, (created_at at time zone 'UTC')::date::text as "utcDay", model,
+      count(*)::int as calls, count(*) filter (where not ok)::int as failures,
+      coalesce(sum(input_tokens), 0)::float8 as input, coalesce(sum(output_tokens), 0)::float8 as output
+    from ai_usage where scope = 'employer' and created_at >= ${w.from}::timestamptz and created_at < ${w.to}::timestamptz
+    group by 1, 2, 3`,
+    sql<CostRow[]>`select company_id::text as key, (created_at at time zone 'UTC')::date::text as "utcDay", model,
+      count(*)::int as calls, count(*) filter (where not ok)::int as failures,
+      coalesce(sum(input_tokens), 0)::float8 as input, coalesce(sum(output_tokens), 0)::float8 as output
+    from ai_usage where scope = 'employer' and company_id is not null
+      and created_at >= ${w.from}::timestamptz and created_at < ${w.to}::timestamptz
+    group by 1, 2, 3`,
+    sql<{ made: number; kept: number; discarded: number; open: number }[]>`select
+      count(*)::int as made,
+      count(*) filter (where p.id is not null and p.status <> 'draft')::int as kept,
+      count(*) filter (where p.id is null)::int as discarded,
+      count(*) filter (where p.status = 'draft')::int as open
+    from events e left join postings p on p.id = e.entity_id
+    where e.type = 'posting.created' and e.data->>'drafted' = 'true'
+      and e.created_at >= ${w.from}::timestamptz and e.created_at < ${w.to}::timestamptz`,
+  ]);
+  const top = sumByKey(perCompany)
+    .sort((a, b) => b.estimatedCostUsd - a.estimatedCostUsd || b.calls - a.calls)
+    .slice(0, TOP_COMPANIES);
+  const names = top.length
+    ? await sql<{ id: string; name: string }[]>`select id::text, name from companies where id = any(${top.map((t) => t.key)}::uuid[])`
+    : [];
+  const nameOf = new Map(names.map((n) => [n.id, n.name]));
+  return {
+    byTask: sumByKey(tasks)
+      .map(({ key, ...v }) => ({ task: key, ...v }))
+      .sort((a, b) => b.estimatedCostUsd - a.estimatedCostUsd || b.calls - a.calls),
+    // A company deleted since keeps its usage rows without the id (set null), so every row here has a name.
+    byCompany: top.flatMap(({ key, ...v }) => (nameOf.has(key) ? [{ companyId: key, name: nameOf.get(key)!, ...v }] : [])),
+    drafts: drafts ?? { made: 0, kept: 0, discarded: 0, open: 0 },
+  };
+}
 
 export async function buildAiReport(days: ReportDays, now = new Date()) {
   const w = await reportWindow(days, now);
 
-  const [summaryRows, latencyRows, taskCostRows, dailyRows, errorRows, reasonRows, versionRows, reviewRows] = await Promise.all([
+  const [summaryRows, latencyRows, taskCostRows, dailyRows, errorRows, reasonRows, versionRows, reviewRows, employer] = await Promise.all([
     sql<
       {
         calls: number;
@@ -219,6 +283,7 @@ export async function buildAiReport(days: ReportDays, now = new Date()) {
       (select count(*) from events
         where type = 'employer.review_reported'
           and created_at >= ${w.from}::timestamptz and created_at < ${w.to}::timestamptz)::int as reported`,
+    employerBreakdown(w),
   ]);
 
   const unpricedModelsSet = new Set<string>();
@@ -311,6 +376,7 @@ export async function buildAiReport(days: ReportDays, now = new Date()) {
     versions: versionRows,
     unpricedModels: [...unpricedModelsSet].sort(),
     employerReviews,
+    employer,
   };
 }
 
