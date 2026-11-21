@@ -1083,6 +1083,26 @@ export type WorkingLanguage = (typeof WORKING_LANGUAGES)[number];
 /** Admin overrides of a company's limits (HIRING_PLAN.md H0, D18). A missing key means the configured default. */
 export type CompanyLimitOverrides = { livePostings?: number; aiDailyUsd?: number; addedPerDay?: number };
 
+/** A processed company image (HIRING_PLAN.md H11): WebP without metadata. `version` changes with every upload. */
+export type CompanyImage = { id: string; storageKey: string; version: string };
+
+/** Why the last post to a company's own channel failed (H11). Shown on the Company page. */
+export type CompanyChannelError = "post_failed" | "edit_failed";
+
+/**
+ * The company's own Telegram channel (H11, D15): connected by a member who administers it, while the bot is an admin
+ * allowed to post. `chatId` is Telegram's numeric id; the @username is kept for display.
+ */
+export type CompanyChannel = {
+  username: string;
+  chatId: number;
+  title: string | null;
+  connectedBy: string;
+  connectedAt: string;
+  lastError: CompanyChannelError | null;
+  lastErrorAt: string | null;
+};
+
 /**
  * A hiring organisation. Being an employer is membership of a company, not a user role, so one account can both
  * hire and look for work. The public profile fields are shown to candidates once postings exist (M3).
@@ -1119,11 +1139,21 @@ export const companies = pgTable(
     suspendedReason: text("suspended_reason"),
     workingLanguage: text("working_language").$type<WorkingLanguage>().notNull().default("uz_latn"),
     limits: jsonb("limits").$type<CompanyLimitOverrides>().notNull().default({}),
+    // H11: the public page's address (set at verification, changed only by admins), the logo, up to 6 photos, and
+    // the company's own Telegram channel.
+    slug: text("slug"),
+    logo: jsonb("logo").$type<CompanyImage | null>(),
+    photos: jsonb("photos").$type<CompanyImage[]>().notNull().default([]),
+    telegramChannel: jsonb("telegram_channel").$type<CompanyChannel | null>(),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("companies_verification_idx").on(t.verification, t.createdAt), index("companies_created_by_idx").on(t.createdBy)],
+  (t) => [
+    index("companies_verification_idx").on(t.verification, t.createdAt),
+    index("companies_created_by_idx").on(t.createdBy),
+    uniqueIndex("companies_slug_idx").on(t.slug),
+  ],
 );
 
 export const companyMembers = pgTable(
@@ -1386,6 +1416,9 @@ export const postings = pgTable(
     expiryNotifiedAt: timestamp("expiry_notified_at", { withTimezone: true }),
     // Telegram message id when the vacancy was posted to the jobs channel (M7).
     channelMessageId: bigint("channel_message_id", { mode: "number" }),
+    // H11: the message in the company's own channel, with that channel's id (the channel may be replaced later).
+    // `messageId` is 0 while sending and -1 once withdrawn, like `channelMessageId`.
+    companyChannelPost: jsonb("company_channel_post").$type<{ chatId: number; messageId: number } | null>(),
     // Set when `origin` is "claimed" (M8): the proof and the collected record before the claim.
     claimedFrom: jsonb("claimed_from").$type<ClaimedFrom>(),
     // The writing assistant's suggestions, left-out notes and cached check (HIRING_PLAN.md H2).
