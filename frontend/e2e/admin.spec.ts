@@ -913,6 +913,8 @@ async function setupEmployers(page: Page) {
         ...company,
         legalName: company.request?.legalName ?? null,
         stir: company.request?.stir ?? null,
+        slug: null,
+        images: { logo: null, photos: [] },
         industry: "Retail",
         size: "11-50",
         about: "Groceries in Chilonzor.",
