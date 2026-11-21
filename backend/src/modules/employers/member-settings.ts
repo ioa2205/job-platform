@@ -14,7 +14,7 @@ import { db } from "../../db/client.js";
 import { BRIEF_DAYS, companyMembers, MEMBER_NOTIFY, type BriefDays, type MemberNotify } from "../../db/schema.js";
 import { currentUser } from "../../http/security.js";
 import type { NotificationKind } from "../notifications/types.js";
-import { companyAccess } from "./access.js";
+import { companyAccess, ALL_ROLES } from "./access.js";
 
 export type MemberSettings = { notify: MemberNotify; briefTime: string; briefDays: BriefDays };
 
@@ -64,7 +64,7 @@ export const memberSettingsRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId);
+      const { company } = await companyAccess(request, request.params.companyId, { roles: ALL_ROLES });
       return { settings: (await memberSettings(company.id, currentUser(request).id))! };
     },
   );
@@ -83,7 +83,7 @@ export const memberSettingsRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (request) => {
       // Personal settings, not a change to the company: no `write` check, so a suspended company's members can quiet it.
-      const { company } = await companyAccess(request, request.params.companyId);
+      const { company } = await companyAccess(request, request.params.companyId, { roles: ALL_ROLES });
       const userId = currentUser(request).id;
       const [row] = await db
         .update(companyMembers)

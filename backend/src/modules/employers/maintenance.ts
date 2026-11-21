@@ -6,7 +6,8 @@
  */
 import { and, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db } from "../../db/client.js";
-import { companyMembers, postings, submissions, vacancies } from "../../db/schema.js";
+import { postings, submissions, vacancies } from "../../db/schema.js";
+import { postingAudience } from "./team.js";
 import { notify } from "../notifications/service.js";
 import { expireInvites } from "./invites.js";
 import { expireOffers } from "./offers.js";
@@ -65,11 +66,8 @@ export async function runEmployerMaintenance(now = new Date()): Promise<{ closed
       .select({ n: sql<number>`count(*)::int` })
       .from(submissions)
       .where(and(eq(submissions.postingId, posting.id), inArray(submissions.stage, [...WAITING_STAGES])));
-    const members = await db
-      .select({ userId: companyMembers.userId })
-      .from(companyMembers)
-      .where(eq(companyMembers.companyId, posting.companyId));
-    for (const { userId } of members) {
+    // H12: the vacancy's owner and team.
+    for (const userId of await postingAudience(posting.companyId, posting.id)) {
       await notify(userId, {
         kind: "employer_posting_expiring",
         companyId: posting.companyId,

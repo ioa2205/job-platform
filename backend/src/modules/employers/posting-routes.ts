@@ -16,7 +16,7 @@ import { ApiError, badRequest } from "../../http/errors.js";
 import { sniffFileType } from "../../lib/storage.js";
 import { currentUser } from "../../http/security.js";
 import { recordEvent } from "../events/service.js";
-import { companyAccess, type Company } from "./access.js";
+import { companyAccess, type Company, DECIDING_ROLES } from "./access.js";
 import { PostingCounts, postingCounts, postingSeries, SeriesDay } from "./activity.js";
 import { employerAiAvailable } from "./assistant/ai.js";
 import { dismissSuggestion, runCheck } from "./assistant/check.js";
@@ -111,6 +111,9 @@ export const PostingOut = z.object({
   canExtend: z.boolean(),
   // The writing assistant (HIRING_PLAN.md H2): suggested lines, what a draft left out, the current check.
   assist: AssistOut,
+  // H12: who is responsible for it and the colleagues on its team (members' ids; names come from the team list).
+  ownerUserId: z.uuid().nullable(),
+  team: z.array(z.uuid()),
 });
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
@@ -140,6 +143,8 @@ export function postingOut(p: Posting, companyName: string, now = new Date()) {
     missing: postingProblems(p, p.content, now),
     canExtend,
     assist: assistOut(p),
+    ownerUserId: p.ownerUserId,
+    team: p.team,
   };
 }
 
@@ -251,7 +256,7 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
       const result = await readPost(request.body.text, company, currentUser(request).id);
       const found = result?.kind === "vacancy" ? result.vacancies : [];
       if (!found.length) return { content: null, more: 0 };
@@ -274,7 +279,7 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId);
+      const { company } = await companyAccess(request, request.params.companyId, { roles: DECIDING_ROLES });
       const rows = await db
         .select()
         .from(postings)
@@ -302,13 +307,14 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
       await refuseTooManyDrafts(company.id);
       const [created] = await db
         .insert(postings)
         .values({
           companyId: company.id,
           createdBy: currentUser(request).id,
+          ownerUserId: currentUser(request).id,
           content: cleanContent(request.body.content),
           sourceText: request.body.sourceText || null,
         })
@@ -347,7 +353,7 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId);
+      const { company } = await companyAccess(request, request.params.companyId, { roles: DECIDING_ROLES });
       const posting = await findPosting(company.id, request.params.postingId);
       const [counts, series, reviewable] = await Promise.all([
         postingCounts(company.id, [posting]),
@@ -381,7 +387,7 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
       const posting = await findPosting(company.id, request.params.postingId);
       const content: PostingContent = cleanContent(request.body.content);
       if (posting.status === "closed" || posting.status === "rejected") throw notEditable();
@@ -411,7 +417,7 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
     "/companies/:companyId/postings/:postingId",
     { schema: { tags: ["employer"], description: "Deletes a draft. Other postings are closed instead.", params: PostingParams } },
     async (request, reply) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
       const [deleted] = await db
         .delete(postings)
         .where(and(eq(postings.id, request.params.postingId), eq(postings.companyId, company.id), eq(postings.status, "draft")))
@@ -437,7 +443,7 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
         schema: { tags: ["employer"], description, params: PostingParams, ...(body ? { body } : {}), response: { 200: One } },
       },
       async (request) => {
-        const { company } = await companyAccess(request, request.params.companyId, { write: true });
+        const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
         const posting = await run(company.id, request.params.postingId, actorOf(request), (request.body ?? {}) as { reason?: never });
         return { posting: out(posting, company) };
       },
@@ -462,7 +468,7 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
         },
       },
       async (request) => {
-        const { company } = await companyAccess(request, request.params.companyId, { write: true });
+        const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
         const result = await publishPosting(company.id, request.params.postingId, actorOf(request), { from: [...from] });
         return { posting: out(result.posting, company), outcome: result.outcome };
       },
@@ -493,7 +499,7 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
       const input = await readDraftInput(request);
       await refuseTooManyDrafts(company.id);
       takeCompanyQuota(company.id, "draft", ASSIST_LIMITS.draft);
@@ -506,6 +512,7 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
         .values({
           companyId: company.id,
           createdBy: userId,
+          ownerUserId: userId,
           content: result.ok ? result.content : cleanContent({ description: input.notes }),
           sourceText: result.ok && result.transcript ? `${input.notes}\n\n${result.transcript}`.slice(0, 20000) : input.notes,
           assist: result.ok && (result.assist.suggested.length || result.assist.leftOut.length) ? result.assist : null,
@@ -552,7 +559,7 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId);
+      const { company } = await companyAccess(request, request.params.companyId, { roles: DECIDING_ROLES });
       takeCompanyQuota(company.id, "pay-hint", ASSIST_LIMITS.payHint);
       const hint = await payHint({ title: request.query.title, city: request.query.city, companyId: company.id });
       return { hint, usdUzsRate: config.USD_UZS_RATE };
@@ -573,7 +580,7 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
       const posting = await findPosting(company.id, request.params.postingId);
       if (posting.status === "closed" || posting.status === "rejected") throw notEditable();
       takeCompanyQuota(company.id, "check", ASSIST_LIMITS.check);
@@ -594,7 +601,7 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
       const posting = await findPosting(company.id, request.params.postingId);
       const check = await dismissSuggestion(posting, request.params.suggestionId);
       if (!check) throw new ApiError(404, "not_found", "Suggestion not found");
@@ -617,7 +624,7 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
       const body = request.body;
       const updated = await db.transaction(async (tx) => {
         const [posting] = await tx
@@ -668,7 +675,7 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
       const source = await findPosting(company.id, request.params.postingId);
       if (source.status !== "closed") throw new ApiError(409, "invalid_transition", "Only a closed vacancy can be posted again");
       await refuseTooManyDrafts(company.id);
@@ -678,6 +685,8 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
         .values({
           companyId: company.id,
           createdBy: userId,
+          ownerUserId: userId,
+          team: source.team,
           content: withRequirements({ ...source.content, deadline: null }),
           sourceText: source.sourceText,
         })
@@ -714,7 +723,7 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId);
+      const { company } = await companyAccess(request, request.params.companyId, { roles: DECIDING_ROLES });
       return closePreview(company.id, request.params.postingId);
     },
   );
@@ -744,7 +753,7 @@ export const postingRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
       const result = await closeVacancy(company.id, request.params.postingId, actorOf(request), request.body);
       return { ...result, posting: out(result.posting, company) };
     },

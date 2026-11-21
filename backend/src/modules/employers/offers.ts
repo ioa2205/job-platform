@@ -213,11 +213,11 @@ export async function withdrawOffer(submission: Submission, offerId: string, mem
 
 async function tellTeam(
   offer: Offer,
-  submission: Pick<Submission, "id" | "companyId" | "vacancyId">,
+  submission: Pick<Submission, "id" | "companyId" | "vacancyId" | "postingId">,
   answer: "accepted" | "discuss" | "declined" | "expired",
 ) {
   const { title } = await vacancyRef(submission.vacancyId);
-  for (const userId of await recipients(submission.companyId, offer.createdBy)) {
+  for (const userId of await recipients(submission, offer.createdBy)) {
     await notify(userId, {
       kind: "employer_offer_answered",
       companyId: submission.companyId,
@@ -337,7 +337,7 @@ export async function closeOffersAtWithdrawal(submissionIds: string[], now = new
   for (const offer of closed) {
     const submission = await db.query.submissions.findFirst({
       where: eq(submissions.id, offer.submissionId),
-      columns: { id: true, companyId: true, vacancyId: true },
+      columns: { id: true, companyId: true, vacancyId: true, postingId: true },
     });
     if (submission) await tellTeam(offer, submission, "declined");
   }
@@ -353,7 +353,7 @@ export async function expireOffers(now = new Date()): Promise<number> {
   for (const offer of expired) {
     const submission = await db.query.submissions.findFirst({
       where: eq(submissions.id, offer.submissionId),
-      columns: { id: true, companyId: true, vacancyId: true },
+      columns: { id: true, companyId: true, vacancyId: true, postingId: true },
     });
     if (submission) await tellTeam(offer, submission, "expired");
   }

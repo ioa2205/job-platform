@@ -204,6 +204,26 @@ function nameRegExp(token: string): RegExp {
   return new RegExp(`(?<![\\p{L}\\p{N}])${apostrophes}${suffix}(?![\\p{L}\\p{N}])`, "giu");
 }
 
+/** Links that reach the person directly (messengers), as opposed to their work (a portfolio, a repository). */
+const MESSENGER_LINK = /\b(?:https?:\/\/)?(?:www\.)?(?:t\.me|telegram\.me|wa\.me)\/[^\s<>"')\]]*/giu;
+
+/**
+ * Removes the ways to reach a person from a text: emails, Telegram handles, phone numbers and messenger links.
+ * Names, work links and everything else stay. For an interviewer's view of a CV (HIRING_PLAN.md H12): they judge
+ * the work and do not contact the person.
+ */
+export function redactContacts(text: string): string {
+  return text
+    .replace(MESSENGER_LINK, PLACEHOLDERS.link)
+    .replace(EMAIL, PLACEHOLDERS.email)
+    .replace(HANDLE, PLACEHOLDERS.handle)
+    .replace(PHONE_UZ, (m) => (normalizePhone(m) ? PLACEHOLDERS.phone : m))
+    .replace(PHONE_INTL, PLACEHOLDERS.phone);
+}
+
+/** Whether a link is a messenger contact (t.me, wa.me), which an interviewer's view leaves out. */
+export const isMessengerLink = (url: string) => new RegExp(MESSENGER_LINK.source, "iu").test(url);
+
 export type BlindResult = { text: string; removed: BlindRemoval[] };
 
 /**

@@ -131,7 +131,7 @@ export async function draftFromTelegramPost(userId: string, companyId: string, t
     const content = found ? contentFromExtracted(found, source) : cleanContent({ description: source.slice(0, 4000) });
     const [row] = await db
       .insert(postings)
-      .values({ companyId: company.id, createdBy: userId, content, sourceText: source })
+      .values({ companyId: company.id, createdBy: userId, ownerUserId: userId, content, sourceText: source })
       .returning({ id: postings.id });
     await created(userId, company.id, row!.id, "telegram_post", !!found);
     return { ok: true, postingId: row!.id, read: !!found };
@@ -157,6 +157,7 @@ export async function draftFromTelegramVoice(
       .values({
         companyId: company.id,
         createdBy: userId,
+        ownerUserId: userId,
         content: result.content,
         // What the model heard is kept as the draft's source, like the text read from photos.
         sourceText: result.transcript?.slice(0, 20000) ?? null,
@@ -194,6 +195,7 @@ export async function draftFromTelegramPhoto(
       .values({
         companyId: company.id,
         createdBy: userId,
+        ownerUserId: userId,
         content: result.content,
         sourceText: [notes, result.transcript].filter(Boolean).join("\n\n").slice(0, 20000) || null,
         assist: result.assist.suggested.length || result.assist.leftOut.length ? result.assist : null,

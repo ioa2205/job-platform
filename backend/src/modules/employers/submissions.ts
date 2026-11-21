@@ -29,6 +29,7 @@ import { refreshCardsSoon } from "./applicant-cards.js";
 import { deleteReviews } from "./assistant/review.js";
 import { deleteKits } from "./assistant/kit.js";
 import { deleteFeedback } from "./feedback.js";
+import { deleteNotes } from "./notes.js";
 import { clearOfferNotes, closeOffersAtWithdrawal } from "./offers.js";
 import { notify } from "../notifications/service.js";
 import { memberIds, WAITING_AFTER_DAYS, waitingApplicants } from "./submission-notices.js";
@@ -293,16 +294,18 @@ export async function closeOpenInvites(which: SQL, now: Date): Promise<void> {
 }
 
 /**
- * The candidate withdrew: their CV, message, the assistant's summary and checklist and the company's private notes
- * about them go at once (HIRING_PLAN.md 6.6); the employer keeps only a "withdrew" row.
+ * The candidate withdrew: their CV, message, the assistant's summary and checklist and the team's notes (H12) about
+ * them go at once (HIRING_PLAN.md 6.6); the employer keeps only a "withdrew" row.
  */
 export async function withdrawSubmission(applicationId: string, now = new Date()): Promise<void> {
   const rows = await db
     .update(submissions)
-    .set({ stage: "withdrawn", snapshot: null, internalNotes: null, contactKeys: [], stageChangedAt: now, updatedAt: now })
+    .set({ stage: "withdrawn", snapshot: null, contactKeys: [], stageChangedAt: now, updatedAt: now })
     .where(eq(submissions.applicationId, applicationId))
     .returning({ id: submissions.id, cards: submissions.telegramCards });
   await deleteReviews(rows.map((r) => r.id));
+  // H12: the team's notes go with the CV.
+  await deleteNotes(rows.map((r) => r.id));
   // H7: the interview kit and the team's feedback go with the CV; an open offer ends as declined, and offers stay as
   // a record without their note.
   await closeOffersAtWithdrawal(
@@ -342,7 +345,7 @@ export async function purgeSnapshots(now = new Date()): Promise<number> {
   // H6: an added applicant's original file and contact keys go with the snapshot; the row stays as "removed".
   const rows = await db
     .update(submissions)
-    .set({ snapshot: null, internalNotes: null, contactKeys: [], document: null, purgedAt: now, updatedAt: now })
+    .set({ snapshot: null, contactKeys: [], document: null, purgedAt: now, updatedAt: now })
     .where(
       and(
         inArray(
@@ -355,6 +358,7 @@ export async function purgeSnapshots(now = new Date()): Promise<number> {
     .returning({ id: submissions.id });
   const purged = new Set(rows.map((r) => r.id));
   await deleteReviews([...purged]);
+  await deleteNotes([...purged]);
   // H7: kits and feedback leave with the snapshot; offers stay, without their note.
   await deleteKits([...purged]);
   await deleteFeedback([...purged]);

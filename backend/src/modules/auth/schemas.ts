@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { COMPANY_ROLES } from "../../db/schema.js";
 
 export const Locale = z.enum(["uz", "ru", "en"]);
 
@@ -22,7 +23,7 @@ export const UserOut = z.object({
     z.object({
       id: z.uuid(),
       name: z.string(),
-      role: z.enum(["owner", "recruiter"]),
+      role: z.enum(COMPANY_ROLES),
       verification: z.enum(["unverified", "pending", "verified", "rejected"]),
       suspended: z.boolean(),
     }),

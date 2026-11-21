@@ -10,7 +10,7 @@ import { z } from "zod";
 import { db } from "../../db/client.js";
 import { postings } from "../../db/schema.js";
 import { currentUser } from "../../http/security.js";
-import { companyAccess } from "./access.js";
+import { companyAccess, DECIDING_ROLES } from "./access.js";
 import { takeCompanyQuota } from "./company-rate.js";
 import { INVITE_BATCH_MAX, INVITE_CALLS_PER_HOUR, invitePastApplicants, PastApplicant, pastApplicants } from "./past-applicants.js";
 import { postingReach, REACH_PER_HOUR } from "./posting-reach.js";
@@ -84,7 +84,7 @@ export const postingInsightRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId);
+      const { company } = await companyAccess(request, request.params.companyId, { roles: DECIDING_ROLES });
       const posting = await findPosting(company.id, request.params.postingId);
       const reach = await postingReach(posting, company, { onCompute: () => takeCompanyQuota(company.id, "reach", REACH_PER_HOUR) });
       return { status: reach.status, fits: reach.fits, activeThisWeek: reach.activeThisWeek };
@@ -105,7 +105,7 @@ export const postingInsightRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId);
+      const { company } = await companyAccess(request, request.params.companyId, { roles: DECIDING_ROLES });
       const posting = await findPosting(company.id, request.params.postingId);
       return translationOut(posting, company);
     },
@@ -127,7 +127,7 @@ export const postingInsightRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
       const posting = await findPosting(company.id, request.params.postingId);
       const saved = await saveTranslation(posting, company, request.params.language, request.body);
       return translationOut(saved, company);
@@ -150,7 +150,7 @@ export const postingInsightRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
       const posting = await findPosting(company.id, request.params.postingId);
       return { items: await pastApplicants(company, posting) };
     },
@@ -178,7 +178,7 @@ export const postingInsightRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const { company } = await companyAccess(request, request.params.companyId, { write: true });
+      const { company } = await companyAccess(request, request.params.companyId, { write: true, roles: DECIDING_ROLES });
       const posting = await findPosting(company.id, request.params.postingId);
       takeCompanyQuota(company.id, "invite-past", INVITE_CALLS_PER_HOUR);
       return invitePastApplicants(company, posting, request.body.submissionIds, currentUser(request).id);

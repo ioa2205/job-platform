@@ -6,7 +6,7 @@
  * answers 404 to candidates and cannot be applied to. For an employer's vacancy the takedown holds until an admin
  * restores it: the employer can pause or close the posting but not publish it again (`refuseRemoved` in publish.ts).
  */
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { db, sqlClient } from "../../db/client.js";
@@ -107,7 +107,8 @@ async function notifyCompany(
   const members = await db
     .select({ userId: companyMembers.userId, companyName: sql<string>`(select name from companies where id = ${posting.companyId})` })
     .from(companyMembers)
-    .where(eq(companyMembers.companyId, posting.companyId));
+    // H12: owners and recruiters; interviewers do not work on vacancies.
+    .where(and(eq(companyMembers.companyId, posting.companyId), inArray(companyMembers.role, ["owner", "recruiter"])));
   for (const m of members) {
     await notify(m.userId, {
       kind: "employer_posting_reviewed",

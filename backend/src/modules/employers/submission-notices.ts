@@ -6,20 +6,35 @@
  */
 import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { db } from "../../db/client.js";
-import { companyMembers, submissions, type MemberNotify } from "../../db/schema.js";
+import { companyMembers, submissions, type CompanyRole, type MemberNotify } from "../../db/schema.js";
 import { startOfLocalDay } from "../assistant/service.js";
 import { notify } from "../notifications/service.js";
+import { DECIDING_ROLES } from "./access.js";
+import { postingAudience } from "./team.js";
 
 export const NEW_APPLICANT_DAILY_CAP = 10;
 /** An applicant is "waiting" after this many days at `new` or `viewed`. */
 export const WAITING_AFTER_DAYS = 3;
 
-/** The company's members, or only those whose Telegram setting is one of `notify`. */
-export async function memberIds(companyId: string, notify?: MemberNotify[]): Promise<string[]> {
+/**
+ * The company's owners and recruiters (H12: interviewers hear only about their interviews and mentions), or only
+ * those whose Telegram setting is one of `notify`.
+ */
+export async function memberIds(
+  companyId: string,
+  notify?: MemberNotify[],
+  roles: readonly CompanyRole[] = DECIDING_ROLES,
+): Promise<string[]> {
   const rows = await db
     .select({ userId: companyMembers.userId })
     .from(companyMembers)
-    .where(and(eq(companyMembers.companyId, companyId), notify ? inArray(companyMembers.notify, notify) : undefined));
+    .where(
+      and(
+        eq(companyMembers.companyId, companyId),
+        inArray(companyMembers.role, [...roles]),
+        notify ? inArray(companyMembers.notify, notify) : undefined,
+      ),
+    );
   return rows.map((r) => r.userId);
 }
 
@@ -53,7 +68,8 @@ export async function notifyNewApplicant(
     .where(and(eq(submissions.companyId, ref.companyId), gte(submissions.deliveredAt, startOfLocalDay(now))));
   const n = today?.n ?? 0;
   if (n > NEW_APPLICANT_DAILY_CAP + 1) return "quiet";
-  const members = await memberIds(ref.companyId);
+  // H12: the vacancy's owner and team (every owner and recruiter when that leaves nobody).
+  const members = await postingAudience(ref.companyId, ref.postingId);
   if (n <= NEW_APPLICANT_DAILY_CAP) {
     for (const userId of members) await notify(userId, { kind: "employer_new_applicant", ...ref });
     return "announced";

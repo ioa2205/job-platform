@@ -286,7 +286,7 @@ export const telegramChannel: DeliveryChannel = {
     if (isEmployerKind(n.kind) && "companyId" in n && !(await telegramAllowed(user.id, n.companyId, n.kind))) return false;
     if (n.kind === "employer_new_applicant") return sendCard(bot, user, n);
     if (n.kind === "employer_brief") {
-      const brief = briefMessage(locale, n, n.waiting ? await waitingNames(n.companyId) : []);
+      const brief = briefMessage(locale, n, n.waiting ? await waitingNames(n.companyId, new Date(), 3, user.id) : []);
       await bot.sendMessage(chat, escapeHtml(brief.text), { ...opts, reply_markup: brief.keyboard });
       return true;
     }
@@ -300,6 +300,18 @@ export const telegramChannel: DeliveryChannel = {
           ? reminderMessage(locale, n, name, { date: localDate, time: localTime })
           : outcomeMessage(locale, n, name);
       await bot.sendMessage(chat, escapeHtml(message.text), { ...opts, reply_markup: message.keyboard });
+      return true;
+    }
+
+    // H12: a mention names the applicant as written, read now; once the CV is gone there is nothing to send.
+    if (n.kind === "employer_mention") {
+      const name = await applicantName(n.submissionId);
+      if (!name) return false;
+      const text = n.by
+        ? t(locale, "employer_mention_note", { by: n.by, name, title: n.title })
+        : t(locale, "employer_mention_note_anon", { name, title: n.title });
+      const keyboard = openButton(new InlineKeyboard(), locale, `/employer/applicants/${n.submissionId}`);
+      await bot.sendMessage(chat, escapeHtml(text), { ...opts, reply_markup: keyboard.inline_keyboard.flat().length ? keyboard : undefined });
       return true;
     }
 

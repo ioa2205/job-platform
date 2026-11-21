@@ -315,6 +315,23 @@ async function revokeOpenInvites(tx: Tx, companyId: string, createdBy: string): 
     .where(and(eq(companyInvites.companyId, companyId), eq(companyInvites.createdBy, createdBy), isNull(companyInvites.usedAt)));
 }
 
+/**
+ * H12: someone who leaves no longer owns a vacancy, sits on its team, has applicants assigned or interviews to take;
+ * someone who becomes an interviewer no longer owns a vacancy or sits on its team (they no longer decide).
+ */
+async function releaseMember(tx: Tx, companyId: string, userId: string, leaving: boolean): Promise<void> {
+  await tx.execute(
+    sql`update postings set owner_user_id = case when owner_user_id = ${userId}::uuid then null else owner_user_id end, team = array_remove(team, ${userId}::uuid), updated_at = now() where company_id = ${companyId} and (owner_user_id = ${userId}::uuid or ${userId}::uuid = any(team))`,
+  );
+  if (!leaving) return;
+  await tx.execute(
+    sql`update submissions set assignee_user_id = null where company_id = ${companyId} and assignee_user_id = ${userId}::uuid`,
+  );
+  await tx.execute(
+    sql`update interview_invites set interviewer_ids = array_remove(interviewer_ids, ${userId}::uuid) where ${userId}::uuid = any(interviewer_ids) and submission_id in (select id from submissions where company_id = ${companyId})`,
+  );
+}
+
 /** Membership changes lock the company row so two owners cannot demote or remove each other at the same time. */
 async function lockCompany(tx: Tx, companyId: string) {
   await tx.execute(sql`select id from companies where id = ${companyId} for update`);
@@ -338,6 +355,7 @@ export async function removeMember(actorId: string, companyId: string, userId: s
     }
     await tx.delete(companyMembers).where(eq(companyMembers.id, member.id));
     await revokeOpenInvites(tx, companyId, userId);
+    await releaseMember(tx, companyId, userId, true);
   });
   await recordEvent({
     userId: actorId,
@@ -369,6 +387,7 @@ export async function changeMemberRole(actorId: string, companyId: string, userI
     await tx.update(companyMembers).set({ role }).where(eq(companyMembers.id, member.id));
     // Only owners invite; a former owner's unused links stop working with their role.
     if (role !== "owner") await revokeOpenInvites(tx, companyId, userId);
+    if (role === "interviewer") await releaseMember(tx, companyId, userId, false);
     return true;
   });
   if (changed) {

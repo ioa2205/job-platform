@@ -10,9 +10,10 @@
  */
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
+import { COMPANY_ROLES } from "../../db/schema.js";
 import { ApiError } from "../../http/errors.js";
 import { currentUser } from "../../http/security.js";
-import { companyAccess } from "./access.js";
+import { companyAccess, DECIDING_ROLES } from "./access.js";
 import { listReports, readReport } from "./reports.js";
 import { SubmissionRowOut } from "./submission-routes.js";
 import { CARD_KINDS, LINE_CODES, today } from "./today.js";
@@ -122,7 +123,7 @@ const TodayOut = z.object({
       z.object({
         userId: z.uuid(),
         name: z.string().nullable(),
-        role: z.enum(["owner", "recruiter"]),
+        role: z.enum(COMPANY_ROLES),
         shortlisted: z.number().int(),
         rejected: z.number().int(),
         invited: z.number().int(),
@@ -170,7 +171,7 @@ export const todayRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      const { company, role } = await companyAccess(request, request.params.companyId);
+      const { company, role } = await companyAccess(request, request.params.companyId, { roles: DECIDING_ROLES });
       reply.header("cache-control", "private, no-store");
       return today(company, { userId: currentUser(request).id, role });
     },
@@ -187,7 +188,7 @@ export const todayRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      const { company } = await companyAccess(request, request.params.companyId);
+      const { company } = await companyAccess(request, request.params.companyId, { roles: DECIDING_ROLES });
       reply.header("cache-control", "private, no-store");
       const rows = await listReports(company.id);
       return { items: rows.map((r) => ({ week: r.week, createdAt: r.createdAt.toISOString() })) };
@@ -208,7 +209,7 @@ export const todayRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      const { company } = await companyAccess(request, request.params.companyId);
+      const { company } = await companyAccess(request, request.params.companyId, { roles: DECIDING_ROLES });
       reply.header("cache-control", "private, no-store");
       const report = await readReport(company.id, request.params.week);
       if (!report) throw new ApiError(404, "no_report", "There is no report for this week yet");
