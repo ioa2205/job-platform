@@ -149,7 +149,10 @@ test("a verified company has a public page with its logo, and its vacancies lead
     await noHorizontalOverflow(visitor.page);
 
     // Its vacancy opens, and the company card there shows the logo and links back to the page.
-    await visitor.page.getByTestId("company-vacancies").getByRole("link", { name: /Buxgalter/ }).click();
+    await visitor.page
+      .getByTestId("company-vacancies")
+      .getByRole("link", { name: /Buxgalter/ })
+      .click();
     await expect(visitor.page).toHaveURL(new RegExp(`/v/${vacancyId}$`));
     const card = visitor.page.getByRole("region", { name: "About the employer" });
     await expect(card.getByRole("img", { name: `${company} logo` })).toBeVisible();

@@ -42,6 +42,8 @@ export function BrandPanels({ company, telegramLinked }: { company: Company; tel
 }
 
 const panel = "rounded-card bg-surface p-5 sm:p-6";
+/** A Telegram username is Latin in every language. */
+const CHANNEL_PLACEHOLDER = "@your_channel";
 
 function PublicPagePanel({ company }: { company: Company }) {
   const { t } = useI18n();
@@ -325,7 +327,7 @@ function ChannelPanel({ company, telegramLinked }: { company: Company; telegramL
                 id={`${id}-username`}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder={t("brand.channel.placeholder")}
+                placeholder={CHANNEL_PLACEHOLDER}
                 maxLength={100}
                 autoCapitalize="none"
                 autoCorrect="off"

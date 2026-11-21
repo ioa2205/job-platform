@@ -162,7 +162,14 @@ function Body({ company: c }: { company: PublicCompany }) {
                       <span className="min-w-0">
                         <span className="block font-semibold wrap-break-word group-hover:underline">{v.title}</span>
                         <span className="mt-1 block text-sm text-ink-2">
-                          {[salary ? [salary.amount, salary.period].filter(Boolean).join(" ") : v.salaryNegotiable ? t("brand.page.salaryNegotiable") : null, place]
+                          {[
+                            salary
+                              ? [salary.amount, salary.period].filter(Boolean).join(" ")
+                              : v.salaryNegotiable
+                                ? t("brand.page.salaryNegotiable")
+                                : null,
+                            place,
+                          ]
                             .filter(Boolean)
                             .join(" · ")}
                         </span>
@@ -222,7 +229,12 @@ function Body({ company: c }: { company: PublicCompany }) {
                   </a>
                 )}
                 {telegram && (
-                  <a href={telegram} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-11 items-center gap-2 font-semibold">
+                  <a
+                    href={telegram}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    className="inline-flex min-h-11 items-center gap-2 font-semibold"
+                  >
                     <Icon name="telegram" />
                     <span className="sr-only">{t("trust.card.telegram")}: </span>
                     {c.telegram}

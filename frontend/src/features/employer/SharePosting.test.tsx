@@ -57,7 +57,9 @@ describe("sharing a live vacancy", () => {
     mount(true);
     expect(screen.getByText(/Telegram and other apps show a card/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Write the post" }));
-    await waitFor(() => expect((screen.getByRole("textbox", { name: "Telegram post" }) as HTMLTextAreaElement).value).toContain("#vakansiya"));
+    await waitFor(() =>
+      expect((screen.getByRole("textbox", { name: "Telegram post" }) as HTMLTextAreaElement).value).toContain("#vakansiya"),
+    );
     expect(screen.getByText("Written from your vacancy’s facts.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("radio", { name: "Full" }));
     await waitFor(() => expect((screen.getByRole("textbox", { name: "Telegram post" }) as HTMLTextAreaElement).value).toContain("• 1C"));

@@ -22,8 +22,8 @@ describe("link previews in nginx", () => {
   it("rewrites /v/<uuid> and /c/<slug> for crawlers and serves the app to everyone else", () => {
     const vacancy = /location ~ "\^\/v\/\[0-9A-Fa-f-\]\{36\}\/\?\$" \{([\s\S]*?)\n {4}\}/.exec(conf)?.[1] ?? "";
     const company = /location ~ "\^\/c\/\[a-z0-9-\]\{1,60\}\/\?\$" \{([\s\S]*?)\n {4}\}/.exec(conf)?.[1] ?? "";
-    expect(vacancy).toContain("rewrite \"^/v/([0-9A-Fa-f-]{36})/?$\" /api/v1/public/share/v/$1 break;");
-    expect(company).toContain("rewrite \"^/c/([a-z0-9-]{1,60})/?$\" /api/v1/public/share/c/$1 break;");
+    expect(vacancy).toContain('rewrite "^/v/([0-9A-Fa-f-]{36})/?$" /api/v1/public/share/v/$1 break;');
+    expect(company).toContain('rewrite "^/c/([a-z0-9-]{1,60})/?$" /api/v1/public/share/c/$1 break;');
     for (const block of [vacancy, company]) {
       expect(block).toMatch(/if \(\$preview_bot\) \{\s+rewrite [^\n]+\s+proxy_pass \$api_upstream;\s+\}/);
       expect(block).toContain("include /etc/nginx/snippets/security-headers.conf;");

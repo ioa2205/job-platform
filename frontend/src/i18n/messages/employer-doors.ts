@@ -65,7 +65,8 @@ export const doorsEn = {
       whoQ: "Do I need to be a registered company?",
       whoA: "No. Companies, recruiting agencies and sole proprietors can all post. Without verification, each vacancy is read by a person before it goes live.",
       whereQ: "Where do my vacancies appear?",
-      whereA: "In the shortlists of job seekers whose profile fits the vacancy, and on a page with a link you can share, which shows a preview card in Telegram. Verified companies also get a public company page with their logo, and can post each vacancy to their own Telegram channel.",
+      whereA:
+        "In the shortlists of job seekers whose profile fits the vacancy, and on a page with a link you can share, which shows a preview card in Telegram. Verified companies also get a public company page with their logo, and can post each vacancy to their own Telegram channel.",
       cvQ: "Who sees the applicants’ CVs?",
       cvA: "Only the members of your company, and only for a limited time after the vacancy closes. Then they are deleted.",
       teamQ: "Can colleagues hire with me?",
@@ -149,7 +150,8 @@ export const doorsRu: Doors = {
       whoQ: "Нужно ли быть зарегистрированной компанией?",
       whoA: "Нет. Публиковать могут компании, кадровые агентства и ИП. Без проверки каждую вакансию перед публикацией читает человек.",
       whereQ: "Где появятся мои вакансии?",
-      whereA: "В подборках соискателей, чей профиль подходит вакансии, и на странице со ссылкой, которой можно поделиться: в Telegram она показывается карточкой. У проверенных компаний есть и публичная страница компании с логотипом, а каждую вакансию можно публиковать в своём Telegram-канале.",
+      whereA:
+        "В подборках соискателей, чей профиль подходит вакансии, и на странице со ссылкой, которой можно поделиться: в Telegram она показывается карточкой. У проверенных компаний есть и публичная страница компании с логотипом, а каждую вакансию можно публиковать в своём Telegram-канале.",
       cvQ: "Кто видит резюме откликнувшихся?",
       cvA: "Только участники вашей компании и только ограниченное время после закрытия вакансии. Потом резюме удаляются.",
       teamQ: "Могут ли коллеги нанимать вместе со мной?",
@@ -235,7 +237,8 @@ export const doorsUz: Doors = {
       whoQ: "Ro‘yxatdan o‘tgan kompaniya bo‘lishim shartmi?",
       whoA: "Yo‘q. Kompaniyalar, rekruting agentliklari va yakka tartibdagi tadbirkorlar joylay oladi. Tekshiruvsiz har bir vakansiyani e’londan oldin odam o‘qiydi.",
       whereQ: "Vakansiyalarim qayerda chiqadi?",
-      whereA: "Profili vakansiyaga mos ish izlovchilarning tanlovlarida va ulashish mumkin bo‘lgan havolali sahifada: Telegramda u karta bo‘lib ko‘rinadi. Tasdiqlangan kompaniyalarning logotipli ochiq kompaniya sahifasi ham bor, har bir vakansiyani o‘z Telegram kanaliga joylash mumkin.",
+      whereA:
+        "Profili vakansiyaga mos ish izlovchilarning tanlovlarida va ulashish mumkin bo‘lgan havolali sahifada: Telegramda u karta bo‘lib ko‘rinadi. Tasdiqlangan kompaniyalarning logotipli ochiq kompaniya sahifasi ham bor, har bir vakansiyani o‘z Telegram kanaliga joylash mumkin.",
       cvQ: "Nomzodlarning rezyumesini kim ko‘radi?",
       cvA: "Faqat kompaniyangiz a’zolari va vakansiya yopilgandan keyin cheklangan muddat. Keyin ular o‘chiriladi.",
       teamQ: "Hamkasblarim men bilan birga xodim tanlay oladimi?",
@@ -321,7 +324,8 @@ export const doorsCyrl: Doors = {
       whoQ: "Рўйхатдан ўтган компания бўлишим шартми?",
       whoA: "Йўқ. Компаниялар, рекрутинг агентликлари ва якка тартибдаги тадбиркорлар жойлай олади. Текширувсиз ҳар бир вакансияни эълондан олдин одам ўқийди.",
       whereQ: "Вакансияларим қаерда чиқади?",
-      whereA: "Профили вакансияга мос иш изловчиларнинг танловларида ва улашиш мумкин бўлган ҳаволали саҳифада: Telegramда у карта бўлиб кўринади. Тасдиқланган компанияларнинг логотипли очиқ компания саҳифаси ҳам бор, ҳар бир вакансияни ўз Telegram каналига жойлаш мумкин.",
+      whereA:
+        "Профили вакансияга мос иш изловчиларнинг танловларида ва улашиш мумкин бўлган ҳаволали саҳифада: Telegramда у карта бўлиб кўринади. Тасдиқланган компанияларнинг логотипли очиқ компания саҳифаси ҳам бор, ҳар бир вакансияни ўз Telegram каналига жойлаш мумкин.",
       cvQ: "Номзодларнинг резюмесини ким кўради?",
       cvA: "Фақат компаниянгиз аъзолари ва вакансия ёпилгандан кейин чекланган муддат. Кейин улар ўчирилади.",
       teamQ: "Ҳамкасбларим мен билан бирга ходим танлай оладими?",

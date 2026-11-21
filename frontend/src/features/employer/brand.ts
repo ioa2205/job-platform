@@ -13,8 +13,10 @@ import type { Company } from "./types";
 type CompanyPath = "/api/v1/employer/companies/{companyId}";
 export type CompanyImages = Company["images"];
 export type CompanyChannel = NonNullable<Company["telegramChannel"]>;
-export type PostStyle = paths[`${CompanyPath}/postings/{postingId}/telegram-post`]["post"]["requestBody"]["content"]["application/json"]["style"];
-export type TelegramPost = paths[`${CompanyPath}/postings/{postingId}/telegram-post`]["post"]["responses"][200]["content"]["application/json"];
+export type PostStyle =
+  paths[`${CompanyPath}/postings/{postingId}/telegram-post`]["post"]["requestBody"]["content"]["application/json"]["style"];
+export type TelegramPost =
+  paths[`${CompanyPath}/postings/{postingId}/telegram-post`]["post"]["responses"][200]["content"]["application/json"];
 
 export const POST_STYLES = ["short", "full"] as const satisfies readonly PostStyle[];
 export const MAX_PHOTOS = 6;
@@ -100,7 +102,8 @@ export function useConnectChannel(companyId: string) {
 export function useDisconnectChannel(companyId: string) {
   const store = useStoreCompany(companyId);
   return useMutation({
-    mutationFn: async () => unwrap(api.DELETE("/api/v1/employer/companies/{companyId}/telegram-channel", { params: { path: { companyId } } })),
+    mutationFn: async () =>
+      unwrap(api.DELETE("/api/v1/employer/companies/{companyId}/telegram-channel", { params: { path: { companyId } } })),
     onSuccess: ({ channel }) => store({ telegramChannel: channel }),
   });
 }
