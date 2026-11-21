@@ -21,6 +21,7 @@ import {
   type InviteFormat,
 } from "./invites";
 import { isFinal, type Submission } from "./submissions";
+import { InviteInterviewers } from "./TeamPanels";
 
 const FORMATS: readonly InviteFormat[] = ["online", "in_person", "phone"];
 
@@ -357,7 +358,18 @@ function InviteForm({
 }
 
 /** The applicant's interview: the invitation in play and its answer, invite, cancel, or suggest another time. */
-export function InvitePanel({ companyId, submission, readOnly }: { companyId: string; submission: Submission; readOnly: boolean }) {
+export function InvitePanel({
+  companyId,
+  submission,
+  readOnly,
+  canChooseInterviewers = !readOnly,
+}: {
+  companyId: string;
+  submission: Submission;
+  readOnly: boolean;
+  /** H12: owners and recruiters choose who takes part. */
+  canChooseInterviewers?: boolean;
+}) {
   // H7: for someone the team added, the interview is booked here at the time agreed with them; nobody is messaged.
   const scheduled = submission.source === "added";
   const i18n = useI18n();
@@ -376,6 +388,15 @@ export function InvitePanel({ companyId, submission, readOnly }: { companyId: st
       </div>
       {live?.meetingUrl && <p className="mt-2 text-sm break-all text-ink-3">{live.meetingUrl}</p>}
       {live?.location && <p className="mt-2 text-sm wrap-break-word text-ink-3">{live.location}</p>}
+      {live && (
+        <InviteInterviewers
+          key={live.id}
+          companyId={companyId}
+          submissionId={submission.id}
+          invite={live}
+          canEdit={canChooseInterviewers && !isFinal(submission.stage)}
+        />
+      )}
       {canAct && form === "closed" && (
         <div className="mt-4 flex flex-wrap gap-2">
           {live ? (

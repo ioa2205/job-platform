@@ -11,6 +11,7 @@ import { errorMessage } from "@/lib/errorMessage";
 import { fieldClass } from "./CompanyForm";
 import { membersQueryOptions, useChangeRole, useCreateInvite, useRemoveMember } from "./queries";
 import { chooseCompany } from "./selection";
+import { ROLES } from "./teamwork";
 import type { Company, CompanyRole, Member } from "./types";
 
 const quiet = "min-h-11 cursor-pointer rounded-full px-2 text-[0.9375rem] font-semibold text-ink-2 hover:text-ink disabled:opacity-50";
@@ -36,7 +37,7 @@ function MemberRow({
   const role = useChangeRole(company.id);
   const self = member.userId === me;
   const name = member.displayName || t("employer.team.noName");
-  const nextRole: CompanyRole = member.role === "owner" ? "recruiter" : "owner";
+  const roleId = useId();
 
   function confirmRemove() {
     remove.mutate(member.userId, {
@@ -67,20 +68,31 @@ function MemberRow({
         </div>
         {!confirming && (
           <div className="flex flex-wrap items-center gap-x-3">
-            {canManage && !self && (
-              <button
-                type="button"
-                className={quiet}
-                disabled={role.isPending}
-                onClick={() =>
-                  role.mutate(
-                    { userId: member.userId, role: nextRole },
-                    { onSuccess: () => announce(t("employer.team.roleChanged", { name, role: t(`employer.roles.${nextRole}`) })) },
-                  )
-                }
-              >
-                {t(nextRole === "owner" ? "employer.team.makeOwner" : "employer.team.makeRecruiter")}
-              </button>
+            {canManage && !self && !(member.role === "owner" && soleOwner) && (
+              <>
+                <label htmlFor={roleId} className="sr-only">
+                  {t("teamwork.roleLabel", { name })}
+                </label>
+                <select
+                  id={roleId}
+                  value={member.role}
+                  disabled={role.isPending}
+                  onChange={(event) => {
+                    const next = event.target.value as CompanyRole;
+                    role.mutate(
+                      { userId: member.userId, role: next },
+                      { onSuccess: () => announce(t("teamwork.roleSaved", { name, role: t(`employer.roles.${next}`) })) },
+                    );
+                  }}
+                  className="min-h-11 cursor-pointer rounded-full bg-canvas px-4 text-[0.9375rem] font-semibold text-ink"
+                >
+                  {ROLES.map((value) => (
+                    <option key={value} value={value}>
+                      {t(`employer.roles.${value}`)}
+                    </option>
+                  ))}
+                </select>
+              </>
             )}
             {(self || canManage) && !(member.role === "owner" && soleOwner) && (
               <button type="button" className={cn(quiet, "text-apricot-deep hover:text-apricot-ink")} onClick={() => setConfirming(true)}>
@@ -137,7 +149,7 @@ function Invite({ company }: { company: Company }) {
       <fieldset className="mt-5 min-w-0">
         <legend className="mb-2 text-sm font-semibold">{t("employer.team.inviteRole")}</legend>
         <div className="flex flex-wrap gap-2">
-          {(["recruiter", "owner"] as const).map((value) => (
+          {(["recruiter", "interviewer", "owner"] as const).map((value) => (
             <label
               key={value}
               className={cn(
@@ -158,6 +170,7 @@ function Invite({ company }: { company: Company }) {
           ))}
         </div>
       </fieldset>
+      <p className="mt-3 text-sm leading-relaxed text-ink-3">{t(`teamwork.roleHelp.${role}`)}</p>
       <Button className="mt-5" busy={invite.isPending} onClick={() => invite.mutate(role)}>
         {t("employer.team.inviteCreate")}
       </Button>
@@ -168,6 +181,9 @@ function Invite({ company }: { company: Company }) {
       )}
       {link && (
         <div className="mt-5 space-y-3 rounded-panel bg-lime-soft p-4">
+          <p className="text-sm font-semibold text-lime-ink">
+            {t("teamwork.inviteFor", { role: t(`employer.roles.${invite.variables ?? role}`) })}
+          </p>
           <p className="text-[0.9375rem] text-lime-ink">
             {t("employer.team.inviteReady", {
               date: formatDate(new Date(link.expiresAt), locale, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }),
@@ -203,6 +219,14 @@ export function Team({ company, me }: { company: Company; me: string }) {
         {t("employer.team.title")}
       </h2>
       <p className="max-w-prose text-[0.9375rem] leading-relaxed text-ink-2">{t("employer.team.lead")}</p>
+      <dl className="grid gap-3 rounded-card bg-surface p-5 sm:p-6">
+        {ROLES.map((value) => (
+          <div key={value}>
+            <dt className="font-semibold">{t(`employer.roles.${value}`)}</dt>
+            <dd className="mt-0.5 text-[0.9375rem] leading-relaxed text-ink-2">{t(`teamwork.roleHelp.${value}`)}</dd>
+          </div>
+        ))}
+      </dl>
       <QueryState query={members} loading={<Skeleton className="h-40" />}>
         {(items) => (
           <ul className="rounded-card bg-surface px-5 py-2 sm:px-8">

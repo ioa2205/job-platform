@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { buttonClass } from "@/components/buttonStyles";
@@ -624,8 +624,11 @@ function Overview() {
   const { t } = useI18n();
   const { selected } = useWorkspace();
   useDocumentTitle(t("employer.nav.overview"));
-  const today = useQuery({ ...todayQueryOptions(selected?.id ?? ""), enabled: !!selected });
+  const interviewer = selected?.role === "interviewer";
+  const today = useQuery({ ...todayQueryOptions(selected?.id ?? ""), enabled: !!selected && !interviewer });
   if (!selected) return null;
+  // H12: an interviewer's day starts with the applicants given to them.
+  if (interviewer) return <Navigate to="/employer/applicants" replace />;
   return (
     <div className="pt-2 lg:pt-6">
       <QueryState query={today} loading={<Skeleton className="h-96" />}>

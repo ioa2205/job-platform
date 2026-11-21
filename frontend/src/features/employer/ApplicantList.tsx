@@ -204,6 +204,7 @@ export function ApplicantList({
   onChange,
   writable = false,
   questions = [],
+  showAssigned = false,
 }: {
   companyId: string;
   postingId: string | null;
@@ -213,6 +214,8 @@ export function ApplicantList({
   writable?: boolean;
   /** H9: the posting's screening questions, for the answer filter. */
   questions?: readonly (ShownQuestion & { id: string; mustBeYes?: boolean })[];
+  /** H12: offer "Assigned to me" (a team of two or more). */
+  showAssigned?: boolean;
 }) {
   const i18n = useI18n();
   const { t } = i18n;
@@ -253,7 +256,8 @@ export function ApplicantList({
   // The order the server used: fit by default for a posting with must-haves.
   const sort: Sort = (query.data?.sort as Sort | undefined) ?? state.sort ?? (postingId ? "fit" : "newest");
   const shownSort = sorts.includes(sort) ? sort : "newest";
-  const keep = { sort: state.sort, band: state.band, ...(state.answer ? { answer: state.answer } : {}) };
+  const mine = state.assigned ? { assigned: state.assigned } : {};
+  const keep = { sort: state.sort, band: state.band, ...(state.answer ? { answer: state.answer } : {}), ...mine };
   return (
     <div>
       <nav aria-label={t("employer.applicants.filterLabel")} className="flex max-w-full [scrollbar-width:none] gap-2 overflow-x-auto pb-2">
@@ -277,6 +281,23 @@ export function ApplicantList({
           </button>
         ))}
       </nav>
+      {showAssigned && (
+        <button
+          type="button"
+          aria-pressed={!!state.assigned}
+          onClick={() => {
+            const { assigned, ...rest } = state;
+            onChange(assigned ? { ...rest, page: 1 } : { ...rest, assigned: "me", page: 1 });
+          }}
+          className={cn(
+            "mt-2 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-[0.9375rem] font-semibold",
+            state.assigned ? "bg-lime-soft text-lime-ink" : "bg-surface text-ink-2 hover:text-ink",
+          )}
+        >
+          <Icon name={state.assigned ? "check" : "profile"} size={16} aria-hidden="true" />
+          {t("teamwork.assignedToMe")}
+        </button>
+      )}
       {(counts?.all ?? 0) > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3">
           <div className="flex min-w-0 items-center gap-2 text-sm text-ink-2">
@@ -308,6 +329,7 @@ export function ApplicantList({
                   ...(state.exact ? { exact: state.exact } : {}),
                   ...(band ? { band } : {}),
                   ...(state.answer ? { answer: state.answer } : {}),
+                  ...mine,
                 });
               }}
               className={selectClass}
@@ -337,6 +359,7 @@ export function ApplicantList({
                     ...(state.exact ? { exact: state.exact } : {}),
                     ...(state.band ? { band: state.band } : {}),
                     ...(event.target.value ? { answer: event.target.value } : {}),
+                    ...mine,
                   })
                 }
                 className={cn(selectClass, "w-full min-w-0 truncate sm:w-auto")}

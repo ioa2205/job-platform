@@ -1,3 +1,4 @@
+import { teamworkUz, teamworkErrorsUz } from "./teamwork";
 import { brandUz, brandErrorsUz } from "./brand";
 import { invitationKindUz, reachUz, reachErrorsUz } from "./reach";
 import { cvExportsUzLatn } from "./cv-exports";
@@ -920,6 +921,7 @@ export const uzLatn: Messages = {
   screening: screeningUz,
   reach: reachUz,
   brand: brandUz,
+  teamwork: teamworkUz,
   legal: {
     privacy: "Maxfiylik siyosati",
     terms: "Foydalanish shartlari",
@@ -943,6 +945,7 @@ export const uzLatn: Messages = {
     ...screeningErrorsUz,
     ...reachErrorsUz,
     ...brandErrorsUz,
+    ...teamworkErrorsUz,
     level_not_available: "Bu daraja hozircha ushbu kanal uchun mavjud emas.",
     autopilot_locked: "Avtopilot bir nechta arizani o‘zingiz ko‘rib chiqqach ochiladi.",
     last_method: "Bu hisobga kirishning yagona yo‘li. Avval boshqasini qo‘shing.",

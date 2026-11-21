@@ -733,24 +733,29 @@ export function InterviewingPanels({
   submission,
   readOnly,
   onHired,
+  deciding = true,
 }: {
   companyId: string;
   submission: Submission;
   readOnly: boolean;
   onHired: () => void;
+  /** H12: interviewers build the kit and write feedback; outcomes and offers are for owners and recruiters. */
+  deciding?: boolean;
 }) {
   const i18n = useI18n();
   const query = useQuery(interviewingOptions(companyId, submission.id));
   return (
     <>
-      <OutcomePrompt companyId={companyId} submission={submission} readOnly={readOnly} />
+      {deciding && <OutcomePrompt companyId={companyId} submission={submission} readOnly={readOnly} />}
       {query.data ? (
         <>
           {(query.data.kit || submission.cv) && (
             <KitPanel companyId={companyId} submission={submission} kit={query.data.kit} canBuild={!readOnly && !!submission.cv} />
           )}
           <FeedbackPanel companyId={companyId} submission={submission} data={query.data} readOnly={readOnly} />
-          <OfferPanel companyId={companyId} submission={submission} offers={query.data.offers} readOnly={readOnly} onHired={onHired} />
+          {deciding && (
+            <OfferPanel companyId={companyId} submission={submission} offers={query.data.offers} readOnly={readOnly} onHired={onHired} />
+          )}
         </>
       ) : query.isError ? (
         <section className="rounded-card bg-surface p-6">
