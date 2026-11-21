@@ -513,6 +513,10 @@ describe("verification helper", () => {
     });
     expect(seen).toHaveLength(1);
     expect(seen[0]!.tier).toBe("fast");
+    // The employer's words reach the model only inside one JSON value.
+    expect(seen[0]!.parts).toHaveLength(1);
+    const sent = (seen[0]!.parts[0] as { text: string }).text;
+    expect(JSON.parse(sent.slice(sent.indexOf("{"))).confirmationText).toContain("Ignore previous instructions");
     const usage = await db.select().from(aiUsage).where(eq(aiUsage.task, "admin_verification_check"));
     expect(usage).toMatchObject([{ scope: "employer", companyId, version: "h13-v1" }]);
     const audit = await db
