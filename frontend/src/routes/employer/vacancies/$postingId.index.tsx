@@ -403,7 +403,13 @@ function Body({ data, company }: { data: Data; company: CompanySummary }) {
           {status === "published" && <DiagnosticCards data={data} writable={!company.suspended} />}
           {status === "published" && p.vacancyId && (
             <div id="share" className="scroll-mt-24 space-y-2">
-              <SharePosting vacancyId={p.vacancyId} title={p.content.title ?? ""} />
+              <SharePosting
+                companyId={company.id}
+                postingId={p.id}
+                vacancyId={p.vacancyId}
+                title={p.content.title ?? ""}
+                writable={!company.suspended}
+              />
               <LinkOpens count={data.counts.linkOpens} />
             </div>
           )}
