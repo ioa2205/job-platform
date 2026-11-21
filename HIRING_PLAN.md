@@ -1474,6 +1474,41 @@ Added on 21 November 2026, after H13, at the owner's request. The page `/employe
 
 Size: S.
 
+### H15 — New vacancies are found by search at once
+
+Added on 21 November 2026, after H14, from an owner report: a vacancy published on the platform did not appear in the candidate's search, although its link opened. The production log shows the order of events:
+- the vacancy was published (14:56) and its public page answered;
+- the candidate searched eight times between 14:58 and 14:59, and each search took about 6 seconds;
+- the candidate then opened the vacancy from its link (14:59) and applied (15:08).
+
+**Cause:**
+- Search looks only at the candidate's own matches.
+- A new vacancy gets those matches from a background job, `match-vacancy`, which goes through every candidate one by one. Until the job reaches someone, the vacancy does not exist for that person's search. Opening the link worked because the vacancy page scores the vacancy on the spot.
+- This affects collected vacancies too, but only an employer checks right after posting.
+
+**Second problem:** the fuzzy word check (`word_similarity(term, text) >= 0.7`) is a function call, so PostgreSQL cannot use the trigram index on `discovery_text` and computes it for every match.
+
+**Questions asked before building:**
+- *Should search wait for the background job?* No. Search is the moment a candidate asks for something specific. A live vacancy that fits the words must be there, matched or not.
+- *Does scoring on the spot cost much?* No. Only vacancies that fit the search, are live and visible, and have no match for this person yet are scored: at most 30 per search, newest first. The rules and code are the same as on the vacancy page, with no AI. Once the background job has run, there is nothing left to score.
+- *Should candidates filter by source (Telegram, HH, the platform)?* No. A candidate chooses a job, not a channel. The difference that matters to them is already on the card: "Posted by the employer", plus "Verified" when a person checked the company. The vacancy page already names the channel or HH and links to the original post. A source filter would add a control and teach people to think about channels, which the assistant should handle. This was the owner's idea, offered as a question, and it was decided against.
+
+**Backend** (`modules/feed/routes.ts`)
+
+1. **Search scores what it finds.** On the New and Explore tabs, a search or filter first looks in the visible, live catalogue for vacancies that fit it and have no match for this person, up to 30 of them. It scores them as the vacancy page does, then runs the normal query, so they appear with their fit. The confidence filter depends on a match, so it is not part of this lookup.
+2. **The index is used.** The word check becomes `term <% discovery_text and word_similarity(term, discovery_text) >= 0.7`. The `<%` operator uses the GIN trigram index, and its default threshold (0.6) is below 0.7, so the results are the same.
+
+**Tests**
+- A vacancy published after the candidate's catalogue was ready, with `match-vacancy` not run, is found by a search for its title. It then has the same fit as on its page. It still does not appear on the New tab without a search.
+- A vacancy outside the search's words is not scored.
+- Vacancies of a paused posting or a suspended company are never scored or shown.
+
+**Done when**
+- [ ] A vacancy published a second ago is found by a search for its title.
+- [ ] A search uses the trigram index for its word check.
+
+Size: S.
+
 ## 8. Rules for every milestone
 
 **Security and privacy**
@@ -1662,3 +1697,4 @@ Nothing in this plan waits for the owner except:
 - [x] H12 — Team
 - [x] H13 — Admin: safety and operations
 - [x] H14 — The employers page
+- [ ] H15 — New vacancies are found by search at once
