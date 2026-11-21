@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { QueryState, Skeleton } from "@/components/States";
+import { BrandPanels } from "@/features/employer/BrandPanels";
 import { CompanyForm } from "@/features/employer/CompanyForm";
 import { companyQueryOptions } from "@/features/employer/queries";
 import { Team } from "@/features/employer/Team";
@@ -9,7 +10,7 @@ import { useWorkspace } from "@/features/employer/workspace";
 import { useI18n } from "@/i18n";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 
-/** Company (like Account settings, D09-S01): profile, verification, team. */
+/** Company (like Account settings, D09-S01): profile, verification, the public page, logo and photos, channel, team. */
 export const Route = createFileRoute("/employer/company")({ component: CompanyPage });
 
 function CompanyPage() {
@@ -34,6 +35,8 @@ function CompanyPage() {
             </section>
             <div className="min-w-0 space-y-12">
               <VerificationPanel company={data} />
+              {/* HIRING_PLAN.md H11. */}
+              <BrandPanels company={data} telegramLinked={me.telegram.linked} />
               <Team company={data} me={me.id} />
             </div>
           </div>
