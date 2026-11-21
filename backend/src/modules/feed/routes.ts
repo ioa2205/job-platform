@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, or, sql, type SQL } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { config } from "../../config.js";
@@ -162,6 +162,38 @@ const matchOut = (m: MatchRow) => ({
   createdAt: m.createdAt.toISOString(),
 });
 
+/** At most this many unmatched vacancies are scored for one search; newest first, the background job does the rest. */
+const UNMATCHED_SEARCH_LIMIT = 30;
+
+/**
+ * HIRING_PLAN.md H15: search must not wait for the background job that matches a new vacancy to every candidate.
+ * Live, visible vacancies that fit the search and have no match for this person are scored now, as the vacancy
+ * page does for a link, so they appear with their fit.
+ */
+async function scoreUnmatched(userId: string, where: SQL | undefined) {
+  const fresh = await db
+    .select()
+    .from(vacancies)
+    .where(
+      and(
+        visibleVacancy(userId),
+        where,
+        sql`not exists (select 1 from matches m where m.user_id = ${userId}::uuid and m.vacancy_id = ${vacancies.id})`,
+      ),
+    )
+    .orderBy(desc(vacancies.firstSeenAt))
+    .limit(UNMATCHED_SEARCH_LIMIT);
+  if (!fresh.length) return;
+  const profile = await buildProfile(userId);
+  for (const v of fresh)
+    await saveMatch(
+      userId,
+      v.id,
+      scoreMatch(profile, v, config.USD_UZS_RATE),
+      config.CANDIDATE_ASSESSMENT_MODE === "legacy" ? null : assessCandidate(profile, v),
+    );
+}
+
 export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
   app.addHook("preHandler", requireUser);
 
@@ -200,15 +232,17 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
       const decision = tab === "new" || tab === "explore" ? "none" : tab === "applied" ? "apply" : tab === "saved" ? "save" : "skip";
       const { eligible, rank, live, shortlist } = feedRules();
       const terms = q ? searchTerms(q) : [];
+      // `<%` lets PostgreSQL use the trigram index; its default threshold (0.6) is below 0.7, so the result is the same.
       const textMatch = terms.length
         ? or(
             ...terms.map(
               (term) =>
-                sql`(${vacancies.discoveryText} like ${`%${escapeLike(term)}%`} escape '\\' or word_similarity(${term}, ${vacancies.discoveryText}) >= 0.7)`,
+                sql`(${vacancies.discoveryText} like ${`%${escapeLike(term)}%`} escape '\\' or (${term} <% ${vacancies.discoveryText} and word_similarity(${term}, ${vacancies.discoveryText}) >= 0.7))`,
             ),
           )
         : undefined;
-      const filters = and(
+      // What the vacancy itself must satisfy; the confidence filter needs a match and is added below.
+      const vacancyFilters = and(
         textMatch,
         location
           ? sql`${vacancies.city} is not null and lower(${vacancies.city}) like ${`%${escapeLike((canonicalCity(location) ?? location).toLowerCase())}%`} escape '\\'`
@@ -219,12 +253,12 @@ export const feedRoutes: FastifyPluginAsyncZod = async (app) => {
           ? sql`((${vacancies.salaryMin} is null and ${vacancies.salaryMax} is null) or ${vacancies.salaryCurrency} is distinct from ${salaryCurrency} or ${vacancies.salaryPeriod} is distinct from ${salaryPeriod} or ${vacancies.salaryMax} is null or ${vacancies.salaryMax} >= ${salaryMin})`
           : undefined,
         days ? sql`${vacancies.lastSeenAt} >= now() - ${days} * interval '1 day'` : undefined,
-        confidence === "any" ? undefined : sql`${matches.assessment}->>'confidence' = ${confidence}`,
       );
+      const filters = and(vacancyFilters, confidence === "any" ? undefined : sql`${matches.assessment}->>'confidence' = ${confidence}`);
       const common = and(eq(matches.userId, user.id), visibleVacancy(user.id));
-      const hasActiveSearch = Boolean(
-        terms.length || location || workFormat !== "any" || statedSalary === "true" || salaryMin || days || confidence !== "any",
-      );
+      const searchesCatalogue = Boolean(terms.length || location || workFormat !== "any" || statedSalary === "true" || salaryMin || days);
+      const hasActiveSearch = searchesCatalogue || confidence !== "any";
+      if (searchesCatalogue && (tab === "new" || tab === "explore")) await scoreUnmatched(user.id, and(vacancyFilters, live));
       // Historical decisions remain reachable even after a preference or status change.
       // When candidates actively search or filter on the default tab, include jobs outside their profile shortlist.
       const where = and(
