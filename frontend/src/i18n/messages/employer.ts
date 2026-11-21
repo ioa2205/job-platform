@@ -188,8 +188,8 @@ export const employerEn = {
   landing: {
     nav: "For employers",
     eyebrow: "For employers",
-    title: "Hire from prepared applications, not private messages.",
-    lead: "Post the vacancy you already wrote. Applicants arrive in one inbox with a clean CV, and every answer you give reaches them.",
+    title: "Hire with an assistant that reads every CV.",
+    lead: "It writes the vacancy with you, checks every CV against your must-haves in the CV’s own words, and helps you answer everyone. Every decision stays yours.",
     cta: "Post a vacancy",
     login: "I already have an account",
     note: "Free. Set up your company first; it takes a minute.",
@@ -394,8 +394,8 @@ export const employerRu = {
   landing: {
     nav: "Работодателям",
     eyebrow: "Работодателям",
-    title: "Нанимайте по готовым откликам, а не по личным сообщениям.",
-    lead: "Опубликуйте вакансию, которую вы уже написали. Отклики приходят в один список с аккуратным резюме, и каждый ваш ответ доходит до кандидата.",
+    title: "Нанимайте с помощником, который читает каждое резюме.",
+    lead: "Он пишет вакансию вместе с вами, проверяет каждое резюме по вашим обязательным требованиям словами самого резюме и помогает ответить всем. Все решения остаются за вами.",
     cta: "Разместить вакансию",
     login: "У меня уже есть аккаунт",
     note: "Бесплатно. Сначала создайте компанию — это займёт минуту.",
@@ -601,8 +601,8 @@ export const employerUz = {
   landing: {
     nav: "Ish beruvchilarga",
     eyebrow: "Ish beruvchilarga",
-    title: "Shaxsiy xabarlardan emas, tayyor arizalardan xodim tanlang.",
-    lead: "Allaqachon yozgan vakansiyangizni joylang. Arizalar toza rezyume bilan bitta ro‘yxatga keladi va har bir javobingiz nomzodga yetib boradi.",
+    title: "Har bir rezyumeni o‘qiydigan yordamchi bilan xodim toping.",
+    lead: "U vakansiyani siz bilan birga yozadi, har bir rezyumeni majburiy talablaringiz bo‘yicha rezyumening o‘z so‘zlari bilan tekshiradi va hammaga javob berishga yordam beradi. Har bir qaror sizniki.",
     cta: "Vakansiya joylash",
     login: "Hisobim bor",
     note: "Bepul. Avval kompaniyangizni yarating, bu bir daqiqa oladi.",
@@ -808,8 +808,8 @@ export const employerCyrl = {
   landing: {
     nav: "Иш берувчиларга",
     eyebrow: "Иш берувчиларга",
-    title: "Шахсий хабарлардан эмас, тайёр аризалардан ходим танланг.",
-    lead: "Аллақачон ёзган вакансиянгизни жойланг. Аризалар тоза резюме билан битта рўйхатга келади ва ҳар бир жавобингиз номзодга етиб боради.",
+    title: "Ҳар бир резюмени ўқийдиган ёрдамчи билан ходим топинг.",
+    lead: "У вакансияни сиз билан бирга ёзади, ҳар бир резюмени мажбурий талабларингиз бўйича резюменинг ўз сўзлари билан текширади ва ҳаммага жавоб беришга ёрдам беради. Ҳар бир қарор сизники.",
     cta: "Вакансия жойлаш",
     login: "Ҳисобим бор",
     note: "Бепул. Аввал компаниянгизни яратинг, бу бир дақиқа олади.",
