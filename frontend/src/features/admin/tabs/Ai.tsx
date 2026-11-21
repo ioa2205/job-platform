@@ -155,6 +155,60 @@ export function AiTab({ data, days }: { data: Analytics; days: number }) {
         </Panel>
       )}
 
+      {report && (
+        <Panel title={t("admin.aieTitle")} note={t("admin.aieBody")}>
+          <div data-testid="admin-ai-employer" className="space-y-5">
+            {report.employer.byTask.length ? (
+              <>
+                <DataTable label={t("admin.aieTitle")} headers={[t("admin.task"), t("admin.calls"), t("admin.failures"), t("admin.cost")]}>
+                  {report.employer.byTask.map((row) => (
+                    <tr key={row.task}>
+                      <td>{taskLabel(row.task)}</td>
+                      <td className="tabular-nums">{number(row.calls)}</td>
+                      <td className="tabular-nums">{number(row.failures)}</td>
+                      <td className="tabular-nums">{usd(row.estimatedCostUsd)}</td>
+                    </tr>
+                  ))}
+                </DataTable>
+                <DataTable
+                  label={t("admin.aieByCompany")}
+                  headers={[t("admin.aieCompany"), t("admin.calls"), t("admin.failures"), t("admin.cost")]}
+                >
+                  {report.employer.byCompany.map((row) => (
+                    <tr key={row.companyId}>
+                      <td className="break-words">{row.name}</td>
+                      <td className="tabular-nums">{number(row.calls)}</td>
+                      <td className="tabular-nums">{number(row.failures)}</td>
+                      <td className="tabular-nums">{usd(row.estimatedCostUsd)}</td>
+                    </tr>
+                  ))}
+                </DataTable>
+              </>
+            ) : (
+              <p className="text-sm text-ink-3">{t("admin.aieEmpty")}</p>
+            )}
+            <div>
+              <h3 className="text-sm font-semibold">{t("admin.aieDrafts")}</h3>
+              <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-4 text-sm sm:grid-cols-4">
+                {(
+                  [
+                    [t("admin.aieDraftsMade"), report.employer.drafts.made],
+                    [t("admin.aieDraftsKept"), report.employer.drafts.kept],
+                    [t("admin.aieDraftsDiscarded"), report.employer.drafts.discarded],
+                    [t("admin.aieDraftsOpen"), report.employer.drafts.open],
+                  ] as const
+                ).map(([label, value]) => (
+                  <div key={label} className="min-w-0">
+                    <dt className="text-xs text-ink-3">{label}</dt>
+                    <dd className="mt-1 font-semibold tabular-nums">{number(value)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+        </Panel>
+      )}
+
       {data.costControls && <CostControls data={data.costControls} costs={costsQuery.data} />}
 
       <Panel

@@ -1,5 +1,6 @@
 import { adminCodesEn, adminCodesRu, adminCodesUzLatn } from "./admin-codes";
 import { adminEmployersEn, adminEmployersRu, adminEmployersUzLatn } from "./admin-employers";
+import { adminHealthEn, adminHealthRu, adminHealthUzLatn } from "./admin-health";
 import { adminModerationEn, adminModerationRu, adminModerationUzLatn } from "./admin-moderation";
 import { adminSafetyEn, adminSafetyRu, adminSafetyUzLatn } from "./admin-safety";
 import { adminSecondStepEn, adminSecondStepRu, adminSecondStepUzCyrl, adminSecondStepUzLatn } from "./admin-second-step";
@@ -12,6 +13,7 @@ export const adminEn = {
   ...insightsEn,
   ...adminCodesEn,
   ...adminEmployersEn,
+  ...adminHealthEn,
   ...adminModerationEn,
   ...adminSafetyEn,
   ...adminSecondStepEn,
@@ -165,6 +167,7 @@ export const adminRu = {
   ...insightsRu,
   ...adminCodesRu,
   ...adminEmployersRu,
+  ...adminHealthRu,
   ...adminModerationRu,
   ...adminSafetyRu,
   ...adminSecondStepRu,
@@ -318,6 +321,7 @@ export const adminUzLatn = {
   ...insightsUzLatn,
   ...adminCodesUzLatn,
   ...adminEmployersUzLatn,
+  ...adminHealthUzLatn,
   ...adminModerationUzLatn,
   ...adminSafetyUzLatn,
   ...adminSecondStepUzLatn,

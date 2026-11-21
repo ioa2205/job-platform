@@ -8,6 +8,8 @@ import { config } from "@/lib/config";
 import { errorMessage } from "@/lib/errorMessage";
 import { ConfirmDialog, DataTable, Drawer, Pager, Panel, SectionNote, Stat } from "../components";
 import {
+  HEALTH_SORTS,
+  type HealthSort,
   REFUSAL_REASONS,
   SUSPENSION_REASONS,
   type AdminCompaniesQuery,
@@ -25,6 +27,7 @@ import {
   useUnclaimVacancy,
 } from "../queries";
 import { useAdminFormats } from "../useAdminFormats";
+import { LimitsSection, Signals, VerificationHelper } from "./EmployerSafety";
 
 type Target = { id: string; name: string };
 type Action = { kind: "approve" | "refuse" | "unverify" | "restore"; company: Target } | { kind: "suspend"; company: Target };
@@ -207,6 +210,9 @@ function Queue({ timezone, onAction, onOpen }: { timezone: string; onAction: (a:
                     {c.duplicateStir && (
                       <p className="mt-3 rounded-tile bg-apricot-soft px-3 py-2 text-xs text-apricot-ink">{t("admin.empDuplicateStir")}</p>
                     )}
+                    <div className="mt-4">
+                      <VerificationHelper companyId={c.id} timezone={timezone} />
+                    </div>
                     <div className="mt-4 flex flex-wrap gap-2">
                       <Button onClick={() => onAction({ kind: "approve", company: c })}>{t("admin.empApprove")}</Button>
                       <Button variant="secondary" onClick={() => onAction({ kind: "refuse", company: c })}>
@@ -348,6 +354,43 @@ function RemoveImageDialog({ target, onClose }: { target: ImageTarget | null; on
 const adminImage = (companyId: string, path: string, version: string) =>
   `${config.apiUrl}/api/v1/admin/companies/${companyId}/${path}?v=${encodeURIComponent(version)}`;
 
+/** The health numbers (H13) of one company, as labelled pairs. */
+function HealthSection({ health, timezone }: { health: AdminCompany["health"]; timezone: string }) {
+  const { t } = useAdminFormats(timezone);
+  const cells = useHealthCells(timezone)(health);
+  return (
+    <section aria-labelledby="emp-health" className="rounded-panel bg-surface p-5" data-testid="admin-health">
+      <h3 id="emp-health" className="text-sm font-semibold">
+        {t("admin.hlTitle")}
+      </h3>
+      <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+        {cells.map(([label, value]) => (
+          <div key={label} className="min-w-0">
+            <dt className="text-xs text-ink-3">{label}</dt>
+            <dd className="mt-0.5 font-medium tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 text-xs text-ink-3">{t("admin.hlNote")}</p>
+    </section>
+  );
+}
+
+/** Labels and formatted values of the health columns, in table order. */
+function useHealthCells(timezone: string) {
+  const { t, number, pct, usd, date } = useAdminFormats(timezone);
+  return (h: AdminCompany["health"]): Array<[string, string]> => [
+    [t("admin.hlAnswerRate"), h.answerRate === null ? "—" : pct(h.answerRate)],
+    [t("admin.hlMedian"), h.medianDaysToAnswer === null ? "—" : number(h.medianDaysToAnswer)],
+    [t("admin.hlWaiting"), number(h.waitingOver7d)],
+    [t("admin.hlDownloads"), `${number(h.cvDownloads30d)} · ${number(h.exports30d)}`],
+    [t("admin.hlAdded"), number(h.added30d)],
+    [t("admin.hlReports"), number(h.reports30d)],
+    [t("admin.hlAi"), usd(h.aiUsd30d)],
+    [t("admin.hlLastActive"), h.lastActiveAt ? date(h.lastActiveAt) : t("admin.hlNever")],
+  ];
+}
+
 function CompanyDetailBody({
   detail,
   timezone,
@@ -423,6 +466,7 @@ function CompanyDetailBody({
         {c.duplicateStir && (
           <p className="rounded-tile bg-apricot-soft px-3 py-2 text-xs text-apricot-ink">{t("admin.empDuplicateStir")}</p>
         )}
+        {(c.request || c.verification === "pending") && <VerificationHelper companyId={c.id} timezone={timezone} />}
         <div className="flex flex-wrap gap-2 pt-1">
           {c.verification === "pending" && (
             <>
@@ -466,6 +510,10 @@ function CompanyDetailBody({
         </dl>
         {c.about && <p className="mt-4 text-sm leading-relaxed break-words whitespace-pre-wrap text-ink-2">{c.about}</p>}
       </section>
+
+      <HealthSection health={c.health} timezone={timezone} />
+
+      <LimitsSection companyId={c.id} timezone={timezone} />
 
       <section aria-labelledby="emp-images" className="space-y-4 rounded-panel bg-surface p-5" data-testid="admin-images">
         <div>
@@ -683,7 +731,9 @@ export function EmployersTab({ timezone = "Asia/Tashkent", days = 30 }: { timezo
   const [page, setPage] = useState(1);
   const [verification, setVerification] = useState<(typeof VERIFICATIONS)[number]>("all");
   const [suspended, setSuspended] = useState<(typeof SUSPENSIONS)[number]>("all");
+  const [sort, setSort] = useState<HealthSort | "">("");
   const [openId, setOpenId] = useState<string | null>(null);
+  const healthCells = useHealthCells(timezone);
   const [action, setAction] = useState<Action | null>(null);
 
   const query: AdminCompaniesQuery = {
@@ -691,6 +741,7 @@ export function EmployersTab({ timezone = "Asia/Tashkent", days = 30 }: { timezo
     page,
     ...(verification === "all" ? {} : { verification }),
     ...(suspended === "all" ? {} : { suspended }),
+    ...(sort ? { sort } : {}),
   };
   const list = useAdminCompanies(query);
   const filtered = q !== "" || verification !== "all" || suspended !== "all";
@@ -698,6 +749,7 @@ export function EmployersTab({ timezone = "Asia/Tashkent", days = 30 }: { timezo
   return (
     <div className="space-y-6">
       <Queue timezone={timezone} onAction={setAction} onOpen={setOpenId} />
+      <Signals timezone={timezone} onOpen={setOpenId} onSuspend={(company) => setAction({ kind: "suspend", company })} />
       <Summary days={days} timezone={timezone} />
 
       <form
@@ -722,7 +774,7 @@ export function EmployersTab({ timezone = "Asia/Tashkent", days = 30 }: { timezo
         <Button type="submit">{t("admin.searchButton")}</Button>
       </form>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
         <label className="block rounded-tile bg-surface px-3.5 py-2 text-xs">
           <span className="block text-ink-3">{t("admin.empFilterVerification")}</span>
           <select
@@ -757,23 +809,48 @@ export function EmployersTab({ timezone = "Asia/Tashkent", days = 30 }: { timezo
             ))}
           </select>
         </label>
+        <label className="block rounded-tile bg-surface px-3.5 py-2 text-xs">
+          <span className="block text-ink-3">{t("admin.hlSort")}</span>
+          <select
+            value={sort}
+            onChange={(e) => {
+              setSort(e.target.value as HealthSort | "");
+              setPage(1);
+            }}
+            className="mt-1 w-full bg-transparent text-sm font-medium text-ink outline-none"
+          >
+            <option value="">{t("admin.hlSortDefault")}</option>
+            {HEALTH_SORTS.map((v) => (
+              <option key={v} value={v}>
+                {t(`admin.hlSort_${v}`)}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
       <QueryState query={list}>
         {(data) => (
           <>
-            <Panel title={t("admin.empDirectory")} note={t("admin.empPagination", { page: data.page, total: data.total })}>
+            <Panel
+              title={t("admin.empDirectory")}
+              note={`${t("admin.empPagination", { page: data.page, total: data.total })} · ${t("admin.hlNote")}`}
+            >
               {data.items.length ? (
                 <DataTable
                   label={t("admin.empDirectory")}
                   headers={[
                     t("admin.empName"),
                     t("admin.empState"),
-                    t("admin.empCity"),
-                    t("admin.empMembers"),
                     t("admin.empLivePostings"),
-                    t("admin.empAdded"),
-                    t("admin.empCreated"),
+                    t("admin.hlAnswerRate"),
+                    t("admin.hlMedian"),
+                    t("admin.hlWaiting"),
+                    t("admin.hlDownloads"),
+                    t("admin.hlAdded"),
+                    t("admin.hlReports"),
+                    t("admin.hlAi"),
+                    t("admin.hlLastActive"),
                   ]}
                 >
                   {data.items.map((c) => (
@@ -786,17 +863,21 @@ export function EmployersTab({ timezone = "Asia/Tashkent", days = 30 }: { timezo
                         >
                           {c.name}
                         </button>
-                        <p className="mt-1 text-xs text-ink-3">{t(`admin.emp_kind_${c.kind}`)}</p>
+                        <p className="mt-1 text-xs text-ink-3">
+                          {t(`admin.emp_kind_${c.kind}`)}
+                          {c.city ? ` · ${c.city}` : ""} · {t("admin.empMembers")}: {number(c.membersCount)} · {date(c.createdAt)}
+                        </p>
                       </td>
                       <td>
                         <StateTag company={c} />
                         {c.duplicateStir && <p className="mt-1 text-xs text-apricot-ink">{t("admin.empStir")} ⚠</p>}
                       </td>
-                      <td>{c.city ?? t("admin.none")}</td>
-                      <td className="tabular-nums">{number(c.membersCount)}</td>
                       <td className="tabular-nums">{number(c.livePostings)}</td>
-                      <td className="tabular-nums">{number(c.addedApplicants)}</td>
-                      <td className="whitespace-nowrap">{date(c.createdAt)}</td>
+                      {healthCells(c.health).map(([label, value], i) => (
+                        <td key={label} className={cn("tabular-nums", i === 7 ? "whitespace-nowrap" : undefined)}>
+                          {value}
+                        </td>
+                      ))}
                     </tr>
                   ))}
                 </DataTable>

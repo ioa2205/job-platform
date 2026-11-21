@@ -310,6 +310,95 @@ export function useUnclaimVacancy() {
   });
 }
 
+// ── Safety and operations (HIRING_PLAN.md H13) ──────────────────────────────
+
+export type HealthSort = NonNullable<AdminCompaniesQuery["sort"]>;
+export const HEALTH_SORTS = [
+  "answerRate",
+  "waiting",
+  "downloads",
+  "reports",
+  "aiUsd",
+  "lastActive",
+] as const satisfies readonly HealthSort[];
+export type CompanyHealth = AdminCompany["health"];
+
+export type SignalsReport = paths["/api/v1/admin/signals"]["get"]["responses"][200]["content"]["application/json"];
+export type CompanySignal = SignalsReport["items"][number];
+export type SignalStatus = "open" | "dismissed";
+
+/** Signals the daily job raised (open) or that an admin dismissed while they last. */
+export function useCompanySignals(status: SignalStatus) {
+  return useQuery({
+    queryKey: ["admin", "signals", status],
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/signals", { params: { query: { status } }, signal })),
+    staleTime: 30_000,
+  });
+}
+
+export function useDismissSignal() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, note }: { id: string; note: string }) =>
+      unwrap(api.POST("/api/v1/admin/signals/{id}/dismiss", { params: { path: { id } }, body: { note } })),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["admin", "signals"] }),
+  });
+}
+
+/** Computes the signals now instead of waiting for the morning run (no AI). */
+export function useCheckSignals() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => unwrap(api.POST("/api/v1/admin/signals/check")),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["admin", "signals"] }),
+  });
+}
+
+export type CompanyLimits = paths["/api/v1/admin/employers/{id}/limits"]["get"]["responses"][200]["content"]["application/json"]["limits"];
+export type LimitsChange = paths["/api/v1/admin/employers/{id}/limits"]["patch"]["requestBody"]["content"]["application/json"];
+
+export function useCompanyLimits(id: string) {
+  return useQuery({
+    queryKey: ["admin", "company-limits", id],
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/employers/{id}/limits", { params: { path: { id } }, signal })),
+    staleTime: 30_000,
+  });
+}
+
+/** A number sets an override, null returns to the default; recorded in the audit log. */
+export function useSetCompanyLimits() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: LimitsChange }) =>
+      unwrap(api.PATCH("/api/v1/admin/employers/{id}/limits", { params: { path: { id } }, body })),
+    onSuccess: (data, { id }) => {
+      client.setQueryData(["admin", "company-limits", id], data);
+      void client.invalidateQueries({ queryKey: ["admin", "company"] });
+    },
+  });
+}
+
+export type VerificationHelp =
+  paths["/api/v1/admin/companies/{id}/verification-help"]["get"]["responses"][200]["content"]["application/json"];
+export type VerificationCheck =
+  paths["/api/v1/admin/companies/{id}/verification-check"]["post"]["responses"][200]["content"]["application/json"];
+
+/** STIR, names against the domain and handle, the registry link. Computed from stored strings; no model call. */
+export function useVerificationHelp(id: string) {
+  return useQuery({
+    queryKey: ["admin", "verification-help", id],
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/companies/{id}/verification-help", { params: { path: { id } }, signal })),
+    staleTime: 60_000,
+  });
+}
+
+/** One AI consistency note, only when the admin asks for it. */
+export function useVerificationCheck() {
+  return useMutation({
+    mutationFn: (id: string) => unwrap(api.POST("/api/v1/admin/companies/{id}/verification-check", { params: { path: { id } } })),
+  });
+}
+
 // ── Moderation (EMPLOYER_ADMIN_PLAN.md M3) ──────────────────────────────────
 
 export type AdminPostingsReport = paths["/api/v1/admin/postings"]["get"]["responses"][200]["content"]["application/json"];

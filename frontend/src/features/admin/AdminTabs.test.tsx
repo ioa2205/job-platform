@@ -251,6 +251,11 @@ const aiFixture: AiReport = {
     reported: 1,
     reportedPer100: 33.3,
   },
+  employer: {
+    byTask: [{ task: "employer_applicant_review", calls: 3, failures: 0, estimatedCostUsd: 0.004 }],
+    byCompany: [{ companyId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", name: "Oila Market", calls: 3, failures: 0, estimatedCostUsd: 0.004 }],
+    drafts: { made: 2, kept: 1, discarded: 1, open: 0 },
+  },
 };
 
 const growthFixture: GrowthReport = {
