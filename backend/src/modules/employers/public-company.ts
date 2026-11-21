@@ -128,7 +128,11 @@ export const PublicCompany = z.object({
 
 async function sendImage(reply: FastifyReply, image: CompanyImage, requestedVersion: string | undefined, open: boolean) {
   // A link with the current version never changes; an old one is answered with the new image for a short while.
-  const cache = !open ? "private, no-store" : requestedVersion === image.version ? "public, max-age=31536000, immutable" : "public, max-age=600";
+  const cache = !open
+    ? "private, no-store"
+    : requestedVersion === image.version
+      ? "public, max-age=31536000, immutable"
+      : "public, max-age=600";
   return reply
     .header("Cache-Control", cache)
     .header("X-Content-Type-Options", "nosniff")

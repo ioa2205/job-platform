@@ -77,8 +77,14 @@ function facts(input: PostInput, locale: Locale) {
     pay: formatSalary(v, locale),
     place: place.join(" · "),
     schedule: v.schedule ? t(locale, `tgpost_schedule.${v.schedule}`) : null,
-    duties: v.responsibilities.map((d) => d.trim()).filter(Boolean).slice(0, DUTIES),
-    musts: input.mustHaves.map((m) => m.trim()).filter(Boolean).slice(0, MUSTS),
+    duties: v.responsibilities
+      .map((d) => d.trim())
+      .filter(Boolean)
+      .slice(0, DUTIES),
+    musts: input.mustHaves
+      .map((m) => m.trim())
+      .filter(Boolean)
+      .slice(0, MUSTS),
   };
 }
 
@@ -207,4 +213,3 @@ export async function writeTelegramPost(company: Company, userId: string, input:
   }
   return { text: templatePost(input), source: "template" };
 }
-

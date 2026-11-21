@@ -91,9 +91,7 @@ export async function connectChannel(company: Company, memberId: string, input: 
     if (!chat) throw refuse(404, "channel_not_found", "Telegram doesn't know this channel");
     if (chat.type !== "channel") throw refuse(409, "not_a_channel", "This is not a channel");
     bot = await tg.member(chat.id, await tg.botId());
-    person = await tg
-      .member(chat.id, member.telegramId)
-      .catch((): MemberInfo => ({ status: "left", canPost: false }));
+    person = await tg.member(chat.id, member.telegramId).catch((): MemberInfo => ({ status: "left", canPost: false }));
   } catch (error) {
     if (error instanceof ApiError) throw error;
     logger.warn({ err: error instanceof Error ? error.message : error, companyId: company.id }, "Telegram channel check failed");

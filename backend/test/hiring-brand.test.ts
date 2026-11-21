@@ -141,7 +141,8 @@ async function upload(client: Client, url: string, data: Buffer) {
 }
 
 const anon = () => new Client(app);
-const share = (path: string, client = anon()) => app.inject({ method: "GET", url: `/api/v1/public/share/${path}`, headers: { cookie: client.cookie } });
+const share = (path: string, client = anon()) =>
+  app.inject({ method: "GET", url: `/api/v1/public/share/${path}`, headers: { cookie: client.cookie } });
 
 describe("slugs", () => {
   it("transliterates Cyrillic and makes ASCII slugs", () => {
@@ -190,7 +191,9 @@ describe("slugs", () => {
     expect(ok.body.slug).toBe("chorsu-savdo");
     const detail = await admin.client.req("GET", `/api/v1/admin/companies/${b.companyId}`);
     expect(detail.body.company.slug).toBe("chorsu-savdo");
-    expect(detail.body.history.find((h: { type: string }) => h.type === "admin.company_slug_changed").details).toEqual({ slug: "chorsu-savdo" });
+    expect(detail.body.history.find((h: { type: string }) => h.type === "admin.company_slug_changed").details).toEqual({
+      slug: "chorsu-savdo",
+    });
     // Members cannot: the profile ignores it and there is no route.
     await a.client.req("PATCH", a.base, { slug: "mine" } as never);
     expect(await slugOf(a.companyId)).toBe("oila-market");
@@ -244,12 +247,16 @@ describe("logo and photos", () => {
     void owner;
     await db.execute(
       // A recruiter of the same company.
-      (await import("drizzle-orm")).sql`insert into company_members (company_id, user_id, role) values (${c.companyId}, ${recruiter.user.id}, 'recruiter')`,
+      (await import("drizzle-orm"))
+        .sql`insert into company_members (company_id, user_id, role) values (${c.companyId}, ${recruiter.user.id}, 'recruiter')`,
     );
     expect(JSON.parse((await upload(recruiter.client, `${c.base}/logo`, await picture())).body).error.code).toBe("owner_only");
     const stranger = await company({ name: "Other" });
     expect((await upload(stranger.client, `${c.base}/logo`, await picture())).statusCode).toBe(404);
-    expect((await app.inject({ method: "GET", url: `${c.base}/photos/${randomUUID()}`, headers: { cookie: stranger.client.cookie } })).statusCode).toBe(404);
+    expect(
+      (await app.inject({ method: "GET", url: `${c.base}/photos/${randomUUID()}`, headers: { cookie: stranger.client.cookie } }))
+        .statusCode,
+    ).toBe(404);
   });
 
   it("admins see and remove images, and the removal is audited", async () => {
@@ -259,7 +266,11 @@ describe("logo and photos", () => {
     const admin = await account("admin");
     const detail = await admin.client.req("GET", `/api/v1/admin/companies/${c.companyId}`);
     expect(detail.body.company.images.logo).not.toBeNull();
-    const seen = await app.inject({ method: "GET", url: `/api/v1/admin/companies/${c.companyId}/logo`, headers: { cookie: admin.client.cookie } });
+    const seen = await app.inject({
+      method: "GET",
+      url: `/api/v1/admin/companies/${c.companyId}/logo`,
+      headers: { cookie: admin.client.cookie },
+    });
     expect(seen.statusCode).toBe(200);
     expect((await admin.client.req("DELETE", `/api/v1/admin/companies/${c.companyId}/logo`)).body).toEqual({ removed: true });
     expect((await admin.client.req("DELETE", `/api/v1/admin/companies/${c.companyId}/photos/${photo}`)).body).toEqual({ removed: true });
@@ -433,7 +444,12 @@ describe("ready Telegram post", () => {
     expect(full.body.text).not.toContain("+998901234567");
 
     const long = templatePost({
-      vacancy: { ...CONTENT, description: "x", locationText: null, responsibilities: ["y".repeat(400), "z".repeat(400), "w".repeat(400)] } as never,
+      vacancy: {
+        ...CONTENT,
+        description: "x",
+        locationText: null,
+        responsibilities: ["y".repeat(400), "z".repeat(400), "w".repeat(400)],
+      } as never,
       mustHaves: ["m".repeat(300)],
       link: "https://app.example.uz/v/1",
       style: "full",
@@ -470,11 +486,13 @@ describe("ready Telegram post", () => {
     expect((await c.client.req("POST", url, { style: "full" })).body.source).toBe("template");
 
     const draft = await c.client.req("POST", `${c.base}/postings`, { content: CONTENT });
-    expect((await c.client.req("POST", `${c.base}/postings/${draft.body.posting.id}/telegram-post`, { style: "short" })).body.error.code).toBe(
-      "posting_not_live",
-    );
+    expect(
+      (await c.client.req("POST", `${c.base}/postings/${draft.body.posting.id}/telegram-post`, { style: "short" })).body.error.code,
+    ).toBe("posting_not_live");
     const stranger = await company({ name: "Other" });
-    expect((await stranger.client.req("POST", `${stranger.base}/postings/${postingId}/telegram-post`, { style: "short" })).status).toBe(404);
+    expect((await stranger.client.req("POST", `${stranger.base}/postings/${postingId}/telegram-post`, { style: "short" })).status).toBe(
+      404,
+    );
   });
 });
 
@@ -568,7 +586,9 @@ describe("the company's own channel", () => {
       "not_verified",
     );
     const c = await company();
-    expect((await c.client.req("PUT", `${c.base}/telegram-channel`, { username: "@oila_jobs" })).body.error.code).toBe("telegram_not_linked");
+    expect((await c.client.req("PUT", `${c.base}/telegram-channel`, { username: "@oila_jobs" })).body.error.code).toBe(
+      "telegram_not_linked",
+    );
     await db.update(users).set({ telegramId: ++tgIds }).where(eq(users.id, c.user.id));
     expect((await c.client.req("PUT", `${c.base}/telegram-channel`, { username: "@oila_jobs" })).status).toBe(200);
 
@@ -621,7 +641,10 @@ describe("the company's own channel", () => {
 
 describe("answer rate", () => {
   async function applicant(companyId: string, vacancyId: string, postingId: string, daysAgo: number, answered: boolean, stage?: string) {
-    const [u] = await db.insert(users).values({ email: `${randomUUID()}@example.com` }).returning();
+    const [u] = await db
+      .insert(users)
+      .values({ email: `${randomUUID()}@example.com` })
+      .returning();
     const [a] = await db
       .insert(applications)
       .values({ userId: u!.id, vacancyId, channel: "platform", target: "", language: "uz", status: "submitted" })

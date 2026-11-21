@@ -194,7 +194,21 @@ describe("public vacancy page", () => {
     );
     expect(Object.keys(v.company).sort()).toEqual(
       // H11: the answer rate, the logo and the public page address (verified companies only).
-      ["about", "answerRate", "city", "kind", "logoUrl", "name", "replyDays", "since", "size", "slug", "telegram", "verified", "website"].sort(),
+      [
+        "about",
+        "answerRate",
+        "city",
+        "kind",
+        "logoUrl",
+        "name",
+        "replyDays",
+        "since",
+        "size",
+        "slug",
+        "telegram",
+        "verified",
+        "website",
+      ].sort(),
     );
     expect(v.company).toMatchObject({ name: "Oila Market", verified: true, size: "51-200", replyDays: null });
     // No contact of any kind: the extra phone, the company phone, apply methods.
