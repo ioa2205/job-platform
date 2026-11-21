@@ -1,3 +1,4 @@
+import { brandEn, brandErrorsEn } from "./brand";
 import { invitationKindEn, reachEn, reachErrorsEn } from "./reach";
 import { cvExportsEn } from "./cv-exports";
 import { answersNeededEn, screeningEn, screeningErrorsEn } from "./screening";
@@ -919,6 +920,7 @@ export const en = {
   notifications: { ...notificationsEn, kind: { ...notificationsEn.kind, answersNeeded: answersNeededEn, invitation: invitationKindEn } },
   screening: screeningEn,
   reach: reachEn,
+  brand: brandEn,
   legal: {
     privacy: "Privacy policy",
     terms: "Terms of use",
@@ -941,6 +943,7 @@ export const en = {
   errors: {
     ...screeningErrorsEn,
     ...reachErrorsEn,
+    ...brandErrorsEn,
     level_not_available: "That level isn’t available for this channel yet.",
     autopilot_locked: "Autopilot unlocks after you review a few applications yourself.",
     last_method: "This is your only way to log in. Add another one first.",
