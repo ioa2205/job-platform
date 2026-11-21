@@ -274,6 +274,13 @@
       "when": 1795199110847,
       "tag": "0038_h10_reach_translations_invitations",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1795233290315,
+      "tag": "0039_h11_brand_sharing",
+      "breakpoints": true
     }
   ]
 }

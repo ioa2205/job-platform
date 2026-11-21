@@ -392,6 +392,9 @@ describe("the employer's inbox", () => {
       await emp.client.req("POST", `${emp.base}/postings/${emp.postingId}/reach`),
       await emp.client.req("GET", `${emp.base}/postings/${emp.postingId}/translation`),
       await emp.client.req("GET", `${emp.base}/postings/${emp.postingId}/past-applicants`),
+      // H11: the company with its images and channel, and the ready Telegram post.
+      await emp.client.req("GET", emp.base),
+      await emp.client.req("POST", `${emp.base}/postings/${emp.postingId}/telegram-post`, { style: "short" }),
     ];
     for (const r of responses) {
       expect(r.status).toBe(200);

@@ -1,8 +1,10 @@
-import { useId, useState } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/Button";
 import { EmptyState, QueryState } from "@/components/States";
 import { useI18n } from "@/i18n";
+import { announce } from "@/lib/announce";
 import { cn } from "@/lib/cn";
+import { config } from "@/lib/config";
 import { errorMessage } from "@/lib/errorMessage";
 import { ConfirmDialog, DataTable, Drawer, Pager, Panel, SectionNote, Stat } from "../components";
 import {
@@ -16,6 +18,8 @@ import {
   useAdminCompanies,
   useAdminCompany,
   useDecideCompany,
+  useRemoveCompanyImage,
+  useSetCompanySlug,
   useEmployerSummary,
   useSuspendCompany,
   useUnclaimVacancy,
@@ -265,6 +269,85 @@ function UnclaimDialog({ target, onClose }: { target: Unclaim | null; onClose: (
   );
 }
 
+type ImageTarget = { companyId: string; company: string; photoId?: string; n?: number };
+
+/** The address of the company's public page; admins only change it (HIRING_PLAN.md H11). */
+function SlugForm({ companyId, slug }: { companyId: string; slug: string | null }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const id = useId();
+  const save = useSetCompanySlug();
+  const [value, setValue] = useState(slug ?? "");
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const next = value.trim().toLowerCase();
+    if (!next || next === slug) return;
+    save.mutate({ id: companyId, slug: next }, { onSuccess: (r) => (setValue(r.slug), announce(t("admin.empSlugSaved"))) });
+  }
+  return (
+    <form onSubmit={submit} className="space-y-2" data-testid="admin-slug">
+      <label htmlFor={id} className="block text-xs text-ink-3">
+        {t("admin.empSlug")}
+      </label>
+      {slug === null && <p className="text-sm text-ink-3">{t("admin.empSlugNone")}</p>}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-ink-3">/c/</span>
+        <input
+          id={id}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          maxLength={50}
+          autoCapitalize="none"
+          spellCheck={false}
+          aria-describedby={`${id}-help`}
+          className={cn(selectClass, "mt-0 w-auto min-w-0 flex-1 basis-40")}
+        />
+        <Button type="submit" variant="secondary" busy={save.isPending} disabled={!value.trim() || value.trim().toLowerCase() === slug}>
+          {t("admin.empSlugSave")}
+        </Button>
+      </div>
+      <p id={`${id}-help`} className="text-xs text-ink-3">
+        {t("admin.empSlugHelp")}
+      </p>
+      {save.isError && (
+        <p role="alert" className="text-sm text-danger">
+          {errorMessage(i18n, save.error)}
+        </p>
+      )}
+    </form>
+  );
+}
+
+function RemoveImageDialog({ target, onClose }: { target: ImageTarget | null; onClose: () => void }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const remove = useRemoveCompanyImage();
+  const close = () => {
+    remove.reset();
+    onClose();
+  };
+  if (!target) return null;
+  return (
+    <ConfirmDialog
+      open
+      onOpenChange={(open) => !open && !remove.isPending && close()}
+      title={
+        target.photoId
+          ? t("admin.empRemovePhotoTitle", { n: target.n ?? 1, company: target.company })
+          : t("admin.empRemoveLogoTitle", { company: target.company })
+      }
+      description={t("admin.empRemoveImageBody")}
+      confirmLabel={t("admin.empRemoveImage")}
+      busy={remove.isPending}
+      error={remove.error ? errorMessage(i18n, remove.error) : null}
+      onConfirm={() => remove.mutate({ id: target.companyId, photoId: target.photoId }, { onSuccess: close })}
+    />
+  );
+}
+
+const adminImage = (companyId: string, path: string, version: string) =>
+  `${config.apiUrl}/api/v1/admin/companies/${companyId}/${path}?v=${encodeURIComponent(version)}`;
+
 function CompanyDetailBody({
   detail,
   timezone,
@@ -276,6 +359,7 @@ function CompanyDetailBody({
 }) {
   const { t, tCode, date, eventLabel, auditDetailEntries } = useAdminFormats(timezone);
   const [unclaim, setUnclaim] = useState<Unclaim | null>(null);
+  const [image, setImage] = useState<ImageTarget | null>(null);
   const c = detail.company;
   const target = { id: c.id, name: c.name };
   // Postings by state (M3), translated; applications on the platform arrive in M5.
@@ -383,6 +467,58 @@ function CompanyDetailBody({
         {c.about && <p className="mt-4 text-sm leading-relaxed break-words whitespace-pre-wrap text-ink-2">{c.about}</p>}
       </section>
 
+      <section aria-labelledby="emp-images" className="space-y-4 rounded-panel bg-surface p-5" data-testid="admin-images">
+        <div>
+          <h3 id="emp-images" className="text-sm font-semibold">
+            {t("admin.empImages")}
+          </h3>
+          <p className="mt-1 text-xs text-ink-3">{t("admin.empImagesBody")}</p>
+        </div>
+        <SlugForm key={c.slug ?? "none"} companyId={c.id} slug={c.slug} />
+        {c.images.logo || c.images.photos.length ? (
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {c.images.logo && (
+              <li className="min-w-0">
+                <img
+                  src={adminImage(c.id, "logo", c.images.logo.version)}
+                  crossOrigin="use-credentials"
+                  alt={t("admin.empLogo")}
+                  className="aspect-square w-full rounded-tile bg-canvas object-contain"
+                />
+                <Button
+                  variant="quiet"
+                  className="mt-1 min-h-11 text-danger"
+                  onClick={() => setImage({ companyId: c.id, company: c.name })}
+                >
+                  {t("admin.empRemoveImage")}
+                  <span className="sr-only"> {t("admin.empLogo")}</span>
+                </Button>
+              </li>
+            )}
+            {c.images.photos.map((photo, index) => (
+              <li key={photo.id} className="min-w-0">
+                <img
+                  src={adminImage(c.id, `photos/${photo.id}`, photo.version)}
+                  crossOrigin="use-credentials"
+                  alt={t("admin.empPhoto", { n: index + 1 })}
+                  className="aspect-square w-full rounded-tile bg-canvas object-cover"
+                />
+                <Button
+                  variant="quiet"
+                  className="mt-1 min-h-11 text-danger"
+                  onClick={() => setImage({ companyId: c.id, company: c.name, photoId: photo.id, n: index + 1 })}
+                >
+                  {t("admin.empRemoveImage")}
+                  <span className="sr-only"> {t("admin.empPhoto", { n: index + 1 })}</span>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-ink-3">{t("admin.empImagesEmpty")}</p>
+        )}
+      </section>
+
       <section className="rounded-panel bg-surface p-5">
         <h3 className="text-sm font-semibold">{t("admin.empMembersTitle")}</h3>
         <ul className="mt-3 space-y-3 text-sm">
@@ -477,6 +613,7 @@ function CompanyDetailBody({
         )}
       </section>
       <UnclaimDialog target={unclaim} onClose={() => setUnclaim(null)} />
+      <RemoveImageDialog target={image} onClose={() => setImage(null)} />
     </div>
   );
 }

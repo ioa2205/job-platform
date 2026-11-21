@@ -1,3 +1,4 @@
+import { brandUz, brandErrorsUz } from "./brand";
 import { invitationKindUz, reachUz, reachErrorsUz } from "./reach";
 import { cvExportsUzLatn } from "./cv-exports";
 import { answersNeededUz, screeningUz, screeningErrorsUz } from "./screening";
@@ -918,6 +919,7 @@ export const uzLatn: Messages = {
   notifications: { ...notificationsUz, kind: { ...notificationsUz.kind, answersNeeded: answersNeededUz, invitation: invitationKindUz } },
   screening: screeningUz,
   reach: reachUz,
+  brand: brandUz,
   legal: {
     privacy: "Maxfiylik siyosati",
     terms: "Foydalanish shartlari",
@@ -940,6 +942,7 @@ export const uzLatn: Messages = {
   errors: {
     ...screeningErrorsUz,
     ...reachErrorsUz,
+    ...brandErrorsUz,
     level_not_available: "Bu daraja hozircha ushbu kanal uchun mavjud emas.",
     autopilot_locked: "Avtopilot bir nechta arizani o‘zingiz ko‘rib chiqqach ochiladi.",
     last_method: "Bu hisobga kirishning yagona yo‘li. Avval boshqasini qo‘shing.",

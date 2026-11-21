@@ -1,3 +1,4 @@
+import { brandRu, brandErrorsRu } from "./brand";
 import { invitationKindRu, reachRu, reachErrorsRu } from "./reach";
 import { cvExportsRu } from "./cv-exports";
 import { answersNeededRu, screeningRu, screeningErrorsRu } from "./screening";
@@ -958,6 +959,7 @@ export const ru: Messages = {
   notifications: { ...notificationsRu, kind: { ...notificationsRu.kind, answersNeeded: answersNeededRu, invitation: invitationKindRu } },
   screening: screeningRu,
   reach: reachRu,
+  brand: brandRu,
   legal: {
     privacy: "Политика конфиденциальности",
     terms: "Условия использования",
@@ -980,6 +982,7 @@ export const ru: Messages = {
   errors: {
     ...screeningErrorsRu,
     ...reachErrorsRu,
+    ...brandErrorsRu,
     level_not_available: "Этот уровень пока недоступен для данного канала.",
     autopilot_locked: "Автопилот откроется после того, как вы сами проверите несколько откликов.",
     last_method: "Это единственный способ войти. Сначала добавьте другой.",

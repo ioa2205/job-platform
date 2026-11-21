@@ -894,7 +894,13 @@ export function PostingEditor({ posting, company }: { posting: Posting; company:
         </div>
         {closing && <CloseDialog posting={posting} onClose={() => setClosing(false)} onDone={() => setClosing(false)} />}
         {shownStatus(posting) === "published" && posting.vacancyId && (
-          <SharePosting vacancyId={posting.vacancyId} title={posting.content.title ?? ""} />
+          <SharePosting
+            companyId={company.id}
+            postingId={posting.id}
+            vacancyId={posting.vacancyId}
+            title={posting.content.title ?? ""}
+            writable={!company.suspended}
+          />
         )}
         <Preview form={form} company={company} posting={posting} dirty={dirty} />
         <AssistantPanel

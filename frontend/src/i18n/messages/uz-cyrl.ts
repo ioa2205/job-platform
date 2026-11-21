@@ -1,3 +1,4 @@
+import { brandCyrl, brandErrorsCyrl } from "./brand";
 import { invitationKindCyrl, reachCyrl, reachErrorsCyrl } from "./reach";
 import { cvExportsUzCyrl } from "./cv-exports";
 import { answersNeededCyrl, screeningCyrl, screeningErrorsCyrl } from "./screening";
@@ -919,6 +920,7 @@ export const uzCyrl: Messages = {
   },
   screening: screeningCyrl,
   reach: reachCyrl,
+  brand: brandCyrl,
   legal: {
     privacy: "Махфийлик сиёсати",
     terms: "Фойдаланиш шартлари",
@@ -941,6 +943,7 @@ export const uzCyrl: Messages = {
   errors: {
     ...screeningErrorsCyrl,
     ...reachErrorsCyrl,
+    ...brandErrorsCyrl,
     level_not_available: "Бу даража ҳозирча ушбу канал учун мавжуд эмас.",
     autopilot_locked: "Автопилот бир нечта аризани ўзингиз кўриб чиққач очилади.",
     last_method: "Бу ҳисобга киришнинг ягона йўли. Аввал бошқасини қўшинг.",

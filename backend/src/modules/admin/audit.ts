@@ -31,6 +31,9 @@ const SAFE_DETAIL_KEYS = new Set([
   "livePostings",
   "aiDailyUsd",
   "addedPerDay",
+  // Hiring v2 H11: which kind of image an admin removed (logo | photo), and a company page's new address.
+  "image",
+  "slug",
 ]);
 
 type DetailValue = string | number | boolean | string[];

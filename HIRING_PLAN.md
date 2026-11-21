@@ -1293,9 +1293,9 @@ Size: L.
 - Playwright: the company page on desktop and phone.
 
 **Done when**
-- [ ] Shared links show a preview card.
-- [ ] Verified companies have a public page with their logo.
-- [ ] Candidates see answer rates under the rules above.
+- [x] Shared links show a preview card. (Verified with the share HTML tests and the production nginx image; a real Telegram preview is the owner's optional check.)
+- [x] Verified companies have a public page with their logo.
+- [x] Candidates see answer rates under the rules above.
 
 Size: L.
 
@@ -1598,6 +1598,6 @@ Nothing in this plan waits for the owner except:
 - [x] H8 — The hiring day
 - [x] H9 — Screening questions
 - [x] H10 — Reach and diagnostics
-- [ ] H11 — Sharing, brand and trust
+- [x] H11 — Sharing, brand and trust
 - [ ] H12 — Team
 - [ ] H13 — Admin: safety and operations

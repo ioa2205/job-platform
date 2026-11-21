@@ -345,12 +345,20 @@ export async function deleteAdded(submission: Submission, memberId: string): Pro
   });
 }
 
-/** The stored files of every added applicant of these companies, collected before the companies are deleted. */
+/**
+ * The stored files of these companies, collected before the companies are deleted: every added applicant's CV, and
+ * (H11) the logo and photos.
+ */
 export async function companyFiles(companyIds: readonly string[], tx: Pick<typeof db, "select"> = db): Promise<string[]> {
   if (!companyIds.length) return [];
   const rows = await tx
     .select({ key: sql<string | null>`${submissions.document}->>'storageKey'` })
     .from(submissions)
     .where(and(inArray(submissions.companyId, [...companyIds]), eq(submissions.source, "added")));
-  return rows.map((r) => r.key).filter((k): k is string => !!k);
+  const images = await tx
+    .select({ logo: companies.logo, photos: companies.photos })
+    .from(companies)
+    .where(inArray(companies.id, [...companyIds]));
+  const imageKeys = images.flatMap((c) => [...(c.logo ? [c.logo.storageKey] : []), ...c.photos.map((p) => p.storageKey)]);
+  return [...rows.map((r) => r.key).filter((k): k is string => !!k), ...imageKeys];
 }

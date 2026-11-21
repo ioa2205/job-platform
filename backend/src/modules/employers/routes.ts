@@ -19,6 +19,7 @@ import { interviewRoutes } from "./interview-routes.js";
 import { todayRoutes } from "./today-routes.js";
 import { memberSettingsRoutes } from "./member-settings.js";
 import { submissionRoutes } from "./submission-routes.js";
+import { brandRoutes, ChannelOut, ImagesOut } from "./brand-routes.js";
 import {
   acceptInvite,
   changeMemberRole,
@@ -65,6 +66,10 @@ const CompanyOut = CompanySummaryOut.extend({
   verifiedAt: z.string().nullable(),
   reviewReason: z.string().nullable(),
   suspendedReason: z.string().nullable(),
+  // H11: set once verified (the public page is /c/<slug>); images by id and version; the own channel.
+  slug: z.string().nullable(),
+  images: ImagesOut,
+  telegramChannel: ChannelOut,
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -322,6 +327,8 @@ export const employerRoutes: FastifyPluginAsyncZod = async (app) => {
   await app.register(memberSettingsRoutes);
   // The hiring day: what needs you now and the weekly reports (HIRING_PLAN.md H8).
   await app.register(todayRoutes);
+  // Logo, photos, the company channel and the ready Telegram post (HIRING_PLAN.md H11).
+  await app.register(brandRoutes);
 
   app.put(
     "/workspace",

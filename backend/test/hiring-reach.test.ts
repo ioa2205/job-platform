@@ -583,16 +583,14 @@ describe("past applicants", () => {
     await db.insert(preferences).values({ userId: globalOff.userId, employerInvitations: false });
     const second = await secondVacancy(emp);
     const appliedAlready = await pastApplicant(emp);
-    await db
-      .insert(applications)
-      .values({
-        userId: appliedAlready.userId,
-        vacancyId: second.vacancyId,
-        channel: "platform",
-        target: "",
-        language: "uz",
-        status: "prepared",
-      });
+    await db.insert(applications).values({
+      userId: appliedAlready.userId,
+      vacancyId: second.vacancyId,
+      channel: "platform",
+      target: "",
+      language: "uz",
+      status: "prepared",
+    });
 
     const list = await emp.client.req("GET", `${emp.base}/postings/${second.postingId}/past-applicants`);
     expect(list.status).toBe(200);

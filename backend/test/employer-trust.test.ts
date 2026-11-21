@@ -23,6 +23,7 @@ import {
   type JobsChannelTransport,
 } from "../src/modules/employers/jobs-channel.js";
 import { runEmployerMaintenance } from "../src/modules/employers/maintenance.js";
+import { assignSlug } from "../src/modules/employers/slug.js";
 import { Client, resetDb } from "./helpers.js";
 
 const onActivity = vi.fn();
@@ -192,7 +193,22 @@ describe("public vacancy page", () => {
       ].sort(),
     );
     expect(Object.keys(v.company).sort()).toEqual(
-      ["about", "city", "kind", "name", "replyDays", "since", "size", "telegram", "verified", "website"].sort(),
+      // H11: the answer rate, the logo and the public page address (verified companies only).
+      [
+        "about",
+        "answerRate",
+        "city",
+        "kind",
+        "logoUrl",
+        "name",
+        "replyDays",
+        "since",
+        "size",
+        "slug",
+        "telegram",
+        "verified",
+        "website",
+      ].sort(),
     );
     expect(v.company).toMatchObject({ name: "Oila Market", verified: true, size: "51-200", replyDays: null });
     // No contact of any kind: the extra phone, the company phone, apply methods.
@@ -201,6 +217,16 @@ describe("public vacancy page", () => {
     expect(text).not.toContain("+998712000000");
     expect(text).not.toContain("platform");
     expect(text).not.toContain(c.user.email!);
+    // H11: the public company page and the link preview carry no contact either.
+    const slug = await assignSlug(c.companyId);
+    const page = await new Client(app).req("GET", `/api/v1/public/companies/${slug}`);
+    expect(page.status).toBe(200);
+    const preview = await app.inject({ method: "GET", url: `/api/v1/public/share/v/${vacancyId}` });
+    for (const body of [JSON.stringify(page.body), preview.body]) {
+      for (const secret of ["+998901234567", "+998712000000", c.user.email!, c.user.id, c.companyId, "storageKey"]) {
+        expect(body, secret).not.toContain(secret);
+      }
+    }
     // A signed-in visitor reading it does not wake collection or matching.
     const reader = await account();
     onActivity.mockClear();

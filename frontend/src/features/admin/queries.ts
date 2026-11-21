@@ -278,6 +278,28 @@ export function useSuspendCompany() {
   });
 }
 
+/** Changes a company's public page address, /c/<slug> (HIRING_PLAN.md H11). */
+export function useSetCompanySlug() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, slug }: { id: string; slug: string }) =>
+      unwrap(api.PATCH("/api/v1/admin/companies/{id}/slug", { params: { path: { id } }, body: { slug } })),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["admin"] }),
+  });
+}
+
+/** Removes a company's logo or one of its photos (HIRING_PLAN.md H11); recorded in the audit log. */
+export function useRemoveCompanyImage() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, photoId }: { id: string; photoId?: string }) =>
+      photoId
+        ? unwrap(api.DELETE("/api/v1/admin/companies/{id}/photos/{photoId}", { params: { path: { id, photoId } } }))
+        : unwrap(api.DELETE("/api/v1/admin/companies/{id}/logo", { params: { path: { id } } })),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["admin"] }),
+  });
+}
+
 /** Reverses a company's claim of a collected vacancy (EMPLOYER_ADMIN_PLAN.md M8); the drawer and lists refresh. */
 export function useUnclaimVacancy() {
   const client = useQueryClient();

@@ -3498,6 +3498,9 @@ export interface paths {
                                     verified: boolean;
                                     since: string;
                                     replyDays: number | null;
+                                    answerRate: number | null;
+                                    logoUrl: string | null;
+                                    slug: string | null;
                                 } | null;
                                 questions: {
                                     id: string;
@@ -4017,6 +4020,9 @@ export interface paths {
                                     verified: boolean;
                                     since: string;
                                     replyDays: number | null;
+                                    answerRate: number | null;
+                                    logoUrl: string | null;
+                                    slug: string | null;
                                 };
                                 questions: {
                                     id: string;
@@ -4050,6 +4056,231 @@ export interface paths {
                             };
                         };
                     };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/companies/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A verified company's public page (HIRING_PLAN.md H11): its public profile, reply time, answer rate (in tenths, from 10 countable applicants), photos and live vacancies (public fields only). 404 for unknown, unverified and suspended companies; with EMPLOYER_SIDE=admins, admin accounts only and never cached. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            company: {
+                                slug: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "company" | "agency" | "individual";
+                                logoUrl: string | null;
+                                about: string | null;
+                                industry: string | null;
+                                size: string | null;
+                                city: string | null;
+                                website: string | null;
+                                telegram: string | null;
+                                verifiedSince: string | null;
+                                since: string;
+                                replyDays: number | null;
+                                answerRate: number | null;
+                                photos: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    url: string;
+                                }[];
+                                vacancies: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    city: string | null;
+                                    /** @enum {string|null} */
+                                    workFormat: "office" | "remote" | "hybrid" | null;
+                                    salaryMin: number | null;
+                                    salaryMax: number | null;
+                                    salaryCurrency: string | null;
+                                    salaryPeriod: string | null;
+                                    salaryGross: boolean | null;
+                                    salaryNegotiable: boolean;
+                                    publishedAt: string | null;
+                                }[];
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/companies/{slug}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A verified company's logo (512 px WebP). Cached as immutable when `v` is the current version. */
+        get: {
+            parameters: {
+                query?: {
+                    v?: string;
+                };
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/companies/{slug}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One of a verified company's photos (WebP, at most 1,600 px). */
+        get: {
+            parameters: {
+                query?: {
+                    v?: string;
+                };
+                header?: never;
+                path: {
+                    slug: string;
+                    photoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/share/v/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Link preview HTML for /v/:id (Open Graph and Twitter tags), for link-preview crawlers. Real tags only with EMPLOYER_SIDE=on for a live vacancy; generic tags otherwise. Not a link open. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/share/c/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Link preview HTML for /c/:slug. Real tags only with EMPLOYER_SIDE=on for a verified, unsuspended company; generic tags otherwise. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };
@@ -11328,6 +11559,25 @@ export interface paths {
                                 verifiedAt: string | null;
                                 reviewReason: string | null;
                                 suspendedReason: string | null;
+                                slug: string | null;
+                                images: {
+                                    logo: {
+                                        version: string;
+                                    } | null;
+                                    photos: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        version: string;
+                                    }[];
+                                };
+                                telegramChannel: {
+                                    username: string;
+                                    title: string | null;
+                                    connectedAt: string;
+                                    /** @enum {string|null} */
+                                    lastError: "post_failed" | "edit_failed" | null;
+                                    lastErrorAt: string | null;
+                                } | null;
                                 createdAt: string;
                                 updatedAt: string;
                             };
@@ -11398,6 +11648,25 @@ export interface paths {
                                 verifiedAt: string | null;
                                 reviewReason: string | null;
                                 suspendedReason: string | null;
+                                slug: string | null;
+                                images: {
+                                    logo: {
+                                        version: string;
+                                    } | null;
+                                    photos: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        version: string;
+                                    }[];
+                                };
+                                telegramChannel: {
+                                    username: string;
+                                    title: string | null;
+                                    connectedAt: string;
+                                    /** @enum {string|null} */
+                                    lastError: "post_failed" | "edit_failed" | null;
+                                    lastErrorAt: string | null;
+                                } | null;
                                 createdAt: string;
                                 updatedAt: string;
                             };
@@ -11479,6 +11748,25 @@ export interface paths {
                                 verifiedAt: string | null;
                                 reviewReason: string | null;
                                 suspendedReason: string | null;
+                                slug: string | null;
+                                images: {
+                                    logo: {
+                                        version: string;
+                                    } | null;
+                                    photos: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        version: string;
+                                    }[];
+                                };
+                                telegramChannel: {
+                                    username: string;
+                                    title: string | null;
+                                    connectedAt: string;
+                                    /** @enum {string|null} */
+                                    lastError: "post_failed" | "edit_failed" | null;
+                                    lastErrorAt: string | null;
+                                } | null;
                                 createdAt: string;
                                 updatedAt: string;
                             };
@@ -11556,6 +11844,25 @@ export interface paths {
                                 verifiedAt: string | null;
                                 reviewReason: string | null;
                                 suspendedReason: string | null;
+                                slug: string | null;
+                                images: {
+                                    logo: {
+                                        version: string;
+                                    } | null;
+                                    photos: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        version: string;
+                                    }[];
+                                };
+                                telegramChannel: {
+                                    username: string;
+                                    title: string | null;
+                                    connectedAt: string;
+                                    /** @enum {string|null} */
+                                    lastError: "post_failed" | "edit_failed" | null;
+                                    lastErrorAt: string | null;
+                                } | null;
                                 createdAt: string;
                                 updatedAt: string;
                             };
@@ -11804,6 +12111,25 @@ export interface paths {
                                 verifiedAt: string | null;
                                 reviewReason: string | null;
                                 suspendedReason: string | null;
+                                slug: string | null;
+                                images: {
+                                    logo: {
+                                        version: string;
+                                    } | null;
+                                    photos: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        version: string;
+                                    }[];
+                                };
+                                telegramChannel: {
+                                    username: string;
+                                    title: string | null;
+                                    connectedAt: string;
+                                    /** @enum {string|null} */
+                                    lastError: "post_failed" | "edit_failed" | null;
+                                    lastErrorAt: string | null;
+                                } | null;
                                 createdAt: string;
                                 updatedAt: string;
                             };
@@ -17233,6 +17559,360 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/employer/companies/{companyId}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The logo for the company's members (never cached). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** @description Uploads the company logo (owners only): JPG, PNG or WebP up to 5 MB, stored as a 512 px square WebP without metadata. Shown publicly only once the company is verified. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            images: {
+                                logo: {
+                                    version: string;
+                                } | null;
+                                photos: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    version: string;
+                                }[];
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            images: {
+                                logo: {
+                                    version: string;
+                                } | null;
+                                photos: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    version: string;
+                                }[];
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Adds a photo (owners only): JPG, PNG or WebP up to 5 MB, stored as WebP at most 1,600 px without metadata. At most 6 (409 photo_limit). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            images: {
+                                logo: {
+                                    version: string;
+                                } | null;
+                                photos: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    version: string;
+                                }[];
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A photo for the company's members (never cached). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    photoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    photoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            images: {
+                                logo: {
+                                    version: string;
+                                } | null;
+                                photos: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    version: string;
+                                }[];
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/telegram-channel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Connects the company's own Telegram channel by its @username (verified companies, owners only). Our bot must be an administrator allowed to post there, and the caller's Telegram account an administrator of the channel. Codes: not_verified, telegram_not_linked, invalid_channel, channel_not_found, not_a_channel, bot_not_admin, bot_cannot_post, not_channel_admin, telegram_unavailable. Vacancies that go live afterwards are posted there. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        username: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            channel: {
+                                username: string;
+                                title: string | null;
+                                connectedAt: string;
+                                /** @enum {string|null} */
+                                lastError: "post_failed" | "edit_failed" | null;
+                                lastErrorAt: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** @description Disconnects the company's channel (owners only; also while suspended). Posted messages stay. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            channel: {
+                                username: string;
+                                title: string | null;
+                                connectedAt: string;
+                                /** @enum {string|null} */
+                                lastError: "post_failed" | "edit_failed" | null;
+                                lastErrorAt: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employer/companies/{companyId}/postings/{postingId}/telegram-post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A ready Telegram post for a live vacancy, for the employer to copy (HIRING_PLAN.md H11). style: short (title, pay, place, format, link, hashtags) or full (adds the schedule, 3 duties and the must-haves). Up to 1,000 characters in the vacancy's language; source: ai, or template without AI. Cached per content and style; new posts at most 30 an hour per company (429 rate_limited). 409 posting_not_live unless the vacancy is live. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    companyId: string;
+                    postingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        style: "short" | "full";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            text: string;
+                            /** @enum {string} */
+                            source: "ai" | "template";
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/employer/workspace": {
         parameters: {
             query?: never;
@@ -18769,6 +19449,17 @@ export interface paths {
                                 reviewReason: string | null;
                                 suspendedAt: string | null;
                                 suspendedReason: string | null;
+                                slug: string | null;
+                                images: {
+                                    logo: {
+                                        version: string;
+                                    } | null;
+                                    photos: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        version: string;
+                                    }[];
+                                };
                             };
                             members: {
                                 /** Format: uuid */
@@ -18961,6 +19652,174 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/companies/{id}/slug": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Changes the address of a company's public page, /c/<slug> (HIRING_PLAN.md H11): 3–50 lower-case Latin letters, digits and dashes; 409 slug_taken when another company has it. Old links stop working. Recorded in the audit log. */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        slug: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            slug: string;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/admin/companies/{id}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A company's logo, for checking it (never cached). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** @description Removes a company's logo (HIRING_PLAN.md H11). Recorded in the audit log. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            removed: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/companies/{id}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One of a company's photos (never cached). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    photoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** @description Removes one of a company's photos (HIRING_PLAN.md H11). Recorded in the audit log. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    photoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            removed: boolean;
+                        };
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
