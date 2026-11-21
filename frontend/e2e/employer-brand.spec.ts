@@ -5,7 +5,8 @@ import { expect, test, type APIRequestContext, type Browser, type Page } from "@
 
 /**
  * Sharing, brand and trust (HIRING_PLAN.md → H11) against the real API (backend/src/scripts/employer-test-server.ts,
- * EMPLOYER_SIDE=on, AI_PROVIDER=none, no Telegram). An admin verifies the company, which gives it a public address;
+ * EMPLOYER_SIDE=on, AI_PROVIDER=none, no Telegram, ADMIN_SECOND_STEP=false because it acts as an admin; with
+ * EMPLOYER_E2E_FAKE_AI=1 the ready post uses the template). An admin verifies the company, which gives it a public address;
  * the owner adds a logo and a photo and writes the ready Telegram post for a live vacancy; a signed-out visitor opens
  * the company page, its vacancy, and the company card's link back to the page. Every account is deleted at the end.
  */
