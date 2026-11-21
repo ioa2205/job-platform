@@ -1502,10 +1502,11 @@ Added on 21 November 2026, after H14, from an owner report: a vacancy published 
 - A vacancy published after the candidate's catalogue was ready, with `match-vacancy` not run, is found by a search for its title. It then has the same fit as on its page. It still does not appear on the New tab without a search.
 - A vacancy outside the search's words is not scored.
 - Vacancies of a paused posting or a suspended company are never scored or shown.
+- Without a search, nothing is scored (the background job brings the vacancy to the New tab).
 
 **Done when**
-- [ ] A vacancy published a second ago is found by a search for its title.
-- [ ] A search uses the trigram index for its word check.
+- [x] A vacancy published a second ago is found by a search for its title.
+- [x] A search uses the trigram index for its word check.
 
 Size: S.
 
@@ -1697,4 +1698,4 @@ Nothing in this plan waits for the owner except:
 - [x] H12 — Team
 - [x] H13 — Admin: safety and operations
 - [x] H14 — The employers page
-- [ ] H15 — New vacancies are found by search at once
+- [x] H15 — New vacancies are found by search at once
