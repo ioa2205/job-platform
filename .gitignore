@@ -16,3 +16,6 @@ uploads/
 # Local exports and previews that must never be committed (production log downloads, preview bundles).
 logs.*.json
 standalone-preview/
+
+# Local-only Playwright configs (installed Chrome, ad-hoc ports)
+frontend/playwright.*.local.config.ts

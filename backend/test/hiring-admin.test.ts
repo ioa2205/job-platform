@@ -336,18 +336,16 @@ describe("signals", () => {
     const admin = await account("admin");
     const emp = await employer();
     const subs = await applicants(emp, 30);
-    await db
-      .insert(applicantReviews)
-      .values(
-        subs.map((submissionId) => ({
-          submissionId,
-          requirementsHash: "h",
-          status: "ready" as const,
-          band: "most" as never,
-          summary: REVIEW_SECRET,
-          reviewedAt: new Date(),
-        })),
-      );
+    await db.insert(applicantReviews).values(
+      subs.map((submissionId) => ({
+        submissionId,
+        requirementsHash: "h",
+        status: "ready" as const,
+        band: "most" as never,
+        summary: REVIEW_SECRET,
+        reviewedAt: new Date(),
+      })),
+    );
     await employerEvents(emp, "employer.review_reported", subs.slice(0, 3));
     await computeSignals();
     expect(await codes(admin.client)).toEqual([]); // exactly 10 %
@@ -582,18 +580,16 @@ describe("admin responses", () => {
     const admin = await account("admin");
     const emp = await employer();
     const subs = await applicants(emp, 30, { daysAgo: 8 });
-    await db
-      .insert(applicantReviews)
-      .values(
-        subs.map((submissionId) => ({
-          submissionId,
-          requirementsHash: "h",
-          status: "ready" as const,
-          band: "most" as never,
-          summary: REVIEW_SECRET,
-          reviewedAt: new Date(),
-        })),
-      );
+    await db.insert(applicantReviews).values(
+      subs.map((submissionId) => ({
+        submissionId,
+        requirementsHash: "h",
+        status: "ready" as const,
+        band: "most" as never,
+        summary: REVIEW_SECRET,
+        reviewedAt: new Date(),
+      })),
+    );
     await employerEvents(emp, "employer.review_reported", subs.slice(0, 5));
     await employerEvents(emp, "employer.cv_downloaded", subs);
     await computeSignals();

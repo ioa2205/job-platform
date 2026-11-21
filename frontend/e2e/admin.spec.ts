@@ -610,6 +610,10 @@ async function setup(page: Page, role: "admin" | "candidate" = "admin") {
   await page.route("**/api/v1/auth/me", (route) =>
     route.fulfill({ json: { user: { ...owner, role, onboardingStep: role === "admin" ? "cv" : "done" } } }),
   );
+  // The admin second step (SecondStepGate) is set up and entered for this session.
+  await page.route("**/api/v1/auth/second-step", (route) =>
+    route.fulfill({ json: { required: role === "admin", enabled: true, verified: true, recentSignIn: true } }),
+  );
   await page.route("**/api/v1/admin/analytics?*", (route) =>
     route.fulfill({ json: report(Number(new URL(route.request().url()).searchParams.get("days")) || 30) }),
   );
@@ -1302,6 +1306,21 @@ test("a suspended account is told why it cannot sign in, with the way to support
   );
   await page.route("**/api/v1/auth/login", (route) =>
     route.fulfill({ status: 403, json: { error: { code: "account_suspended", message: "This account is suspended." }, requestId: "r" } }),
+  );
+  // The sign-in page asks which ways to sign in are on.
+  await page.route("**/api/v1/auth/config", (route) =>
+    route.fulfill({
+      json: {
+        botUsername: null,
+        aiEnabled: false,
+        telegramEnabled: false,
+        googleEnabled: false,
+        phoneEnabled: false,
+        emailEnabled: true,
+        employerEnabled: false,
+        employerPublic: false,
+      },
+    }),
   );
   await page.addInitScript(() => localStorage.setItem("ui.locale", "en"));
   await page.goto("/login/email");
