@@ -2,7 +2,7 @@
 
 Deployed to the **Job Platform** project on September 30, 2026.
 
-- [Web app](https://frontend-production-af1a.up.railway.app)
+- [Web app](https://ishlaa.up.railway.app)
 - [Backend readiness](https://backend-production-4ff5.up.railway.app/health/ready)
 - [Railway project](https://railway.com/project/714fe3b5-29e7-4073-be29-ed298f5b99c4)
 - [Private GitHub repository](https://github.com/ioa2205/job-platform)
@@ -60,11 +60,11 @@ COOKIE_SECURE=true
 TRUST_PROXY_HOPS=3
 PROXY_SHARED_SECRET=<same value as the frontend service>
 UPLOAD_DIR=/app/uploads
-WEB_APP_URL=https://frontend-production-af1a.up.railway.app
-CORS_ORIGINS=https://frontend-production-af1a.up.railway.app
-GOOGLE_REDIRECT_URL=https://frontend-production-af1a.up.railway.app/api/v1/connections/google/callback
-GOOGLE_LOGIN_REDIRECT_URL=https://frontend-production-af1a.up.railway.app/api/v1/auth/google/callback
-TELEGRAM_WEBHOOK_URL=https://frontend-production-af1a.up.railway.app/telegram/webhook
+WEB_APP_URL=https://ishlaa.up.railway.app
+CORS_ORIGINS=https://ishlaa.up.railway.app
+GOOGLE_REDIRECT_URL=https://ishlaa.up.railway.app/api/v1/connections/google/callback
+GOOGLE_LOGIN_REDIRECT_URL=https://ishlaa.up.railway.app/api/v1/auth/google/callback
+TELEGRAM_WEBHOOK_URL=https://ishlaa.up.railway.app/telegram/webhook
 ```
 
 `DATA_ENCRYPTION_KEY` and `TELEGRAM_WEBHOOK_SECRET` are generated for Railway and stored only in its backend variables. `PROXY_SHARED_SECRET` (48 random characters) is set on **both** the frontend and backend services with the same value: Nginx adds it to every proxied request as `X-Proxy-Secret`, and the backend then refuses `/api/*` and `/telegram/webhook` requests without it, so the public backend domain only serves health checks. Requests reach the backend through two Railway proxies plus Nginx, hence `TRUST_PROXY_HOPS=3` (it must only be raised together with the secret). First-time setup order: set it on the frontend, wait for that deploy, then set it (and `TRUST_PROXY_HOPS=3`) on the backend. Rotating it means API calls are refused between the two redeploys (about a minute), so do it at a quiet time. To turn the check off, remove it from the backend first and set `TRUST_PROXY_HOPS=2`. Keep the encryption key stable across deploys: changing it makes existing encrypted files and connected-account tokens unreadable.
@@ -130,8 +130,8 @@ In the Google Cloud project that owns the current `GOOGLE_CLIENT_ID`:
 1. Open [Google Auth Platform → Clients](https://console.cloud.google.com/auth/clients), select the Web application client, and add these **Authorized redirect URIs** exactly:
 
    ```text
-   https://frontend-production-af1a.up.railway.app/api/v1/connections/google/callback
-   https://frontend-production-af1a.up.railway.app/api/v1/auth/google/callback
+   https://ishlaa.up.railway.app/api/v1/connections/google/callback
+   https://ishlaa.up.railway.app/api/v1/auth/google/callback
    ```
 
    The first is for connecting Gmail to an existing platform account. The second is for Google sign-in. Keep localhost redirects if you still use local development. Do not substitute the separate backend domain: the Gmail callback must receive the session cookie issued on the frontend origin. Authorized JavaScript origins are not used by this server-side redirect flow.
