@@ -6,6 +6,18 @@ import { z } from "zod";
  */
 const bool = z.enum(["true", "false", "1", "0", ""]).transform((v) => v === "true" || v === "1");
 
+/**
+ * Neon's address asks for `channel_binding`, which postgres.js would send to the server as an unknown setting and be
+ * refused. It is dropped, and the server's certificate is verified instead.
+ */
+export function neonUrl(value: string): string {
+  if (!value.includes("channel_binding=")) return value;
+  const url = new URL(value);
+  url.searchParams.delete("channel_binding");
+  url.searchParams.set("sslmode", "verify-full");
+  return url.toString();
+}
+
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   // Product name shown in the API reference and sent in outbound User-Agent headers.
@@ -20,7 +32,7 @@ const schema = z.object({
   HOST: z.string().default("0.0.0.0"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 
-  DATABASE_URL: z.string().default("postgres://jobassistant:jobassistant@localhost:5433/jobassistant"),
+  DATABASE_URL: z.string().default("postgres://jobassistant:jobassistant@localhost:5433/jobassistant").transform(neonUrl),
   // Apply database migrations and seed sources on startup (convenient in development).
   AUTO_MIGRATE: bool.default(false),
 
