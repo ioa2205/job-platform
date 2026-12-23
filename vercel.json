@@ -19,7 +19,7 @@
   ],
   "rewrites": [
     {
-      "source": "/v/:id([0-9A-Fa-f-]{36})",
+      "source": "/v/([0-9A-Fa-f-]{36})",
       "has": [
         {
           "type": "header",
@@ -30,7 +30,7 @@
       "destination": "/api/index"
     },
     {
-      "source": "/c/:slug([a-z0-9-]{1,60})",
+      "source": "/c/([a-z0-9-]{1,60})",
       "has": [
         {
           "type": "header",
