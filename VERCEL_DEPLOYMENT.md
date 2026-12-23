@@ -1,6 +1,6 @@
 # Vercel deployment
 
-One Vercel **Hobby** project, deployed from GitHub `main`. It replaces Railway ([RAILWAY_DEPLOYMENT.md](RAILWAY_DEPLOYMENT.md)), whose subscription ended in December 2026. The database and uploaded files were not moved: everyone signs up again.
+**https://ishlaa.vercel.app** is one Vercel **Hobby** project, `palonchi/ishlaa`, deployed from GitHub `main`. It replaces Railway ([RAILWAY_DEPLOYMENT.md](RAILWAY_DEPLOYMENT.md)), whose subscription ended in December 2026. The database and uploaded files were not moved: everyone signs up again.
 
 ## How it runs
 
@@ -22,6 +22,16 @@ One Vercel **Hobby** project, deployed from GitHub `main`. It replaces Railway (
 - **One upload may weigh 4 MB** (Vercel refuses requests over 4.5 MB). The browser makes larger photos smaller before sending.
 - The per-minute request limit is counted per running instance. Limits kept in the database (sign-in failures, codes, daily limits) are unaffected.
 - Hobby is for personal, non-commercial use, and Vercel pauses the project for up to 30 days when a limit is passed. Active CPU (4 hours a month) is the one to watch: Vercel → Usage.
+
+## Vercel CLI
+
+The project belongs to a separate Vercel account, so every command needs its own login folder:
+
+```powershell
+vercel ls ishlaa --global-config "$HOME\.vercel-ishlaa"
+```
+
+`logs`, `env ls` and `crons run /api/cron/morning` work the same way.
 
 ## Variables (Production only)
 
