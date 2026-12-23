@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { api, unwrap } from "@/api/client";
 import { formatSalary } from "@/features/jobs/format";
 import type { Translator } from "@/i18n";
+import { shrinkImage } from "@/lib/shrinkImage";
 import type { paths } from "@/api/schema";
 import { postingKeys, storePosting, type Posting } from "./postings";
 
@@ -54,7 +55,7 @@ export function useDraftFromNotes(companyId: string) {
       if (!photos.length) return unwrap(api.POST(path, { params, body: { notes } as never }));
       const form = new FormData();
       form.append("notes", notes);
-      for (const photo of photos) form.append("photos", photo, photo.name);
+      for (const photo of await Promise.all(photos.map(shrinkImage))) form.append("photos", photo, photo.name);
       return unwrap(api.POST(path, { params, body: form as never, bodySerializer: (b) => b as unknown as FormData }));
     },
     onSuccess: (result) => store(result.posting),

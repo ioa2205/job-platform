@@ -287,10 +287,26 @@ async function checkVacancy(ctx: Context, user: User, message: Message): Promise
   }
 }
 
+const updates = new Set<Promise<void>>();
+
+function trackUpdate(work: Promise<void>): Promise<void> {
+  updates.add(work);
+  const forget = () => updates.delete(work);
+  work.then(forget, forget);
+  return work;
+}
+
+/** Waits for updates that are still being handled. */
+export async function updatesSettled(): Promise<void> {
+  await Promise.allSettled([...updates]);
+}
+
 export function createBot(options: { apiRoot?: string } = {}): Bot {
   const bot = new Bot(config.TELEGRAM_BOT_TOKEN, {
     client: telegramClientOptions(options.apiRoot),
   });
+  // A slow answer (a vacancy check) may outlive its webhook request; vercel.ts waits for it before the instance sleeps.
+  bot.use((_ctx, next) => trackUpdate(next()));
 
   bot.command("start", async (ctx) => {
     const user = await account(ctx);

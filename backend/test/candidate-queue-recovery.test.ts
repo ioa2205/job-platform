@@ -19,6 +19,9 @@ vi.mock("pg-boss", () => ({
         throw new Error("startup unavailable");
       }
     }
+    async getQueues() {
+      return [];
+    }
     async createQueue() {
       if (runtime.failAt === "queue") {
         runtime.failAt = null;

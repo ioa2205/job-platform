@@ -1,5 +1,7 @@
 # Railway deployment
 
+> Replaced by [VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md) in December 2026. Kept as a record and for running the Docker images elsewhere.
+
 Deployed to the **Job Platform** project on September 30, 2026.
 
 - [Web app](https://ishlaa.up.railway.app)

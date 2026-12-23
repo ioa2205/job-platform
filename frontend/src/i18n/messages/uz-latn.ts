@@ -995,7 +995,7 @@ export const uzLatn: Messages = {
     google_in_use: "Bu Google hisobi boshqa profilga bog‘langan.",
     account_exists: "Bu pochta bilan hisob allaqachon mavjud. U bilan kiring, so‘ng Sozlamalarda Google hisobini bog‘lang.",
     not_configured: "Google orqali kirish hali mavjud emas.",
-    file_too_large: "Fayl juda katta. 10 MB gacha bo‘lgan fayl yuklang.",
+    file_too_large: "Fayl juda katta. 4 MB gacha bo‘lgan fayl yuklang.",
     unsupported_file: "Men PDF, Word (.docx), JPG, PNG va WEBP fayllarni o‘qiy olaman.",
   },
 };

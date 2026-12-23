@@ -1,0 +1,67 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npx -y pnpm@10.33.0 -C backend install --frozen-lockfile --config.node-linker=hoisted && npx -y pnpm@10.33.0 -C frontend install --frozen-lockfile",
+  "buildCommand": "npx -y pnpm@10.33.0 -C backend build && npx -y pnpm@10.33.0 -C frontend build && node backend/dist/scripts/vercel-release.js",
+  "outputDirectory": "frontend/dist",
+  "regions": ["fra1"],
+  "git": { "deploymentEnabled": { "*": false, "*/**": false, "main": true } },
+  "functions": {
+    "api/index.mjs": {
+      "maxDuration": 300,
+      "includeFiles": "backend/{dist/assets/**,node_modules/dejavu-fonts-ttf/ttf/DejaVuSerif*.ttf}"
+    }
+  },
+  "crons": [
+    { "path": "/api/cron/morning", "schedule": "0 4 * * *" },
+    { "path": "/api/cron/afternoon", "schedule": "0 9 * * *" },
+    { "path": "/api/cron/evening", "schedule": "0 13 * * *" }
+  ],
+  "rewrites": [
+    {
+      "source": "/v/:id([0-9A-Fa-f-]{36})",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(TelegramBot|facebookexternalhit|Twitterbot|WhatsApp|Slackbot|LinkedInBot|Discordbot|vkShare).*"
+        }
+      ],
+      "destination": "/api/index"
+    },
+    {
+      "source": "/c/:slug([a-z0-9-]{1,60})",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(TelegramBot|facebookexternalhit|Twitterbot|WhatsApp|Slackbot|LinkedInBot|Discordbot|vkShare).*"
+        }
+      ],
+      "destination": "/api/index"
+    },
+    { "source": "/api/(.*)", "destination": "/api/index" },
+    { "source": "/telegram/webhook", "destination": "/api/index" },
+    { "source": "/health/(live|ready)", "destination": "/api/index" },
+    { "source": "/((?!api/|assets/|telegram/|health/).*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/((?!api/|telegram/|health/).*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://web.telegram.org https://*.telegram.org"
+        },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Strict-Transport-Security", "value": "max-age=31536000; includeSubDomains" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()" }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    }
+  ]
+}

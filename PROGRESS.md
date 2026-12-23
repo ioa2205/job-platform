@@ -1,10 +1,12 @@
 # Progress and handoff
 
-Last updated: 21 November 2026 (hiring H15, new vacancies in search, on `hiring/h15-fresh-vacancies-in-search`)
+Last updated: 23 December 2026 (move to Vercel, on `vercel/hobby-deploy`)
 
 This file is the engineering tracker. [PLAN.md](PLAN.md) is the product plan (milestones M0–M6); this file says what is built, how to verify it, and what to do next. Update both after every meaningful change, and commit with a clear message; `git log` is the detailed history.
 
 ## Status at a glance
+
+**Hosting moves from Railway to Vercel Hobby** (owner, 23 December 2026; the Railway subscription ended). The code is on `vercel/hobby-deploy`: the backend as one function with jobs after each answer, files in private Vercel Blob, Nginx rules in `vercel.json`, and a 4 MB upload limit. How it works, its limits and every variable: [VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md). Not live yet: it needs the new Vercel account, a Neon database, a Blob store and the Google redirect addresses.
 
 Employer side milestone **M1 — hiring workspace and company profile** ([EMPLOYER_ADMIN_PLAN.md](EMPLOYER_ADMIN_PLAN.md)) is merged (PR #14), behind `EMPLOYER_SIDE` (default `off`, so production is unchanged). With the flag on, a person can create a company, edit its profile, invite colleagues with single-use links (they join as recruiter or owner), and switch between job search and hiring from the account menu; hiring-only accounts are never matched or alerted and see no candidate setup banner. Migration `0021_employer_companies`.
 

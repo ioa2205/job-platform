@@ -4,10 +4,13 @@ import { config } from "../config.js";
 import * as schema from "./schema.js";
 import { createDatabaseReadiness } from "./readiness.js";
 
+export const SERVERLESS_IDLE_SECONDS = 2;
+
 export const sqlClient = postgres(config.DATABASE_URL, {
-  max: 10,
+  max: config.SERVERLESS ? 5 : 10,
   // Reconnect lazily on the next request, without permanent TCP keepalives preventing Railway sleep.
-  idle_timeout: config.WORKER_IDLE_MINUTES > 0 ? 5 : undefined,
+  // A function closes them before it is frozen (see vercel.ts), or the next request would get a dead connection.
+  idle_timeout: config.SERVERLESS ? SERVERLESS_IDLE_SECONDS : config.WORKER_IDLE_MINUTES > 0 ? 5 : undefined,
   // Silence "NOTICE" messages such as "extension already exists".
   onnotice: () => {},
 });

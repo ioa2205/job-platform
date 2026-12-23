@@ -232,7 +232,7 @@ const uz: Dict = {
   added_unread: "Siz yuborgan rezyumeni o‘qiy olmadim. U asl fayli bilan nomzodlar ro‘yxatida turibdi.",
   added_no_vacancies: "Qo‘shish uchun faol vakansiyangiz yo‘q. Avval ilovada vakansiya joylang.",
   added_limit: "Bugun qo‘shish mumkin bo‘lgan barcha rezyumelarni qo‘shdingiz. Ertaga urinib ko‘ring.",
-  added_bad_file: "Rezyumelarni 10 MB gacha bo‘lgan PDF, DOCX, JPG, PNG yoki WebP fayl sifatida qo‘sha olaman.",
+  added_bad_file: "Rezyumelarni 4 MB gacha bo‘lgan PDF, DOCX, JPG, PNG yoki WebP fayl sifatida qo‘sha olaman.",
   added_cancelled: "Yaxshi, qo‘shmayman.",
   open_app: "Ilovani ochish",
   company_verified_note:
@@ -567,7 +567,7 @@ const ru: Dict = {
   added_unread: "Не удалось прочитать присланное резюме. Оно в списке кандидатов вместе с исходным файлом.",
   added_no_vacancies: "Нет активных вакансий, куда его добавить. Сначала разместите вакансию в приложении.",
   added_limit: "Сегодня вы уже добавили максимум резюме. Попробуйте завтра.",
-  added_bad_file: "Я могу добавить резюме в формате PDF, DOCX, JPG, PNG или WebP до 10 МБ.",
+  added_bad_file: "Я могу добавить резюме в формате PDF, DOCX, JPG, PNG или WebP до 4 МБ.",
   added_cancelled: "Хорошо, не добавляю.",
   open_app: "Открыть приложение",
   company_verified_note:
@@ -901,7 +901,7 @@ const en: Dict = {
   added_unread: "I couldn't read a CV you sent. It's in your applicants with the original file.",
   added_no_vacancies: "You have no live vacancies to add it to. Post one in the app first.",
   added_limit: "You've added as many CVs as you can today. Try again tomorrow.",
-  added_bad_file: "I can add CVs as PDF, DOCX, JPG, PNG or WebP files up to 10 MB.",
+  added_bad_file: "I can add CVs as PDF, DOCX, JPG, PNG or WebP files up to 4 MB.",
   added_cancelled: "OK, I won't add it.",
   open_app: "Open the app",
   company_verified_note:

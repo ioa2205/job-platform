@@ -1,8 +1,9 @@
 /**
  * Document storage with encryption at rest (AES-256-GCM, a fresh random IV per file).
- * Files are written under UPLOAD_DIR with random names; the database stores only the key.
- * Swap this module for S3-compatible storage later without changing callers.
+ * Files get random names under UPLOAD_DIR or in a private Vercel Blob store (STORAGE); the database stores only the key.
+ * Both hold the same encrypted bytes, so callers and the format do not depend on where they are.
  */
+import { del, get, put } from "@vercel/blob";
 import { createCipheriv, createDecipheriv, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { readFile, rm, writeFile } from "node:fs/promises";
@@ -53,25 +54,38 @@ export function keyedHash(label: string, value: string): string {
   return createHmac("sha256", getKey()).update(`${label}:${value}`).digest("base64url");
 }
 
-function resolveKey(storageKey: string): string {
+function checkKey(storageKey: string): string {
   // Keys are generated here ("<uuid>.bin"); reject anything else to rule out path traversal.
   if (!/^[0-9a-f-]{36}\.bin$/.test(storageKey)) throw new Error("Invalid storage key");
-  return path.resolve(config.UPLOAD_DIR, storageKey);
+  return storageKey;
 }
 
+const resolveKey = (storageKey: string) => path.resolve(config.UPLOAD_DIR, checkKey(storageKey));
+const inBlob = config.STORAGE === "vercel-blob";
+
 export async function putFile(data: Buffer): Promise<string> {
-  mkdirSync(path.resolve(config.UPLOAD_DIR), { recursive: true });
   const storageKey = `${randomUUID()}.bin`;
+  if (inBlob) {
+    await put(storageKey, encrypt(data), { access: "private", addRandomSuffix: false, contentType: "application/octet-stream" });
+    return storageKey;
+  }
+  mkdirSync(path.resolve(config.UPLOAD_DIR), { recursive: true });
   await writeFile(resolveKey(storageKey), encrypt(data), { mode: 0o600 });
   return storageKey;
 }
 
 export async function getFile(storageKey: string): Promise<Buffer> {
+  if (inBlob) {
+    const found = await get(checkKey(storageKey), { access: "private" });
+    if (found?.statusCode !== 200) throw new Error("Stored file not found");
+    return decrypt(Buffer.from(await new Response(found.stream).arrayBuffer()));
+  }
   return decrypt(await readFile(resolveKey(storageKey)));
 }
 
 export async function deleteFile(storageKey: string): Promise<void> {
-  await rm(resolveKey(storageKey), { force: true });
+  if (inBlob) await del(checkKey(storageKey));
+  else await rm(resolveKey(storageKey), { force: true });
 }
 
 /** Identifies the real file type from its first bytes; the name and declared type are not trusted. */

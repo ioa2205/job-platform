@@ -876,7 +876,7 @@ export const submissionRoutes: FastifyPluginAsyncZod = async (app) => {
         consumes: ["multipart/form-data"],
         description:
           "Adds applicants who sent their CVs elsewhere (HIRING_PLAN.md H6): multipart with 1-10 `files` (PDF, DOCX, JPG, " +
-          "PNG or WebP by their content, 10 MB each) and the field `confirm=true` (these people sent their CVs for this " +
+          "PNG or WebP by their content, 4 MB each) and the field `confirm=true` (these people sent their CVs for this " +
           "vacancy; 400 confirm_required otherwise). Each file becomes one applicant at new, read in the background and " +
           "then checked like a platform applicant. Only for a live or paused vacancy (409 posting_not_open). At most " +
           "addedPerDay a local day per company (429 added_limit). We never message these people.",

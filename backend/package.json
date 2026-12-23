@@ -41,6 +41,8 @@
     "@fastify/swagger": "^9.9.0",
     "@fastify/swagger-ui": "^6.1.1",
     "@google/genai": "^2.24.0",
+    "@vercel/blob": "^3.0.1",
+    "@vercel/functions": "^4.0.7",
     "cheerio": "^1.2.0",
     "dejavu-fonts-ttf": "^2.37.3",
     "drizzle-orm": "^0.45.3",

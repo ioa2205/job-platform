@@ -37,7 +37,7 @@ import { enqueue, getQueue, stopQueue, QUEUES, type JobName, type JobPayloads } 
 
 type Handler<N extends JobName> = (data: JobPayloads[N], meta: { retryCount: number; lastAttempt: boolean }) => Promise<void>;
 
-const handlers: { [N in JobName]: Handler<N> } = {
+export const handlers: { [N in JobName]: Handler<N> } = {
   "collect-due-sources": async () => {
     await collectDueSources();
   },
@@ -151,7 +151,7 @@ const handlers: { [N in JobName]: Handler<N> } = {
   },
 };
 
-const CONCURRENCY: Partial<Record<JobName, number>> = {
+export const CONCURRENCY: Partial<Record<JobName, number>> = {
   "collect-source": 3,
   "process-listing": 4,
   "match-vacancy": 2,

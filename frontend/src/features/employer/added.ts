@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "@/api/client";
 import type { Translator } from "@/i18n";
+import { MAX_UPLOAD_BYTES, shrinkImage } from "@/lib/shrinkImage";
 import { submissionKeys, type SubmissionRow } from "./submissions";
 
 /**
@@ -8,7 +9,9 @@ import { submissionKeys, type SubmissionRow } from "./submissions";
  * content; these checks only spare a round trip for files it would refuse anyway.
  */
 export const ADDED_MAX_FILES = 10;
-export const ADDED_MAX_BYTES = 10 * 1024 * 1024;
+export const ADDED_MAX_BYTES = MAX_UPLOAD_BYTES;
+/** A photo may be larger: it is made smaller before it is sent. */
+const ADDED_PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 const TYPES: Record<string, readonly string[]> = {
   "application/pdf": ["pdf"],
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ["docx"],
@@ -25,7 +28,7 @@ export function addedFileProblem(file: Pick<File, "name" | "type" | "size">): Ad
   const ext = file.name.toLowerCase().split(".").pop() ?? "";
   const known = file.type ? file.type in TYPES : Object.values(TYPES).some((exts) => exts.includes(ext));
   if (!known) return "unsupported_file";
-  if (file.size === 0 || file.size > ADDED_MAX_BYTES) return "file_too_large";
+  if (file.size === 0 || file.size > (file.type.startsWith("image/") ? ADDED_PHOTO_MAX_BYTES : ADDED_MAX_BYTES)) return "file_too_large";
   return null;
 }
 
@@ -50,7 +53,8 @@ export function mergeFiles(current: readonly File[], incoming: readonly File[]):
  */
 export function useAddApplicant(companyId: string, postingId: string) {
   return useMutation({
-    mutationFn: async (file: File) => {
+    mutationFn: async (original: File) => {
+      const file = await shrinkImage(original);
       const form = new FormData();
       form.append("confirm", "true");
       form.append("files", file, file.name);
