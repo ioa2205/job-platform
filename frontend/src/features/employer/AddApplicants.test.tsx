@@ -90,10 +90,10 @@ describe("adding applicants", () => {
     const dialog = await screen.findByRole("dialog");
     await user.upload(within(dialog).getByLabelText("Choose files"), [
       file(["x"], "notes.txt", "text/plain"),
-      pdf("huge.pdf", 10 * 1024 * 1024 + 1),
+      pdf("huge.pdf", 4 * 1024 * 1024 + 1),
     ]);
     expect(within(dialog).getByText("I can read PDF, Word (.docx), JPG, PNG and WEBP files.")).toBeInTheDocument();
-    expect(within(dialog).getByText("This file is too large. Upload one up to 10 MB.")).toBeInTheDocument();
+    expect(within(dialog).getByText("This file is too large. Upload one up to 4 MB.")).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Add 0 applicants" })).toBeDisabled();
     expect(sent).toHaveLength(0);
   });

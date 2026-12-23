@@ -6,6 +6,18 @@ import { z } from "zod";
  */
 const bool = z.enum(["true", "false", "1", "0", ""]).transform((v) => v === "true" || v === "1");
 
+/**
+ * Neon's address asks for `channel_binding`, which postgres.js would send to the server as an unknown setting and be
+ * refused. It is dropped, and the server's certificate is verified instead.
+ */
+export function neonUrl(value: string): string {
+  if (!value.includes("channel_binding=")) return value;
+  const url = new URL(value);
+  url.searchParams.delete("channel_binding");
+  url.searchParams.set("sslmode", "verify-full");
+  return url.toString();
+}
+
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   // Product name shown in the API reference and sent in outbound User-Agent headers.
@@ -14,11 +26,13 @@ const schema = z.object({
   PROCESS_ROLES: z.string().default("api,worker,bot"),
   // Opt-in for Railway Serverless: pause workers after signed-in activity ends. 0 = always on.
   WORKER_IDLE_MINUTES: z.coerce.number().int().min(0).max(60).default(0),
+  // Set by vercel.ts: this process is a function that is frozen between requests, so nothing may poll or stay connected.
+  SERVERLESS: bool.default(false),
   PORT: z.coerce.number().int().default(4000),
   HOST: z.string().default("0.0.0.0"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 
-  DATABASE_URL: z.string().default("postgres://jobassistant:jobassistant@localhost:5433/jobassistant"),
+  DATABASE_URL: z.string().default("postgres://jobassistant:jobassistant@localhost:5433/jobassistant").transform(neonUrl),
   // Apply database migrations and seed sources on startup (convenient in development).
   AUTO_MIGRATE: bool.default(false),
 
@@ -27,7 +41,9 @@ const schema = z.object({
   // Public URL of the frontend; used in bot buttons and links.
   WEB_APP_URL: z.string().default("http://localhost:5173"),
 
-  // Where uploaded documents are stored (local disk for now; see src/lib/storage.ts).
+  // Where uploaded documents are stored, always encrypted (src/lib/storage.ts): disk (UPLOAD_DIR) or a private
+  // Vercel Blob store (its credentials come from the connected store).
+  STORAGE: z.enum(["disk", "vercel-blob"]).default("disk"),
   UPLOAD_DIR: z.string().default("./uploads"),
   MAX_UPLOAD_MB: z.coerce.number().default(10),
 
@@ -159,6 +175,8 @@ const schema = z.object({
   // only answer requests that came through that proxy, so client IPs from X-Forwarded-For can be trusted.
   // Empty = any caller may reach the API directly (development).
   PROXY_SHARED_SECRET: z.string().default(""),
+  // Vercel sends it as a bearer token with every scheduled call (src/vercel.ts).
+  CRON_SECRET: z.string().default(""),
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(10).default(300),
   // Sign-in, registration and password endpoints, per IP.
   AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(30),
@@ -180,8 +198,13 @@ function load(): Config {
     if (processRoles.includes("bot") && cfg.TELEGRAM_BOT_TOKEN && !cfg.TELEGRAM_WEBHOOK_URL)
       throw new Error("WORKER_IDLE_MINUTES requires Telegram webhook mode; long polling prevents sleep");
   }
+  if (cfg.SERVERLESS && cfg.WORKER_IDLE_MINUTES > 0) throw new Error("WORKER_IDLE_MINUTES must be 0 with SERVERLESS");
   if (cfg.NODE_ENV === "production") {
     const problems: string[] = [];
+    if (cfg.SERVERLESS && cfg.STORAGE === "disk") problems.push("STORAGE must be vercel-blob: a function's disk is not kept");
+    if (cfg.SERVERLESS && cfg.CRON_SECRET.length < 32) problems.push("CRON_SECRET must be at least 32 characters");
+    if (cfg.SERVERLESS && cfg.TELEGRAM_BOT_TOKEN && !cfg.TELEGRAM_WEBHOOK_URL)
+      problems.push("TELEGRAM_WEBHOOK_URL is required: a function cannot poll Telegram");
     if (Buffer.from(cfg.DATA_ENCRYPTION_KEY, "base64").length !== 32) {
       problems.push("DATA_ENCRYPTION_KEY must be 32 bytes, base64-encoded");
     }

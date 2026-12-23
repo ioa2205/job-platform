@@ -5,7 +5,7 @@
  * - **Consent.** The employer confirms that these people sent their CVs for this vacancy. The bot asks the same.
  * - **Never contacted.** An added row has no application and no candidate account (a check constraint), so no status
  *   sync, notification or invitation can reach anyone (`syncCandidateStatus`, `createInvite`).
- * - **Files.** PDF, DOCX, JPEG, PNG or WebP by their content, 10 MB each, stored encrypted (`lib/storage.ts`), served
+ * - **Files.** PDF, DOCX, JPEG, PNG or WebP by their content, 4 MB each, stored encrypted (`lib/storage.ts`), served
  *   only to members as an attachment with `no-store`, and removed with the row, at the retention purge and with the
  *   company.
  * - **Limits.** At most 10 files a call and `addedPerDay` a local day per company (H0's limits).
@@ -46,7 +46,7 @@ import { postingNotFound } from "./publish.js";
 import type { Submission } from "./submissions.js";
 
 export const ADDED_MAX_FILES = 10;
-export const ADDED_MAX_BYTES = 10 * 1024 * 1024;
+export const ADDED_MAX_BYTES = 4 * 1024 * 1024;
 /** Postings an employer can add people to: live, or paused for a while. Never drafts, closed or refused ones. */
 export const ADDABLE_STATUSES = ["published", "paused"] as const;
 /** Rows listed under "Seen before". */
@@ -69,7 +69,7 @@ export const FILE_EXTENSIONS: Record<SubmissionDocument["mediaType"], string> = 
 };
 
 export const unsupportedFile = () => new ApiError(415, "unsupported_file", "Add CVs as PDF, DOCX, JPG, PNG or WebP files");
-export const fileTooLarge = () => new ApiError(413, "file_too_large", "Each file must be smaller than 10 MB");
+export const fileTooLarge = () => new ApiError(413, "file_too_large", "Each file must be smaller than 4 MB");
 export const confirmRequired = () => new ApiError(400, "confirm_required", "Confirm that these people sent you their CVs for this vacancy");
 export const addedLimit = () => new ApiError(429, "added_limit", "You've added as many CVs as you can today. Try again tomorrow.");
 export const postingNotOpen = () => new ApiError(409, "posting_not_open", "People can be added only to a live or paused vacancy");

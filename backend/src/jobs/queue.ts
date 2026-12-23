@@ -82,6 +82,12 @@ let boss: PgBoss | null = null;
 let starting: Promise<PgBoss> | null = null;
 let stopping: Promise<void> | null = null;
 const pendingSends = new Set<Promise<string | null>>();
+let onEnqueue: (() => void) | null = null;
+
+/** Tells a process without its own workers that this instance just queued a job (see vercel.ts). */
+export function watchEnqueue(listener: () => void) {
+  onEnqueue = listener;
+}
 
 export async function getQueue(): Promise<PgBoss> {
   if (stopping) await stopping;
@@ -93,7 +99,9 @@ export async function getQueue(): Promise<PgBoss> {
     instance.on("error", (err) => logger.error({ err }, "Job queue error"));
     try {
       await instance.start();
+      const known = new Set((await instance.getQueues()).map((q) => q.name));
       for (const [name, policy] of Object.entries(QUEUES)) {
+        if (known.has(name)) continue;
         await instance.createQueue(name, { ...policy, retryBackoff: true });
       }
     } catch (error) {
@@ -110,9 +118,12 @@ export async function getQueue(): Promise<PgBoss> {
 }
 
 export function enqueue<N extends JobName>(name: N, data: JobPayloads[N], options: SendOptions = {}): Promise<string | null> {
+  onEnqueue?.();
   const send = (async () => {
     const q = await getQueue();
-    return q.send(name, data, options);
+    const id = await q.send(name, data, options);
+    onEnqueue?.(); // again, now that the job can be fetched
+    return id;
   })();
   pendingSends.add(send);
   void send.then(

@@ -343,9 +343,9 @@ describe("adding applicants", () => {
     expect(row.snapshot?.fullName).toBeNull();
   });
 
-  it("refuses files over 10 MB, more than 10 files and vacancies that are not live or paused", async () => {
+  it("refuses files over 4 MB, more than 10 files and vacancies that are not live or paused", async () => {
     const emp = await employer();
-    const big = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(10 * 1024 * 1024)]);
+    const big = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(4 * 1024 * 1024)]);
     expect((await upload(emp, [{ filename: "big.pdf", type: PDF_TYPE, data: big }])).body.error?.code).toBe("file_too_large");
     const eleven = Array.from({ length: 11 }, (_, i) => ({ filename: `${i}.png`, type: "image/png", data: PNG }));
     expect((await upload(emp, eleven)).status).toBe(400);

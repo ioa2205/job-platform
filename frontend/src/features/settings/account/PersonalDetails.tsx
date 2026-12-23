@@ -10,6 +10,7 @@ import { displayNameOf } from "@/features/session/user";
 import { useI18n } from "@/i18n";
 import { errorMessage } from "@/lib/errorMessage";
 import { cn } from "@/lib/cn";
+import { shrinkImage } from "@/lib/shrinkImage";
 
 export function PersonalDetails({ user, profile = false, summary }: { user: User; profile?: boolean; summary?: string }) {
   const { t } = useI18n();
@@ -76,7 +77,7 @@ function DetailsEditor({ user }: { user: User }) {
     mutationFn: async (next: File | null) => {
       if (!next) return unwrap(api.DELETE("/api/v1/auth/me/photo"));
       const body = new FormData();
-      body.append("file", next);
+      body.append("file", await shrinkImage(next));
       return unwrap(api.POST("/api/v1/auth/me/photo", { body: body as never, bodySerializer: (value) => value as unknown as FormData }));
     },
     onSuccess: (data) => {

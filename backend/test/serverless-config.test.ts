@@ -15,6 +15,16 @@ async function load(roles: string, token = "", webhook = "") {
   return import("../src/config.js");
 }
 
+describe("Neon's database address", () => {
+  it("drops channel_binding, verifies the certificate and leaves other addresses alone", async () => {
+    const { neonUrl } = await load("api,worker");
+    expect(neonUrl("postgresql://u:p%40ss@ep-x-pooler.eu.neon.tech/db?sslmode=require&channel_binding=require")).toBe(
+      "postgresql://u:p%40ss@ep-x-pooler.eu.neon.tech/db?sslmode=verify-full",
+    );
+    expect(neonUrl("postgres://u:p@localhost:5433/db")).toBe("postgres://u:p@localhost:5433/db");
+  });
+});
+
 describe("idle configuration safety", () => {
   it("requires colocated API and workers so a visitor can resume processing", async () => {
     await expect(load("api")).rejects.toThrow("requires api and worker in the same process");

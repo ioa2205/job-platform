@@ -19,3 +19,6 @@ standalone-preview/
 
 # Local-only Playwright configs (installed Chrome, ad-hoc ports)
 frontend/playwright.*.local.config.ts
+
+# Vercel CLI project link
+.vercel/

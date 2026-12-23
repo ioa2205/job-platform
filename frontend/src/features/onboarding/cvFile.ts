@@ -1,7 +1,10 @@
 import type { CvDocument } from "@/api/types";
+import { MAX_UPLOAD_BYTES } from "@/lib/shrinkImage";
 
-/** Mirrors the API's upload limit (MAX_UPLOAD_MB, 10 by default) so a large file is refused before it is sent. */
-export const MAX_CV_MB = 10;
+/** What one upload may weigh (lib/shrinkImage.ts), so a large file is refused before it is sent. */
+export const MAX_CV_MB = MAX_UPLOAD_BYTES / 1024 / 1024;
+/** A photo of a CV may be larger: it is made smaller before it is sent. */
+const MAX_PHOTO_MB = 10;
 
 const TYPES: Record<string, string[]> = {
   "application/pdf": ["pdf"],
@@ -19,7 +22,7 @@ export type CvFileProblem = "tooBig" | "wrongType" | "empty";
 /** Why a file can't be sent, or null. Some systems give no type, so the extension counts too. */
 export function checkCvFile(file: Pick<File, "name" | "size" | "type">): CvFileProblem | null {
   if (file.size === 0) return "empty";
-  if (file.size > MAX_CV_MB * 1024 * 1024) return "tooBig";
+  if (file.size > (file.type.startsWith("image/") ? MAX_PHOTO_MB : MAX_CV_MB) * 1024 * 1024) return "tooBig";
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
   const known = file.type in TYPES || Object.values(TYPES).some((exts) => exts.includes(ext));
   return known ? null : "wrongType";

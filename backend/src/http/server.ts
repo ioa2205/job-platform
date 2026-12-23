@@ -196,7 +196,11 @@ export async function buildServer(
   if (config.TELEGRAM_WEBHOOK_URL && config.TELEGRAM_BOT_TOKEN) {
     // Production: Telegram pushes bot updates here; the secret header authenticates them (see bot.ts → startBot).
     const [{ createBot }, { webhookCallback }] = await Promise.all([import("../bot/bot.js"), import("grammy")]);
-    const handleUpdate = webhookCallback(createBot(), "fastify", { secretToken: config.TELEGRAM_WEBHOOK_SECRET });
+    const handleUpdate = webhookCallback(createBot(), "fastify", {
+      secretToken: config.TELEGRAM_WEBHOOK_SECRET,
+      // Answer after 10 seconds and finish in the background; an error would make Telegram send the same update again.
+      onTimeout: "return",
+    });
     app.post(TELEGRAM_WEBHOOK_PATH, { schema: { hide: true }, config: { rateLimit: false } }, handleUpdate);
   }
 

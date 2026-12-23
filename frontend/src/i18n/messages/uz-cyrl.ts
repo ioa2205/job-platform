@@ -996,7 +996,7 @@ export const uzCyrl: Messages = {
     google_in_use: "Бу Google ҳисоби бошқа профилга боғланган.",
     account_exists: "Бу почта билан ҳисоб аллақачон мавжуд. У билан киринг, сўнг Созламаларда Google ҳисобини боғланг.",
     not_configured: "Google орқали кириш ҳали мавжуд эмас.",
-    file_too_large: "Файл жуда катта. 10 МБ гача бўлган файл юкланг.",
+    file_too_large: "Файл жуда катта. 4 МБ гача бўлган файл юкланг.",
     unsupported_file: "Мен PDF, Word (.docx), JPG, PNG ва WEBP файлларни ўқий оламан.",
   },
 };

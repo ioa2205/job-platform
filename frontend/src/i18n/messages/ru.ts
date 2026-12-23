@@ -1035,7 +1035,7 @@ export const ru: Messages = {
     google_in_use: "Этот аккаунт Google привязан к другому профилю.",
     account_exists: "Аккаунт с этой почтой уже есть. Войдите в него, затем привяжите Google в настройках.",
     not_configured: "Вход через Google пока недоступен.",
-    file_too_large: "Файл слишком большой. Загрузите файл до 10 МБ.",
+    file_too_large: "Файл слишком большой. Загрузите файл до 4 МБ.",
     unsupported_file: "Я читаю файлы PDF, Word (.docx), JPG, PNG и WEBP.",
   },
 };

@@ -132,8 +132,9 @@ export async function buildSystemReport(now = new Date()) {
   return {
     generatedAt: nowIso,
     runtime: {
-      version: process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 8) || process.env.npm_package_version || "dev",
-      deploymentId: process.env.RAILWAY_DEPLOYMENT_ID ?? null,
+      version:
+        (process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.RAILWAY_GIT_COMMIT_SHA)?.slice(0, 8) || process.env.npm_package_version || "dev",
+      deploymentId: process.env.VERCEL_DEPLOYMENT_ID ?? process.env.RAILWAY_DEPLOYMENT_ID ?? null,
       node: process.version,
       uptimeSec: Math.round(process.uptime()),
       rssBytes: mem.rss,

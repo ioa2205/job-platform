@@ -996,7 +996,7 @@ export const en = {
     google_in_use: "This Google account is linked to another profile.",
     account_exists: "An account with this email already exists. Log in with it, then link Google in Settings.",
     not_configured: "Signing in with Google isn’t available yet.",
-    file_too_large: "This file is too large. Upload one up to 10 MB.",
+    file_too_large: "This file is too large. Upload one up to 4 MB.",
     unsupported_file: "I can read PDF, Word (.docx), JPG, PNG and WEBP files.",
   },
 } as const;

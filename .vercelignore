@@ -1,0 +1,11 @@
+/.codex
+/output
+/prompts
+/tmp
+/standalone-preview
+/dashboard-concepts
+/logs.*.json
+**/node_modules
+**/dist
+**/uploads
+**/.env*

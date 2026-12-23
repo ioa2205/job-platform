@@ -3,6 +3,7 @@ import { api, unwrap } from "@/api/client";
 import type { AssistantLevel, CvDocument, Fact, FactKind, Preferences, Profile, User } from "@/api/types";
 import { assistantKeys } from "@/features/assistant/queries";
 import { sessionKeys } from "@/features/session/queries";
+import { shrinkImage } from "@/lib/shrinkImage";
 
 export const profileKeys = {
   profile: ["profile"] as const,
@@ -49,7 +50,8 @@ function useRefreshMe() {
 export function useUploadCv() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (file: File) => {
+    mutationFn: async (original: File) => {
+      const file = await shrinkImage(original);
       const form = new FormData();
       form.append("file", file, file.name);
       // openapi-fetch leaves FormData alone, so the browser sets the multipart boundary.

@@ -7,6 +7,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "@/api/client";
 import type { paths } from "@/api/schema";
 import { config } from "@/lib/config";
+import { shrinkImage } from "@/lib/shrinkImage";
 import { employerKeys } from "./queries";
 import type { Company } from "./types";
 
@@ -66,7 +67,7 @@ export function useUploadImage(companyId: string) {
   return useMutation({
     mutationFn: async ({ kind, file }: { kind: "logo" | "photo"; file: File }) => {
       const params = { path: { companyId } };
-      const body = multipart(file) as never;
+      const body = multipart(await shrinkImage(file)) as never;
       return kind === "logo"
         ? unwrap(api.POST("/api/v1/employer/companies/{companyId}/logo", { params, body, bodySerializer: asForm }))
         : unwrap(api.POST("/api/v1/employer/companies/{companyId}/photos", { params, body, bodySerializer: asForm }));
